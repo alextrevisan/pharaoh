@@ -19,13 +19,13 @@ namespace Pharaoh.Core.Formats
             Pixels = new int[width * height];
         }
 
-        public void SetRGB(int x, int y, int color)
+        private void SetRGB(int x, int y, int color)
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return;
             Pixels[x + y * Width] = color;
         }
 
-        public int GetRGB(int x, int y)
+        private int GetRGB(int x, int y)
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return 0;
             return Pixels[x + y * Width];
