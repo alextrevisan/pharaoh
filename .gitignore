@@ -1,0 +1,40 @@
+# Godot-specific ignores
+.godot/
+/android/
+/ios/
+*.uid
+
+# Mono/C# specific ignores
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.sln.dotsettings
+.customer-config/
+.mono/
+.pfx
+*.csproj.user
+*.suo
+
+# Project-specific bin/obj (Core and others)
+**/bin/
+**/obj/
+
+# Build artifacts
+*.apk
+*.aab
+*.exe
+*.zip
+*.tar.gz
+*.dmg
+*.app
+*.ipa
+
+# OS-specific ignores
+.DS_Store
+Thumbs.db
+
+# Optional: Ignore original assets if you don't want to commit them 
+# (Highly recommended to keep them locally to avoid copyright issues on Git)
+Assets/Original/
