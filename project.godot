@@ -15,6 +15,14 @@ run/main_scene="res://Scenes/pharaoh_viewer.tscn"
 config/features=PackedStringArray("4.6", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=960
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/stretch/scale=2.0
+
 [dotnet]
 
 project/assembly_name="pharaoh"
@@ -25,4 +33,5 @@ project/assembly_name="pharaoh"
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=3
 rendering_device/driver.windows="d3d12"

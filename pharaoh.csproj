@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="core/**" />
+    <Compile Remove="Ozymandias/**" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="core\core.csproj" />

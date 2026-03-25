@@ -1,0 +1,182 @@
+[gd_scene format=3 uid="uid://b1tm4pf0nt123"]
+
+[ext_resource type="Script" uid="uid://dh6rqg6m6h20l" path="res://Scripts/View/BitmapFontImporter.cs" id="1_bmp_font"]
+
+[node name="BitmapFontImporter" type="Control" unique_id=500600700 node_paths=PackedStringArray("FileDropdown", "RefreshButton", "CharsetLabel", "FontSizeSpinBox", "BaselineSpinBox", "PreviewTextureRect", "TextEdit", "PreviewLabel", "CreateButton", "ExportButton", "StatusLabel", "CloseButton")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_bmp_font")
+FileDropdown = NodePath("Panel/VBox/LoadVBox/FileHBox/FileDropdown")
+RefreshButton = NodePath("Panel/VBox/LoadVBox/FileHBox/RefreshButton")
+CharsetLabel = NodePath("Panel/VBox/LoadVBox/CharsetLabel")
+FontSizeSpinBox = NodePath("Panel/VBox/SettingsVBox/SettingsGrid/FontSizeSpinBox")
+BaselineSpinBox = NodePath("Panel/VBox/SettingsVBox/SettingsGrid/BaselineSpinBox")
+PreviewTextureRect = NodePath("Panel/VBox/PreviewPanel/HSplit/TextureVBox/PreviewTextureRect")
+TextEdit = NodePath("Panel/VBox/ExportVBox/TextEdit")
+PreviewLabel = NodePath("Panel/VBox/PreviewPanel/HSplit/PreviewLabel")
+CreateButton = NodePath("Panel/VBox/ExportVBox/CreateButton")
+ExportButton = NodePath("Panel/VBox/ExportVBox/ExportButton")
+StatusLabel = NodePath("Panel/VBox/ExportVBox/StatusLabel")
+CloseButton = NodePath("Panel/VBox/CloseButton")
+
+[node name="Panel" type="Panel" parent="." unique_id=600700800]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel" unique_id=700800900]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox" unique_id=800900100]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Bitmap Font Importer"
+horizontal_alignment = 1
+
+[node name="HSeparator1" type="HSeparator" parent="Panel/VBox" unique_id=900100200]
+layout_mode = 2
+
+[node name="LoadVBox" type="VBoxContainer" parent="Panel/VBox" unique_id=100200300]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FileHBox" type="HBoxContainer" parent="Panel/VBox/LoadVBox" unique_id=300400500]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LoadLabel" type="Label" parent="Panel/VBox/LoadVBox/FileHBox" unique_id=200300400]
+layout_mode = 2
+text = "Select Font Texture:"
+
+[node name="FileDropdown" type="OptionButton" parent="Panel/VBox/LoadVBox/FileHBox" unique_id=400500600]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RefreshButton" type="Button" parent="Panel/VBox/LoadVBox/FileHBox" unique_id=1632422216]
+layout_mode = 2
+text = "Refresh"
+
+[node name="CharsetLabel" type="Label" parent="Panel/VBox/LoadVBox" unique_id=500600701]
+layout_mode = 2
+text = "Charset: Base (80 chars)"
+
+[node name="SettingsVBox" type="VBoxContainer" parent="Panel/VBox" unique_id=600700801]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SettingsLabel" type="Label" parent="Panel/VBox/SettingsVBox" unique_id=700800901]
+visible = false
+layout_mode = 2
+text = "Font Settings:"
+
+[node name="SettingsGrid" type="GridContainer" parent="Panel/VBox/SettingsVBox" unique_id=800900101]
+layout_mode = 2
+columns = 4
+
+[node name="FontSizeLabel" type="Label" parent="Panel/VBox/SettingsVBox/SettingsGrid" unique_id=900100201]
+layout_mode = 2
+text = "Font Size:"
+
+[node name="FontSizeSpinBox" type="SpinBox" parent="Panel/VBox/SettingsVBox/SettingsGrid" unique_id=955959141]
+layout_mode = 2
+min_value = 8.0
+max_value = 64.0
+value = 16.0
+
+[node name="BaselineLabel" type="Label" parent="Panel/VBox/SettingsVBox/SettingsGrid" unique_id=100200301]
+layout_mode = 2
+text = "Baseline:"
+
+[node name="BaselineSpinBox" type="SpinBox" parent="Panel/VBox/SettingsVBox/SettingsGrid" unique_id=756207272]
+layout_mode = 2
+max_value = 32.0
+value = 2.0
+
+[node name="PreviewPanel" type="Panel" parent="Panel/VBox" unique_id=200300401]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HSplit" type="HSplitContainer" parent="Panel/VBox/PreviewPanel" unique_id=300400501]
+layout_mode = 0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+split_offsets = PackedInt32Array(104)
+split_offset = 104
+
+[node name="TextureVBox" type="VBoxContainer" parent="Panel/VBox/PreviewPanel/HSplit" unique_id=400500601]
+layout_mode = 2
+
+[node name="TextureLabel" type="Label" parent="Panel/VBox/PreviewPanel/HSplit/TextureVBox" unique_id=500600702]
+layout_mode = 2
+text = "Font Texture:"
+
+[node name="PreviewTextureRect" type="TextureRect" parent="Panel/VBox/PreviewPanel/HSplit/TextureVBox" unique_id=185790234]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 3
+
+[node name="TextVBox" type="VBoxContainer" parent="Panel/VBox/PreviewPanel/HSplit" unique_id=600700802]
+layout_mode = 2
+
+[node name="TextLabel" type="Label" parent="Panel/VBox/PreviewPanel/HSplit/TextVBox" unique_id=700800902]
+visible = false
+layout_mode = 2
+text = "Preview Text:"
+
+[node name="PreviewLabel" type="Label" parent="Panel/VBox/PreviewPanel/HSplit" unique_id=571933685]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Preview"
+
+[node name="ExportVBox" type="VBoxContainer" parent="Panel/VBox" unique_id=800900102]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TextEdit" type="TextEdit" parent="Panel/VBox/ExportVBox" unique_id=1196362151]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "abcdefghijklmnopqrstuvwxyz
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+1234567890
+!\"%*()-+=:;'?\\/,._"
+
+[node name="CreateButton" type="Button" parent="Panel/VBox/ExportVBox" unique_id=1639720758]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Create FontFile"
+
+[node name="ExportButton" type="Button" parent="Panel/VBox/ExportVBox" unique_id=203511133]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Export FontFile (.tres)"
+
+[node name="StatusLabel" type="Label" parent="Panel/VBox/ExportVBox" unique_id=900100202]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ready"
+horizontal_alignment = 1
+
+[node name="HSeparator2" type="HSeparator" parent="Panel/VBox" unique_id=100200302]
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Panel/VBox" unique_id=1877769093]
+layout_mode = 2
+text = "Close"

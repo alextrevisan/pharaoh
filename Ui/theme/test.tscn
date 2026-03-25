@@ -1,0 +1,69 @@
+[gd_scene format=3 uid="uid://c1sw2278rkwjw"]
+
+[ext_resource type="Texture2D" uid="uid://dm0t4hkpd2ilg" path="res://Assets/Original/Expansion/899.png" id="1_7j8vd"]
+[ext_resource type="Texture2D" uid="uid://bfq6mlahp4lb0" path="res://Assets/Original/Expansion/874.png" id="2_tp2x6"]
+[ext_resource type="Texture2D" uid="uid://cjb1a16sf6v7u" path="res://Assets/Original/Pharaoh_General/221.png" id="3_qvm8p"]
+[ext_resource type="Texture2D" uid="uid://5xyg482de80e" path="res://Assets/Original/Pharaoh_General/222.png" id="4_21vhy"]
+[ext_resource type="Texture2D" uid="uid://c00arqniqyx0q" path="res://Assets/Original/Pharaoh_General/223.png" id="5_1mfil"]
+
+[node name="Control" type="Control" unique_id=476535745]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=427294982]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("1_7j8vd")
+stretch_mode = 3
+
+[node name="874" type="Sprite2D" parent="." unique_id=1790065676]
+position = Vector2(254, 227)
+texture = ExtResource("2_tp2x6")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=216811287]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -20.0
+offset_right = 150.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer" unique_id=931953159]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TextureRect" type="TextureRect" parent="VBoxContainer/HBoxContainer2" unique_id=1478950146]
+layout_mode = 2
+texture = ExtResource("3_qvm8p")
+
+[node name="TextureRect2" type="TextureRect" parent="VBoxContainer/HBoxContainer2" unique_id=1343335533]
+layout_mode = 2
+size_flags_horizontal = 3
+texture = ExtResource("4_21vhy")
+expand_mode = 2
+
+[node name="Label" type="Label" parent="VBoxContainer/HBoxContainer2/TextureRect2" unique_id=1113284183]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Play Pharaoh/Cleopatra"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TextureRect3" type="TextureRect" parent="VBoxContainer/HBoxContainer2" unique_id=1969368689]
+layout_mode = 2
+texture = ExtResource("5_1mfil")

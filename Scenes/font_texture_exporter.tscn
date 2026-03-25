@@ -1,0 +1,103 @@
+[gd_scene format=3 uid="uid://bk0nploqruo21"]
+
+[ext_resource type="Script" uid="uid://di0oh1mp6p4an" path="res://Scripts/View/FontTextureExporter.cs" id="1_font_tex_exp"]
+
+[node name="FontTextureExporter" type="Control" unique_id=100200300 node_paths=PackedStringArray("FontSelectDropdown", "InfoLabel", "PreviewTextureRect", "ExportButton", "StatusLabel", "CloseButton")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_font_tex_exp")
+FontSelectDropdown = NodePath("Panel/VBox/FontSelectVBox/FontSelectDropdown")
+InfoLabel = NodePath("Panel/VBox/FontSelectVBox/InfoLabel")
+PreviewTextureRect = NodePath("Panel/VBox/PreviewPanel/ScrollContainer/PreviewTextureRect")
+ExportButton = NodePath("Panel/VBox/ExportVBox/ExportButton")
+StatusLabel = NodePath("Panel/VBox/ExportVBox/StatusLabel")
+CloseButton = NodePath("Panel/VBox/CloseButton")
+
+[node name="Panel" type="Panel" parent="." unique_id=200300400]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel" unique_id=300400500]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox" unique_id=400500600]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Font Texture Exporter"
+horizontal_alignment = 1
+
+[node name="HSeparator1" type="HSeparator" parent="Panel/VBox" unique_id=500600700]
+layout_mode = 2
+
+[node name="FontSelectVBox" type="VBoxContainer" parent="Panel/VBox" unique_id=600700800]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FontSelectLabel" type="Label" parent="Panel/VBox/FontSelectVBox" unique_id=700800900]
+layout_mode = 2
+text = "Select Font Range:"
+
+[node name="FontSelectDropdown" type="OptionButton" parent="Panel/VBox/FontSelectVBox" unique_id=800900100]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InfoLabel" type="Label" parent="Panel/VBox/FontSelectVBox" unique_id=900100200]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Range: 0-0, Chars: 0"
+
+[node name="PreviewPanel" type="Panel" parent="Panel/VBox" unique_id=100200301]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBox/PreviewPanel" unique_id=200300401]
+layout_mode = 0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PreviewTextureRect" type="TextureRect" parent="Panel/VBox/PreviewPanel/ScrollContainer" unique_id=300400501]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 2
+
+[node name="ExportVBox" type="VBoxContainer" parent="Panel/VBox" unique_id=400500601]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ExportButton" type="Button" parent="Panel/VBox/ExportVBox" unique_id=500600701]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Export Font Texture"
+
+[node name="StatusLabel" type="Label" parent="Panel/VBox/ExportVBox" unique_id=600700801]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ready"
+horizontal_alignment = 1
+
+[node name="HSeparator2" type="HSeparator" parent="Panel/VBox" unique_id=700800901]
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Panel/VBox" unique_id=800900101]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Close"

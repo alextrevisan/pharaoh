@@ -1,0 +1,6 @@
+[gd_resource type="Theme" format=3 uid="uid://cg8oe53prro8v"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fqejk"]
+
+[resource]
+Button/styles/normal = SubResource("StyleBoxTexture_fqejk")

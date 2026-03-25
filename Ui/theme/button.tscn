@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://bprnsbipj4qif"]
+
+[ext_resource type="Texture2D" uid="uid://cjb1a16sf6v7u" path="res://Assets/Original/Pharaoh_General/221.png" id="1_aaoj1"]
+[ext_resource type="Texture2D" uid="uid://5xyg482de80e" path="res://Assets/Original/Pharaoh_General/222.png" id="2_clh1j"]
+[ext_resource type="Texture2D" uid="uid://c00arqniqyx0q" path="res://Assets/Original/Pharaoh_General/223.png" id="3_pnhvf"]
+
+[node name="Button" type="Control" unique_id=2106774724]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=2122927469]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="TextureRect" type="TextureRect" parent="HBoxContainer" unique_id=645649945]
+layout_mode = 2
+texture = ExtResource("1_aaoj1")
+
+[node name="TextureRect2" type="TextureRect" parent="HBoxContainer" unique_id=477127886]
+layout_mode = 2
+size_flags_horizontal = 3
+texture = ExtResource("2_clh1j")
+expand_mode = 2
+
+[node name="TextureRect3" type="TextureRect" parent="HBoxContainer" unique_id=2112793746]
+layout_mode = 2
+texture = ExtResource("3_pnhvf")
+
+[node name="Label" type="Label" parent="." unique_id=690550165]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Play Pharaoh/Clepatra"
+horizontal_alignment = 1
+vertical_alignment = 1

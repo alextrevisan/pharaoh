@@ -4,14 +4,17 @@ using System.IO;
 using System.Collections.Generic;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
+using System.Text.Json;
 
 public partial class PharaohViewer : Control
 {
 	private OptionButton _fileDropdown;
 	private GridContainer _spriteGrid;
 	private Label _infoLabel;
+	private Button _exportButton;
 
 	private Dictionary<string, string> _assetsMap = new Dictionary<string, string>();
+	private string _currentKey = "";
 	private SGFile _currentSgFile;
 	private DataBuffer _current555Buffer;
 
@@ -20,11 +23,13 @@ public partial class PharaohViewer : Control
 		_fileDropdown = GetNode<OptionButton>("%FileDropdown");
 		_spriteGrid = GetNode<GridContainer>("%SpriteGrid");
 		_infoLabel = GetNode<Label>("%InfoLabel");
+		_exportButton = GetNode<Button>("%ExportButton");
 
 		string resIniPath = "res://Data/assets.ini";
 		LoadAssetsMap(resIniPath);
 		
 		_fileDropdown.ItemSelected += OnFileSelected;
+		_exportButton.Pressed += OnExportPressed;
 	}
 
 	private void LoadAssetsMap(string path)
@@ -42,8 +47,8 @@ public partial class PharaohViewer : Control
 
 	private void OnFileSelected(long index)
 	{
-		string key = _fileDropdown.GetItemText((int)index);
-		string sgPath = _assetsMap[key];
+		_currentKey = _fileDropdown.GetItemText((int)index);
+		string sgPath = _assetsMap[_currentKey];
 		string pixelPath = sgPath.Replace(".sg3", ".555").Replace(".sg2", ".555");
 
 		// Limpar o grid anterior
@@ -85,7 +90,7 @@ public partial class PharaohViewer : Control
 		for (int i = 0; i < totalCount; i++)
 		{
 			var img = _currentSgFile.Images[i];
-			if (img.Width <= 0 || img.Height <= 0) continue;
+			if (img == null || img.Width <= 0 || img.Height <= 0) continue;
 
 			try
 			{
@@ -122,5 +127,91 @@ public partial class PharaohViewer : Control
 		}
 
 		_infoLabel.Text = $"Total: {loadedCount} sprites carregados de {Path.GetFileName(_currentSgFile.Filename)}.";
+	}
+
+	private async void OnExportPressed()
+	{
+		if (_assetsMap.Count == 0)
+		{
+			_infoLabel.Text = "Nenhum asset carregado no mapa!";
+			return;
+		}
+
+		_exportButton.Disabled = true;
+		int totalFiles = _assetsMap.Count;
+		int currentFileIndex = 0;
+
+		foreach (var entry in _assetsMap)
+		{
+			string key = entry.Key;
+			string sgPath = entry.Value;
+			string pixelPath = sgPath.Replace(".sg3", ".555").Replace(".sg2", ".555");
+			currentFileIndex++;
+
+			if (!File.Exists(sgPath) || !File.Exists(pixelPath))
+			{
+				GD.PrintErr($"Arquivos não encontrados para {key}: {sgPath}");
+				continue;
+			}
+
+			_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] Processando {key}...";
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+			try
+			{
+				var sg = SGFile.FromPath(sgPath);
+				var data555 = new DataBuffer(File.ReadAllBytes(pixelPath));
+				
+				string exportDir = ProjectSettings.GlobalizePath("res://Assets/Original/" + key);
+				Directory.CreateDirectory(exportDir);
+
+				var metadataList = new List<object>();
+				int totalImages = sg.Images.Length;
+
+				for (int i = 0; i < totalImages; i++)
+				{
+					var img = sg.Images[i];
+					if (img == null || img.Width <= 0 || img.Height <= 0) continue;
+
+					img.LoadImageData(data555);
+					var sprite = img.Sprite;
+					if (sprite == null) continue;
+
+					byte[] rgbaData = sprite.GetRGBAData();
+					var godotImage = Image.CreateFromData(sprite.Width, sprite.Height, false, Image.Format.Rgba8, rgbaData);
+					
+					string fileName = $"{i}.png";
+					godotImage.SavePng(Path.Combine(exportDir, fileName));
+
+					metadataList.Add(new
+					{
+						Index = i,
+						Width = img.Width,
+						Height = img.Height,
+						OffX = img.OffX,
+						OffY = img.OffY,
+						Type = img.Type,
+						File = fileName
+					});
+
+					// Update UI occasionally during large files
+					if (i % 100 == 0)
+					{
+						_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] {key}: {i}/{totalImages}";
+						await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+					}
+				}
+
+				string json = JsonSerializer.Serialize(metadataList, new JsonSerializerOptions { WriteIndented = true });
+				File.WriteAllText(Path.Combine(exportDir, "metadata.json"), json);
+			}
+			catch (Exception ex)
+			{
+				GD.PrintErr($"Erro ao exportar {key}: {ex.Message}");
+			}
+		}
+
+		_exportButton.Disabled = false;
+		_infoLabel.Text = "Exportação de TODOS os assets concluída!";
 	}
 }

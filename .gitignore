@@ -38,3 +38,5 @@ Thumbs.db
 # Optional: Ignore original assets if you don't want to commit them 
 # (Highly recommended to keep them locally to avoid copyright issues on Git)
 Pharaoh
+Assets
+Ozymandias
