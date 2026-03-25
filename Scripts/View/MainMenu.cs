@@ -8,8 +8,10 @@ using pharaoh.Scripts.Core;
 
 public partial class MainMenu : Control
 {
-	[Export] public string GeneralSgPath = "Pharaoh/Data/Pharaoh_General.sg3";
-	[Export] public string General555Path = "Pharaoh/Data/Pharaoh_General.555";
+	private const string PharaohUnloadedSg3 = "Pharaoh/Data/Pharaoh_Unloaded.sg3";
+	private const string PharaohUnloaded555 = "Pharaoh/Data/Pharaoh_Unloaded.555";
+	private string GeneralSgPath = "Pharaoh/Data/Pharaoh_General.sg3";
+	private string General555Path = "Pharaoh/Data/Pharaoh_General.555";
 
 	private TextureRect _background;
 	private VBoxContainer _buttonContainer;
@@ -35,8 +37,8 @@ public partial class MainMenu : Control
 
 	private void LoadMenuAssets()
 	{
-		string sgPath = ProjectSettings.GlobalizePath("res://" + GeneralSgPath);
-		string file555Path = ProjectSettings.GlobalizePath("res://" + General555Path);
+		string sgPath = ProjectSettings.GlobalizePath("res://" + PharaohUnloadedSg3);
+		string file555Path = ProjectSettings.GlobalizePath("res://" + PharaohUnloaded555);
 
 		if (!File.Exists(sgPath) || !File.Exists(file555Path))
 		{
@@ -46,7 +48,7 @@ public partial class MainMenu : Control
 
 		var sg = SGFile.FromPath(sgPath);
 		var data555 = new DataBuffer(File.ReadAllBytes(file555Path));
-
+		GD.Print($"Menu assets loaded. Total images: {sg.Images.Length}");
 		// Load background
 		var bgTexture = LoadSgImage(sg, data555, BackgroundIndex);
 		if (bgTexture != null)

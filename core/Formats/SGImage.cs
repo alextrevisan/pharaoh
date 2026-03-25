@@ -86,12 +86,20 @@ namespace Pharaoh.Core.Formats
 
         public void LoadImageData(DataBuffer file555)
         {
+            LoadImageData(file555, null);
+        }
+
+        public void LoadImageData(DataBuffer file555, DataBuffer externalBuffer)
+        {
             if (Width <= 0 || Height <= 0 || Length <= 0)
             {
+                //GD.PrintErr($"SGImage.LoadImageData: Index={Index}, Width={Width}, Height={Height}, Length={Length}, Offset={Offset}, Flags[0]={Flags[0]}, Type={Type}, BitmapId={BitmapId}");
                 throw new Exception($"Invalid image data: {Width}x{Height} len: {Length}");
             }
 
-            DataBuffer bufferZ = ExtractBuffer(file555);
+            // Usar buffer externo se disponível e se a imagem for externa
+            DataBuffer bufferToUse = (externalBuffer != null && IsExtern()) ? externalBuffer : file555;
+            DataBuffer bufferZ = ExtractBuffer(bufferToUse);
 
             var data = new SGSprite(Width, Height)
             {
@@ -141,10 +149,21 @@ namespace Pharaoh.Core.Formats
 
             if (dataLength <= 0)
             {
-                throw new Exception("Data length invalid " + dataLength);
+                throw new Exception($"Data length invalid: {Width}x{Height}, Length={Length}, AlphaLength={AlphaLength}");
             }
 
-            int offset = Offset - (Flags[0] & 0xFF);
+            // Flags[0] contém um ajuste de offset apenas para imagens "externas" dentro do mesmo arquivo
+            // Se Flags[0] == 0, usa o offset diretamente
+            int offsetAdjustment = Flags[0] & 0xFF;
+            int offset = Offset - offsetAdjustment;
+            
+            // Debug para imagens problemáticas
+            if (offset < 0 || offset > file.Size())
+            {
+                //GD.PrintErr($"Offset inválido! Offset={Offset}, Flags[0]={Flags[0]}, adjustment={offsetAdjustment}, calculated={offset}, file size={file.Size()}");
+                // Tentar usar offset direto sem ajuste
+                offset = Offset;
+            }
 
             return file.Extract(offset, dataLength);
         }

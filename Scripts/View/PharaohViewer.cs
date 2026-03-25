@@ -85,7 +85,7 @@ public partial class PharaohViewer : Control
 		_infoLabel.Text = $"Carregando {totalCount} sprites de {Path.GetFileName(_currentSgFile.Filename)}...";
 
 		int loadedCount = 0;
-		int batchSize = 100; // Carrega em lotes para não travar a UI
+		int batchSize = 100;
 
 		for (int i = 0; i < totalCount; i++)
 		{
@@ -94,7 +94,32 @@ public partial class PharaohViewer : Control
 
 			try
 			{
-				img.LoadImageData(_current555Buffer);
+				// Verificar se precisa de buffer externo
+				DataBuffer externalBuffer = null;
+				
+				if (img.IsExtern() && img.BitmapId >= 0 && img.BitmapId < _currentSgFile.Bitmaps.Length)
+				{
+					var bitmap = _currentSgFile.Bitmaps[img.BitmapId];
+					if (!string.IsNullOrEmpty(bitmap.Filename))
+					{
+						// Construir caminho do arquivo externo
+						string baseDir = Path.GetDirectoryName(_assetsMap[_currentKey]);
+						string externFilename = bitmap.Filename.Replace(".sg3", ".555");
+						string extern555Path = Path.Combine(baseDir, externFilename);
+						
+						if (File.Exists(extern555Path))
+						{
+							externalBuffer = new DataBuffer(File.ReadAllBytes(extern555Path));
+							GD.Print($"Imagem {i}: carregando dados externos de {externFilename}");
+						}
+						else
+						{
+							GD.PrintErr($"Imagem {i}: arquivo externo não encontrado {extern555Path}");
+						}
+					}
+				}
+				
+				img.LoadImageData(_current555Buffer, externalBuffer);
 				var sprite = img.Sprite;
 				if (sprite == null) continue;
 
@@ -113,7 +138,6 @@ public partial class PharaohViewer : Control
 				_spriteGrid.AddChild(tr);
 				loadedCount++;
 
-				// A cada batchSize, espera um frame para manter a UI responsiva
 				if (loadedCount % batchSize == 0)
 				{
 					_infoLabel.Text = $"Carregados {loadedCount} / {totalCount} sprites...";
@@ -122,7 +146,7 @@ public partial class PharaohViewer : Control
 			}
 			catch (Exception ex)
 			{
-				GD.PrintErr($"Erro no sprite {i}: {ex.Message}");
+				GD.PrintErr($"Erro no sprite {i}: {ex.Message}\n{ex.StackTrace}");
 			}
 		}
 
@@ -160,8 +184,9 @@ public partial class PharaohViewer : Control
 			try
 			{
 				var sg = SGFile.FromPath(sgPath);
-				var data555 = new DataBuffer(File.ReadAllBytes(pixelPath));
-				
+				var mainData555 = new DataBuffer(File.ReadAllBytes(pixelPath));
+				string baseDir = Path.GetDirectoryName(sgPath);
+
 				string exportDir = ProjectSettings.GlobalizePath("res://Assets/Original/" + key);
 				Directory.CreateDirectory(exportDir);
 
@@ -173,13 +198,71 @@ public partial class PharaohViewer : Control
 					var img = sg.Images[i];
 					if (img == null || img.Width <= 0 || img.Height <= 0) continue;
 
-					img.LoadImageData(data555);
+					// Verificar se precisa de buffer externo
+					DataBuffer externalBuffer = null;
+					
+					if (img.IsExtern() && img.BitmapId >= 0 && img.BitmapId < sg.Bitmaps.Length)
+					{
+						var bitmap = sg.Bitmaps[img.BitmapId];
+						if (!string.IsNullOrEmpty(bitmap.Filename))
+						{
+							// Converter .bmp para .555
+							string externFilename = bitmap.Filename;
+							if (externFilename.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
+							{
+								externFilename = externFilename.Substring(0, externFilename.Length - 4) + ".555";
+							}
+							else if (externFilename.EndsWith(".sg3", StringComparison.OrdinalIgnoreCase))
+							{
+								externFilename = externFilename.Substring(0, externFilename.Length - 4) + ".555";
+							}
+							
+							// Construir caminho correto - usar o diretório do SG3
+							string extern555Path = Path.Combine(Path.GetDirectoryName(sgPath), externFilename);
+							
+							if (File.Exists(extern555Path))
+							{
+								externalBuffer = new DataBuffer(File.ReadAllBytes(extern555Path));
+								GD.Print($"[{key}] Imagem {i}: usando dados externos de {externFilename}");
+							}
+							else
+							{
+								// Tentar no diretório Pharaoh/Data como fallback
+								string fallbackPath = Path.Combine(ProjectSettings.GlobalizePath("res://Pharaoh/Data"), externFilename);
+								if (File.Exists(fallbackPath))
+								{
+									externalBuffer = new DataBuffer(File.ReadAllBytes(fallbackPath));
+									GD.Print($"[{key}] Imagem {i}: usando dados externos de {externFilename} (fallback)");
+								}
+								else
+								{
+									GD.PrintErr($"[{key}] Imagem {i}: arquivo externo não encontrado {extern555Path} nem {fallbackPath}");
+								}
+							}
+						}
+						else
+						{
+							// Bitmap sem filename - usar o próprio arquivo .555 como fallback
+							GD.Print($"[{key}] Imagem {i}: Bitmap sem filename, usando arquivo principal (Flags[0]={img.Flags[0]})");
+						}
+					}
+
+					try
+					{
+						img.LoadImageData(mainData555, externalBuffer);
+					}
+					catch (Exception loadEx)
+					{
+						GD.PrintErr($"[{key}] Imagem {i}: falhou ao carregar - {loadEx.Message}");
+						continue;
+					}
+					
 					var sprite = img.Sprite;
 					if (sprite == null) continue;
 
 					byte[] rgbaData = sprite.GetRGBAData();
 					var godotImage = Image.CreateFromData(sprite.Width, sprite.Height, false, Image.Format.Rgba8, rgbaData);
-					
+
 					string fileName = $"{i}.png";
 					godotImage.SavePng(Path.Combine(exportDir, fileName));
 
@@ -194,7 +277,6 @@ public partial class PharaohViewer : Control
 						File = fileName
 					});
 
-					// Update UI occasionally during large files
 					if (i % 100 == 0)
 					{
 						_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] {key}: {i}/{totalImages}";
@@ -207,7 +289,7 @@ public partial class PharaohViewer : Control
 			}
 			catch (Exception ex)
 			{
-				GD.PrintErr($"Erro ao exportar {key}: {ex.Message}");
+				GD.PrintErr($"Erro ao exportar {key}: {ex.Message}\n{ex.StackTrace}");
 			}
 		}
 
