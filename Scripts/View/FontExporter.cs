@@ -10,14 +10,14 @@ public partial class FontExporter : Control
 	[Export] private Label StatusLabel { get; set; }
 	[Export] private Button CloseButton { get; set; }
 
-	private FontManager _fontManager;
+	private pharaoh.Scripts.Core.FontManager _fontManager;
 	private int _selectedFontIndex = -1;
 
 	private const string EXPORT_PATH = "res://Assets/Fonts";
 
 	public override void _Ready()
 	{
-		_fontManager = FontManager.Instance;
+		_fontManager = pharaoh.Scripts.Core.FontManager.Instance;
 
 		FontSelectDropdown.ItemSelected += OnFontSelected;
 		ExportButton.Pressed += OnExportPressed;

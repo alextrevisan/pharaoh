@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using System.IO;
+using pharaoh.Scripts.Core;
 
 public partial class MainMenu : Control
 {
@@ -84,7 +85,7 @@ public partial class MainMenu : Control
 		{
 			Text = text,
 			CustomMinimumSize = new Vector2(300, 40),
-			Flat = true
+			Flat = true,
 		};
 
 		if (bgTexture != null)
@@ -103,8 +104,8 @@ public partial class MainMenu : Control
 		}
 
 		// Apply font and color
-		btn.AddThemeColorOverride("font_color", new Color(0.2f, 0.1f, 0, 1)); // Dark brown
-		
+		//btn.AddThemeColorOverride("font_color", new Color(0.2f, 0.1f, 0, 1)); // Dark brown
+		btn.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnDark));
 		return btn;
 	}
 
