@@ -9,15 +9,26 @@ public partial class MainMenu : Control
 {
 	private const string PharaohUnloadedSg3 = "Pharaoh/Data/Pharaoh_Unloaded.sg3";
 	private const string PharaohUnloaded555 = "Pharaoh/Data/Pharaoh_Unloaded.555";
-
+	
+	private const int BackgroundIndex = 291;
+	
+	private const string PharaohGeneralSg3 = "Pharaoh/Data/Pharaoh_General.sg3"
+	private const string PharaohGeneral555 = "Pharaoh/Data/Pharaoh_General.555"
+	
+	private const int ButtonPressedLeftIndex = 221;
+	private const int ButtonPressedMiddleIndex = 222;
+	private const int ButtonPressedRightIndex = 223;
+	
+	private const int ButtonNormalLeftIndex = 224;
+	private const int ButtonNormalMiddleIndex = 225;
+	private const int ButtonNormalRightIndex = 226;
+	
 	private TextureRect _background;
 	private VBoxContainer _buttonContainer;
 
-	// These indices are guesses based on typical Pharaoh asset organization.
-	// In a final version, these would come from a config or be identified during research.
-	private const int BackgroundIndex = 291;
-	private const int ButtonTextureIndex = 1; // Example index for button background
-
+	
+	private const int ButtonTextureIndex = 1;
+	
 	public override void _Ready()
 	{
 		_background = GetNodeOrNull<TextureRect>("Background");
@@ -46,7 +57,7 @@ public partial class MainMenu : Control
 		{
 			_background.Texture = bgTexture;
 			_background.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
 		}
 
 		// Add buttons

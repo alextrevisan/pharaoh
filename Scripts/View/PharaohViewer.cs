@@ -3,8 +3,8 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Pharaoh.Core.Formats;
-using Pharaoh.Core.Formats.Util;
 using System.Text.Json;
+using Pharaoh.Scripts.Core;
 
 public partial class PharaohViewer : Control
 {
@@ -15,8 +15,6 @@ public partial class PharaohViewer : Control
 
 	private Dictionary<string, string> _assetsMap = new Dictionary<string, string>();
 	private string _currentKey = "";
-	private SGFile _currentSgFile;
-	private DataBuffer _current555Buffer;
 
 	public override void _Ready()
 	{
@@ -27,7 +25,7 @@ public partial class PharaohViewer : Control
 
 		string resIniPath = "res://Data/assets.ini";
 		LoadAssetsMap(resIniPath);
-		
+
 		_fileDropdown.ItemSelected += OnFileSelected;
 		_exportButton.Pressed += OnExportPressed;
 	}
@@ -40,7 +38,7 @@ public partial class PharaohViewer : Control
 		foreach (string key in config.GetSectionKeys("Graphics"))
 		{
 			string filePath = config.GetValue("Graphics", key).ToString();
-			_assetsMap[key] = ProjectSettings.GlobalizePath("res://" + filePath);
+			_assetsMap[key] = filePath;
 			_fileDropdown.AddItem(key);
 		}
 	}
@@ -49,7 +47,6 @@ public partial class PharaohViewer : Control
 	{
 		_currentKey = _fileDropdown.GetItemText((int)index);
 		string sgPath = _assetsMap[_currentKey];
-		string pixelPath = sgPath.Replace(".sg3", ".555").Replace(".sg2", ".555");
 
 		// Limpar o grid anterior
 		foreach (Node child in _spriteGrid.GetChildren())
@@ -57,82 +54,41 @@ public partial class PharaohViewer : Control
 			child.QueueFree();
 		}
 
-		try
-		{
-			_currentSgFile = SGFile.FromPath(sgPath);
-			if (File.Exists(pixelPath))
-			{
-				_current555Buffer = new DataBuffer(File.ReadAllBytes(pixelPath));
-				DisplayAllSprites();
-			}
-			else
-			{
-				_infoLabel.Text = $"Arquivo .555 não encontrado: {pixelPath}";
-			}
-		}
-		catch (Exception e)
-		{
-			_infoLabel.Text = $"Erro: {e.Message}";
-			GD.PrintErr(e);
-		}
+		// Limpar cache do SGImageLoader para o arquivo anterior
+		SGImageLoader.ClearCache();
+
+		DisplayAllSprites(sgPath);
 	}
 
-	private async void DisplayAllSprites()
+	private async void DisplayAllSprites(string sgPath)
 	{
-		if (_currentSgFile == null || _current555Buffer == null) return;
+		if (string.IsNullOrEmpty(sgPath)) return;
 
-		int totalCount = _currentSgFile.Images.Length;
-		_infoLabel.Text = $"Carregando {totalCount} sprites de {Path.GetFileName(_currentSgFile.Filename)}...";
+		_infoLabel.Text = $"Carregando sprites de {Path.GetFileName(sgPath)}...";
 
 		int loadedCount = 0;
 		int batchSize = 100;
 
-		for (int i = 0; i < totalCount; i++)
+		// Usar o método LoadAllImages do SGImageLoader
+		var textures = SGImageLoader.LoadAllImages(sgPath);
+
+		_infoLabel.Text = $"Carregados {textures.Count} sprites, exibindo...";
+
+		foreach (var kvp in textures)
 		{
-			var img = _currentSgFile.Images[i];
-			if (img == null || img.Width <= 0 || img.Height <= 0) continue;
+			int i = kvp.Key;
+			var texture = kvp.Value;
+
+			if (texture == null) continue;
 
 			try
 			{
-				// Verificar se precisa de buffer externo
-				DataBuffer externalBuffer = null;
-				
-				if (img.IsExtern() && img.BitmapId >= 0 && img.BitmapId < _currentSgFile.Bitmaps.Length)
-				{
-					var bitmap = _currentSgFile.Bitmaps[img.BitmapId];
-					if (!string.IsNullOrEmpty(bitmap.Filename))
-					{
-						// Construir caminho do arquivo externo
-						string baseDir = Path.GetDirectoryName(_assetsMap[_currentKey]);
-						string externFilename = bitmap.Filename.Replace(".sg3", ".555");
-						string extern555Path = Path.Combine(baseDir, externFilename);
-						
-						if (File.Exists(extern555Path))
-						{
-							externalBuffer = new DataBuffer(File.ReadAllBytes(extern555Path));
-							GD.Print($"Imagem {i}: carregando dados externos de {externFilename}");
-						}
-						else
-						{
-							GD.PrintErr($"Imagem {i}: arquivo externo não encontrado {extern555Path}");
-						}
-					}
-				}
-				
-				img.LoadImageData(_current555Buffer, externalBuffer);
-				var sprite = img.Sprite;
-				if (sprite == null) continue;
-
-				byte[] rgbaData = sprite.GetRGBAData();
-				var godotImage = Image.CreateFromData(sprite.Width, sprite.Height, false, Image.Format.Rgba8, rgbaData);
-				var texture = ImageTexture.CreateFromImage(godotImage);
-
 				var tr = new TextureRect
 				{
 					Texture = texture,
 					StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 					CustomMinimumSize = new Vector2(100, 100),
-					TooltipText = $"Index: {i}\nSize: {img.Width}x{img.Height}\nOffset: {img.OffX},{img.OffY}"
+					TooltipText = $"Index: {i}\nSize: {texture.GetImage().GetWidth()}x{texture.GetImage().GetHeight()}"
 				};
 
 				_spriteGrid.AddChild(tr);
@@ -140,17 +96,17 @@ public partial class PharaohViewer : Control
 
 				if (loadedCount % batchSize == 0)
 				{
-					_infoLabel.Text = $"Carregados {loadedCount} / {totalCount} sprites...";
+					_infoLabel.Text = $"Exibidos {loadedCount} / {textures.Count} sprites...";
 					await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 				}
 			}
 			catch (Exception ex)
 			{
-				GD.PrintErr($"Erro no sprite {i}: {ex.Message}\n{ex.StackTrace}");
+				GD.PrintErr($"Erro ao exibir sprite {i}: {ex.Message}");
 			}
 		}
 
-		_infoLabel.Text = $"Total: {loadedCount} sprites carregados de {Path.GetFileName(_currentSgFile.Filename)}.";
+		_infoLabel.Text = $"Total: {loadedCount} sprites exibidos de {Path.GetFileName(sgPath)}.";
 	}
 
 	private async void OnExportPressed()
@@ -165,121 +121,49 @@ public partial class PharaohViewer : Control
 		int totalFiles = _assetsMap.Count;
 		int currentFileIndex = 0;
 
+		// Limpar cache antes de começar
+		SGImageLoader.ClearCache();
+
 		foreach (var entry in _assetsMap)
 		{
 			string key = entry.Key;
 			string sgPath = entry.Value;
-			string pixelPath = sgPath.Replace(".sg3", ".555").Replace(".sg2", ".555");
 			currentFileIndex++;
-
-			if (!File.Exists(sgPath) || !File.Exists(pixelPath))
-			{
-				GD.PrintErr($"Arquivos não encontrados para {key}: {sgPath}");
-				continue;
-			}
 
 			_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] Processando {key}...";
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
 			try
 			{
-				var sg = SGFile.FromPath(sgPath);
-				var mainData555 = new DataBuffer(File.ReadAllBytes(pixelPath));
-				string baseDir = Path.GetDirectoryName(sgPath);
-
 				string exportDir = ProjectSettings.GlobalizePath("res://Assets/Original/" + key);
 				Directory.CreateDirectory(exportDir);
 
 				var metadataList = new List<object>();
-				int totalImages = sg.Images.Length;
 
-				for (int i = 0; i < totalImages; i++)
+				// Usar o método LoadAllImages do SGImageLoader
+				var textures = SGImageLoader.LoadAllImages(sgPath);
+
+				foreach (var kvp in textures)
 				{
-					var img = sg.Images[i];
-					if (img == null || img.Width <= 0 || img.Height <= 0) continue;
-
-					// Verificar se precisa de buffer externo
-					DataBuffer externalBuffer = null;
-					
-					if (img.IsExtern() && img.BitmapId >= 0 && img.BitmapId < sg.Bitmaps.Length)
-					{
-						var bitmap = sg.Bitmaps[img.BitmapId];
-						if (!string.IsNullOrEmpty(bitmap.Filename))
-						{
-							// Converter .bmp para .555
-							string externFilename = bitmap.Filename;
-							if (externFilename.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
-							{
-								externFilename = externFilename.Substring(0, externFilename.Length - 4) + ".555";
-							}
-							else if (externFilename.EndsWith(".sg3", StringComparison.OrdinalIgnoreCase))
-							{
-								externFilename = externFilename.Substring(0, externFilename.Length - 4) + ".555";
-							}
-							
-							// Construir caminho correto - usar o diretório do SG3
-							string extern555Path = Path.Combine(Path.GetDirectoryName(sgPath), externFilename);
-							
-							if (File.Exists(extern555Path))
-							{
-								externalBuffer = new DataBuffer(File.ReadAllBytes(extern555Path));
-								GD.Print($"[{key}] Imagem {i}: usando dados externos de {externFilename}");
-							}
-							else
-							{
-								// Tentar no diretório Pharaoh/Data como fallback
-								string fallbackPath = Path.Combine(ProjectSettings.GlobalizePath("res://Pharaoh/Data"), externFilename);
-								if (File.Exists(fallbackPath))
-								{
-									externalBuffer = new DataBuffer(File.ReadAllBytes(fallbackPath));
-									GD.Print($"[{key}] Imagem {i}: usando dados externos de {externFilename} (fallback)");
-								}
-								else
-								{
-									GD.PrintErr($"[{key}] Imagem {i}: arquivo externo não encontrado {extern555Path} nem {fallbackPath}");
-								}
-							}
-						}
-						else
-						{
-							// Bitmap sem filename - usar o próprio arquivo .555 como fallback
-							GD.Print($"[{key}] Imagem {i}: Bitmap sem filename, usando arquivo principal (Flags[0]={img.Flags[0]})");
-						}
-					}
-
-					try
-					{
-						img.LoadImageData(mainData555, externalBuffer);
-					}
-					catch (Exception loadEx)
-					{
-						GD.PrintErr($"[{key}] Imagem {i}: falhou ao carregar - {loadEx.Message}");
-						continue;
-					}
-					
-					var sprite = img.Sprite;
-					if (sprite == null) continue;
-
-					byte[] rgbaData = sprite.GetRGBAData();
-					var godotImage = Image.CreateFromData(sprite.Width, sprite.Height, false, Image.Format.Rgba8, rgbaData);
+					int i = kvp.Key;
+					var texture = kvp.Value;
+					var image = texture.GetImage();
 
 					string fileName = $"{i}.png";
-					godotImage.SavePng(Path.Combine(exportDir, fileName));
+					image.SavePng(Path.Combine(exportDir, fileName));
 
 					metadataList.Add(new
 					{
 						Index = i,
-						Width = img.Width,
-						Height = img.Height,
-						OffX = img.OffX,
-						OffY = img.OffY,
-						Type = img.Type,
+						Width = image.GetWidth(),
+						Height = image.GetHeight(),
+						Type = 0, // Tipo não disponível no SGImageLoader
 						File = fileName
 					});
 
 					if (i % 100 == 0)
 					{
-						_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] {key}: {i}/{totalImages}";
+						_infoLabel.Text = $"[{currentFileIndex}/{totalFiles}] {key}: {i}/{textures.Count}";
 						await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 					}
 				}
