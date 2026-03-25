@@ -265,33 +265,57 @@ public partial class FontManager : Node
 			xOffset += glyph.Width;
 		}
 
-		// Create FontFile and configure it in memory
-		var font = new FontFile();
-		int fontSize = 16;
-		Vector2I size = new Vector2I(fontSize, 0);
-		int lineHeight = maxHeight + 4;
-
-		// Set the texture at index 0
-		font.SetTextureImage(0, size, 0, atlasImage);
-
-		// Configure each glyph
-		foreach (var glyph in glyphRects)
+		// Save atlas temporarily to user://
+		string atlasPath = ProjectSettings.GlobalizePath($"user://pharaoh_font_{fontIndex}.png");
+		Error saveErr = atlasImage.SavePng(atlasPath);
+		if (saveErr != Error.Ok)
 		{
-			int unicode = (int)glyph.Char;
-			var rect = charRects[glyphRects.IndexOf(glyph)];
-
-			// Set glyph properties
-			font.SetGlyphAdvance(0, fontSize, unicode, new Vector2(glyph.Width, 0));
-			font.SetGlyphOffset(0, size, unicode, new Vector2(0, -glyph.Height + 2));
-			font.SetGlyphSize(0, size, unicode, new Vector2(glyph.Width, glyph.Height));
-			font.SetGlyphTextureIdx(0, size, unicode, 0);
-			font.SetGlyphUVRect(0, size, unicode, new Rect2(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y));
+			GD.PrintErr($"Failed to save atlas: {saveErr}");
 		}
 
-		// Add space character fallback
-		font.SetGlyphAdvance(0, fontSize, ' ', new Vector2(8, 0));
+		// Generate FNT content
+		var fntLines = new List<string>();
+		fntLines.Add($"info face=\"{faceName}\" size=16 bold=0 italic=0 charset=\"\" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1");
+		fntLines.Add($"common lineHeight={maxHeight + 4} base={maxHeight} scaleW={atlasWidth} scaleH={atlasHeight} pages=1 packed=0");
+		fntLines.Add($"page id=0 file=\"pharaoh_font_{fontIndex}.png\"");
+		fntLines.Add($"chars count={glyphRects.Count}");
 
-		GD.Print($"Font '{faceName}' created in memory with {glyphRects.Count} glyphs");
+		for (int i = 0; i < glyphRects.Count; i++)
+		{
+			var glyph = glyphRects[i];
+			var rect = charRects[i];
+			int unicode = (int)glyph.Char;
+			fntLines.Add($"char id={unicode} x={(int)rect.Position.X} y={(int)rect.Position.Y} width={(int)rect.Size.X} height={(int)rect.Size.Y} xoffset=0 yoffset=0 xadvance={(int)rect.Size.X} page=0 chnl=15");
+		}
+		fntLines.Add($"char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=8 page=0 chnl=15");
+
+		// Write FNT temporarily
+		string fntPath = ProjectSettings.GlobalizePath($"user://pharaoh_font_{fontIndex}.fnt");
+		File.WriteAllText(fntPath, string.Join("\n", fntLines));
+
+		// Load the font using Godot's bitmap font loader
+		var font = new FontFile();
+		Error loadErr = font.LoadBitmapFont($"user://pharaoh_font_{fontIndex}.fnt");
+
+		if (loadErr != Error.Ok)
+		{
+			GD.PrintErr($"Failed to load bitmap font: {loadErr}");
+		}
+		else
+		{
+			GD.Print($"Font '{faceName}' loaded successfully with {glyphRects.Count} glyphs");
+		}
+
+		// Clean up temporary files
+		try
+		{
+			if (File.Exists(atlasPath)) File.Delete(atlasPath);
+			if (File.Exists(fntPath)) File.Delete(fntPath);
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr($"Failed to clean up temp files: {e.Message}");
+		}
 
 		return font;
 	}
