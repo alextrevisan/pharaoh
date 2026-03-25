@@ -20,7 +20,7 @@ public partial class FontManager : Node
 		BaseFont0,           // 0 - unnamed
 		BaseFont1,           // 1 - unnamed
 		SmallPlain,          // 2
-		NormalBackOnLight,   // 3
+		NormalBlackOnLight,   // 3
 		NormalWhiteOnDark,   // 4
 		NormalYellow,        // 5 - Yellow font for Pharaoh
 		NormalBlue,          // 6 - Blue font for Pharaoh

@@ -30,7 +30,37 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=101740218]
-custom_minimum_size = Vector2(400, 0)
+custom_minimum_size = Vector2(250, 0)
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
+
+[node name="ActivisionWebsite" type="Button" parent="CenterContainer/VBoxContainer" unique_id=778495934]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Activision Website"
+
+[node name="Play" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1910141657]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Play Pharaoh/Cleopatra"
+
+[node name="MissionEditor" type="Button" parent="CenterContainer/VBoxContainer" unique_id=100262024]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Mission Editor"
+
+[node name="GreatestFamilies" type="Button" parent="CenterContainer/VBoxContainer" unique_id=399879203]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Greatest Families"
+
+[node name="Quit" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1241132484]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Quit"
