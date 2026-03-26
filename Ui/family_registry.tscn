@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bln3k1la25hk0"]
 
-[ext_resource type="Script" uid="uid://dcd2y84xjr31i" path="res://Scripts/View/FamilyRegistry.cs" id="1_loeda"]
+[ext_resource type="Script" uid="uid://biqwv3csrkt36" path="res://Scripts/View/FamilyRegistry.cs" id="1_loeda"]
 
 [node name="FamilyRegistry" type="Control" unique_id=1188663514]
 layout_mode = 3

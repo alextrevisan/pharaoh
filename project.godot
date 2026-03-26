@@ -17,13 +17,14 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-FontManager="*uid://ckod3txutnrjl"
+FontManager="*uid://b1b5wb1oi0uhr"
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=480
+window/size/viewport_width=1920
+window/size/viewport_height=1440
 window/stretch/aspect="ignore"
+window/stretch/scale=3.0
 
 [dotnet]
 
@@ -35,5 +36,7 @@ project/assembly_name="pharaoh"
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=3
 rendering_device/driver.windows="d3d12"
+viewport/hdr_2d=true
+2d/snap/snap_2d_transforms_to_pixel=true
