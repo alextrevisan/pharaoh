@@ -7,8 +7,8 @@ namespace pharaoh.Scripts.View;
 
 public partial class MainMenu : Control
 {
-	private const string PharaohUnloadedSg3 = "res://Pharaoh/Data/Pharaoh_Unloaded.sg3";
-	private const string PharaohGeneralSg3 = "res://Pharaoh/Data/Pharaoh_General.sg3";
+	private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
+	private const string PharaohGeneralSg3 = "res://Data/Pharaoh_General.sg3";
 
 	private const int BackgroundIndex = 291;
 

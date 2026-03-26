@@ -5,7 +5,7 @@ namespace pharaoh.Scripts.View;
 
 public partial class SpashScreen : Control
 {
-	private const string PharaohUnloadedSg3 = "res://Pharaoh/Data/Pharaoh_Unloaded.sg3";
+	private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
 	private const int BackgroundIndex = 424;
 	
 	private TextureRect _background;

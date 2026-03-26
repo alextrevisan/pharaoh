@@ -56,7 +56,7 @@ public partial class FontManager : Node
 
 	private void LoadFonts()
 	{
-		string sgPath = ProjectSettings.GlobalizePath("res://Pharaoh/Data/Pharaoh_Fonts.sg3");
+		string sgPath = ProjectSettings.GlobalizePath("res://Data/Pharaoh_Fonts.sg3");
 		string pixelPath = sgPath.Replace(".sg3", ".555");
 
 		if (!File.Exists(sgPath))
@@ -71,14 +71,14 @@ public partial class FontManager : Node
 			var data555 = new DataBuffer(File.ReadAllBytes(pixelPath));
 
 			// Basic Fonts (80 chars each) - using in-memory creation
-			Fonts[0] = CreateFontInMemory(sg, data555, 26, CharsBase, 80, 0);
-			Fonts[1] = CreateFontInMemory(sg, data555, 106, CharsBase, 80, 1);
+			Fonts[0] = CreateFont(sg, data555, 26, CharsBase, 80, 0);
+			Fonts[1] = CreateFont(sg, data555, 106, CharsBase, 80, 1);
 
 			// Extended Fonts (134 chars each) - using in-memory creation
 			int[] startIndices = { 200, 334, 468, 602, 736, 870, 1004, 1138, 1272, 1406 };
 			for (int i = 0; i < startIndices.Length; i++)
 			{
-				Fonts[i + 2] = CreateFontInMemory(sg, data555, startIndices[i], CharsFull, 134, i + 2);
+				Fonts[i + 2] = CreateFont(sg, data555, startIndices[i], CharsFull, 134, i + 2);
 			}
 
 			GD.Print("All Pharaoh fonts loaded successfully in memory.");

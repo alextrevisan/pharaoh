@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bln3k1la25hk0"]
 
-[ext_resource type="Script" uid="uid://biqwv3csrkt36" path="res://Scripts/View/FamilyRegistry.cs" id="1_loeda"]
-[ext_resource type="Texture2D" uid="uid://cyb68hjxhc6nd" path="res://Assets/Original/Pharaoh_Unloaded/653.png" id="2_y5vwq"]
+[ext_resource type="Script" uid="uid://dcd2y84xjr31i" path="res://Scripts/View/FamilyRegistry.cs" id="1_loeda"]
 
 [node name="FamilyRegistry" type="Control" unique_id=1188663514]
 layout_mode = 3
@@ -20,7 +19,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_y5vwq")
 
 [node name="FamilyRegistryPanel" type="Panel" parent="." unique_id=1634195885]
 unique_name_in_owner = true
@@ -30,9 +28,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -382.0
-offset_top = -398.5
-offset_right = 382.0
-offset_bottom = 336.5
+offset_left = -221.0
+offset_top = -150.0
+offset_right = 216.0
+offset_bottom = 174.0
 grow_horizontal = 2
 grow_vertical = 2

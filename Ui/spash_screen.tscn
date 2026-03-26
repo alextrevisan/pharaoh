@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ccbvc1btoaydi"]
 
-[ext_resource type="Script" uid="uid://c6q12e7i4u5uw" path="res://Scripts/View/SpashScreen.cs" id="1_8npa5"]
+[ext_resource type="Script" uid="uid://csen56y0xe478" path="res://Scripts/View/SpashScreen.cs" id="1_8npa5"]
 
 [node name="SpashScreen" type="Control" unique_id=1334625976]
 layout_mode = 3

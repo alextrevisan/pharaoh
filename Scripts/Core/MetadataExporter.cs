@@ -49,9 +49,8 @@ namespace Pharaoh.Scripts.Core
 				var key = parts[0].Trim();
 				var relativeSgPath = parts[1].Trim().Trim('"');
 				
-				// Fix case sensitivity: assets.ini uses 'pharaoh/Data', filesystem has 'Pharaoh/Data'
 				if (relativeSgPath.StartsWith("pharaoh/")) {
-					relativeSgPath = "Pharaoh/" + relativeSgPath.Substring(8);
+					relativeSgPath = relativeSgPath.Substring(8);
 				}
 
 				string fullSgPath = ProjectSettings.GlobalizePath("res://" + relativeSgPath);

@@ -106,7 +106,7 @@ public partial class FontTextureExporter : Control
 	{
 		try
 		{
-			string sgPath = ProjectSettings.GlobalizePath("res://Pharaoh/Data/Pharaoh_Fonts.sg3");
+			string sgPath = ProjectSettings.GlobalizePath("res://Data/Pharaoh_Fonts.sg3");
 			string pixelPath = sgPath.Replace(".sg3", ".555");
 
 			if (!File.Exists(sgPath) || !File.Exists(pixelPath))
