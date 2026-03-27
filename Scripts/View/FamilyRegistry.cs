@@ -28,5 +28,8 @@ public partial class FamilyRegistry : Control
 
 		if (_panel != null)
 			_panel.AddThemeStyleboxOverride("panel", PanelStyleBuilder.Build());
+		
+		var familyRegistryLabel = GetNode<Label>("%FamilyRegistry");
+		familyRegistryLabel.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight));
 	}
 }

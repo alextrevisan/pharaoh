@@ -184,7 +184,7 @@ namespace Pharaoh.Scripts.Core
 						var texture = ImageTexture.CreateFromImage(godotImage);
 						result[i] = texture;
 					}
-					catch (Exception e)
+					catch (Exception)
 					{
 						//GD.PrintErr($"SGImageLoader: Falha ao carregar imagem {i}: {e.Message}");
 					}

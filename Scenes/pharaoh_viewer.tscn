@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c1v2x3y405w6"]
 
-[ext_resource type="Script" uid="uid://dqc3t2xbww8yt" path="res://Scripts/View/PharaohViewer.cs" id="1_x1y2z"]
+[ext_resource type="Script" uid="uid://dpwhnlth54oul" path="res://Scripts/View/PharaohViewer.cs" id="1_x1y2z"]
 
 [node name="PharaohViewer" type="Control" unique_id=873759497]
 layout_mode = 3

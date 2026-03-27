@@ -33,7 +33,7 @@ func draw_debug_glyph(image: Image, rect: Rect2, pos:int):
 # =========================
 
 func load_bitmap_font() -> FontFile:
-	var texture: CompressedTexture2D = preload('res://Assets/Fonts/font_texture_3.png')
+	var texture: CompressedTexture2D# = preload('res://Assets/Fonts/font_texture_3.png')
 	var image: Image = texture.get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	
