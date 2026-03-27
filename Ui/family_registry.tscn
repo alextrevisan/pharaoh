@@ -40,9 +40,9 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
+offset_left = 16.0
 offset_top = 16.0
-offset_right = -8.0
+offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -52,3 +52,37 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Family Registry"
 horizontal_alignment = 1
+
+[node name="ItemList" type="ItemList" parent="FamilyRegistryPanel/VBoxContainer" unique_id=264080084]
+layout_mode = 2
+size_flags_vertical = 3
+text_overrun_behavior = 1
+item_count = 1
+item_0/text = "Masmorra"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="FamilyRegistryPanel/VBoxContainer" unique_id=104247257]
+layout_mode = 2
+alignment = 1
+
+[node name="Button" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=1780729031]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Create Family"
+
+[node name="Button2" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2072539361]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Delete Family"
+
+[node name="Button3" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2092654054]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Proceed"
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="FamilyRegistryPanel/VBoxContainer" unique_id=269017525]
+layout_mode = 2
+alignment = 1
+
+[node name="Button" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer2" unique_id=156602935]
+layout_mode = 2
+text = "Return to main menu"

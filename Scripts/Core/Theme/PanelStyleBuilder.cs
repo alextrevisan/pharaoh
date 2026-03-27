@@ -1,7 +1,7 @@
 using Godot;
 using Pharaoh.Scripts.Core;
 
-namespace pharaoh.Scripts.Core;
+namespace pharaoh.Scripts.Core.Theme;
 
 /// <summary>
 /// Builds a Godot StyleBoxTexture 9-patch from Pharaoh_General.sg3 panel border tiles.

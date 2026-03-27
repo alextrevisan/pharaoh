@@ -15,7 +15,6 @@ public partial class FamilyRegistry : Control
 	public override void _Ready()
 	{
 		_background = GetNodeOrNull<TextureRect>("%Background");
-		_panel = GetNodeOrNull<Panel>("%FamilyRegistryPanel");
 
 		var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
 		if (bgTexture != null)
@@ -25,11 +24,5 @@ public partial class FamilyRegistry : Control
 			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
 			_background.TextureFilter = TextureFilterEnum.Linear;
 		}
-
-		if (_panel != null)
-			_panel.AddThemeStyleboxOverride("panel", PanelStyleBuilder.Build());
-		
-		var familyRegistryLabel = GetNode<Label>("%FamilyRegistry");
-		familyRegistryLabel.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight));
 	}
 }
