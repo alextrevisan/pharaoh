@@ -64,17 +64,20 @@ item_0/text = "Masmorra"
 layout_mode = 2
 alignment = 1
 
-[node name="Button" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=1780729031]
+[node name="CreateFamily" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=1780729031]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Create Family"
 
-[node name="Button2" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2072539361]
+[node name="DeleteFamily" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2072539361]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Delete Family"
 
-[node name="Button3" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2092654054]
+[node name="Proceed" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2092654054]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Proceed"
@@ -83,6 +86,7 @@ text = "Proceed"
 layout_mode = 2
 alignment = 1
 
-[node name="Button" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer2" unique_id=156602935]
+[node name="ReturnToMainMenu" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer2" unique_id=156602935]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Return to main menu"

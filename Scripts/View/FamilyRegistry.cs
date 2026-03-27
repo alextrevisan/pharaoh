@@ -24,5 +24,12 @@ public partial class FamilyRegistry : Control
 			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
 			_background.TextureFilter = TextureFilterEnum.Linear;
 		}
+		
+		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
+	}
+
+	private void ReturnToMainMenuPressed()
+	{
+		GetTree().ChangeSceneToFile("res://Ui/main_menu.tscn");
 	}
 }

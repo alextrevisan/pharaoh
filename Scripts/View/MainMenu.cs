@@ -16,7 +16,10 @@ public partial class MainMenu : Control
 	{
 		_background = GetNodeOrNull<TextureRect>("Background");
 		_background.TextureFilter = TextureFilterEnum.Linear;
-
+		
+		GetNode<Button>("%Play").Pressed += OnPlayButtonPressed;
+		GetNode<Button>("%Quit").Pressed += () =>  GetTree().Quit(); 
+		
 		LoadMenuAssets();
 	}
 	
