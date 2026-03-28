@@ -67,9 +67,9 @@ public static class DialogButtonStyleBuilder
             TextureMarginBottom   = TileSize,
             AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.Tile,
             AxisStretchVertical   = StyleBoxTexture.AxisStretchMode.Stretch,
-            ContentMarginLeft     = 8f,
-            ContentMarginRight    = 8f,
-            ContentMarginTop      = 6f,
+            ContentMarginLeft     = 6f,
+            ContentMarginRight    = 6f,
+            ContentMarginTop      = 3f,
             ContentMarginBottom   = 0f,
         };
     }

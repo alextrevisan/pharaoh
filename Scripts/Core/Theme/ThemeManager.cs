@@ -82,7 +82,7 @@ public partial class ThemeManager : Node
 
 	private void SetupLabelTheme(Godot.Theme theme)
 	{
-		var font = FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight);
+		var font = FontManager.Instance.GetFont(FontManager.FontType.NormalBlackOnLight);
 		if (font != null)
 		{
 			theme.SetFont("font", "Label", font);

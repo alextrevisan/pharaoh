@@ -26,7 +26,8 @@ public partial class FamilyRegistry : Control
 
 		ApplyDialogButtonStyle();
 
-		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
+		GetNode<Button>("%CreateFamily").Pressed      += () => GetTree().ChangeSceneToFile("res://Ui/enter_family_name.tscn");
+		GetNode<Button>("%ReturnToMainMenu").Pressed  += ReturnToMainMenuPressed;
 	}
 
 	private void ApplyDialogButtonStyle()
