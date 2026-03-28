@@ -2,7 +2,6 @@
 .godot/
 /android/
 /ios/
-*.uid
 
 # Mono/C# specific ignores
 bin/
@@ -41,3 +40,5 @@ Pharaoh
 Assets
 Ozymandias
 Data
+*.png
+*.png.import

@@ -1,5 +1,4 @@
 using Godot;
-using pharaoh.Scripts.Core;
 using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
@@ -10,7 +9,6 @@ public partial class FamilyRegistry : Control
 	private const int BackgroundIndex = 653;
 
 	private TextureRect _background;
-	private Panel _panel;
 
 	public override void _Ready()
 	{
@@ -24,7 +22,7 @@ public partial class FamilyRegistry : Control
 			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
 			_background.TextureFilter = TextureFilterEnum.Linear;
 		}
-		
+
 		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
 	}
 

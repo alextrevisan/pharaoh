@@ -33,8 +33,36 @@ public partial class ThemeManager : Node
 
 	private void SetupPanelTheme(Godot.Theme theme)
 	{
-		var panelStyle = PanelStyleBuilder.Build();
-		theme.SetStylebox("panel", "Panel", panelStyle);
+		theme.SetStylebox("panel", "Panel", PanelStyleBuilder.Build());
+		SetupItemListTheme(theme);
+	}
+
+	private void SetupItemListTheme(Godot.Theme theme)
+	{
+		theme.SetStylebox("panel", "ItemList", ListBoxStyleBuilder.Build());
+
+		// Use the light font; modulate color to distinguish selected vs normal
+		var font = FontManager.Instance.GetFont(FontManager.FontType.NormalWhiteOnDark);
+		if (font != null)
+			theme.SetFont("font", "ItemList", font);
+
+		// Selected item: full brightness; unselected: darker
+		theme.SetColor("font_selected_color", "ItemList", new Color(1f, 1f, 1f, 1f));
+		theme.SetColor("font_color",          "ItemList", new Color(0.25f, 0.25f, 0.25f, 1f));
+
+		// Remove selection highlight, cursor, and separators — only font colour changes
+		var empty = new StyleBoxEmpty();
+		theme.SetStylebox("selected",                "ItemList", empty);
+		theme.SetStylebox("selected_focus",          "ItemList", empty);
+		theme.SetStylebox("hovered",                 "ItemList", empty);
+		theme.SetStylebox("hovered_selected",        "ItemList", empty);
+		theme.SetStylebox("hovered_selected_focus",  "ItemList", empty);
+		theme.SetStylebox("cursor",                  "ItemList", empty);
+		theme.SetStylebox("cursor_unfocused",        "ItemList", empty);
+
+		// Transparent separator line and zero spacing between items
+		theme.SetColor("guide_color", "ItemList", new Color(0, 0, 0, 0));
+		theme.SetConstant("v_separation", "ItemList", 0);
 	}
 
 	private void SetupButtonTheme(Godot.Theme theme)

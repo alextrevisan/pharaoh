@@ -1,0 +1,13 @@
+<Project Sdk="Godot.NET.Sdk/4.6.1">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="core/**" />
+    <Compile Remove="Ozymandias/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="core\core.csproj" />
+  </ItemGroup>
+</Project>
