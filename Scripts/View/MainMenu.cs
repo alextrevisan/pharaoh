@@ -1,6 +1,6 @@
-using System.Collections.Generic;
 using Godot;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.Core.Theme;
 using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
@@ -16,13 +16,14 @@ public partial class MainMenu : Control
 	{
 		_background = GetNodeOrNull<TextureRect>("Background");
 		_background.TextureFilter = TextureFilterEnum.Linear;
-		
+
 		GetNode<Button>("%Play").Pressed += OnPlayButtonPressed;
-		GetNode<Button>("%Quit").Pressed += () =>  GetTree().Quit(); 
-		
+		GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
+
 		LoadMenuAssets();
+		ApplyButtonStyle();
 	}
-	
+
 	private void OnPlayButtonPressed()
 	{
 		GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
@@ -30,7 +31,6 @@ public partial class MainMenu : Control
 
 	private void LoadMenuAssets()
 	{
-		// Load background
 		var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
 		if (bgTexture != null)
 		{
@@ -38,7 +38,19 @@ public partial class MainMenu : Control
 			_background.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
 			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
 		}
+	}
 
-		// Buttons now use global theme from ThemeManager autoload
+	private void ApplyButtonStyle()
+	{
+		var (normal, pressed, hover) = ButtonStyleBuilder.Build();
+
+		foreach (var path in new[] { "%Play", "%ActivisionWebsite", "%MissionEditor", "%GreatestFamilies", "%Quit" })
+		{
+			var btn = GetNodeOrNull<Button>(path);
+			if (btn == null) continue;
+			btn.AddThemeStyleboxOverride("normal",  normal);
+			btn.AddThemeStyleboxOverride("pressed", pressed);
+			btn.AddThemeStyleboxOverride("hover",   hover);
+		}
 	}
 }

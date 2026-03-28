@@ -1,4 +1,5 @@
 using Godot;
+using pharaoh.Scripts.Core.Theme;
 using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
@@ -23,7 +24,23 @@ public partial class FamilyRegistry : Control
 			_background.TextureFilter = TextureFilterEnum.Linear;
 		}
 
+		ApplyDialogButtonStyle();
+
 		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
+	}
+
+	private void ApplyDialogButtonStyle()
+	{
+		var (normal, pressed, hover) = DialogButtonStyleBuilder.Build();
+
+		foreach (var path in new[] { "%CreateFamily", "%DeleteFamily", "%Proceed", "%ReturnToMainMenu" })
+		{
+			var btn = GetNodeOrNull<Button>(path);
+			if (btn == null) continue;
+			btn.AddThemeStyleboxOverride("normal",  normal);
+			btn.AddThemeStyleboxOverride("pressed", pressed);
+			btn.AddThemeStyleboxOverride("hover",   hover);
+		}
 	}
 
 	private void ReturnToMainMenuPressed()

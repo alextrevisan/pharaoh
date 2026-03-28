@@ -67,7 +67,7 @@ public partial class ThemeManager : Node
 
 	private void SetupButtonTheme(Godot.Theme theme)
 	{
-		var (normal, pressed, hover) = ButtonStyleBuilder.Build();
+		var (normal, pressed, hover) = DialogButtonStyleBuilder.Build();
 
 		theme.SetStylebox("normal", "Button", normal);
 		theme.SetStylebox("pressed", "Button", pressed);
