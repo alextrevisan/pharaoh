@@ -7,7 +7,7 @@ namespace pharaoh.Scripts.View;
 
 public partial class EnterFamilyName : Control
 {
-    private const int BackgroundIndex = 653;
+    private const int BackgroundIndex = 291;
 
     private static readonly PackedScene NamePickerScene = GD.Load<PackedScene>("res://Ui/egyptian_name_picker.tscn");
 
