@@ -14,7 +14,6 @@ namespace pharaoh.Scripts.Core.Theme;
 /// </summary>
 public static class ButtonStyleBuilder
 {
-    private const string PharaohGeneralSg3 = "res://Data/Pharaoh_General.sg3";
 
     // Normal state indices
     private const int ButtonNormalLeftIndex = 221;
@@ -50,9 +49,9 @@ public static class ButtonStyleBuilder
 
     private static StyleBoxTexture CreateButtonStyle(int leftIndex, int middleIndex, int rightIndex)
     {
-        var left = SGImageLoader.LoadImage(PharaohGeneralSg3, leftIndex);
-        var middle = SGImageLoader.LoadImage(PharaohGeneralSg3, middleIndex);
-        var right = SGImageLoader.LoadImage(PharaohGeneralSg3, rightIndex);
+        var left = SGImageLoader.LoadImage(PharaohFiles.General, leftIndex);
+        var middle = SGImageLoader.LoadImage(PharaohFiles.General, middleIndex);
+        var right = SGImageLoader.LoadImage(PharaohFiles.General, rightIndex);
 
         if (left == null || middle == null || right == null)
         {

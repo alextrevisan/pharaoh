@@ -7,29 +7,23 @@ namespace pharaoh.Scripts.View;
 
 public partial class EnterFamilyName : Control
 {
-    private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
-    private const string PharaohGeneralSg3  = "res://Data/Pharaoh_General.sg3";
     private const int BackgroundIndex = 653;
 
-    private static readonly string[] EgyptianNames =
-    [
-        "Amunet", "Ankhesenamun", "Bastet", "Hatshepsut", "Isis",
-        "Kiya", "Merit", "Nefertari", "Nefertiti", "Amenhotep",
-        "Djoser", "Horemheb", "Imhotep", "Khafre", "Khufu",
-        "Mentuhotep", "Narmer", "Ramesses", "Senusret", "Thutmose",
-        "Tutankhamun", "Ahmose", "Akhenaten", "Merneptah", "Seti",
-    ];
+    private static readonly PackedScene NamePickerScene = GD.Load<PackedScene>("res://Ui/egyptian_name_picker.tscn");
+
+    public static string CurrentFamilyName = string.Empty;
 
     private LineEdit _nameInput;
-    private CheckBox _egyptianNameCheck;
+
+    private bool EgyptianNamePickerIsOpen = false;
 
     public override void _Ready()
     {
-        var background     = GetNodeOrNull<TextureRect>("%Background");
-        _nameInput         = GetNodeOrNull<LineEdit>("%FamilyNameInput");
-        _egyptianNameCheck = GetNodeOrNull<CheckBox>("%ChooseEgyptianName");
+        var background = GetNodeOrNull<TextureRect>("%Background");
+        _nameInput     = GetNodeOrNull<LineEdit>("%FamilyNameInput");
+        _nameInput.Text = CurrentFamilyName;
 
-        var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
+        var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
         if (bgTexture != null)
         {
             background.Texture       = bgTexture;
@@ -40,8 +34,8 @@ public partial class EnterFamilyName : Control
 
         ApplyStyles();
 
-        _egyptianNameCheck.Toggled += OnEgyptianNameToggled;
-        GetNode<TextureButton>("%ContinueButton").Pressed += OnContinuePressed;
+        GetNode<Button>("%ChooseEgyptianName").Pressed         += OnChooseEgyptianNamePressed;
+        GetNode<TextureButton>("%ContinueButton").Pressed      += OnContinuePressed;
 
         _nameInput.GrabFocus();
     }
@@ -61,8 +55,8 @@ public partial class EnterFamilyName : Control
         var continueBtn = GetNodeOrNull<TextureButton>("%ContinueButton");
         if (continueBtn != null)
         {
-            var texNormal  = SGImageLoader.LoadImage(PharaohGeneralSg3, 326);
-            var texPressed = SGImageLoader.LoadImage(PharaohGeneralSg3, 327);
+            var texNormal  = SGImageLoader.LoadImage(PharaohFiles.General, 326);
+            var texPressed = SGImageLoader.LoadImage(PharaohFiles.General, 327);
 
             if (texNormal  != null) continueBtn.TextureNormal  = texNormal;
             if (texPressed != null)
@@ -71,41 +65,17 @@ public partial class EnterFamilyName : Control
                 continueBtn.TextureHover   = texPressed;
             }
         }
-
-        // LineEdit: parchment-coloured background, thin dark border
-        if (_nameInput != null)
-        {
-            var style = new StyleBoxFlat
-            {
-                BgColor           = new Color(0.82f, 0.72f, 0.52f, 1f),
-                BorderWidthLeft   = 1,
-                BorderWidthTop    = 1,
-                BorderWidthRight  = 1,
-                BorderWidthBottom = 1,
-                BorderColor       = new Color(0.3f, 0.2f, 0.1f, 1f),
-                ContentMarginLeft  = 4,
-                ContentMarginRight = 4,
-            };
-            _nameInput.AddThemeStyleboxOverride("normal", style);
-            _nameInput.AddThemeStyleboxOverride("focus",  style);
-        }
     }
 
-    private void OnEgyptianNameToggled(bool toggled)
+    private void OnChooseEgyptianNamePressed()
     {
-        if (toggled)
-        {
-            var rng = new RandomNumberGenerator();
-            rng.Randomize();
-            _nameInput.Text     = EgyptianNames[rng.RandiRange(0, EgyptianNames.Length - 1)];
-            _nameInput.Editable = false;
-        }
-        else
-        {
-            _nameInput.Text     = string.Empty;
-            _nameInput.Editable = true;
-            _nameInput.GrabFocus();
-        }
+        var picker = NamePickerScene.Instantiate<EgyptianNamePicker>();
+        picker.Connect("NameSelected",
+            Callable.From<string>(name => {
+                _nameInput.Text = name;
+            }));
+        EgyptianNamePickerIsOpen = true;
+        AddChild(picker);
     }
 
     private void OnContinuePressed()
@@ -121,4 +91,17 @@ public partial class EnterFamilyName : Control
         GD.Print($"New family: {familyName}");
         GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
     }
+
+    public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+		{
+            if (EgyptianNamePickerIsOpen)
+            {
+                EgyptianNamePickerIsOpen = false;
+                return;
+            }
+			GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+		}
+	}
 }

@@ -1,11 +1,11 @@
 using Godot;
+using pharaoh.Scripts.Core;
 using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
 public partial class SpashScreen : Control
 {
-	private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
 	private const int BackgroundIndex = 424;
 	
 	private TextureRect _background;
@@ -13,7 +13,7 @@ public partial class SpashScreen : Control
 	public override void _Ready()
 	{
 		_background = GetNodeOrNull<TextureRect>("%Background");
-		var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
+		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
 		
 		if (bgTexture == null)
 			return;

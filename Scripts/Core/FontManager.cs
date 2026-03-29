@@ -56,7 +56,7 @@ public partial class FontManager : Node
 
 	private void LoadFonts()
 	{
-		string sgPath = ProjectSettings.GlobalizePath("res://Data/Pharaoh_Fonts.sg3");
+		string sgPath = ProjectSettings.GlobalizePath(PharaohFiles.Fonts);
 		string pixelPath = sgPath.Replace(".sg3", ".555");
 
 		if (!File.Exists(sgPath))

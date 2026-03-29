@@ -7,7 +7,6 @@ namespace pharaoh.Scripts.View;
 
 public partial class MainMenu : Control
 {
-	private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
 	private const int BackgroundIndex = 291;
 
 	private TextureRect _background;
@@ -31,7 +30,7 @@ public partial class MainMenu : Control
 
 	private void LoadMenuAssets()
 	{
-		var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
+		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
 		if (bgTexture != null)
 		{
 			_background.Texture = bgTexture;

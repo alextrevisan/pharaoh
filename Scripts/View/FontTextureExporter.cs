@@ -4,6 +4,7 @@ using System.IO;
 using System.Collections.Generic;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
+using pharaoh.Scripts.Core;
 
 public partial class FontTextureExporter : Control
 {
@@ -106,7 +107,7 @@ public partial class FontTextureExporter : Control
 	{
 		try
 		{
-			string sgPath = ProjectSettings.GlobalizePath("res://Data/Pharaoh_Fonts.sg3");
+			string sgPath = ProjectSettings.GlobalizePath(PharaohFiles.Fonts);
 			string pixelPath = sgPath.Replace(".sg3", ".555");
 
 			if (!File.Exists(sgPath) || !File.Exists(pixelPath))

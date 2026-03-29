@@ -27,6 +27,9 @@ public partial class ThemeManager : Node
 		// Setup Label fonts
 		SetupLabelTheme(theme);
 
+		// Setup LineEdit style
+		SetupLineEditTheme(theme);
+
 		// Apply theme to root
 		GetTree().Root.Theme = theme;
 	}
@@ -87,5 +90,17 @@ public partial class ThemeManager : Node
 		{
 			theme.SetFont("font", "Label", font);
 		}
+	}
+
+	private static void SetupLineEditTheme(Godot.Theme theme)
+	{
+		var style = LineEditStyleBuilder.Build();
+		theme.SetStylebox("normal",    "LineEdit", style);
+		theme.SetStylebox("focus",     "LineEdit", style);
+		theme.SetStylebox("read_only", "LineEdit", style);
+
+		var font = FontManager.Instance.GetFont(FontManager.FontType.NormalWhiteOnDark);
+		if (font != null)
+			theme.SetFont("font", "LineEdit", font);
 	}
 }

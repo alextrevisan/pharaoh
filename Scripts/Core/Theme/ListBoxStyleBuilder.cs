@@ -22,7 +22,6 @@ namespace pharaoh.Scripts.Core.Theme;
 /// </summary>
 public static class ListBoxStyleBuilder
 {
-    private const string PharaohGeneralSg3 = "res://Data/Pharaoh_General.sg3";
 
     private const int TileSize  = 16;
     private const int TileStart = 645;
@@ -75,7 +74,7 @@ public static class ListBoxStyleBuilder
 
     private static void BlitTileAt(Image target, int tileIndex, int pixelX, int pixelY)
     {
-        var tex = SGImageLoader.LoadImage(PharaohGeneralSg3, tileIndex);
+        var tex = SGImageLoader.LoadImage(PharaohFiles.General, tileIndex);
         if (tex == null)
         {
             GD.PrintErr($"ListBoxStyleBuilder: Could not load tile {tileIndex}");

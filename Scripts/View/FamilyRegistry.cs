@@ -1,4 +1,5 @@
-using Godot;
+ 	using Godot;
+using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
 using Pharaoh.Scripts.Core;
 
@@ -6,7 +7,6 @@ namespace pharaoh.Scripts.View;
 
 public partial class FamilyRegistry : Control
 {
-	private const string PharaohUnloadedSg3 = "res://Data/Pharaoh_Unloaded.sg3";
 	private const int BackgroundIndex = 653;
 
 	private TextureRect _background;
@@ -15,7 +15,7 @@ public partial class FamilyRegistry : Control
 	{
 		_background = GetNodeOrNull<TextureRect>("%Background");
 
-		var bgTexture = SGImageLoader.LoadImage(PharaohUnloadedSg3, BackgroundIndex);
+		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
 		if (bgTexture != null)
 		{
 			_background.Texture = bgTexture;

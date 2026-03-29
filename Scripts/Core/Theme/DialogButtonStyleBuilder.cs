@@ -24,7 +24,6 @@ namespace pharaoh.Scripts.Core.Theme;
 /// </summary>
 public static class DialogButtonStyleBuilder
 {
-    private const string PharaohGeneralSg3 = "res://Data/Pharaoh_General.sg3";
     private const int TileSize = 16;
 
     private static readonly int[,] NormalTiles =
@@ -87,7 +86,7 @@ public static class DialogButtonStyleBuilder
                 if (idx <= 0)
                     continue;
 
-                var tex = SGImageLoader.LoadImage(PharaohGeneralSg3, idx);
+                var tex = SGImageLoader.LoadImage(PharaohFiles.General, idx);
                 if (tex == null)
                 {
                     GD.PrintErr($"DialogButtonStyleBuilder: Could not load tile {idx}");
