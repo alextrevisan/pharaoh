@@ -40,23 +40,32 @@ public partial class FamilyHome : Control
 
         ApplyButtonStyles();
 
+        GetNode<Button>("%ResumeFamilyHistory").Pressed    += OnBeginOrResumeFamilyHistoryPressed;
         GetNode<Button>("%ChooseAMission").Pressed         += OnChooseAMissionPressed;
         GetNode<Button>("%ReturnToFamilyRegistry").Pressed += () =>
             GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+    }
+
+    private void OnBeginOrResumeFamilyHistoryPressed()
+    {
+        // "Begin Family History" (no saves) goes directly to mission selection
+        // "Resume Family History" (has saves) is also sent here for now — both navigate to choose mission
+        GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
     }
 
     private void OnChooseAMissionPressed()
     {
         if (SaveManager.FamilyHasSaves(FamilyName))
         {
-            // TODO: navigate to mission selection
+            GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
             return;
         }
 
         var dialog = ConfirmDialogScene.Instantiate<ConfirmDialog>();
         dialog.Title   = "No Missions Won By Family";
         dialog.Message = "Please 'Begin Family History' if you are new to Pharaoh. Continue to choose mission?";
-        dialog.Connect("Confirmed", Callable.From(() => { /* TODO: navigate to mission selection */ }));
+        dialog.Connect("Confirmed", Callable.From(() =>
+            GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn")));
         AddChild(dialog);
     }
 

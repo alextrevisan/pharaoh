@@ -1,0 +1,155 @@
+[gd_scene format=3 uid="uid://choose_mission"]
+
+[ext_resource type="Script" path="res://Scripts/View/ChooseMission.cs" id="1_choosemission"]
+
+[node name="ChooseMission" type="Control" unique_id=200000001]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_choosemission")
+
+[node name="Background" type="TextureRect" parent="." unique_id=200000002]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=200000003]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxMain" type="VBoxContainer" parent="MarginContainer" unique_id=200000020]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="MarginContainer/VBoxMain" unique_id=200000021]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Explore History"
+horizontal_alignment = 1
+
+[node name="HBoxContent" type="HBoxContainer" parent="MarginContainer/VBoxMain" unique_id=200000004]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="LeftPanel" type="VBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent" unique_id=200000005]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="MissionImage" type="TextureRect" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel" unique_id=200000006]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 160)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 6
+
+[node name="TabRow" type="HBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel" unique_id=200000007]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="IndividualMissions" type="Button" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel/TabRow" unique_id=200000008]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Individual Missions"
+
+[node name="Campaigns" type="Button" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel/TabRow" unique_id=200000009]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Campaigns"
+
+[node name="ContentArea" type="VBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel" unique_id=200000010]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="ScrollButtons" type="HBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel" unique_id=200000011]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="ScrollUp" type="Button" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel/ScrollButtons" unique_id=200000012]
+unique_name_in_owner = true
+layout_mode = 2
+text = "\u25b2"
+
+[node name="ScrollDown" type="Button" parent="MarginContainer/VBoxMain/HBoxContent/LeftPanel/ScrollButtons" unique_id=200000013]
+unique_name_in_owner = true
+layout_mode = 2
+text = "\u25bc"
+
+[node name="RightPanel" type="VBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent" unique_id=200000014]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="MissionTitle" type="Label" parent="MarginContainer/VBoxMain/HBoxContent/RightPanel" unique_id=200000015]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="MissionSubtitle" type="Label" parent="MarginContainer/VBoxMain/HBoxContent/RightPanel" unique_id=200000016]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+
+[node name="MissionYear" type="Label" parent="MarginContainer/VBoxMain/HBoxContent/RightPanel" unique_id=200000017]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+
+[node name="MissionDesc" type="Label" parent="MarginContainer/VBoxMain/HBoxContent/RightPanel" unique_id=200000018]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = ""
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="StatsBox" type="VBoxContainer" parent="MarginContainer/VBoxMain/HBoxContent/RightPanel" unique_id=200000019]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+
+[node name="BottomBar" type="HBoxContainer" parent="MarginContainer/VBoxMain" unique_id=200000022]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 32
+
+[node name="Exit" type="Button" parent="MarginContainer/VBoxMain/BottomBar" unique_id=200000023]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "\u25c4 Exit"
+
+[node name="Play" type="Button" parent="MarginContainer/VBoxMain/BottomBar" unique_id=200000024]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Play \u25ba"
