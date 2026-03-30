@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.View;
 public partial class ChooseMission : Control
 {
     // Placeholder until the exact index is found via PharaohViewer (GROUP_MAP_SELECTION_HISTORY = PACK_UNLOADED, 33)
-    private const int BackgroundIndex  = 247;
+    private const int BackgroundIndex  = 657;
     private const int MissionImageIndex = 247;
     private const int VisibleCount      = 12;
 
@@ -35,8 +35,8 @@ public partial class ChooseMission : Control
         if (bgTexture != null && background != null)
         {
             background.Texture       = bgTexture;
-            background.ExpandMode    = TextureRect.ExpandModeEnum.IgnoreSize;
-            background.StretchMode   = TextureRect.StretchModeEnum.KeepAspectCovered;
+            //background.ExpandMode    = TextureRect.ExpandModeEnum.KeepSize;
+            //background.StretchMode   = TextureRect.StretchModeEnum.Keep;
             background.TextureFilter = TextureFilterEnum.Linear;
         }
 
