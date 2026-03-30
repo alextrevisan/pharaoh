@@ -9,6 +9,9 @@ public partial class FamilyHome : Control
 {
     private const int BackgroundIndex = 653;
 
+    private static readonly PackedScene ConfirmDialogScene =
+        GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn");
+
     public static string FamilyName { get; set; } = string.Empty;
 
     public override void _Ready()
@@ -37,8 +40,24 @@ public partial class FamilyHome : Control
 
         ApplyButtonStyles();
 
+        GetNode<Button>("%ChooseAMission").Pressed         += OnChooseAMissionPressed;
         GetNode<Button>("%ReturnToFamilyRegistry").Pressed += () =>
             GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+    }
+
+    private void OnChooseAMissionPressed()
+    {
+        if (SaveManager.FamilyHasSaves(FamilyName))
+        {
+            // TODO: navigate to mission selection
+            return;
+        }
+
+        var dialog = ConfirmDialogScene.Instantiate<ConfirmDialog>();
+        dialog.Title   = "No Missions Won By Family";
+        dialog.Message = "Please 'Begin Family History' if you are new to Pharaoh. Continue to choose mission?";
+        dialog.Connect("Confirmed", Callable.From(() => { /* TODO: navigate to mission selection */ }));
+        AddChild(dialog);
     }
 
     private void ApplyButtonStyles()

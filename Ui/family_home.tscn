@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://t5g2y4tptuxc"]
 
-[ext_resource type="Script" path="res://Scripts/View/FamilyHome.cs" id="1_famhome"]
+[ext_resource type="Script" uid="uid://bw5q2mr4xt8fn" path="res://Scripts/View/FamilyHome.cs" id="1_famhome"]
 
 [node name="FamilyHome" type="Control" unique_id=879848546]
 layout_mode = 3
