@@ -8,12 +8,12 @@ namespace pharaoh.Scripts.Core.Theme;
 /// </summary>
 public static class VScrollBarStyleBuilder
 {
-    private const int Increment        = 17;
-    private const int IncrementHover   = 17;
-    private const int IncrementPressed = 16;
-    private const int Decrement        = 15;
-    private const int DecrementHover   = 15;
-    private const int DecrementPressed = 14;
+    private const int Increment        = 15;
+    private const int IncrementHover   = 15;
+    private const int IncrementPressed = 14;
+    private const int Decrement        = 17;
+    private const int DecrementHover   = 17;
+    private const int DecrementPressed = 16;
     private const int Grabber          = 260;
     private const int FixedSize        = 26;
 

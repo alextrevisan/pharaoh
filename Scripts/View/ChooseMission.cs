@@ -191,10 +191,11 @@ public partial class ChooseMission : Control
 
 		GetNodeOrNull<Label>("%MissionTitle").Text    = campaign.Name;
 		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
+		
+		// Clear fields that are only for missions
 		GetNodeOrNull<Label>("%MissionSubtitle").Text = string.Empty;
-		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Label>("%MissionYear").Text     = string.Empty;
-		GetNodeOrNull<Label>("%MissionYear").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
+		
 		GetNodeOrNull<Label>("%MissionDesc").Text     = campaign.Description;
 		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Control>("%StatsBox").Visible   = false;

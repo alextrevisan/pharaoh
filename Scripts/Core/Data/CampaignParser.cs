@@ -24,11 +24,12 @@ public static class CampaignParser
         ["VALLEY_OF_THE_KINGS"]  = "Valley of the Kings",
         ["RAMSES_II"]            = "Ramses II",
         ["ANCIENT_CONQUERORS"]   = "Ancient Conquerors",
-        ["CLEOPATRAS_ALEXANDRIA"] = "Cleopatra's Alexandria",
+        ["CLEOPATRAS_ALEXANDRIA"] = "Cleopatra's Capital",
     };
 
     public record MmBriefing(string Caption, string MainText);
     public record CampaignSection(string Key, List<(int MissionId, int MmId)> Missions);
+    public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
     // --- Public API -------------------------------------------------------
 
@@ -56,6 +57,7 @@ public static class CampaignParser
         List<CampaignSection> sections,
         string[] sectionKeys,
         MissionDef[] missions,
+        Dictionary<string, CampaignTextInfo> campaignTexts,
         ref int nextId)
     {
         var result = new List<CampaignDef>();
@@ -71,13 +73,81 @@ public static class CampaignParser
                 if (seen.Add(mId)) missionIds.Add(mId);
 
             var displayName = DisplayNames.GetValueOrDefault(key, key);
+            
+            // Try to find the localized texts
+            string subtitle = string.Empty;
+            string desc = string.Empty;
+            string selection = string.Empty;
 
-            // Use the first mission's description as the campaign teaser
-            var desc = missionIds.Count > 0 ? missions[missionIds[0]].Description : string.Empty;
+            if (campaignTexts.TryGetValue(displayName, out var info))
+            {
+                subtitle = info.Subtitle;
+                desc = info.Description;
+                selection = info.SelectionText;
+            }
+            else
+            {
+                // Fallback: Use the first mission's description as the campaign teaser
+                desc = missionIds.Count > 0 ? missions[missionIds[0]].Description : string.Empty;
+            }
 
-            result.Add(new CampaignDef(nextId++, displayName, desc, [.. missionIds]));
+            result.Add(new CampaignDef(nextId++, displayName, subtitle, desc, selection, [.. missionIds]));
         }
         return [.. result];
+    }
+
+    // --- Pharaoh_Text.txt parser ------------------------------------------
+
+    public static Dictionary<string, CampaignTextInfo> ParseCampaignDescriptions(string path)
+    {
+        var result = new Dictionary<string, CampaignTextInfo>();
+        var lines = ReadLinesLatin1(path);
+        if (lines.Length == 0) return result;
+
+        bool inCampaigns = false;
+        
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            if (line.StartsWith("*294"))
+            {
+                inCampaigns = true;
+                continue;
+            }
+
+            if (!inCampaigns) continue;
+
+            // Stop if we hit another section marker
+            if (line.StartsWith('*') && !line.StartsWith("*294"))
+                break;
+
+            if (string.IsNullOrWhiteSpace(line) || line == "Begin") continue;
+
+            // Each campaign has exactly 4 lines in the text file:
+            // 1. Name
+            // 2. Short Summary/Subtitle
+            // 3. Main Description (Long)
+            // 4. Warning/Status text
+            
+            string name = line;
+            string subtitle  = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
+            string desc      = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
+            string selection = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
+
+            result[name] = new CampaignTextInfo(name, subtitle, desc, selection);
+            
+            // If we reached the end of the campaign blocks
+            if (selection == "Cleopatra") break;
+        }
+
+        return result;
+    }
+
+    private static bool IsKnownCampaignName(string name)
+    {
+        foreach (var dn in DisplayNames.Values)
+            if (dn == name) return true;
+        return false;
     }
 
     // --- campaign.txt parser ----------------------------------------------
@@ -86,20 +156,14 @@ public static class CampaignParser
     {
         var names    = new List<string>();
         var sections = new List<CampaignSection>();
+        var lines    = ReadLinesLatin1(path);
 
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PrintErr($"CampaignParser: file not found: {path}");
-            return ([], sections);
-        }
-
-        using var file    = FileAccess.Open(path, FileAccess.ModeFlags.Read);
         bool inNames      = false;
         CampaignSection current = null;
 
-        while (!file.EofReached())
+        foreach (var rawLine in lines)
         {
-            var line = file.GetLine().Trim();
+            var line = rawLine.Trim();
 
             if (line.StartsWith(';') || line.Length == 0)
                 continue;
@@ -144,14 +208,8 @@ public static class CampaignParser
     public static Dictionary<int, MmBriefing> ParseMmFile(string path)
     {
         var result = new Dictionary<int, MmBriefing>();
+        var lines = ReadLinesLatin1(path);
 
-        if (!FileAccess.FileExists(path))
-        {
-            GD.PrintErr($"CampaignParser: file not found: {path}");
-            return result;
-        }
-
-        using var file    = FileAccess.Open(path, FileAccess.ModeFlags.Read);
         int  section      = -1;
         string caption    = string.Empty;
         var mainBuf       = new StringBuilder();
@@ -163,10 +221,8 @@ public static class CampaignParser
                 result[section] = new MmBriefing(caption, CleanText(mainBuf.ToString()));
         }
 
-        while (!file.EofReached())
+        foreach (var line in lines)
         {
-            var line = file.GetLine();
-
             // Multi-line MAIN_TEXT continuation
             if (inMain)
             {
@@ -224,6 +280,15 @@ public static class CampaignParser
     }
 
     // --- Helpers ----------------------------------------------------------
+
+    private static string[] ReadLinesLatin1(string path)
+    {
+        if (!FileAccess.FileExists(path)) return [];
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        byte[] buffer = file.GetBuffer((long)file.GetLength());
+        string content = Encoding.GetEncoding("iso-8859-1").GetString(buffer);
+        return content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+    }
 
     private static string ExtractQuotedValue(string s)
     {

@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ChooseMission.cs" id="1_choosemission"]
 [ext_resource type="Texture2D" uid="uid://c60cmyls2vowt" path="res://Ui/657.png" id="2_sgldt"]
 
+[sub_resource type="LabelSettings" id="LabelSettings_sgldt"]
+line_spacing = -8.0
+
 [node name="ChooseMission" type="Control" unique_id=200000001]
 layout_mode = 3
 anchors_preset = 15
@@ -256,11 +259,12 @@ horizontal_alignment = 1
 [node name="MissionDesc" type="Label" parent="MarginContainer" unique_id=200000018]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 336.0
+offset_left = 338.0
 offset_top = 102.0
-offset_right = 589.0
+offset_right = 582.0
 offset_bottom = 422.0
 size_flags_vertical = 3
+label_settings = SubResource("LabelSettings_sgldt")
 autowrap_mode = 3
 
 [node name="StatsBox" type="VBoxContainer" parent="MarginContainer" unique_id=200000019]
