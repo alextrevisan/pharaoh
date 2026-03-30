@@ -30,8 +30,17 @@ public partial class ThemeManager : Node
 		// Setup LineEdit style
 		SetupLineEditTheme(theme);
 
+		// Setup ScrollBar style
+		SetupScrollBarTheme(theme);
+
 		// Apply theme to root
 		GetTree().Root.Theme = theme;
+	}
+
+	private void SetupScrollBarTheme(Godot.Theme theme)
+	{
+		VScrollBarStyleBuilder.Apply(theme);
+		HScrollBarStyleBuilder.Apply(theme);
 	}
 
 	private void SetupPanelTheme(Godot.Theme theme)

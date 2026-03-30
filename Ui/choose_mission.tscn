@@ -123,6 +123,7 @@ anchors_preset = 0
 
 [node name="CampaignNodes" type="Control" parent="MarginContainer" unique_id=300000001]
 unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -303,7 +304,10 @@ text = "Play  "
 
 [node name="VScrollBar" type="VScrollBar" parent="MarginContainer" unique_id=328085594]
 layout_mode = 0
-offset_left = 272.0
-offset_top = 229.0
-offset_right = 305.0
-offset_bottom = 453.0
+offset_left = 246.0
+offset_top = 228.0
+offset_right = 272.0
+offset_bottom = 447.0
+max_value = 10.0
+step = 1.0
+custom_step = 1.0
