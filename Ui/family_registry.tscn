@@ -54,6 +54,7 @@ text = "Family Registry"
 horizontal_alignment = 1
 
 [node name="ItemList" type="ItemList" parent="FamilyRegistryPanel/VBoxContainer" unique_id=264080084]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 text_overrun_behavior = 1

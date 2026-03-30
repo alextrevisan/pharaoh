@@ -1,0 +1,86 @@
+[gd_scene format=3 uid="uid://t5g2y4tptuxc"]
+
+[ext_resource type="Script" path="res://Scripts/View/FamilyHome.cs" id="1_famhome"]
+
+[node name="FamilyHome" type="Control" unique_id=879848546]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_famhome")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1405889952]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="." unique_id=1005665476]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -192.0
+offset_top = -166.5
+offset_right = 192.0
+offset_bottom = 166.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1369300642]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -114.0
+offset_top = -138.5
+offset_right = 114.0
+offset_bottom = 138.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=1229231949]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Family"
+horizontal_alignment = 1
+
+[node name="ResumeFamilyHistory" type="Button" parent="Panel/VBoxContainer" unique_id=665108654]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resume Family History"
+
+[node name="ChooseAMission" type="Button" parent="Panel/VBoxContainer" unique_id=908365912]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Choose a Mission"
+
+[node name="LoadSavedGame" type="Button" parent="Panel/VBoxContainer" unique_id=2095493162]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Load Saved Game"
+
+[node name="CustomMissions" type="Button" parent="Panel/VBoxContainer" unique_id=1279610538]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Custom Missions"
+
+[node name="ReturnToFamilyRegistry" type="Button" parent="Panel/VBoxContainer" unique_id=1925377592]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Return to Family Registry"

@@ -26,8 +26,9 @@ public partial class FamilyRegistry : Control
 
 		ApplyDialogButtonStyle();
 
-		GetNode<Button>("%CreateFamily").Pressed      += () => GetTree().ChangeSceneToFile("res://Ui/enter_family_name.tscn");
-		GetNode<Button>("%ReturnToMainMenu").Pressed  += ReturnToMainMenuPressed;
+		GetNode<Button>("%CreateFamily").Pressed     += () => GetTree().ChangeSceneToFile("res://Ui/enter_family_name.tscn");
+		GetNode<Button>("%Proceed").Pressed          += OnProceedPressed;
+		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
 	}
 
 	private void ApplyDialogButtonStyle()
@@ -42,6 +43,17 @@ public partial class FamilyRegistry : Control
 			btn.AddThemeStyleboxOverride("pressed", pressed);
 			btn.AddThemeStyleboxOverride("hover",   hover);
 		}
+	}
+
+	private void OnProceedPressed()
+	{
+		var list = GetNodeOrNull<ItemList>("%ItemList");
+		var selected = list?.GetSelectedItems();
+		GD.Print(selected[0]);
+		if (selected != null && selected.Length > 0)
+			FamilyHome.FamilyName = list.GetItemText(selected[0]);
+
+		GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 	}
 
 	private void ReturnToMainMenuPressed()
