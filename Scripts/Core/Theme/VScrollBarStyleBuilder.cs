@@ -29,6 +29,11 @@ public static class VScrollBarStyleBuilder
 
         // Styles
         var trackStyle = ListBoxStyleBuilder.Build();
+        // This ensures the scrollbar itself has enough width for the 26px grabber
+        trackStyle.ContentMarginLeft = FixedSize / 2f;
+        trackStyle.ContentMarginRight = FixedSize / 2f;
+        trackStyle.ContentMarginTop = 0;
+        trackStyle.ContentMarginBottom = 0;
         theme.SetStylebox("scroll",       "VScrollBar", trackStyle);
         theme.SetStylebox("scroll_focus", "VScrollBar", trackStyle);
 
@@ -56,8 +61,6 @@ public static class VScrollBarStyleBuilder
 
         // Constants to force the 26px size
         theme.SetConstant("grabber_min_length", "VScrollBar", FixedSize);
-        // This ensures the scrollbar itself has enough width for the 26px grabber
-        trackStyle.ContentMarginLeft = FixedSize / 2f;
-        trackStyle.ContentMarginRight = FixedSize / 2f;
+        
     }
 }

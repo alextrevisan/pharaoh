@@ -21,7 +21,7 @@ public partial class ChooseMission : Control
 	private Button        _individualTab;
 	private Button        _campaignsTab;
 	private VBoxContainer _contentArea;
-	private Control       _scrollButtons;
+	private VScrollBar    _contentScrollBar;
 	private Control       _campaignNodes;
 
 	private StyleBoxTexture _styleNormal;
@@ -60,11 +60,11 @@ public partial class ChooseMission : Control
 		_individualTab  = GetNode<Button>("%IndividualMissions");
 		_campaignsTab   = GetNode<Button>("%Campaigns");
 		_contentArea    = GetNode<VBoxContainer>("%ContentArea");
-		_scrollButtons  = GetNode<Control>("%ScrollButtons");
+		_contentScrollBar = GetNode<VScrollBar>("%ContentScrollBar");
 		_campaignNodes  = GetNode<Control>("%CampaignNodes");
 
 		// Tab / scroll / navigation buttons — dialog style
-		foreach (var path in new[] { "%IndividualMissions", "%Campaigns", "%ScrollUp", "%ScrollDown", "%Exit", "%Play" })
+		foreach (var path in new[] { "%IndividualMissions", "%Campaigns", "%Exit", "%Play" })
 		{
 			if (GetNodeOrNull<Button>(path) is { } btn)
 				ApplyButtonStyle(btn);
@@ -96,8 +96,7 @@ public partial class ChooseMission : Control
 		_campaignsTab.Pressed  += () => SetMode(Mode.Campaigns);
 
 		// Scroll
-		GetNode<Button>("%ScrollUp").Pressed   += () => OnScroll(-1);
-		GetNode<Button>("%ScrollDown").Pressed += () => OnScroll(+1);
+		_contentScrollBar.ValueChanged += (val) => OnScrollBarChange((int)val);
 
 		// Navigation
 		GetNode<Button>("%Exit").Pressed += () => GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
@@ -123,14 +122,15 @@ public partial class ChooseMission : Control
 		SetTabActive(_campaignsTab,   mode == Mode.Campaigns);
 		SetTabActive(_individualTab,  mode == Mode.Individual);
 
-		_campaignNodes.Visible   = mode == Mode.Campaigns;
-		_scrollButtons.Visible   = mode == Mode.Individual;
-		_contentArea.Visible     = mode == Mode.Individual;
+		_campaignNodes.Visible      = mode == Mode.Campaigns;
+		_contentScrollBar.Visible   = mode == Mode.Individual;
+		_contentArea.Visible        = mode == Mode.Individual;
 
 		if (mode == Mode.Individual)
 		{
-			foreach (var child in _contentArea.GetChildren()) child.QueueFree();
-			PopulateIndividualList();
+			_scrollOffset = 0;
+			UpdateScrollBar();
+			RepopulateList();
 		}
 	}
 
@@ -200,13 +200,36 @@ public partial class ChooseMission : Control
 		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
 	}
 
+	private void UpdateScrollBar()
+	{
+		int total = MissionData.Missions.Length;
+		int maxOffset = Mathf.Max(0, total - VisibleCount);
+		
+		_contentScrollBar.MinValue = 0;
+		_contentScrollBar.MaxValue = maxOffset;
+		_contentScrollBar.Page     = 0; // Isso força o grabber a usar o grabber_min_length (26px)
+		_contentScrollBar.Value    = _scrollOffset;
+		_contentScrollBar.Step     = 1;
+	}
+
+	private void OnScrollBarChange(int value)
+	{
+		if (_scrollOffset == value) return;
+		_scrollOffset = value;
+		RepopulateList();
+	}
+
+	private void RepopulateList()
+	{
+		foreach (var child in _contentArea.GetChildren()) child.QueueFree();
+		PopulateIndividualList();
+	}
+
 	private void OnScroll(int delta)
 	{
 		int total = MissionData.Missions.Length;
 		_scrollOffset = Mathf.Clamp(_scrollOffset + delta, 0, Mathf.Max(0, total - VisibleCount));
-
-		foreach (var child in _contentArea.GetChildren()) child.QueueFree();
-		PopulateIndividualList();
+		_contentScrollBar.Value = _scrollOffset;
 	}
 
 	private void ApplyButtonStyle(Button btn)
@@ -225,7 +248,14 @@ public partial class ChooseMission : Control
 
 	public override void _Input(InputEvent @event)
 	{
-		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-			GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+		if (@event is InputEventMouseButton { Pressed: true } mouseBtn)
+		{
+			if (mouseBtn.ButtonIndex == MouseButton.Right)
+				GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+			else if (_mode == Mode.Individual && mouseBtn.ButtonIndex == MouseButton.WheelUp)
+				OnScroll(-1);
+			else if (_mode == Mode.Individual && mouseBtn.ButtonIndex == MouseButton.WheelDown)
+				OnScroll(1);
+		}
 	}
 }

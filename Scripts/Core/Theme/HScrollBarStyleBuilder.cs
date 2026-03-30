@@ -8,12 +8,12 @@ namespace pharaoh.Scripts.Core.Theme;
 /// </summary>
 public static class HScrollBarStyleBuilder
 {
-    private const int Increment        = 21;
-    private const int IncrementHover   = 21;
-    private const int IncrementPressed = 20;
-    private const int Decrement        = 19;
-    private const int DecrementHover   = 19;
-    private const int DecrementPressed = 18;
+    private const int Increment        = 19;
+    private const int IncrementHover   = 19;
+    private const int IncrementPressed = 18;
+    private const int Decrement        = 21;
+    private const int DecrementHover   = 21;
+    private const int DecrementPressed = 20;
     private const int Grabber          = 260;
     private const int FixedSize        = 26;
 
@@ -41,10 +41,10 @@ public static class HScrollBarStyleBuilder
             TextureMarginRight  = 0,
             TextureMarginTop    = 0,
             TextureMarginBottom = 0,
-            ContentMarginLeft   = 2f,
-            ContentMarginRight  = 2f,
-            ContentMarginTop    = 2f,
-            ContentMarginBottom = 2f,
+            ContentMarginLeft   = 0,
+            ContentMarginRight  = 0,
+            ContentMarginTop    = 0,
+            ContentMarginBottom = 0,
             AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.Stretch,
             AxisStretchVertical   = StyleBoxTexture.AxisStretchMode.Stretch,
         };
@@ -55,8 +55,5 @@ public static class HScrollBarStyleBuilder
 
         // Constants to force the 26px size
         theme.SetConstant("grabber_min_length", "HScrollBar", FixedSize);
-        // This ensures the scrollbar itself has enough height for the 26px grabber
-        trackStyle.ContentMarginTop = FixedSize / 2f;
-        trackStyle.ContentMarginBottom = FixedSize / 2f;
     }
 }

@@ -98,23 +98,13 @@ offset_bottom = 441.0
 size_flags_vertical = 3
 theme_override_constants/separation = -6
 
-[node name="ScrollUp" type="Button" parent="MarginContainer" unique_id=200000012]
+[node name="ContentScrollBar" type="VScrollBar" parent="MarginContainer" unique_id=328085594]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 274.0
+offset_left = 275.0
 offset_top = 231.0
-offset_right = 299.0
-offset_bottom = 262.0
-text = " ^"
-
-[node name="ScrollDown" type="Button" parent="MarginContainer" unique_id=200000013]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 270.0
-offset_top = 412.0
-offset_right = 294.0
-offset_bottom = 443.0
-text = " v"
+offset_right = 301.0
+offset_bottom = 441.0
 
 [node name="ScrollButtons" type="Control" parent="MarginContainer" unique_id=200000011]
 unique_name_in_owner = true
@@ -301,13 +291,3 @@ offset_right = 600.0
 offset_bottom = 456.0
 size_flags_horizontal = 3
 text = "Play  "
-
-[node name="VScrollBar" type="VScrollBar" parent="MarginContainer" unique_id=328085594]
-layout_mode = 0
-offset_left = 246.0
-offset_top = 228.0
-offset_right = 272.0
-offset_bottom = 447.0
-max_value = 10.0
-step = 1.0
-custom_step = 1.0
