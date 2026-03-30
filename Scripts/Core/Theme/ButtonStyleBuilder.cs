@@ -70,10 +70,10 @@ public static class ButtonStyleBuilder
         return new StyleBoxTexture
         {
             Texture = texture,
-            TextureMarginLeft = leftWidth,
-            TextureMarginRight = rightWidth,
-            TextureMarginTop = 4,
-            TextureMarginBottom = 0,
+            TextureMarginLeft = 4,
+            TextureMarginRight = 4,
+            TextureMarginTop = 2,
+            TextureMarginBottom = -2,
         };
     }
 

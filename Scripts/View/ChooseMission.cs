@@ -10,7 +10,7 @@ public partial class ChooseMission : Control
 {
 	private const int BackgroundIndex   = 657;
 	private const int MissionImageIndex = 247;
-	private const int VisibleCount      = 8;
+	private const int VisibleCount      = 12;
 
 	private enum Mode { Campaigns, Individual }
 
@@ -175,9 +175,13 @@ public partial class ChooseMission : Control
 		var m = MissionData.Missions[missionId];
 
 		GetNodeOrNull<Label>("%MissionTitle").Text    = m.Name;
+		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
 		GetNodeOrNull<Label>("%MissionSubtitle").Text = m.Subtitle;
+		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Label>("%MissionYear").Text     = m.Year;
+		GetNodeOrNull<Label>("%MissionYear").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Label>("%MissionDesc").Text     = m.Description;
+		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
 	}
 
@@ -186,9 +190,13 @@ public partial class ChooseMission : Control
 		_selectedMissionId = campaign.MissionIds[0];
 
 		GetNodeOrNull<Label>("%MissionTitle").Text    = campaign.Name;
+		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
 		GetNodeOrNull<Label>("%MissionSubtitle").Text = string.Empty;
+		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Label>("%MissionYear").Text     = string.Empty;
+		GetNodeOrNull<Label>("%MissionYear").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Label>("%MissionDesc").Text     = campaign.Description;
+		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
 	}
 

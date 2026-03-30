@@ -175,7 +175,7 @@ public partial class FontManager : Node
 		}
 
 		// Add space character
-		fntLines.Add($"char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=8 page=0 chnl=15");
+		fntLines.Add($"char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=4 page=0 chnl=15");
 
 		// Write FNT to user://
 		string fntPath = ProjectSettings.GlobalizePath($"user://pharaoh_font_{fontIndex}.fnt");

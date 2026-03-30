@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ChooseMission.cs" id="1_choosemission"]
 [ext_resource type="Texture2D" uid="uid://c60cmyls2vowt" path="res://Ui/657.png" id="2_sgldt"]
-[ext_resource type="Texture2D" uid="uid://cihhi5nw5dus1" path="res://Ui/Screenshot 2026-03-30 at 12.33.33.png" id="3_8yqa6"]
 
 [node name="ChooseMission" type="Control" unique_id=200000001]
 layout_mode = 3
@@ -29,22 +28,6 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_sgldt")
 stretch_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="." unique_id=702735816]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -511.0
-offset_top = -383.5
-offset_right = 511.0
-offset_bottom = 383.5
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("3_8yqa6")
-expand_mode = 1
 
 [node name="MarginContainer" type="Control" parent="." unique_id=1409592078]
 clip_contents = true
@@ -113,7 +96,7 @@ offset_top = 232.0
 offset_right = 270.0
 offset_bottom = 441.0
 size_flags_vertical = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = -6
 
 [node name="ScrollUp" type="Button" parent="MarginContainer" unique_id=200000012]
 unique_name_in_owner = true
@@ -145,91 +128,118 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = -205.0
-offset_right = 411.0
+offset_top = -199.0
+offset_right = 271.0
 grow_vertical = 0
 
 [node name="GridContainer" type="GridContainer" parent="MarginContainer/CampaignNodes" unique_id=682716388]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -90.0
+offset_left = -3.0
+offset_top = -6.0
+offset_right = 33.0
+offset_bottom = 11.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/h_separation = 0
-theme_override_constants/v_separation = 0
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 5
 columns = 2
 
 [node name="PharaohHeader" type="Label" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000002]
 layout_mode = 2
+size_flags_horizontal = 3
 text = " Pharaoh"
 
 [node name="OldKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000004]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Old Kingdom"
+clip_text = true
 
 [node name="PredynasticPeriod" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000003]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Predynastic Period"
+clip_text = true
 
 [node name="ArchaicPeriod" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000005]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Archaic Period"
+clip_text = true
 
 [node name="MiddleKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000006]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Middle Kingdom"
+clip_text = true
 
 [node name="NewKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000007]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "New Kingdom"
+clip_text = true
 
 [node name="Control2" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=1754025593]
-custom_minimum_size = Vector2(0, 24.55)
+custom_minimum_size = Vector2(0, 9.66)
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Control3" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=347191873]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="CleopatraHeader" type="Label" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000008]
 layout_mode = 2
+size_flags_horizontal = 3
 text = " Cleopatra"
 
 [node name="Control" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=183307679]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="ValleyOfTheKings" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000009]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Valley of the Kings"
+clip_text = true
 
 [node name="AncientConquerors" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000010]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Ancient Conquerors"
+clip_text = true
 
 [node name="RamsesII" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000011]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Ramses II"
+clip_text = true
 
 [node name="CleopaptrasCapital" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000012]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Cleopatra's Capital"
+clip_text = true
 
 [node name="MissionTitle" type="Label" parent="MarginContainer" unique_id=200000015]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 322.0
 offset_top = 43.0
-offset_right = 602.0
+offset_right = 597.0
 offset_bottom = 66.0
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -256,7 +266,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 336.0
-offset_top = 125.0
+offset_top = 102.0
 offset_right = 589.0
 offset_bottom = 422.0
 size_flags_vertical = 3
@@ -290,3 +300,10 @@ offset_right = 600.0
 offset_bottom = 456.0
 size_flags_horizontal = 3
 text = "Play  "
+
+[node name="VScrollBar" type="VScrollBar" parent="MarginContainer" unique_id=328085594]
+layout_mode = 0
+offset_left = 272.0
+offset_top = 229.0
+offset_right = 305.0
+offset_bottom = 453.0
