@@ -28,6 +28,10 @@ public partial class ChooseMission : Control
 	private StyleBoxTexture _stylePressed;
 	private StyleBoxTexture _styleHover;
 
+	private StyleBoxTexture _campaignNormal;
+	private StyleBoxTexture _campaignPressed;
+	private StyleBoxTexture _campaignHover;
+
 	public override void _Ready()
 	{
 		var background = GetNodeOrNull<TextureRect>("%Background");
@@ -50,7 +54,8 @@ public partial class ChooseMission : Control
 			if (font != null) titleLabel.AddThemeFontOverride("font", font);
 		}
 
-		(_styleNormal, _stylePressed, _styleHover) = DialogButtonStyleBuilder.Build();
+		(_styleNormal, _stylePressed, _styleHover)           = DialogButtonStyleBuilder.Build();
+		(_campaignNormal, _campaignPressed, _campaignHover)   = ButtonStyleBuilder.Build();
 
 		_individualTab  = GetNode<Button>("%IndividualMissions");
 		_campaignsTab   = GetNode<Button>("%Campaigns");
@@ -58,12 +63,16 @@ public partial class ChooseMission : Control
 		_scrollButtons  = GetNode<Control>("%ScrollButtons");
 		_campaignNodes  = GetNode<Control>("%CampaignNodes");
 
-		// Apply styles to all fixed buttons
+		// Tab / scroll / navigation buttons — dialog style
+		foreach (var path in new[] { "%IndividualMissions", "%Campaigns", "%ScrollUp", "%ScrollDown", "%Exit", "%Play" })
+		{
+			if (GetNodeOrNull<Button>(path) is { } btn)
+				ApplyButtonStyle(btn);
+		}
+
+		// Campaign buttons — main menu style
 		foreach (var path in new[]
 		{
-			"%IndividualMissions", "%Campaigns",
-			"%ScrollUp", "%ScrollDown",
-			"%Exit", "%Play",
 			"%PredynasticPeriod", "%ArchaicPeriod", "%OldKingdom",
 			"%MiddleKingdom", "%NewKingdom",
 			"%ValleyOfTheKings", "%AncientConquerors",
@@ -71,7 +80,7 @@ public partial class ChooseMission : Control
 		})
 		{
 			if (GetNodeOrNull<Button>(path) is { } btn)
-				ApplyButtonStyle(btn);
+				ApplyCampaignButtonStyle(btn);
 		}
 
 		// Apply large font to campaign section headers
@@ -197,6 +206,13 @@ public partial class ChooseMission : Control
 		btn.AddThemeStyleboxOverride("normal",  _styleNormal);
 		btn.AddThemeStyleboxOverride("pressed", _stylePressed);
 		btn.AddThemeStyleboxOverride("hover",   _styleHover);
+	}
+
+	private void ApplyCampaignButtonStyle(Button btn)
+	{
+		btn.AddThemeStyleboxOverride("normal",  _campaignNormal);
+		btn.AddThemeStyleboxOverride("pressed", _campaignPressed);
+		btn.AddThemeStyleboxOverride("hover",   _campaignHover);
 	}
 
 	public override void _Input(InputEvent @event)
