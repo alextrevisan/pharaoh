@@ -9,7 +9,7 @@ public partial class FamilyHome : Control
 {
     private const int BackgroundIndex = 653;
 
-    public static string FamilyName = string.Empty;
+    public static string FamilyName { get; set; } = string.Empty;
 
     public override void _Ready()
     {
@@ -30,6 +30,10 @@ public partial class FamilyHome : Control
             var font = FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnLight);
             if (font != null) title.AddThemeFontOverride("font", font);
         }
+
+        var hasSaves = SaveManager.FamilyHasSaves(FamilyName);
+        GetNodeOrNull<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
+        GetNodeOrNull<Button>("%LoadSavedGame").Visible    = hasSaves;
 
         ApplyButtonStyles();
 

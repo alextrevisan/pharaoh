@@ -87,9 +87,9 @@ public partial class EnterFamilyName : Control
             return;
         }
 
-        // TODO: persist the new family name to game state before starting the game
-        GD.Print($"New family: {familyName}");
-        GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+        SaveManager.Instance.AddFamily(familyName);
+        FamilyHome.FamilyName = familyName;
+        GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
     }
 
     public override void _Input(InputEvent @event)

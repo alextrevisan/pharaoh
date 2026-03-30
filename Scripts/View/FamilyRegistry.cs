@@ -25,10 +25,32 @@ public partial class FamilyRegistry : Control
 		}
 
 		ApplyDialogButtonStyle();
+		PopulateFamilyList();
 
 		GetNode<Button>("%CreateFamily").Pressed     += () => GetTree().ChangeSceneToFile("res://Ui/enter_family_name.tscn");
+		GetNode<Button>("%DeleteFamily").Pressed     += OnDeleteFamilyPressed;
 		GetNode<Button>("%Proceed").Pressed          += OnProceedPressed;
 		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
+	}
+
+	private void PopulateFamilyList()
+	{
+		var list = GetNodeOrNull<ItemList>("%ItemList");
+		if (list == null) return;
+		list.Clear();
+		foreach (var name in SaveManager.Instance.GetFamilies())
+			list.AddItem(name);
+	}
+
+	private void OnDeleteFamilyPressed()
+	{
+		var list = GetNodeOrNull<ItemList>("%ItemList");
+		var selected = list?.GetSelectedItems();
+		if (selected == null || selected.Length == 0) return;
+
+		var name = list.GetItemText(selected[0]);
+		SaveManager.Instance.DeleteFamily(name);
+		PopulateFamilyList();
 	}
 
 	private void ApplyDialogButtonStyle()

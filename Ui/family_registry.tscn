@@ -58,10 +58,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 text_overrun_behavior = 1
-item_count = 3
-item_0/text = "Masmorra"
-item_1/text = "teste"
-item_2/text = "teste2"
+item_count = 0
 
 [node name="HBoxContainer" type="HBoxContainer" parent="FamilyRegistryPanel/VBoxContainer" unique_id=104247257]
 layout_mode = 2
