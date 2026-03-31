@@ -172,15 +172,16 @@ public partial class ChooseMission : Control
 	private void ShowMissionDetails(int missionId)
 	{
 		_selectedMissionId = missionId;
-		var m = MissionData.Missions[missionId];
+		var m       = MissionData.Missions[missionId];
+		bool played = SaveManager.FamilyHasSaves(FamilyHome.FamilyName); // TODO: check per-mission completion
 
 		GetNodeOrNull<Label>("%MissionTitle").Text    = m.Name;
 		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
 		GetNodeOrNull<Label>("%MissionSubtitle").Text = m.Subtitle;
-		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
-		GetNodeOrNull<Label>("%MissionYear").Text     = m.Year;
+		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalWhiteOnDark));
+		GetNodeOrNull<Label>("%MissionYear").Text     = played ? m.Year : string.Empty;
 		GetNodeOrNull<Label>("%MissionYear").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
-		GetNodeOrNull<Label>("%MissionDesc").Text     = m.Description;
+		GetNodeOrNull<Label>("%MissionDesc").Text     = played ? m.Description : MissionData.NeverPlayedText;
 		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
 		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
 	}

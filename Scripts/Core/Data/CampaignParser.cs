@@ -36,7 +36,8 @@ public static class CampaignParser
     public static MissionDef[] BuildMissions(
         string[] names,
         List<CampaignSection> sections,
-        Dictionary<int, MmBriefing> briefings)
+        Dictionary<int, MmBriefing> briefings,
+        string[] years = null)
     {
         // Build missionId → mmId map (first occurrence wins)
         var mmMap = new Dictionary<int, int>();
@@ -48,7 +49,8 @@ public static class CampaignParser
         for (int i = 0; i < names.Length; i++)
         {
             MmBriefing b = mmMap.TryGetValue(i, out var mmId) && briefings.TryGetValue(mmId, out var entry) ? entry : null;
-            missions[i] = new MissionDef(i, names[i], b?.Caption ?? string.Empty, string.Empty, b?.MainText ?? string.Empty);
+            string year = years != null && i < years.Length ? years[i] : string.Empty;
+            missions[i] = new MissionDef(i, names[i], b?.Caption ?? string.Empty, year, b?.MainText ?? string.Empty);
         }
         return missions;
     }
@@ -277,6 +279,41 @@ public static class CampaignParser
 
         CommitSection();
         return result;
+    }
+
+    // --- Pharaoh_Text.txt plain-section reader ----------------------------
+
+    /// <summary>
+    /// Reads all lines belonging to a numbered section (*N ---) in Pharaoh_Text.txt.
+    /// Skips blank lines, stops at the next *N marker.
+    /// </summary>
+    public static string[] ReadTextSection(string path, int sectionNumber)
+    {
+        var result = new List<string>();
+        var lines  = ReadLinesLatin1(path);
+
+        bool inSection = false;
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.TrimEnd();
+
+            if (line.Length > 1 && line[0] == '*' && char.IsDigit(line[1]))
+            {
+                int i = 1;
+                while (i < line.Length && char.IsDigit(line[i])) i++;
+                int num = int.Parse(line[1..i]);
+
+                if (num == sectionNumber) { inSection = true; continue; }
+                if (inSection) break; // hit the next section — done
+                continue;
+            }
+
+            if (!inSection || string.IsNullOrWhiteSpace(line)) continue;
+
+            result.Add(line);
+        }
+
+        return [.. result];
     }
 
     // --- Helpers ----------------------------------------------------------

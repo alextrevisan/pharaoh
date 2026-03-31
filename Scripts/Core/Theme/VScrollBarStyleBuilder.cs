@@ -5,15 +5,18 @@ namespace pharaoh.Scripts.Core.Theme;
 
 /// <summary>
 /// Builds VScrollBar styles using textures from Pharaoh_General.
+/// Decrement (up): 394 normal, 395 hover, 396 pressed.
+/// Increment (down): 398 normal, 399 hover, 400 pressed.
+/// Grabber: index 260 (all states), fixed at 26×26.
 /// </summary>
 public static class VScrollBarStyleBuilder
 {
-    private const int Increment        = 15;
-    private const int IncrementHover   = 15;
-    private const int IncrementPressed = 14;
-    private const int Decrement        = 17;
-    private const int DecrementHover   = 17;
-    private const int DecrementPressed = 16;
+    private const int Increment        = 398;
+    private const int IncrementHover   = 399;
+    private const int IncrementPressed = 400;
+    private const int Decrement        = 394;
+    private const int DecrementHover   = 395;
+    private const int DecrementPressed = 396;
     private const int Grabber          = 260;
     private const int FixedSize        = 26;
 
@@ -29,38 +32,34 @@ public static class VScrollBarStyleBuilder
 
         // Styles
         var trackStyle = ListBoxStyleBuilder.Build();
-        // This ensures the scrollbar itself has enough width for the 26px grabber
-        trackStyle.ContentMarginLeft = FixedSize / 2f;
-        trackStyle.ContentMarginRight = FixedSize / 2f;
-        trackStyle.ContentMarginTop = 0;
+        trackStyle.ContentMarginLeft   = FixedSize / 2f;
+        trackStyle.ContentMarginRight  = FixedSize / 2f;
+        trackStyle.ContentMarginTop    = 0;
         trackStyle.ContentMarginBottom = 0;
         theme.SetStylebox("scroll",       "VScrollBar", trackStyle);
         theme.SetStylebox("scroll_focus", "VScrollBar", trackStyle);
 
-        // Grabber: uses tile 260, fixed at 26x26
+        // Grabber: same texture for all three states
         var grabberTexture = SGImageLoader.LoadImage(PharaohFiles.General, Grabber);
         var grabberStyle = new StyleBoxTexture
         {
-            Texture = grabberTexture,
-            TextureMarginLeft   = 0,
-            TextureMarginRight  = 0,
-            TextureMarginTop    = 0,
-            TextureMarginBottom = 0,
-            // Forcing the content margin to half of the fixed size to center/fill the 26px area
-            ContentMarginLeft   = FixedSize / 2f,
-            ContentMarginRight  = FixedSize / 2f,
-            ContentMarginTop    = FixedSize / 2f,
-            ContentMarginBottom = FixedSize / 2f,
+            Texture               = grabberTexture,
+            TextureMarginLeft     = 0,
+            TextureMarginRight    = 0,
+            TextureMarginTop      = 0,
+            TextureMarginBottom   = 0,
+            ContentMarginLeft     = FixedSize / 2f,
+            ContentMarginRight    = FixedSize / 2f,
+            ContentMarginTop      = FixedSize / 2f,
+            ContentMarginBottom   = FixedSize / 2f,
             AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.Stretch,
             AxisStretchVertical   = StyleBoxTexture.AxisStretchMode.Stretch,
         };
-        
+
         theme.SetStylebox("grabber",           "VScrollBar", grabberStyle);
         theme.SetStylebox("grabber_highlight", "VScrollBar", grabberStyle);
         theme.SetStylebox("grabber_pressed",   "VScrollBar", grabberStyle);
 
-        // Constants to force the 26px size
         theme.SetConstant("grabber_min_length", "VScrollBar", FixedSize);
-        
     }
 }
