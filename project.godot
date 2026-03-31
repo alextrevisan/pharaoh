@@ -25,7 +25,8 @@ SaveManager="*res://Scripts/Core/SaveManager.cs"
 
 window/size/viewport_width=1024
 window/size/viewport_height=768
-window/stretch/aspect="ignore"
+window/stretch/aspect="keep_height"
+window/stretch/scale=2.0
 
 [dotnet]
 
