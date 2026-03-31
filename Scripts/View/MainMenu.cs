@@ -10,9 +10,11 @@ public partial class MainMenu : Control
 	private const int BackgroundIndex = 291;
 
 	private TextureRect _background;
+	private Material    _debandingMaterial;
 
 	public override void _Ready()
 	{
+		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		_background = GetNodeOrNull<TextureRect>("%Background");
 		_background.TextureFilter = TextureFilterEnum.Linear;
 
@@ -20,8 +22,25 @@ public partial class MainMenu : Control
 		GetNode<Button>("%Options").Pressed += OnOptionsButtonPressed;
 		GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
 
+		// Apply debanding settings
+		UpdateDebanding();
+		SettingsManager.Instance.SettingsChanged += UpdateDebanding;
+
 		LoadMenuAssets();
 		ApplyButtonStyle();
+	}
+
+	public override void _ExitTree()
+	{
+		SettingsManager.Instance.SettingsChanged -= UpdateDebanding;
+	}
+
+	private void UpdateDebanding()
+	{
+		if (_background != null)
+		{
+			_background.Material = SettingsManager.Instance.UseDebanding ? _debandingMaterial : null;
+		}
 	}
 
 	private void OnPlayButtonPressed()

@@ -10,9 +10,11 @@ public partial class FamilyRegistry : Control
 	private const int BackgroundIndex = 653;
 
 	private TextureRect _background;
+	private Material    _debandingMaterial;
 
 	public override void _Ready()
 	{
+		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		_background = GetNodeOrNull<TextureRect>("%Background");
 
 		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
@@ -24,6 +26,10 @@ public partial class FamilyRegistry : Control
 			_background.TextureFilter = TextureFilterEnum.Linear;
 		}
 
+		// Apply debanding settings
+		UpdateDebanding();
+		SettingsManager.Instance.SettingsChanged += UpdateDebanding;
+
 		ApplyDialogButtonStyle();
 		PopulateFamilyList();
 
@@ -31,6 +37,19 @@ public partial class FamilyRegistry : Control
 		GetNode<Button>("%DeleteFamily").Pressed     += OnDeleteFamilyPressed;
 		GetNode<Button>("%Proceed").Pressed          += OnProceedPressed;
 		GetNode<Button>("%ReturnToMainMenu").Pressed += ReturnToMainMenuPressed;
+	}
+
+	public override void _ExitTree()
+	{
+		SettingsManager.Instance.SettingsChanged -= UpdateDebanding;
+	}
+
+	private void UpdateDebanding()
+	{
+		if (_background != null)
+		{
+			_background.Material = SettingsManager.Instance.UseDebanding ? _debandingMaterial : null;
+		}
 	}
 
 	private void PopulateFamilyList()

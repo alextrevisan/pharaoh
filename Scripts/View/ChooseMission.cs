@@ -32,8 +32,11 @@ public partial class ChooseMission : Control
 	private StyleBoxTexture _campaignPressed;
 	private StyleBoxTexture _campaignHover;
 
+	private Material _debandingMaterial;
+
 	public override void _Ready()
 	{
+		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		var background = GetNodeOrNull<TextureRect>("%Background");
 		var bgTexture  = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
 		if (bgTexture != null && background != null)
@@ -128,9 +131,9 @@ public partial class ChooseMission : Control
 	private void UpdateDebanding()
 	{
 		var rect = GetNodeOrNull<TextureRect>("TextureRect");
-		if (rect?.Material is ShaderMaterial mat)
+		if (rect != null)
 		{
-			mat.SetShaderParameter("strength", SettingsManager.Instance.UseDebanding ? 1.0f : 0.0f);
+			rect.Material = SettingsManager.Instance.UseDebanding ? _debandingMaterial : null;
 		}
 	}
 
