@@ -1,0 +1,59 @@
+using Godot;
+using System.Text.Json;
+
+namespace pharaoh.Scripts.Core;
+
+/// <summary>
+/// Manages global game settings and persistence.
+/// </summary>
+public partial class SettingsManager : Node
+{
+    public static SettingsManager Instance { get; private set; }
+
+    private const string SettingsPath = "user://settings.json";
+
+    public bool UseDebanding { get; set; } = true;
+
+    [Signal]
+    public delegate void SettingsChangedEventHandler();
+
+    public override void _Ready()
+    {
+        Instance = this;
+        LoadSettings();
+    }
+
+    public void SaveSettings()
+    {
+        var data = new SettingsData { UseDebanding = UseDebanding };
+        string json = JsonSerializer.Serialize(data);
+        using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
+        file.StoreString(json);
+        EmitSignal(SignalName.SettingsChanged);
+    }
+
+    private void LoadSettings()
+    {
+        if (!FileAccess.FileExists(SettingsPath)) return;
+
+        using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Read);
+        string json = file.GetAsText();
+        try
+        {
+            var data = JsonSerializer.Deserialize<SettingsData>(json);
+            if (data != null)
+            {
+                UseDebanding = data.UseDebanding;
+            }
+        }
+        catch
+        {
+            GD.PrintErr("Failed to load settings. Using defaults.");
+        }
+    }
+
+    private class SettingsData
+    {
+        public bool UseDebanding { get; set; }
+    }
+}

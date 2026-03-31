@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://cy8k7n8j1n8l6"]
+
+[ext_resource type="Script" uid="uid://c6j2k2k2k2k2k" path="res://Scripts/View/OptionsDialog.cs" id="1_optionsdlg"]
+
+[node name="OptionsDialog" type="Control" unique_id=100000101]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_optionsdlg")
+
+[node name="Panel" type="Panel" parent="." unique_id=100000102]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -100.0
+offset_right = 200.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=100000103]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=100000104]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Options"
+horizontal_alignment = 1
+
+[node name="HBoxDebanding" type="HBoxContainer" parent="Panel/VBoxContainer" unique_id=100000105]
+layout_mode = 2
+alignment = 1
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer/HBoxDebanding" unique_id=100000106]
+layout_mode = 2
+text = "Use Debanding Shader"
+
+[node name="DebandingToggle" type="CheckBox" parent="Panel/VBoxContainer/HBoxDebanding" unique_id=100000107]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Panel/VBoxContainer" unique_id=100000108]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Back" type="Button" parent="Panel/VBoxContainer" unique_id=100000109]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(100, 0)
+text = "Back"

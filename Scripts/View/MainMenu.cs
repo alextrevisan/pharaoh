@@ -13,10 +13,11 @@ public partial class MainMenu : Control
 
 	public override void _Ready()
 	{
-		_background = GetNodeOrNull<TextureRect>("Background");
+		_background = GetNodeOrNull<TextureRect>("%Background");
 		_background.TextureFilter = TextureFilterEnum.Linear;
 
 		GetNode<Button>("%Play").Pressed += OnPlayButtonPressed;
+		GetNode<Button>("%Options").Pressed += OnOptionsButtonPressed;
 		GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
 
 		LoadMenuAssets();
@@ -26,6 +27,12 @@ public partial class MainMenu : Control
 	private void OnPlayButtonPressed()
 	{
 		GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+	}
+
+	private void OnOptionsButtonPressed()
+	{
+		var options = ResourceLoader.Load<PackedScene>("res://Ui/options_dialog.tscn").Instantiate();
+		AddChild(options);
 	}
 
 	private void LoadMenuAssets()
@@ -43,7 +50,7 @@ public partial class MainMenu : Control
 	{
 		var (normal, pressed, hover) = ButtonStyleBuilder.Build();
 
-		foreach (var path in new[] { "%Play", "%ActivisionWebsite", "%MissionEditor", "%GreatestFamilies", "%Quit" })
+		foreach (var path in new[] { "%Play", "%Options", "%ActivisionWebsite", "%MissionEditor", "%GreatestFamilies", "%Quit" })
 		{
 			var btn = GetNodeOrNull<Button>(path);
 			if (btn == null) continue;

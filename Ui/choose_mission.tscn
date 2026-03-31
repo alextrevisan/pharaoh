@@ -1,16 +1,8 @@
 [gd_scene format=3 uid="uid://b5qni2v7yiyc2"]
 
 [ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ChooseMission.cs" id="1_choosemission"]
-[ext_resource type="Shader" uid="uid://cf0klxq5ky0bx" path="res://Ui/debanding.gdshader" id="2_8yqa6"]
+[ext_resource type="Material" uid="uid://pe8p3mo6b8bg" path="res://shaders/debanding_shader.material" id="2_8yqa6"]
 [ext_resource type="Texture2D" uid="uid://c60cmyls2vowt" path="res://Ui/657.png" id="2_sgldt"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_8yqa6"]
-shader = ExtResource("2_8yqa6")
-shader_parameter/strength = 1.0
-shader_parameter/range = 22.662001028945
-shader_parameter/iterations = 4
-shader_parameter/dither_amount = 0.02
-shader_parameter/blur_amount = 0.5
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_sgldt"]
 viewport_path = NodePath("SubViewport")
@@ -28,7 +20,7 @@ grow_vertical = 2
 script = ExtResource("1_choosemission")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1849885649]
-material = SubResource("ShaderMaterial_8yqa6")
+material = ExtResource("2_8yqa6")
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -63,7 +55,6 @@ texture = ExtResource("2_sgldt")
 stretch_mode = 2
 
 [node name="MarginContainer" type="Control" parent="." unique_id=1409592078]
-visible = false
 clip_contents = true
 layout_mode = 1
 anchors_preset = 8

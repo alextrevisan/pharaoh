@@ -98,8 +98,12 @@ public partial class ChooseMission : Control
 		// Scroll
 		_contentScrollBar.ValueChanged += (val) => OnScrollBarChange((int)val);
 
+		// Debanding toggle
+		UpdateDebanding();
+		SettingsManager.Instance.SettingsChanged += UpdateDebanding;
+
 		// Navigation
-		GetNode<Button>("%Exit").Pressed += () => GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+		GetNode<Button>("%Exit").Pressed += OnExit;
 
 		// Campaign buttons → show details
 		GetNode<Button>("%PredynasticPeriod").Pressed  += () => ShowCampaignDetails(MissionData.Pharaoh[0]);
@@ -113,6 +117,21 @@ public partial class ChooseMission : Control
 		GetNode<Button>("%CleopaptrasCapital").Pressed += () => ShowCampaignDetails(MissionData.Cleopatra[3]);
 
 		SetMode(Mode.Campaigns);
+	}
+
+	private void OnExit()
+	{
+		SettingsManager.Instance.SettingsChanged -= UpdateDebanding;
+		GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+	}
+
+	private void UpdateDebanding()
+	{
+		var rect = GetNodeOrNull<TextureRect>("TextureRect");
+		if (rect?.Material is ShaderMaterial mat)
+		{
+			mat.SetShaderParameter("strength", SettingsManager.Instance.UseDebanding ? 1.0f : 0.0f);
+		}
 	}
 
 	private void SetMode(Mode mode)
