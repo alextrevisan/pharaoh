@@ -7,89 +7,108 @@ namespace pharaoh.Scripts.View;
 
 public partial class FamilyHome : Control
 {
-    private const int BackgroundIndex = 653;
+	private const int BackgroundIndex = 653;
 
-    private static readonly PackedScene ConfirmDialogScene =
-        GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn");
+	private static readonly PackedScene ConfirmDialogScene =
+		GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn");
 
-    public static string FamilyName { get; set; } = string.Empty;
+	public static string FamilyName { get; set; } = string.Empty;
 
-    public override void _Ready()
-    {
-        var background = GetNodeOrNull<TextureRect>("%Background");
-        var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-        if (bgTexture != null)
-        {
-            background.Texture       = bgTexture;
-            background.ExpandMode    = TextureRect.ExpandModeEnum.IgnoreSize;
-            background.StretchMode   = TextureRect.StretchModeEnum.KeepAspectCovered;
-            background.TextureFilter = TextureFilterEnum.Linear;
-        }
+	private TextureRect _background;
+	private Material    _debandingMaterial;
 
-        var title = GetNodeOrNull<Label>("%Title");
-        if (title != null)
-        {
-            title.Text = $"{FamilyName} family";
-            var font = FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnLight);
-            if (font != null) title.AddThemeFontOverride("font", font);
-        }
+	public override void _Ready()
+	{
+		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
+		_background = GetNodeOrNull<TextureRect>("%Background");
+		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
+		if (bgTexture != null && _background != null)
+		{
+			_background.Texture       = bgTexture;
+			_background.TextureFilter = TextureFilterEnum.Linear;
+		}
 
-        var hasSaves = SaveManager.FamilyHasSaves(FamilyName);
-        GetNodeOrNull<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
-        GetNodeOrNull<Button>("%LoadSavedGame").Visible    = hasSaves;
+		// Apply debanding settings
+		UpdateDebanding();
+		SettingsManager.Instance.SettingsChanged += UpdateDebanding;
 
-        ApplyButtonStyles();
+		var title = GetNodeOrNull<Label>("%Title");
+		if (title != null)
+		{
+			title.Text = $"{FamilyName} family";
+			var font = FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnLight);
+			if (font != null) title.AddThemeFontOverride("font", font);
+		}
 
-        GetNode<Button>("%ResumeFamilyHistory").Pressed    += OnBeginOrResumeFamilyHistoryPressed;
-        GetNode<Button>("%ChooseAMission").Pressed         += OnChooseAMissionPressed;
-        GetNode<Button>("%ReturnToFamilyRegistry").Pressed += () =>
-            GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
-    }
+		var hasSaves = SaveManager.FamilyHasSaves(FamilyName);
+		GetNodeOrNull<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
+		GetNodeOrNull<Button>("%LoadSavedGame").Visible    = hasSaves;
 
-    private void OnBeginOrResumeFamilyHistoryPressed()
-    {
-        // "Begin Family History" (no saves) goes directly to mission selection
-        // "Resume Family History" (has saves) is also sent here for now — both navigate to choose mission
-        GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
-    }
+		ApplyButtonStyles();
 
-    private void OnChooseAMissionPressed()
-    {
-        if (SaveManager.FamilyHasSaves(FamilyName))
-        {
-            GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
-            return;
-        }
+		GetNode<Button>("%ResumeFamilyHistory").Pressed    += OnBeginOrResumeFamilyHistoryPressed;
+		GetNode<Button>("%ChooseAMission").Pressed         += OnChooseAMissionPressed;
+		GetNode<Button>("%ReturnToFamilyRegistry").Pressed += () =>
+			GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+	}
 
-        var dialog = ConfirmDialogScene.Instantiate<ConfirmDialog>();
-        dialog.Title   = "No Missions Won By Family";
-        dialog.Message = "Please 'Begin Family History' if you are new to Pharaoh. Continue to choose mission?";
-        dialog.Connect("Confirmed", Callable.From(() =>
-            GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn")));
-        AddChild(dialog);
-    }
+	public override void _ExitTree()
+	{
+		SettingsManager.Instance.SettingsChanged -= UpdateDebanding;
+	}
 
-    private void ApplyButtonStyles()
-    {
-        var (normal, pressed, hover) = DialogButtonStyleBuilder.Build();
+	private void UpdateDebanding()
+	{
+		if (_background != null)
+		{
+			_background.Material = SettingsManager.Instance.UseDebanding ? _debandingMaterial : null;
+		}
+	}
 
-        foreach (var path in new[]
-        {
-            "%ResumeFamilyHistory", "%ChooseAMission", "%LoadSavedGame",
-            "%CustomMissions", "%ReturnToFamilyRegistry"
-        })
-        {
-            var btn = GetNodeOrNull<Button>(path);
-            if (btn == null) continue;
-            btn.AddThemeStyleboxOverride("normal",  normal);
-            btn.AddThemeStyleboxOverride("pressed", pressed);
-            btn.AddThemeStyleboxOverride("hover",   hover);
-        }
-    }
+	private void OnBeginOrResumeFamilyHistoryPressed()
+	{
+		// "Begin Family History" (no saves) goes directly to mission selection
+		// "Resume Family History" (has saves) is also sent here for now — both navigate to choose mission
+		GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
+	}
 
-    public override void _Input(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-            GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
-    }
+	private void OnChooseAMissionPressed()
+	{
+		if (SaveManager.FamilyHasSaves(FamilyName))
+		{
+			GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
+			return;
+		}
+
+		var dialog = ConfirmDialogScene.Instantiate<ConfirmDialog>();
+		dialog.Title   = "No Missions Won By Family";
+		dialog.Message = "Please 'Begin Family History' if you are new to Pharaoh. Continue to choose mission?";
+		dialog.Connect("Confirmed", Callable.From(() =>
+			GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn")));
+		AddChild(dialog);
+	}
+
+	private void ApplyButtonStyles()
+	{
+		var (normal, pressed, hover) = DialogButtonStyleBuilder.Build();
+
+		foreach (var path in new[]
+		{
+			"%ResumeFamilyHistory", "%ChooseAMission", "%LoadSavedGame",
+			"%CustomMissions", "%ReturnToFamilyRegistry"
+		})
+		{
+			var btn = GetNodeOrNull<Button>(path);
+			if (btn == null) continue;
+			btn.AddThemeStyleboxOverride("normal",  normal);
+			btn.AddThemeStyleboxOverride("pressed", pressed);
+			btn.AddThemeStyleboxOverride("hover",   hover);
+		}
+	}
+
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+			GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
+	}
 }

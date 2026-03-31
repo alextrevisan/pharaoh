@@ -43,14 +43,16 @@ void fragment() {
     vec3 smooth_col = orig;
     
     // Screen-space coordinates for the noise
-    vec2 screen_uv = SCREEN_UV * 1.0 / SCREEN_PIXEL_SIZE;
-    float seed = ign(screen_uv);
+    vec2 tex_size = vec2(textureSize(TEXTURE, 0));
+	vec2 pixel_pos = UV * tex_size;
+
+	float seed = rand(pixel_pos);
     
     // Sample multiple neighbors at random distances and angles
     for (int i = 0; i < iterations; i++) {
         // Random angle and distance
-        float angle = rand(vec2(seed, float(i))) * 6.2831853;
-        float dist = rand(vec2(float(i), seed)) * range;
+        float angle = rand(pixel_pos + float(i) * 13.37) * 6.2831853;
+		float dist  = rand(pixel_pos + float(i) * 91.17) * range;
         
         vec2 offset = vec2(cos(angle), sin(angle)) * dist * TEXTURE_PIXEL_SIZE;
         
@@ -80,15 +82,12 @@ void fragment() {
     
     // Final average
     smooth_col /= float(iterations * 2 + 1);
+	
     
     // Mix based on strength
     col.rgb = mix(orig, smooth_col, strength);
     
-    // Add dithering to mask any remaining steps
-    // Using UV * textureSize for dither seed
-    vec2 tex_size = vec2(textureSize(TEXTURE, 0));
-    float dither = ign(UV * tex_size) - 0.5;
-    col.rgb += dither * dither_amount;
+    
     
     COLOR = col;
 }
