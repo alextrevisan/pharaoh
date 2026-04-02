@@ -69,14 +69,14 @@ public partial class FamilyHome : Control
 	{
 		// "Begin Family History" (no saves) goes directly to mission selection
 		// "Resume Family History" (has saves) is also sent here for now — both navigate to choose mission
-		GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
+		GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
 	}
 
 	private void OnChooseAMissionPressed()
 	{
 		if (SaveManager.FamilyHasSaves(FamilyName))
 		{
-			GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn");
+			GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
 			return;
 		}
 
@@ -84,7 +84,7 @@ public partial class FamilyHome : Control
 		dialog.Title   = "No Missions Won By Family";
 		dialog.Message = "Please 'Begin Family History' if you are new to Pharaoh. Continue to choose mission?";
 		dialog.Connect("Confirmed", Callable.From(() =>
-			GetTree().ChangeSceneToFile("res://Ui/choose_mission.tscn")));
+			GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn")));
 		AddChild(dialog);
 	}
 

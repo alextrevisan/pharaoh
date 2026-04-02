@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b5qni2v7yiyc2"]
 
-[ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ChooseMission.cs" id="1_choosemission"]
+[ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ExploreHistory.cs" id="1_explorehistory"]
 [ext_resource type="Material" uid="uid://pe8p3mo6b8bg" path="res://shaders/debanding_shader.material" id="2_8yqa6"]
 [ext_resource type="Texture2D" uid="uid://c60cmyls2vowt" path="res://Ui/657.png" id="2_sgldt"]
 
@@ -10,14 +10,14 @@ viewport_path = NodePath("SubViewport")
 [sub_resource type="LabelSettings" id="LabelSettings_sgldt"]
 line_spacing = -8.0
 
-[node name="ChooseMission" type="Control" unique_id=200000001]
+[node name="ExploreHistory" type="Control" unique_id=200000001]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_choosemission")
+script = ExtResource("1_explorehistory")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1849885649]
 material = ExtResource("2_8yqa6")

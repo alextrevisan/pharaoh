@@ -6,7 +6,7 @@ using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
-public partial class ChooseMission : Control
+public partial class ExploreHistory : Control
 {
 	private const int BackgroundIndex   = 657;
 	private const int MissionImageIndex = 247;
