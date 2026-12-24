@@ -16,7 +16,8 @@ namespace Pharaoh.Core.Simulation
         private const int Birds = 68, Ostrich = 69, Antelope = 70;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
-        private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50, RebornTime = 51;
+        private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50;
+        private const int RebornTime = 90; // measured: between 78 and 100
         private const int WalkImage = 3339, ShootImage = 3435, CarryImage = 3875, DeadOstrichImage = 8608;
 
         private readonly SavedCity _city = scene.City;
@@ -112,6 +113,7 @@ namespace Pharaoh.Core.Simulation
         {
             (prey.Action, prey.Wait) = (Dying, PickUpTime);
             if (prey.Type == Ostrich) prey.Image = DeadOstrichImage;
+            Scare(hunter.At, prey.Id);
             if (walking.Head(hunter, prey.At)) hunter.Action = Fetching;
             else Start(hunter, PickingUp, PickUpTime);
         }
@@ -119,43 +121,91 @@ namespace Pharaoh.Core.Simulation
         private bool IsAlive(int id) => id > 0 && _city.Figure(id) is { InUse: true, Type: Birds or Ostrich or Antelope } prey
             && prey.Action != Dying && prey.Action != Reborn;
 
-        /// <summary>The animal is gone, and another joins the herd soon after.</summary>
+        /// <summary>The animal is gone. Another joins the herd some time after, and they only come one by one.</summary>
         private void TakeAway(Figure prey)
         {
             if (prey is not { InUse: true, Type: Birds or Ostrich or Antelope }) return;
+            int last = _city.Figures().Where(f => f.Type == prey.Type && f.Action == Reborn).Select(f => f.Wait).DefaultIfEmpty(0).Max();
+            _city.ClearRoute(prey);
             _city.MoveFigure(prey, prey.Source);
             prey.Fine     = (prey.Source.X * Figure.CellLength, prey.Source.Y * Figure.CellLength);
             prey.IsHidden = true;
-            (prey.Action, prey.Wait) = (Reborn, RebornTime);
+            (prey.Action, prey.Wait) = (Reborn, last + RebornTime);
         }
 
-        /// <summary>Animals that come back to the herd. The others stay where they are.</summary>
+        /// <summary>The herd eats, looks around, moves a little now and then and runs from the hunters.</summary>
         public void MoveAnimal(Figure animal)
         {
             if (animal.Action == Reborn)
             {
                 if (--animal.Wait > 0) return;
                 animal.IsHidden = false;
-                animal.Action   = Idle;
+                Rest(animal);
             }
+            // The other animals stand still.
             if (animal.Type != Ostrich || animal.Action == Dying) return;
+            switch (animal.Action)
+            {
+                case Strolling when walking.Walk(animal): Walking.Animate(animal, StrollImage); return;
+                case Running when walking.Walk(animal): Walking.Animate(animal, RunImage, RunPoses); return;
+                case Running:
+                    Start(animal, Alert, scene.Random.Next(ShortestRest, LongestAlert));
+                    break;
+                case Strolling:
+                    Rest(animal);
+                    break;
+                default:
+                    if (--animal.Wait > 0) break;
+                    if (scene.Random.Next(RestsPerStroll) > 0 || !Go(animal, animal.Source, Strolling)) Rest(animal);
+                    break;
+            }
             animal.Frame = (byte)((animal.Frame + 1) % (EatingPoses * LookingPoses * StepsPerPose));
             Show(animal);
+        }
+
+        private void Rest(Figure animal) =>
+            Start(animal, scene.Random.Next(2) == 0 ? Idle : Looking, scene.Random.Next(ShortestRest, LongestRest));
+
+        /// <summary>Sets out to a random cell near this one. False if it cannot be reached.</summary>
+        private bool Go(Figure animal, (int X, int Y) near, FigureAction how)
+        {
+            var to = (X: near.X + scene.Random.Next(-StrollReach, StrollReach + 1), Y: near.Y + scene.Random.Next(-StrollReach, StrollReach + 1));
+            if (to == animal.At || !scene.Map.Contains(to.X, to.Y) || !walking.Head(animal, to)) return false;
+            animal.Action = how;
+            return true;
+        }
+
+        /// <summary>A shot scares the animals around, which run to the side away from it.</summary>
+        private void Scare((int X, int Y) shot, int prey)
+        {
+            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Id != prey && IsAlive(f.Id) && Distance(f.At, shot) <= ScareReach).ToArray())
+            {
+                var away = (animal.At.X + Math.Sign(animal.At.X - shot.X) * StrollReach, animal.At.Y + Math.Sign(animal.At.Y - shot.Y) * StrollReach);
+                _city.ClearRoute(animal);
+                if (!Go(animal, away, Running)) Start(animal, Alert, scene.Random.Next(ShortestRest, LongestAlert));
+            }
         }
 
         /// <summary>The files of the missions were made with other image numbers, so those in them are of no use.</summary>
         public void ShowAnimals()
         {
-            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Action != Dying && f.Action != Reborn)) Show(animal);
+            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Action is not (Dying or Reborn))) Show(animal);
         }
 
-        private static void Show(Figure ostrich) => ostrich.Image = (ostrich.Action == Looking ? LookingImage : EatingImage)
-            + ostrich.Direction % Directions + ostrich.Frame / StepsPerPose % (ostrich.Action == Looking ? LookingPoses : EatingPoses) * Directions;
+        private static void Show(Figure ostrich) => ostrich.Image = ostrich.Direction % Directions + ostrich.Action switch
+        {
+            Alert   => AlertImage,
+            Looking => LookingImage + ostrich.Frame / StepsPerPose % LookingPoses * Directions,
+            _       => EatingImage + ostrich.Frame / StepsPerPose % EatingPoses * Directions,
+        };
 
-        private const FigureAction Looking = (FigureAction)19;
-        private const int EatingImage = 8673, LookingImage = 8737;
-        // The pace is not the measured one.
-        private const int Directions = 8, EatingPoses = 8, LookingPoses = 7, StepsPerPose = 4;
+        private const FigureAction Strolling = (FigureAction)10, Alert = (FigureAction)14, Running = (FigureAction)16, Looking = (FigureAction)19;
+        private const int StrollImage = 8505, RunImage = 8609, EatingImage = 8673, AlertImage = 8729, LookingImage = 8737;
+        private const int Directions = 8, RunPoses = 8, EatingPoses = 8, LookingPoses = 7;
+
+        // The waits are within those seen in the original. The pace, how often they move and how far were not measured.
+        private const int ShortestRest = 60, LongestRest = 280, LongestAlert = 290;
+        private const int StepsPerPose = 4, RestsPerStroll = 4, StrollReach = 3, ScareReach = 6;
 
         public static bool IsAnimal(int type) => type is Birds or Ostrich or Antelope;
 
