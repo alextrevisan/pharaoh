@@ -4,7 +4,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>What a figure is doing. The numbers mean different things for each type.</summary>
-    internal enum FigureAction : byte { Roaming = 1, Returning = 2, Waiting = 8, Arriving = 9, Entering = 10 }
+    internal enum FigureAction : byte { Roaming = 1, Returning = 2, Waiting = 8, Arriving = 9, Entering = 10, RoamingOnDuty = 10 }
 
     /// <summary>A person or animal on the map, read and written directly in its saved game record.</summary>
     internal readonly struct Figure(byte[] records, int id)

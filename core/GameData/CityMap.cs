@@ -152,10 +152,12 @@ namespace Pharaoh.Core.GameData
         Rock       = 0x2,
         Water      = 0x4,
         Building   = 0x8,
+        Garden     = 0x20,
         Road       = 0x40,
         /// <summary>Does not prevent building. Almost all ground in the missions near the river has it.</summary>
         Groundwater = 0x80,
         Meadow     = 0x800,
+        Rubble     = 0x1000,
         Floodplain = 0x10000,
         Marsh      = 0x40000,
         /// <summary>Shows black on the minimap. The meaning is not known yet.</summary>

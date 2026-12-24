@@ -184,7 +184,7 @@ public class ConstructionTests
     public void ReadsWorkersAndRisksFromTheModel()
     {
         var models = BuildingModels.Parse("71,Granary,{,250,-8,1,2,4,12,20,5,0,0,},\r\n");
-        Assert.Equal(new BuildingModel(250, Employees: 12, FireRisk: 20, DamageRisk: 5), models[71]);
+        Assert.Equal(new BuildingModel(250, 12, 20, 5, new DesirabilityModel(-8, 1, 2, 4)), models[71]);
         Assert.Equal(default, models[72]);
     }
 

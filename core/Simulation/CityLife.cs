@@ -15,7 +15,8 @@ namespace Pharaoh.Core.Simulation
     public class CityLife
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
-        private const int ForgetStep = 12, RoadStep = 21, HouseStep = 23, WorkStep = 25, SendStep = 31, MergeStep = 43;
+        private const int ForgetStep = 12, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
+            DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
 
@@ -24,6 +25,9 @@ namespace Pharaoh.Core.Simulation
         private readonly CityScene _scene;
         private readonly Immigration _immigration;
         private readonly Labor _labor;
+        private readonly Services _services;
+        private readonly Desirability _desirability;
+        private readonly Evolution _evolution;
 
         public CityLife(SavedCity city, BuildingModels models, int? seed = null)
         {
@@ -33,6 +37,9 @@ namespace Pharaoh.Core.Simulation
             var walking  = new Walking(_scene);
             _immigration = new Immigration(_scene, walking);
             _labor       = new Labor(_scene, walking);
+            _services    = new Services(_scene, walking);
+            _desirability = new Desirability(_scene);
+            _evolution   = new Evolution(_scene);
         }
 
         /// <summary>Cells whose image or terrain changed.</summary>
@@ -53,6 +60,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
+                    case var type when Services.Has(type): _services.Move(figure); break;
                 }
 
             switch (_city.CurrentStep)
@@ -61,7 +69,11 @@ namespace Pharaoh.Core.Simulation
                 case RoadStep:   FindRoads(); break;
                 case HouseStep:  _immigration.UpdateHouses(); break;
                 case WorkStep:   _labor.ShareWorkers(); break;
+                case WaterStep:  _services.ReachWells(); break;
                 case SendStep:   SendWalkers(); break;
+                case DecayStep:  _services.Decay(); break;
+                case DesirabilityStep: _desirability.Update(); break;
+                case EvolutionStep: _evolution.Update(); break;
                 case MergeStep:  _immigration.MergeHouses(); break;
             }
 
@@ -83,6 +95,9 @@ namespace Pharaoh.Core.Simulation
             where !figure.IsHidden && figure.Image > FirstSprite
             select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength);
+
+        /// <summary>What there is to know about a cell.</summary>
+        public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
@@ -126,7 +141,11 @@ namespace Pharaoh.Core.Simulation
 
         private void SendWalkers()
         {
-            foreach (var building in _city.Buildings().Where(b => !b.IsHouse && b.HasRoad)) _labor.SendRecruiter(building);
+            foreach (var building in _city.Buildings().Where(b => !b.IsHouse && b.HasRoad))
+            {
+                _labor.SendRecruiter(building);
+                _services.Send(building);
+            }
         }
     }
 }

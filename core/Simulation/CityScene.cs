@@ -5,6 +5,15 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
+    internal static class HouseModels
+    {
+        // From this level on, the table already counts the people of the whole house.
+        private const int FirstLargeLevel = 10;
+
+        public static int CapacityOf(this BuildingModels models, Building house) =>
+            models.House(house.Level).Capacity * (house.Level < FirstLargeLevel ? house.Size * house.Size : 1);
+    }
+
     /// <summary>What the parts of the simulation share: the city, chance and the cells to redraw.</summary>
     internal class CityScene(SavedCity city, BuildingModels models, Random random)
     {
@@ -42,6 +51,9 @@ namespace Pharaoh.Core.Simulation
                     SetCell(at, new CityCell(Map.NumberOf(image), CityMap.EdgeOf(x, y, building.Size), Map.TerrainAt(at.X, at.Y)));
                 }
         }
+
+        public void ShowHouse(Building house) =>
+            Show(house, HouseImages.For(house.Type - Building.FirstHouse, house.Size, Map.RandomAt(house.X, house.Y)));
 
         /// <summary>The cells changed since the last time.</summary>
         public (int X, int Y)[] TakeTouched()

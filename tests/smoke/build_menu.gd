@@ -28,6 +28,14 @@ func click(cell: Vector2i) -> void:
 		event.global_position = at
 		root.push_input(event, true)
 
+func right_click(cell: Vector2i) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = root.canvas_transform * terrain.map_to_local(cell)
+	event.global_position = event.position
+	root.push_input(event, true)
+
 func tile(cell: Vector2i) -> Vector2i: return terrain.get_cell_atlas_coords(cell)
 func funds() -> int: return int(ui.get_node("%Funds").text.split(" ", false)[-1])
 
@@ -76,6 +84,15 @@ func run() -> void:
 	ui.get_node("%Categories/Health").pressed.emit()
 	ui.get_node("%Categories/Roads").pressed.emit()
 	check("another category closes the menu", not menu.visible)
+
+	right_click(dry)
+	check("the right button puts the tool away", ui.Category == -1 and not ui.HasDialog)
+	right_click(dry)
+	var panel: Control = ui.get_node("%Dialogs/InfoPanel")
+	check("without a tool it tells what is there", panel.get_node("%Title").text == "Empty land" and panel.get_node("%Text").text.begins_with("Open land is prime"))
+	panel.get_node("%Close").pressed.emit()
+	await settle()
+	check("the check mark closes the panel", not ui.HasDialog)
 
 	root.get_node("SettingsManager").GameSpeed = 10
 	city.get_node("%Click").stop()

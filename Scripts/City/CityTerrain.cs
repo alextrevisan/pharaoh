@@ -24,6 +24,9 @@ public partial class CityTerrain : TileMapLayer
 	private TileMapLayer _gaps;
 	private TerrainTiles _tiles;
 
+	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
+	public Vector2I CellUnder(Vector2 mouse) => LocalToMap(ToLocal(GetCanvasTransform().AffineInverse() * mouse));
+
 	public override void _Ready() => _gaps = GetNode<TileMapLayer>("%Gaps");
 
 	/// <summary>City point for a position in half cells: column x - y and row x + y.</summary>

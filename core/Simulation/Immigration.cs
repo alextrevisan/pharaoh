@@ -11,7 +11,6 @@ namespace Pharaoh.Core.Simulation
     internal class Immigration(CityScene scene, Walking walking)
     {
         private const int DaysToVanish = 5;
-        private const int PeoplePerCell = 5;
 
         // How many people set out per day, and the largest group that goes to a roomy house.
         private const int SmallestBatch = 5, BatchShare = 4, LargestGroup = 4, SpaciousRoom = 8;
@@ -56,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             house.Room            = distance > 0 ? Math.Max(0, Capacity(house) - house.Population) : 0;
         }
 
-        private static int Capacity(Building house) => PeoplePerCell * house.Size * house.Size;
+        private int Capacity(Building house) => scene.Models.CapacityOf(house);
 
         private void Vanish(Building lot)
         {
@@ -90,11 +89,8 @@ namespace Pharaoh.Core.Simulation
             house.HighestPopulation = Math.Max(house.HighestPopulation, house.Population);
             for (int y = 0; y < 2; y++)
                 for (int x = 0; x < 2; x++) _city.SetBuildingAt(house.X + x, house.Y + y, house.Id);
-            ShowHouse(house);
+            scene.ShowHouse(house);
         }
-
-        private void ShowHouse(Building house) =>
-            scene.Show(house, HouseImages.For(house.Type - Building.FirstHouse, house.Size, _map.RandomAt(house.X, house.Y)));
 
         private void SendImmigrants(Building[] houses)
         {
@@ -168,7 +164,7 @@ namespace Pharaoh.Core.Simulation
                 home.HighestPopulation = Math.Max(home.HighestPopulation, home.Population);
                 home.Room = Capacity(home) - home.Population;
                 _city.AddPeople(people, scene.Random);
-                ShowHouse(home);
+                scene.ShowHouse(home);
             }
             _city.DeleteFigure(figure);
         }

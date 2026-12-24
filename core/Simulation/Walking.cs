@@ -98,6 +98,17 @@ namespace Pharaoh.Core.Simulation
             return true;
         }
 
+        /// <summary>
+        /// Wanders and then comes back to the building. False once back. The action after roaming is always returning.
+        /// </summary>
+        public bool Patrol(Figure figure, Building building, FigureAction roaming)
+        {
+            if (figure.Action != roaming) return Walk(figure);
+            if (Roam(figure)) return true;
+            figure.Action = roaming + 1;
+            return building.HasRoad && Head(figure, building.Road, onRoads: true);
+        }
+
         /// <summary>The figure is in the middle of a cell, about to choose where to go.</summary>
         public static bool IsAtCrossing(Figure figure) => figure.Progress >= Figure.CellLength - 1;
 

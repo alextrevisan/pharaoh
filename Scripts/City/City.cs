@@ -162,7 +162,11 @@ public partial class City : Node2D
 		if (Map == null || _interface.HasDialog) return;
 
 		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
-		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) _interface.Select(-1);
+		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
+		{
+			if (_interface.Category >= 0) _interface.Select(-1);
+			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y)) _interface.Inform(_life.ReportOn(cell.X, cell.Y));
+		}
 		else if (@event.IsActionPressed("ui_cancel"))
 		{
 			if (_builder.Cancel()) return;

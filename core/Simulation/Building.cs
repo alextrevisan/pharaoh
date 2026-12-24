@@ -11,6 +11,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Type of the first house level, which is also that of the empty plot.</summary>
         public const int FirstHouse = 10, LastHouse = 29;
 
+        private const int FirstService = 108, LastService = 125;
+        private const int FoodsAt = 82, FoodKinds = 8;
+
         public int Id => id;
         private Span<byte> Record => records.AsSpan(id * RecordSize, RecordSize);
 
@@ -21,6 +24,8 @@ namespace Pharaoh.Core.Simulation
         public int X               { get => Get(6); set => Set(6, value); }
         public int Y               { get => Get(8); set => Set(8, value); }
         public int Type            { get => Get(16); set => Set(16, value); }
+        /// <summary>Of a house, from 0. Goes along with the type.</summary>
+        public int Level           { get => Get(18); set => Set(18, value); }
         public int Sequence        { get => Get(22); set => Set(22, value); }
         /// <summary>Inhabited houses its recruiters walked past lately, up to 300.</summary>
         public int HousesFound     { get => Get(24); set => Set(24, value); }
@@ -47,8 +52,49 @@ namespace Pharaoh.Core.Simulation
         public int DaysSinceWalker { get => Get(54); set => Set(54, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
+        /// <summary>Grows until the building falls down, unless an architect passes by.</summary>
+        public int DamageRisk      { get => Get(70); set => Set(70, value); }
+        /// <summary>Grows until the building catches fire, unless a marshal passes by.</summary>
+        public int FireRisk        { get => Get(72); set => Set(72, value); }
         /// <summary>Number of the building, from 0 to 127, which spreads out in time what happens to it.</summary>
         public byte Delay          { get => Record[77]; set => Record[77] = value; }
+
+        // Only houses have what follows. The services go down one a day since the last visit.
+        public bool HasWell        { get => Record[63] != 0; set => Record[63] = value ? (byte)1 : (byte)0; }
+        public byte BazaarAccess   { get => Record[78]; set => Record[78] = value; }
+        public byte Dentist        => Record[117];
+        public byte Water          { get => Record[119]; set => Record[119] = value; }
+        public byte Entertainment  => Record[128];
+        public byte Education      => Record[129];
+        public byte Health         => Record[130];
+        public byte Gods           => Record[131];
+        public byte DaysDevolving  { get => Record[132]; set => Record[132] = value; }
+        public int Pottery         => Get(100);
+        public int Beer            => Get(102);
+        public int Linen           => Get(104);
+        public int Luxuries        => Get(106);
+        /// <summary>How many kinds of food there are in the house.</summary>
+        public int Foods
+        {
+            get
+            {
+                int kinds = 0;
+                for (int food = 1; food <= FoodKinds; food++)
+                    if (FoodStock(food) > 0) kinds++;
+                return kinds;
+            }
+        }
+        public int FoodStock(int food) => Get(FoodsAt + 2 * food);
+
+        /// <summary>How pleasant the place is, from -100 to 100.</summary>
+        public int Desirability    { get => (sbyte)Record[190]; set => Record[190] = (byte)value; }
+
+        public void ForgetServices()
+        {
+            if (BazaarAccess > 0) BazaarAccess--;
+            foreach (ref byte service in Record[FirstService..(LastService + 1)])
+                if (service > 0) service--;
+        }
 
         public bool IsHouse => InUse && Type is >= FirstHouse and <= LastHouse;
 

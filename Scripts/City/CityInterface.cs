@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.View;
 
@@ -226,6 +227,15 @@ public partial class CityInterface : Control
 		float width = _buildMenu.OffsetRight - _buildMenu.OffsetLeft;
 		_buildMenu.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft - MenuGap;
 		_buildMenu.OffsetLeft  = _buildMenu.OffsetRight - width;
+	}
+
+	/// <summary>Opens the information panel over the city. Time stops until it closes.</summary>
+	public void Inform(Report report)
+	{
+		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
+		_dialogs.AddChild(panel);
+		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
+		panel.Open(report);
 	}
 
 	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),

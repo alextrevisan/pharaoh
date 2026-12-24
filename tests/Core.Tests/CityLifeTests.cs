@@ -8,7 +8,11 @@ public class CityLifeTests
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
-        + "167,Firehouse,{,30,-2,1,1,2,6,2,0,0,100,}\n81,Engineers' Post,{,30,0,0,0,0,5,0,2,0,50,}\n");
+        + "167,Firehouse,{,30,-2,1,1,2,6,2,0,0,100,}\n81,Engineers' Post,{,30,0,0,0,0,5,0,2,0,50,}\n"
+        + "92,Well,{,5,1,1,-1,1,0,0,0,0,0,}\n180,Water Supply,{,50,4,1,-1,4,5,0,0,0,0,}\n10,Hut,{,10,-2,1,1,3,0,15,0,0,0,}\n"
+        + "House 1 - Small Hut,{,-99,-10,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n"
+        + "House 2 - Large Hut,{,-12,-5,0,1,0,0,0,0,0,0,0,0,0,0,0,27,25,10,7,1,40,30,3.5,,}\n"
+        + "House 3 - Small Shanty,{,-7,0,0,1,0,0,1,0,0,0,1,0,0,0,0,24,22,15,9,1,40,20,4.5,,}\n");
 
     private readonly SavedCity _city;
     private readonly CityLife _life;
@@ -103,6 +107,63 @@ public class CityLifeTests
         Assert.InRange(_city.Workforce, 1, 16);
         Assert.Equal(_city.Workforce, Only(71).Workers + Only(70).Workers);
         Assert.Equal(_city.Workforce, _city.Employed);
+    }
+
+    [Fact]
+    public void HouseWithAWellGoesUpALevelAndDownWithoutIt()
+    {
+        Build(BuildTool.House, (12, 9), (12, 9));
+        Days(10);
+        Assert.Equal((10, 71), (Only(10).Type, _life.ReportOn(12, 9).Text!.Value.Line));
+
+        BitConverter.TryWriteBytes(_city.File[10].AsSpan(((8 + Border) * CityMap.GridSize + 14 + Border) * 4), (int)Terrain.Groundwater);
+        var city = SavedCity.From(_city.File)!; // the map now has grass where the well goes
+        var life = new CityLife(city, Models, seed: 1);
+        var construction = new Construction(city.Map, Models, city);
+        construction.Settled += life.OnBuilt;
+        construction.Preview(Tool(BuildingCatalog.Well), (14, 8), (14, 8));
+        Assert.Equal(BuildResult.Done, construction.Commit());
+        for (int i = 0; i < 2 * SavedCity.StepsPerDay; i++) life.Advance();
+        var house = city.Buildings().Single(b => b.IsHouse);
+        Assert.Equal((11, 1, 2), (house.Type, house.Level, house.Room));
+
+        construction.Preview(BuildTool.Clear, (14, 8), (14, 8));
+        construction.Commit();
+        for (int i = 0; i < 6 * SavedCity.StepsPerDay; i++) life.Advance();
+        house = city.Buildings().Single(b => b.IsHouse);
+        Assert.Equal((10, 5), (house.Type, house.Population));
+    }
+
+    [Fact]
+    public void MarshalsPatrolAndResetTheRiskOfFire()
+    {
+        Build(BuildTool.House, (12, 9), (15, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
+        foreach (var house in _city.Buildings().Where(b => b.IsHouse))
+        {
+            var changed = house;
+            changed.FireRisk = 50;
+        }
+        Days(25);
+        Assert.All(_city.Buildings().Where(b => b.IsHouse && b.X < 14), house => Assert.True(house.FireRisk < 50));
+        Assert.Equal(0, _city.Building(Only(167).Id).DaysSinceWalker);
+    }
+
+    [Fact]
+    public void ReportsSayWhatIsInTheCell()
+    {
+        Build(BuildTool.House, (12, 9), (15, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
+        Assert.Equal((70, 16), At(_life.ReportOn(5, 10).Title));
+        Assert.Equal((70, 46), At(_life.ReportOn(5, 5).Text!.Value));
+        Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
+        var firehouse = _life.ReportOn(10, 9);
+        Assert.Equal(((28, 167), (164, 1)), (At(firehouse.Title), At(firehouse.Text!.Value)));
+        Assert.Equal([0, new GameTextLine(8, 13), "(6", new GameTextLine(69, 0)], firehouse.Inset[0].Parts);
+
+        static (int, int) At(GameTextLine line) => (line.Section, line.Line);
     }
 
     [Fact]

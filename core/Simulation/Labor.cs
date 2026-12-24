@@ -115,25 +115,13 @@ namespace Pharaoh.Core.Simulation
                 building.HousesFound = Math.Min(MostHouses, building.HousesFound + HousesAround(figure.At)
                     // With no way to the first road, the original looks around twice before setting out.
                     * (figure is { IsWandering: true, RoamLength: 0 } ? 2 : 1));
-            if (!Patrol(figure, building, walking))
+            if (!walking.Patrol(figure, building, FigureAction.Roaming))
             {
                 building.Recruiter = 0;
                 _city.DeleteFigure(figure);
                 return;
             }
             Walking.Animate(figure, RecruiterImage);
-        }
-
-        /// <summary>Wanders and then comes back to the building. False once back.</summary>
-        public static bool Patrol(Figure figure, Building building, Walking walking)
-        {
-            if (figure.Action == FigureAction.Roaming)
-            {
-                if (walking.Roam(figure)) return true;
-                figure.Action = FigureAction.Returning;
-                return building.HasRoad && walking.Head(figure, building.Road, onRoads: true);
-            }
-            return walking.Walk(figure);
         }
 
         private int HousesAround((int X, int Y) at)

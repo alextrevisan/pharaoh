@@ -124,7 +124,7 @@ public partial class CityBuilder : Node2D
 	private void Point(Vector2 mouse)
 	{
 		_mouse = mouse;
-		var cell = _terrain.LocalToMap(_terrain.ToLocal(GetCanvasTransform().AffineInverse() * mouse));
+		var cell = _terrain.CellUnder(mouse);
 		if (City.Map.Contains(cell.X, cell.Y))
 		{
 			bool moved = _at != cell;
