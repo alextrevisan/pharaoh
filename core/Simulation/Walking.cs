@@ -56,6 +56,21 @@ namespace Pharaoh.Core.Simulation
             return true;
         }
 
+        /// <summary>Walks into the cell next to it that another figure has just left. False if it is already there.</summary>
+        public bool Trail(Figure figure, (int X, int Y) to)
+        {
+            if (figure.Progress < Figure.CellLength - 1) figure.Progress++;
+            else
+            {
+                var side = (X: Math.Sign(to.X - figure.At.X), Y: Math.Sign(to.Y - figure.At.Y));
+                if (side == (0, 0)) return false;
+                figure.Direction = (byte)Array.IndexOf(Paths.Directions, side);
+                figure.Progress  = 0;
+            }
+            Step(figure);
+            return true;
+        }
+
         /// <summary>
         /// Where a walker of this building heads first: the road closest to a point some cells away, on a side that
         /// changes every time. From there on it wanders.

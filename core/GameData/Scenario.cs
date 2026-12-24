@@ -45,6 +45,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Where people arrive at the city, in map cells.</summary>
         public (int X, int Y) Entry { get; private init; }
+        /// <summary>Where caravans leave the map.</summary>
+        public (int X, int Y) Exit { get; private init; }
 
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
@@ -73,6 +75,7 @@ namespace Pharaoh.Core.GameData
                 Picture        = Short(646),
                 OpenPlay       = scenario[648] != 0,
                 Entry          = (Short(908), Short(910)),
+                Exit           = (Short(912), Short(914)),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),
                 Monument       = Goal(852, scenario[870] != 0),

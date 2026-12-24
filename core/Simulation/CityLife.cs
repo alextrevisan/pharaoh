@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
     public class CityLife
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
-        private const int ForgetStep = 12, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
+        private const int ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
@@ -43,6 +43,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Flood _flood;
         private readonly Farming _farming;
         private readonly Finance _finance;
+        private readonly Caravans _caravans;
         private readonly Ratings _ratings;
 
         public CityLife(SavedCity city, BuildingModels models, int? seed = null)
@@ -65,6 +66,7 @@ namespace Pharaoh.Core.Simulation
             _farming     = new Farming(_scene, walking, _flood, _industry);
             _flood.HarvestTime += _farming.Harvest;
             _finance     = new Finance(_scene);
+            _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
@@ -111,6 +113,7 @@ namespace Pharaoh.Core.Simulation
                 if (passed is TimePassed.Year)
                 {
                     _finance.TurnYear();
+                    _city.Commerce.TurnYear();
                     _ratings.TurnYear();
                 }
                 _ratings.TurnMonth();
@@ -118,6 +121,7 @@ namespace Pharaoh.Core.Simulation
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
             _flood.Advance();
+            if (_city.CurrentStep == TradeStep) _caravans.Update();
 
             foreach (var figure in _city.Figures())
                 switch (figure.Type)
@@ -129,6 +133,8 @@ namespace Pharaoh.Core.Simulation
                     case Farming.Peasant: _farming.Move(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
+                    case Caravans.Leader: _caravans.Move(figure); break;
+                    case Caravans.Donkey: _caravans.Follow(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;

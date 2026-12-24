@@ -32,6 +32,7 @@ namespace Pharaoh.Core.GameData
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrders = 113, EmpireCities = 142, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
         private const int Fertility = 135, RiverChunk = 147;
+        private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
@@ -57,6 +58,7 @@ namespace Pharaoh.Core.GameData
 
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
+        public Commerce Commerce { get; }
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
@@ -65,6 +67,7 @@ namespace Pharaoh.Core.GameData
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
             Accounts    = new Accounts(file[CityData]);
+            Commerce    = new Commerce(file);
         }
 
         /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
@@ -241,6 +244,36 @@ namespace Pharaoh.Core.GameData
 
         internal int River(River fact) => Get(RiverChunk, (int)fact * 4);
         internal void SetRiver(River fact, int value) => Set(RiverChunk, (int)fact * 4, value);
+
+        /// <summary>The next of the hundred traders the saved game remembers, with nothing traded yet.</summary>
+        internal int NewTrader()
+        {
+            int number = Get(NextTrader) % TraderCount;
+            Set(NextTrader, 0, (number + 1) % TraderCount);
+            TraderAt(number).Clear();
+            return number;
+        }
+
+        /// <summary>Loads that the trader took from the city, and that it brought.</summary>
+        internal (int Bought, int Sold) TraderLoads(int number)
+        {
+            var trader = TraderAt(number);
+            return (BinaryPrimitives.ReadUInt16LittleEndian(trader), BinaryPrimitives.ReadUInt16LittleEndian(trader[4..]));
+        }
+
+        internal void CountTraderLoad(int number, int resource, bool isBought, int price)
+        {
+            var trader = TraderAt(number);
+            var (total, each, value) = isBought ? (0, 8, 80) : (4, 44, 84);
+            BinaryPrimitives.WriteUInt16LittleEndian(trader[total..], (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(trader[total..]) + 1));
+            trader[each + resource]++;
+            BinaryPrimitives.WriteInt32LittleEndian(trader[value..], BinaryPrimitives.ReadInt32LittleEndian(trader[value..]) + price);
+        }
+
+        private Span<byte> TraderAt(int number) => File[Traders].AsSpan(number * TraderSize, TraderSize);
+
+        /// <summary>The resource that the last caravan to sell something brought.</summary>
+        internal int LastImport { get => Get(LastTrades); set => Set(LastTrades, 0, value); }
 
         /// <summary>From 0 to 100.</summary>
         internal int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
