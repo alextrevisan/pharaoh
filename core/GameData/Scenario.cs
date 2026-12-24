@@ -1,0 +1,94 @@
+using System;
+using System.Buffers.Binary;
+using System.Linq;
+using System.Text;
+
+namespace Pharaoh.Core.GameData
+{
+    /// <summary>
+    /// Conditions of a map or mission: date, terrain and goals. A disabled goal is null.
+    /// </summary>
+    public record Scenario
+    {
+        public const int Size = 1592;
+
+        private const int GodCount      = 5;
+        private const int SubtitleSize  = 64;
+        private const int MonumentCount = 3;
+
+        private static readonly int[] DifficultyLimits = [100, 200, 400, 600, 900, 1300, 1700, 2100, 2500];
+
+        /// <summary>Negative is BC.</summary>
+        public int StartYear { get; private init; }
+        public string Subtitle { get; private init; } = "";
+        /// <summary>Side of the map, in cells.</summary>
+        public int MapSize { get; private init; }
+        /// <summary>0 humid, 1 normal, 2 arid.</summary>
+        public int Climate { get; private init; }
+        public int Picture { get; private init; }
+        /// <summary>Building only: there is no way to win or lose.</summary>
+        public bool OpenPlay { get; private init; }
+
+        public int? Culture { get; private init; }
+        public int? Prosperity { get; private init; }
+        public int? Monument { get; private init; }
+        public int? Kingdom { get; private init; }
+        public int? Population { get; private init; }
+        public int? TimeLimitYears { get; private init; }
+        public int? SurvivalYears { get; private init; }
+        /// <summary>Houses required of level <see cref="HousingLevel"/>; 0 if not a goal.</summary>
+        public int HousingCount { get; private init; }
+        public int HousingLevel { get; private init; }
+        public int[] Monuments { get; private init; } = [];
+
+        /// <summary>From 0 (none) to 4 (city under attack).</summary>
+        public int MilitaryActivity { get; private init; }
+        /// <summary>From 0 (trivial) to 9 (practically impossible).</summary>
+        public int Difficulty { get; private init; }
+
+        /// <summary>Null if the chunks do not have the expected size.</summary>
+        public static Scenario? Parse(byte[] scenario, byte[] events)
+        {
+            if (scenario.Length != Size || events.Length != ScenarioEvents.Size) return null;
+
+            int Short(int at) => BinaryPrimitives.ReadInt16LittleEndian(scenario.AsSpan(at));
+            int Int(int at) => BinaryPrimitives.ReadInt32LittleEndian(scenario.AsSpan(at));
+            int? Goal(int at, bool enabled) => enabled ? Int(at) : null;
+
+            var result = new Scenario
+            {
+                StartYear      = Short(0),
+                Subtitle       = Encoding.Latin1.GetString(scenario, 60, SubtitleSize).Split('\0')[0].Trim(),
+                MapSize        = Int(44),
+                Climate        = scenario[984],
+                Picture        = Short(646),
+                OpenPlay       = scenario[648] != 0,
+                Culture        = Goal(844, scenario[868] != 0),
+                Prosperity     = Goal(848, scenario[869] != 0),
+                Monument       = Goal(852, scenario[870] != 0),
+                Kingdom        = Goal(856, scenario[871] != 0),
+                HousingCount   = Int(860),
+                HousingLevel   = Int(864),
+                TimeLimitYears = Goal(884, Int(880) != 0),
+                SurvivalYears  = Goal(892, Int(888) != 0),
+                Population     = Goal(900, Int(896) != 0),
+                Monuments      = Enumerable.Range(0, MonumentCount).Select(i => Short(1288 + i * 2)).Where(id => id != 0).ToArray(),
+                MilitaryActivity = Tier(ScenarioEvents.CountInvasions(events), 0, 2, 4, 10),
+            };
+
+            // Goals count toward difficulty even when disabled.
+            int gods = Enumerable.Range(0, GodCount).Select(i => Short(10 + i * 2)).Where(role => role is 1 or 2).Sum();
+            int score = Int(856) + 2 * (Int(844) + Int(848) + 10 * Int(852))
+                + Points(Tier(result.Population ?? 0, 500, 2000, 4000, 8000), 0, 20, 50, 80, 100)
+                + Points(result.MilitaryActivity, 0, 40, 60, 80, 100)
+                + Points(Tier(ScenarioEvents.CountRequests(events), 5, 10, 20, 30), 20, 40, 60, 80, 100)
+                + Points(Tier(gods, 0, 2, 5, 8), 0, 20, 50, 80, 100);
+            return result with { Difficulty = Tier(score, DifficultyLimits) };
+        }
+
+        /// <summary>How many of the limits the value exceeds.</summary>
+        private static int Tier(int value, params int[] limits) => limits.Count(limit => value > limit);
+
+        private static int Points(int tier, params int[] points) => points[tier];
+    }
+}
