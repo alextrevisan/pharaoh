@@ -84,6 +84,7 @@ public partial class TextList : Panel
 			int index = _first + row;
 			if (row < 0 || row >= VisibleRows || index >= _items.Length) return;
 
+			PlayThemeSound(GetThemeSound("pressed_sound", "BaseButton"));
 			Select(index);
 			if (click.DoubleClick) EmitSignal(SignalName.ItemActivated, index);
 		}

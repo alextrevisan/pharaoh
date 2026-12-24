@@ -1,6 +1,6 @@
 # VFS Plugin
 
-Uses the original Pharaoh images in the editor and in the game without exporting PNG. The scenes store only the
+Uses the original Pharaoh images, fonts and sounds in the editor and in the game without exporting anything. Scenes
 store only the path, so no copyrighted asset enters the repository.
 
     vfs://AbuSimbelDummy.sg3/dummy/201.png
@@ -11,7 +11,7 @@ store only the path, so no copyrighted asset enters the repository.
   `vfs://SprMain.sg3/5.png`.
 - Case does not matter in the file and in the group.
 
-Besides single images, the theme uses two other addresses:
+Besides single images there are other addresses, used by the theme:
 
     vfs://Pharaoh_General.sg3/714-716;721,0,717;720,719,718.png
           several images composed into one: "," separates columns, ";" rows, "0" leaves a gap
@@ -20,6 +20,9 @@ Besides single images, the theme uses two other addresses:
     vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt
           game font; the names are in Scripts/Core/PharaohFont.cs
 
+    vfs://Audio/Wavs/Button.wav
+          .wav or .mp3 sound, by its path from the Pharaoh folder
+
 ## Theme
 
 `Ui/pharaoh_theme.tres` defines the fonts, buttons, lists, panels and bars of every screen. It is set
@@ -27,6 +30,9 @@ on the root node of each scene in `Ui/`, and changing it updates them all in the
 is `Default Font`; the other colors and sizes are variations, chosen in `Theme Type Variation`:
 `TitleLabel`, `DarkTitleLabel`, `DarkLabel`, `WhiteLabel`, `YellowLabel`, `BlueLabel`,
 `MenuPlaque`, `IconButton` and `InsetPanel`.
+
+Sounds also come from the theme: `BaseButton/sounds/pressed_sound` is the click of every button. They
+play on the `Effects` bus, set in Project Settings > Audio > Buses > Gui Theme Bus.
 
 ## In the editor
 

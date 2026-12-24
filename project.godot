@@ -15,10 +15,16 @@ run/main_scene="res://Ui/choose_game_folder.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/gui_theme_bus="Effects"
+
 [autoload]
 
+CleanExit="*res://Scripts/Core/CleanExit.cs"
 SaveManager="*res://Scripts/Core/SaveManager.cs"
 SettingsManager="*res://Scripts/Core/SettingsManager.cs"
+SoundManager="*res://Scripts/Core/SoundManager.cs"
 
 [display]
 

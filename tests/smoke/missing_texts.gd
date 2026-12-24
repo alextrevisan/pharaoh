@@ -35,4 +35,7 @@ func run() -> void:
 		and not s.get_node("%Objectives").get_node("%Details").visible)
 	s = await goto("greatest_families")
 	check("high scores use the fallback text", s.get_node("%Empty").text == "There are no high scores.")
+	s = await goto("main_menu")
+	s.get_node("%Options").play_theme_sound(s.get_node("%Options").get_theme_sound("pressed_sound"))
+	check("without the Audio folder, goes on in silence", not root.get_node("SoundManager/Music").playing)
 	quit(1 if failures else 0)

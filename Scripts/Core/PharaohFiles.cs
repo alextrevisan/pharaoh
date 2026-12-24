@@ -13,4 +13,10 @@ public static class PharaohFiles
     public const string Briefings = "Pharaoh_MM.txt";
     public const string Texts     = "Pharaoh_Text.txt";
     public const string Scenarios = "mission1.pak";
+
+    public const string MenuMusic = "Audio/Music/Setup.mp3";
+
+    /// <summary>Briefing narration. The missions of the Cleopatra expansion, from 38 on, use another prefix.</summary>
+    public static string BriefingVoice(int missionId) =>
+        $"Audio/Voice/Mission/{(missionId < 38 ? $"{200 + missionId}" : $"C{missionId}")}_mission.mp3";
 }

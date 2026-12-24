@@ -16,6 +16,9 @@ public partial class MissionBriefing : Control
 	// First hint of each tutorial mission (lines of section 62). The other missions have none.
 	private static readonly int[] TutorialHints = [21, 24, 28, 33, 31];
 
+	// In the original, the narration starts one second earlier, with only the background in view.
+	private const double IntroSeconds = 1;
+
 	public static int MissionId { get; set; }
 
 	public override void _Ready()
@@ -33,8 +36,16 @@ public partial class MissionBriefing : Control
 		ShowBox(GetNode<Control>("%Hint"), MissionId < TutorialHints.Length
 			? GameText.Get(TextSection, TutorialHints[MissionId], string.Empty) : string.Empty);
 
+		SoundManager.Instance.PlaySpeech(PharaohFiles.BriefingVoice(MissionId));
+		var screen = GetNode<Control>("Screen");
+		screen.Hide();
+		var intro = CreateTween();
+		intro.TweenProperty(screen, "visible", true, 0).SetDelay(IntroSeconds);
+
 		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId));
 	}
+
+	public override void _ExitTree() => SoundManager.Instance.StopSpeech();
 
 	public override void _Input(InputEvent @event)
 	{
@@ -62,5 +73,9 @@ public partial class MissionBriefing : Control
 		box.GetNode<Label>("Text").Text = text ?? string.Empty;
 	}
 
-	private void GoBack() => GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
+	private void GoBack()
+	{
+		SoundManager.Instance.PlayMusic(PharaohFiles.MenuMusic);
+		GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
+	}
 }

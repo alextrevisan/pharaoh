@@ -23,6 +23,8 @@ public partial class SettingsManager : Node
         set => _difficulty = Mathf.Clamp(value, 0, Core.Difficulty.Highest);
     }
 
+    public SoundSettings Sound { get; private set; } = new();
+
     [Signal]
     public delegate void SettingsChangedEventHandler();
 
@@ -34,7 +36,7 @@ public partial class SettingsManager : Node
 
     public void SaveSettings()
     {
-        var data = new SettingsData { UseDebanding = UseDebanding, Difficulty = Difficulty };
+        var data = new SettingsData { UseDebanding = UseDebanding, Difficulty = Difficulty, Sound = Sound };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
         file.StoreString(json);
@@ -54,6 +56,7 @@ public partial class SettingsManager : Node
             {
                 UseDebanding = data.UseDebanding;
                 Difficulty = data.Difficulty;
+                Sound = data.Sound ?? new SoundSettings();
             }
         }
         catch
@@ -66,5 +69,6 @@ public partial class SettingsManager : Node
     {
         public bool UseDebanding { get; set; }
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
+        public SoundSettings Sound { get; set; } = new();
     }
 }

@@ -1,5 +1,6 @@
 [gd_resource type="Theme" format=3]
 
+[ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalBlackOnLight.fnt" id="font_normal"]
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/LargeBlackOnLight.fnt" id="font_title"]
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalBlackOnDark.fnt" id="font_dark"]
@@ -195,6 +196,7 @@ axis_stretch_vertical = 1
 default_font = ExtResource("font_normal")
 default_font_size = 16
 Label/constants/line_spacing = -5
+BaseButton/sounds/pressed_sound = ExtResource("click")
 BlueLabel/base_type = &"Label"
 BlueLabel/fonts/font = ExtResource("font_blue")
 DarkLabel/base_type = &"Label"

@@ -14,6 +14,8 @@ public partial class OptionsDialog : Control
 			SettingsManager.Instance.UseDebanding = on;
 			SettingsManager.Instance.SaveSettings();
 		};
+		GetNode<Button>("%Sound").Pressed += () =>
+			AddChild(GD.Load<PackedScene>("res://Ui/sound_options.tscn").Instantiate());
 		GetNode<Button>("%Back").Pressed += QueueFree;
 	}
 
