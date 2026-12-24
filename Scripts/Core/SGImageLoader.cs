@@ -13,12 +13,12 @@ namespace Pharaoh.Scripts.Core
 	public static class SGImageLoader
 	{
 		/// <summary>
-		/// Cache de buffers 555 carregados para evitar re-leitura
+		/// Cache of loaded 555 buffers, to avoid reading them again
 		/// </summary>
 		private static readonly System.Collections.Generic.Dictionary<string, DataBuffer> _bufferCache = new();
 
 		/// <summary>
-		/// Cache de arquivos SG3 carregados
+		/// Cache of loaded SG3 files
 		/// </summary>
 		private static readonly System.Collections.Generic.Dictionary<string, SGFile> _sgFileCache = new();
 
@@ -33,13 +33,13 @@ namespace Pharaoh.Scripts.Core
 		{
 			try
 			{
-				// Carregar SGFile
+				// Load the SGFile
 				if (!_sgFileCache.TryGetValue(sgPath, out var sg))
 				{
 					string globalSgPath = ProjectSettings.GlobalizePath(sgPath);
 					if (!File.Exists(globalSgPath))
 					{
-						GD.PrintErr($"SGImageLoader: SG3 não encontrado: {globalSgPath}");
+						GD.PrintErr($"SGImageLoader: SG3 not found: {globalSgPath}");
 						return null;
 					}
 					sg = SGFile.FromPath(globalSgPath);
@@ -48,22 +48,22 @@ namespace Pharaoh.Scripts.Core
 
 				if (imageIndex < 0 || imageIndex >= sg.Images.Length)
 				{
-					GD.PrintErr($"SGImageLoader: Índice {imageIndex} fora do range (0-{sg.Images.Length - 1})");
+					GD.PrintErr($"SGImageLoader: Index {imageIndex} out of range (0-{sg.Images.Length - 1})");
 					return null;
 				}
 
 				var img = sg.Images[imageIndex];
 				if (img == null || img.Width <= 0 || img.Height <= 0)
 				{
-					GD.PrintErr($"SGImageLoader: Imagem {imageIndex} inválida");
+					GD.PrintErr($"SGImageLoader: Invalid image {imageIndex}");
 					return null;
 				}
 
-				// Determinar qual buffer 555 usar
+				// Determine which 555 buffer to use
 				DataBuffer mainBuffer = GetOrLoadBuffer(sgPath);
 				DataBuffer externalBuffer = null;
 
-				// Verificar se precisa de buffer externo
+				// Check whether an external buffer is needed
 				if (img.IsExtern() && img.BitmapId >= 0 && img.BitmapId < sg.Bitmaps.Length)
 				{
 					var bitmap = sg.Bitmaps[img.BitmapId];
@@ -73,23 +73,23 @@ namespace Pharaoh.Scripts.Core
 					}
 				}
 
-				// Carregar dados da imagem
+				// Load the image data
 				img.LoadImageData(mainBuffer, externalBuffer);
 
 				if (img.Sprite == null)
 				{
-					GD.PrintErr($"SGImageLoader: Sprite é null para imagem {imageIndex}");
+					GD.PrintErr($"SGImageLoader: Sprite is null for image {imageIndex}");
 					return null;
 				}
 
-				// Converter para ImageTexture
+				// Convert to ImageTexture
 				byte[] rgbaData = img.Sprite.GetRGBAData();
 				var godotImage = Image.CreateFromData(img.Sprite.Width, img.Sprite.Height, false, Image.Format.Rgba8, rgbaData);
 				return ImageTexture.CreateFromImage(godotImage);
 			}
 			catch (Exception e)
 			{
-				GD.PrintErr($"SGImageLoader: Erro ao carregar imagem {imageIndex} de {sgPath}: {e.Message}");
+				GD.PrintErr($"SGImageLoader: Error loading image {imageIndex} from {sgPath}: {e.Message}");
 				return null;
 			}
 		}
@@ -149,7 +149,7 @@ namespace Pharaoh.Scripts.Core
 				string globalSgPath = ProjectSettings.GlobalizePath(sgPath);
 				if (!File.Exists(globalSgPath))
 				{
-					GD.PrintErr($"SGImageLoader: SG3 não encontrado: {globalSgPath}");
+					GD.PrintErr($"SGImageLoader: SG3 not found: {globalSgPath}");
 					return result;
 				}
 
@@ -186,13 +186,13 @@ namespace Pharaoh.Scripts.Core
 					}
 					catch (Exception)
 					{
-						//GD.PrintErr($"SGImageLoader: Falha ao carregar imagem {i}: {e.Message}");
+						//GD.PrintErr($"SGImageLoader: Failed to load image {i}: {e.Message}");
 					}
 				}
 			}
 			catch (Exception e)
 			{
-				GD.PrintErr($"SGImageLoader: Erro crítico ao carregar todas as imagens: {e.Message}");
+				GD.PrintErr($"SGImageLoader: Critical error loading all images: {e.Message}");
 			}
 
 			return result;
@@ -209,7 +209,7 @@ namespace Pharaoh.Scripts.Core
 				string globalPixelPath = ProjectSettings.GlobalizePath(pixelPath);
 				if (!File.Exists(globalPixelPath))
 				{
-					GD.PrintErr($"SGImageLoader: 555 não encontrado: {globalPixelPath}");
+					GD.PrintErr($"SGImageLoader: 555 not found: {globalPixelPath}");
 					return null;
 				}
 				buffer = new DataBuffer(File.ReadAllBytes(globalPixelPath));
@@ -226,7 +226,7 @@ namespace Pharaoh.Scripts.Core
 
 		private static DataBuffer LoadExternalBufferFromDir(string baseDir, string bitmapFilename)
 		{
-			// Converter extensão .bmp/.sg3 para .555
+			// Convert the .bmp/.sg3 extension to .555
 			string externFilename = bitmapFilename;
 			if (externFilename.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
 			{
@@ -250,7 +250,7 @@ namespace Pharaoh.Scripts.Core
 				return buffer;
 			}
 
-			// Fallback: tentar em Pharaoh/Data
+			// Fallback: try Pharaoh/Data
 			string fallbackPath = Path.Combine(ProjectSettings.GlobalizePath("res://Data"), externFilename);
 			if (File.Exists(fallbackPath))
 			{
@@ -260,11 +260,11 @@ namespace Pharaoh.Scripts.Core
 					buffer = new DataBuffer(File.ReadAllBytes(fallbackPath));
 					_bufferCache[cacheKey] = buffer;
 				}
-				GD.Print($"SGImageLoader: Usando fallback {externFilename}");
+				GD.Print($"SGImageLoader: Using fallback {externFilename}");
 				return buffer;
 			}
 
-			GD.PrintErr($"SGImageLoader: Arquivo externo não encontrado: {externFilename}");
+			GD.PrintErr($"SGImageLoader: External file not found: {externFilename}");
 			return null;
 		}
 

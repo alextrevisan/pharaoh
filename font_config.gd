@@ -17,11 +17,11 @@ func draw_debug_glyph(image: Image, rect: Rect2, pos:int):
 	tr1.custom_minimum_size = Vector2(rect.size.x * 2, rect.size.y * 2)
 	tr1.position = Vector2(pos, 1)
 	
-	# ✅ recorta só a região do glifo
+	# ✅ crops only the glyph region
 	tr1.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tr1.use_parent_material = false
 	
-	# TextureRect não tem region nativo — usa AtlasTexture
+	# TextureRect has no native region: use AtlasTexture
 	var atlas := AtlasTexture.new()
 	atlas.atlas = tex
 	atlas.region = rect
@@ -42,7 +42,7 @@ func load_bitmap_font() -> FontFile:
 	var glyph_rects := _detect_glyphs(image)
 	var count :int= min(glyph_rects.size(), CHARSET.length())
 	
-	# salva em user:// (pasta de dados do app, não do projeto)
+	# saves to user:// (the app data folder, not the project's)
 	image.save_png("user://font.png")
 	
 	var lines := PackedStringArray()
@@ -76,7 +76,7 @@ func load_bitmap_font() -> FontFile:
 
 
 # =========================
-# DETECÇÃO ROBUSTA
+# ROBUST DETECTION
 # =========================
 func _detect_glyphs(image: Image) -> Array:
 	var rects: Array = []
@@ -98,7 +98,7 @@ func _detect_glyphs(image: Image) -> Array:
 			in_glyph = false
 			rects.append(Rect2(start_x, 0, x - start_x, h))
 
-	# último glyph
+	# last glyph
 	if in_glyph:
 		rects.append(Rect2(start_x, 0, w - start_x, h))
 
@@ -106,13 +106,13 @@ func _detect_glyphs(image: Image) -> Array:
 
 
 # =========================
-# COLUNA COM TOLERÂNCIA
+# COLUMN WITH TOLERANCE
 # =========================
 func _column_has_pixels(image: Image, x: int, h: int) -> bool:
 	for y in range(h):
 		var pixel := image.get_pixel(x, y)
 
-		# tolerância pra anti-alias
+		# tolerance for anti-aliasing
 		if pixel.a > 0.05:
 			return true
 

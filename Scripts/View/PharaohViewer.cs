@@ -48,13 +48,13 @@ public partial class PharaohViewer : Control
 		_currentKey = _fileDropdown.GetItemText((int)index);
 		string sgPath = _assetsMap[_currentKey];
 
-		// Limpar o grid anterior
+		// Clear the previous grid
 		foreach (Node child in _spriteGrid.GetChildren())
 		{
 			child.QueueFree();
 		}
 
-		// Limpar cache do SGImageLoader para o arquivo anterior
+		// Clear the SGImageLoader cache for the previous file
 		SGImageLoader.ClearCache();
 
 		DisplayAllSprites(sgPath);
@@ -64,12 +64,12 @@ public partial class PharaohViewer : Control
 	{
 		if (string.IsNullOrEmpty(sgPath)) return;
 
-		_infoLabel.Text = $"Carregando sprites de {Path.GetFileName(sgPath)}...";
+		_infoLabel.Text = $"Loading sprites from {Path.GetFileName(sgPath)}...";
 
 		int loadedCount = 0;
 		int batchSize = 100;
 
-		// Usar o método LoadAllImages do SGImageLoader
+		// Use the LoadAllImages method of SGImageLoader
 		var textures = SGImageLoader.LoadAllImages(sgPath);
 
 		_infoLabel.Text = $"Carregados {textures.Count} sprites, exibindo...";
@@ -102,18 +102,18 @@ public partial class PharaohViewer : Control
 			}
 			catch (Exception ex)
 			{
-				GD.PrintErr($"Erro ao exibir sprite {i}: {ex.Message}");
+				GD.PrintErr($"Error showing sprite {i}: {ex.Message}");
 			}
 		}
 
-		_infoLabel.Text = $"Total: {loadedCount} sprites exibidos de {Path.GetFileName(sgPath)}.";
+		_infoLabel.Text = $"Total: {loadedCount} sprites shown from {Path.GetFileName(sgPath)}.";
 	}
 
 	private async void OnExportPressed()
 	{
 		if (_assetsMap.Count == 0)
 		{
-			_infoLabel.Text = "Nenhum asset carregado no mapa!";
+			_infoLabel.Text = "No asset loaded in the map!";
 			return;
 		}
 
@@ -121,7 +121,7 @@ public partial class PharaohViewer : Control
 		int totalFiles = _assetsMap.Count;
 		int currentFileIndex = 0;
 
-		// Limpar cache antes de começar
+		// Clear the cache before starting
 		SGImageLoader.ClearCache();
 
 		foreach (var entry in _assetsMap)
@@ -140,7 +140,7 @@ public partial class PharaohViewer : Control
 
 				var metadataList = new List<object>();
 
-				// Usar o método LoadAllImages do SGImageLoader
+				// Use the LoadAllImages method of SGImageLoader
 				var textures = SGImageLoader.LoadAllImages(sgPath);
 
 				foreach (var kvp in textures)
@@ -157,7 +157,7 @@ public partial class PharaohViewer : Control
 						Index = i,
 						Width = image.GetWidth(),
 						Height = image.GetHeight(),
-						Type = 0, // Tipo não disponível no SGImageLoader
+						Type = 0, // Type not available in SGImageLoader
 						File = fileName
 					});
 
@@ -173,11 +173,11 @@ public partial class PharaohViewer : Control
 			}
 			catch (Exception ex)
 			{
-				GD.PrintErr($"Erro ao exportar {key}: {ex.Message}\n{ex.StackTrace}");
+				GD.PrintErr($"Error exporting {key}: {ex.Message}\n{ex.StackTrace}");
 			}
 		}
 
 		_exportButton.Disabled = false;
-		_infoLabel.Text = "Exportação de TODOS os assets concluída!";
+		_infoLabel.Text = "Export of ALL assets finished!";
 	}
 }

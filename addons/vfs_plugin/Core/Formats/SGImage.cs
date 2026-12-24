@@ -97,7 +97,7 @@ namespace Pharaoh.VFS.Core.Formats
                 throw new Exception($"Invalid image data: {Width}x{Height} len: {Length}");
             }
 
-            // Usar buffer externo se disponível e se a imagem for externa
+            // Use the external buffer if available and if the image is external
             DataBuffer bufferToUse = (externalBuffer != null && IsExtern()) ? externalBuffer : file555;
             DataBuffer bufferZ = ExtractBuffer(bufferToUse);
 
@@ -152,16 +152,16 @@ namespace Pharaoh.VFS.Core.Formats
                 throw new Exception($"Data length invalid: {Width}x{Height}, Length={Length}, AlphaLength={AlphaLength}");
             }
 
-            // Flags[0] contém um ajuste de offset apenas para imagens "externas" dentro do mesmo arquivo
-            // Se Flags[0] == 0, usa o offset diretamente
+            // Flags[0] holds an offset adjustment only for "external" images inside the same file
+            // If Flags[0] == 0, use the offset directly
             int offsetAdjustment = Flags[0] & 0xFF;
             int offset = Offset - offsetAdjustment;
             
-            // Debug para imagens problemáticas
+            // Debug for problematic images
             if (offset < 0 || offset > file.Size())
             {
-                //GD.PrintErr($"Offset inválido! Offset={Offset}, Flags[0]={Flags[0]}, adjustment={offsetAdjustment}, calculated={offset}, file size={file.Size()}");
-                // Tentar usar offset direto sem ajuste
+                //GD.PrintErr($"Invalid offset! Offset={Offset}, Flags[0]={Flags[0]}, adjustment={offsetAdjustment}, calculated={offset}, file size={file.Size()}");
+                // Try the direct offset, without adjustment
                 offset = Offset;
             }
 

@@ -231,7 +231,7 @@ public partial class ExploreHistory : Control
 		
 		_contentScrollBar.MinValue = 0;
 		_contentScrollBar.MaxValue = maxOffset;
-		_contentScrollBar.Page     = 0; // Isso força o grabber a usar o grabber_min_length (26px)
+		_contentScrollBar.Page     = 0; // This forces the grabber to use grabber_min_length (26px)
 		_contentScrollBar.Value    = _scrollOffset;
 		_contentScrollBar.Step     = 1;
 	}

@@ -1,65 +1,65 @@
-# Instalação do VFS Plugin
+# Installing the VFS Plugin
 
-## Estrutura do Plugin
+## Plugin Structure
 
-O plugin agora é **auto-contido** e inclui todas as dependências necessárias:
+The plugin is now **self-contained** and includes every dependency it needs:
 
 ```
 addons/vfs_plugin/
-├── plugin.cfg              # Configuração do plugin
-├── VFSPlugin.cs            # Entry point do editor
-├── README.md               # Este arquivo
+├── plugin.cfg              # Plugin configuration
+├── VFSPlugin.cs            # Editor entry point
+├── README.md               # This file
 ├── Editor/
-│   └── VFSBrowserDock.cs   # Dock do navegador VFS
-└── Core/                   # Dependências incluídas
-    ├── SGImageLoader.cs    # Carregamento de imagens SG3/555
+│   └── VFSBrowserDock.cs   # VFS browser dock
+└── Core/                   # Included dependencies
+    ├── SGImageLoader.cs    # SG3/555 image loading
     └── Formats/
-        ├── SGFile.cs       # Parsing de arquivos .sg3
-        ├── SGBitmap.cs     # Records de bitmap
-        ├── SGImage.cs      # Extração de imagens
-        ├── SGSprite.cs     // Dados de sprite
+        ├── SGFile.cs       # .sg3 file parsing
+        ├── SGBitmap.cs     # Bitmap records
+        ├── SGImage.cs      # Image extraction
+        ├── SGSprite.cs     // Sprite data
         └── Util/
-            ├── DataBuffer.cs    # Leitura binária
-            └── FileCache.cs     # Cache de arquivos
+            ├── DataBuffer.cs    # Binary reading
+            └── FileCache.cs     # File cache
 ```
 
-## Como Usar em Outro Projeto
+## Using It in Another Project
 
-### Passo 1: Copiar Pasta do Plugin
+### Step 1: Copy the Plugin Folder
 
-Copie **toda** a pasta `addons/vfs_plugin/` para o seu projeto:
+Copy the **whole** `addons/vfs_plugin/` folder to your project:
 
 ```bash
 cp -r addons/vfs_plugin/ /path/to/your/project/addons/
 ```
 
-### Passo 2: Copiar Runtime VFS
+### Step 2: Copy the VFS Runtime
 
-Copie os arquivos runtime para `Scripts/Core/VFS/`:
+Copy the runtime files to `Scripts/Core/VFS/`:
 
 ```bash
 mkdir -p Scripts/Core/VFS/
 cp Scripts/Core/VFS/*.cs Scripts/Core/VFS/README.md /path/to/your/project/Scripts/Core/VFS/
 ```
 
-### Passo 3: Registrar Autoload
+### Step 3: Register the Autoload
 
-No Godot, vá em **Project Settings → Autoload** e adicione:
+In Godot, go to **Project Settings → Autoload** and add:
 
 | Path | Name |
 |------|------|
 | `Scripts/Core/VFS/VFSRuntime.cs` | `VFSRuntime` |
 
-### Passo 4: Habilitar Plugin
+### Step 4: Enable the Plugin
 
-No Godot editor:
+In the Godot editor:
 1. **Project → Tools → Plugins**
-2. Encontre **"VFS Plugin"** na lista
-3. Marque **"Enable"**
+2. Find **"VFS Plugin"** in the list
+3. Check **"Enable"**
 
-### Passo 5: Configurar Data Folder
+### Step 5: Set Up the Data Folder
 
-Certifique-se de que sua pasta `Data/` contém arquivos `.sg3` e `.555`:
+Make sure your `Data/` folder has `.sg3` and `.555` files:
 
 ```text
 res://Data/
@@ -69,7 +69,7 @@ res://Data/
 └── Pharaoh.555
 ```
 
-### Passo 6: Inicializar no Código
+### Step 6: Initialize in Code
 
 ```csharp
 using Godot;
@@ -90,42 +90,42 @@ public partial class GameInitializer : Node
 }
 ```
 
-## Dependências
+## Dependencies
 
-O plugin **NÃO requer** dependências externas além do Godot 4.6+ e .NET 6+.
+The plugin **does NOT need** external dependencies besides Godot 4.6+ and .NET 6+.
 
-Todas as classes necessárias estão incluídas na pasta `Core/`:
+All the classes it needs are in the `Core/` folder:
 - ✅ SGImageLoader
 - ✅ SGFile, SGBitmap, SGImage, SGSprite
 - ✅ DataBuffer, FileCache
 
-## Atualização
+## Updating
 
-Para atualizar de uma versão anterior:
+To update from an earlier version:
 
-1. Delete a pasta `addons/vfs_plugin/` antiga
-2. Copie a nova versão
-3. Verifique se `Scripts/Core/VFS/` está atualizado
-4. Rebuild do projeto: `dotnet build`
+1. Delete the old `addons/vfs_plugin/` folder
+2. Copy the new version
+3. Make sure `Scripts/Core/VFS/` is up to date
+4. Rebuild the project: `dotnet build`
 
 ## Troubleshooting
 
-### "VFSRuntime.Instance" não encontrado
+### "VFSRuntime.Instance" not found
 
-Verifique se o autoload está registrado em **Project Settings → Autoload**.
+Make sure the autoload is registered in **Project Settings → Autoload**.
 
 ### "Data folder not found"
 
-Certifique-se de que a pasta `res://Data/` existe e contém arquivos `.sg3`.
+Make sure the `res://Data/` folder exists and has `.sg3` files.
 
-### Erros de compilação
+### Build errors
 
-Execute:
+Run:
 ```bash
 dotnet clean
 dotnet build
 ```
 
-## Uso
+## Usage
 
-Veja `README.md` principal para exemplos de uso.
+See the main `README.md` for usage examples.
