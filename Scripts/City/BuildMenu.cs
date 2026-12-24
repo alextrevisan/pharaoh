@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>The list of buildings of a category, over the city, with the price of each.</summary>
 public partial class BuildMenu : VBoxContainer
 {
-	private const int Names = 28; // text section
+	private const int Names = 28, MonumentNames = 198; // text sections
 
 	/// <summary>One line: a plaque with the name and the price.</summary>
 	[Export] public PackedScene Item { get; set; }
@@ -39,7 +39,8 @@ public partial class BuildMenu : VBoxContainer
 		Hide();
 	}
 
-	private void AddBuilding(int type) => Add(type, $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
+	// A monument costs nothing but its material.
+	private void AddBuilding(int type) => Add(type, type == BuildingCatalog.Monument ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
 	{
 		Close();
 		Picked?.Invoke(type);
@@ -49,7 +50,8 @@ public partial class BuildMenu : VBoxContainer
 	{
 		var item = Item.Instantiate<BaseButton>();
 		item.Name = $"Item{name}";
-		item.GetNode<Label>("Name").Text  = GameText.Get(Names, name, $"Building {name}");
+		item.GetNode<Label>("Name").Text  = name == BuildingCatalog.Monument
+			? GameText.Get(MonumentNames, Mastaba.Small, "Small Mastaba") : GameText.Get(Names, name, $"Building {name}");
 		item.GetNode<Label>("Price").Text = price;
 		item.Pressed += run;
 		AddChild(item);

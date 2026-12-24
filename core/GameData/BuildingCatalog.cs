@@ -17,6 +17,10 @@ namespace Pharaoh.Core.GameData
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
         Site Site = Site.Anywhere)
     {
+        /// <summary>Cells to the south; Size are those to the east.</summary>
+        public int Rows { get; init; } = Size;
+
+        public bool IsMonument => Type == BuildingCatalog.Monument;
         public bool NeedsRoad => Sector != Sector.None || Site == Site.Floodplain;
     }
 
@@ -29,11 +33,14 @@ namespace Pharaoh.Core.GameData
             WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
-            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
+            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
+
+        /// <summary>Each part of a monument, and the way into the site.</summary>
+        public const int Monument = 183, MonumentEntry = 215;
 
         public const int TaxCollector = 86;
         private const int FirstPalace = 187, LastPalace = 189, CattleRanch = 194;
@@ -124,13 +131,14 @@ namespace Pharaoh.Core.GameData
             General(Brewery, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),
             General(113, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
-            General(177, 2, 855, Sector.Industry), General(179, 2, 870, Sector.Industry),
+            General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
+            new(Monument, Mastaba.Columns, Mastaba.Stake) { Rows = Mastaba.Rows },
             General(112, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
             General(94, 4, 1312, Sector.Military), General(95, 3, 1319, Sector.Military),
         ];
 
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
-        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !IsFarm(kind.Type) && !IsGround(kind.Type)).ToDictionary(kind => kind.Image);
+        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type)).ToDictionary(kind => kind.Image);
 
         public static IEnumerable<BuildingKind> All => Kinds;
 

@@ -68,7 +68,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(StorageImages.All)
-                .Concat(Venues.Images).Concat(Beautification.Images).Append(Lot).Append(Grid).Distinct();
+                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
         private readonly CityMap _original;
@@ -122,12 +122,13 @@ namespace Pharaoh.Core.GameData
             : tool == BuildTool.Road ? new GameImage("Pharaoh_Terrain", FirstRoad)
             : null;
 
-        /// <summary>The cells a building takes; the mouse holds it by the north corner.</summary>
+        /// <summary>The cells a building takes. The mouse holds it by the north corner, or a monument by its door.</summary>
         public static IEnumerable<(int X, int Y)> CellsOf(BuildTool tool, int x, int y)
         {
-            int size = tool.Kind?.Size ?? 1;
-            for (int row = 0; row < size; row++)
-                for (int column = 0; column < size; column++) yield return (x + column, y + row);
+            var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
+            if (tool.Kind is { IsMonument: true }) (x, y) = (x - Mastaba.Handle.X, y - Mastaba.Handle.Y);
+            for (int row = 0; row < rows; row++)
+                for (int column = 0; column < columns; column++) yield return (x + column, y + row);
         }
 
         /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
@@ -312,10 +313,37 @@ namespace Pharaoh.Core.GameData
                 _onWrongSite = true;
                 return;
             }
+            if (kind.IsMonument)
+            {
+                MarkSite(cells);
+                return;
+            }
             foreach (var at in cells)
                 if (kind.Type == BuildingCatalog.StorageYard) Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
                 else Place(at, Terrain.Building, ImageOf(kind, at), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
+        }
+
+        /// <summary>
+        /// A monument starts as stakes in the corners of the site, whose ground stays as it is, and planks beside it,
+        /// where people come in.
+        /// </summary>
+        private void MarkSite((int X, int Y)[] cells)
+        {
+            var (west, north) = cells[0];
+            var (east, south) = cells[^1];
+            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1))
+                .Concat(Enumerable.Range(north, south - north + 1).Reverse().Select(y => (X: west - 1, Y: y)))
+                .Concat(Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: north - 1)))
+                .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
+            if (around.Where(at => IsFree(_tool, at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault() is not { } entry) return;
+
+            Place(entry, Terrain.Building | Terrain.Road, Mastaba.Entry);
+            foreach (var at in cells)
+            {
+                SplitPiece(at);
+                Place(at, Terrain.Building, Mastaba.IsCorner(at.X - west, at.Y - north) ? Mastaba.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+            }
         }
 
         // The best soil until the city says how fertile it is.

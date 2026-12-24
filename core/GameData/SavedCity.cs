@@ -100,7 +100,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The ratings go from 0 to 100.</summary>
         public int Culture    { get => Get(CityData, CultureAt);    internal set => Set(CityData, CultureAt, value); }
         public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
-        public int Monument   => Get(CityData, MonumentAt);
+        public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
         public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
 
         public int Population

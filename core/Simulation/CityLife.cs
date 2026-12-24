@@ -5,8 +5,8 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>A person or animal to draw. The position is in cells, and the image is an index in SprMain.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null);
+    /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in SprMain.</summary>
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0);
 
     public enum Disaster { Fire, Collapse }
 
@@ -43,6 +43,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Industry _industry;
         private readonly Flood _flood;
         private readonly Farming _farming;
+        private readonly Monuments _monuments;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Ratings _ratings;
@@ -67,7 +68,8 @@ namespace Pharaoh.Core.Simulation
             _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
             _flood       = new Flood(_scene);
-            _farming     = new Farming(_scene, walking, _flood, _industry);
+            _monuments   = new Monuments(_scene, walking, _storage);
+            _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _flood.HarvestTime += _farming.Harvest;
             _finance     = new Finance(_scene);
             _caravans    = new Caravans(_scene, walking, _storage);
@@ -149,6 +151,8 @@ namespace Pharaoh.Core.Simulation
                     case Industry.YardMan: _industry.MoveYardMan(figure); break;
                     case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
                     case Farming.Peasant: _farming.Move(figure); break;
+                    case Monuments.Bricklayer: _monuments.MoveBricklayer(figure); break;
+                    case Monuments.Puller or Monuments.Sled: _monuments.Follow(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Caravans.Leader: _caravans.Move(figure); break;
@@ -221,7 +225,8 @@ namespace Pharaoh.Core.Simulation
             where !figure.IsHidden && figure.Image > FirstSprite
             select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type is Carts.Man or Industry.YardMan && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
+                figure.Type is Carts.Man or Industry.YardMan && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
+                _monuments.LayersUnder(figure));
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
@@ -245,8 +250,8 @@ namespace Pharaoh.Core.Simulation
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
             select (at, _map.ImageAt(at.X, at.Y)!.Value);
 
-        private bool IsMoving(Building building) => building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
-            || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 || building.Progress > 0);
+        private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) && (building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
+            || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 || building.Progress > 0));
 
         /// <summary>What the taxes of the whole year should come to.</summary>
         public int ExpectedTaxes => _finance.ExpectedTaxes();
@@ -295,6 +300,9 @@ namespace Pharaoh.Core.Simulation
             return isDone;
         }
 
+        /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
+        public bool Allows(int type) => _city.Permissions.Allows(type) && (type != BuildingCatalog.Monument || _monuments.CanBuild);
+
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
 
@@ -304,6 +312,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
+            if (placed is { IsMonument: true })
+            {
+                _monuments.Build(cells);
+                return;
+            }
             int before = _city.Population;
             foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
             {
@@ -360,7 +373,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
-                    : Paths.RoadBeside(_map, building.X, building.Y, building.Size);
+                    : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size);
                 bool isFlooded = (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
@@ -379,6 +392,7 @@ namespace Pharaoh.Core.Simulation
                 _food.Send(building);
                 _entertainment.Send(building);
                 _farming.Send(building);
+                _monuments.Send(building);
                 _industry.Send(building);
             }
         }

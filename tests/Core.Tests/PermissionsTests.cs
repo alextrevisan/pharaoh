@@ -88,4 +88,18 @@ public class PermissionsTests
         permissions.Give(Lesson.Trade);
         Assert.True(permissions.CanTrade);
     }
+
+    [Fact]
+    public void MonumentsNeedTheirLessonAndAScenarioThatAsksForThem()
+    {
+        var scenario = Scenario([6, 7]);
+        Array.Resize(ref scenario, 1300);
+        Assert.False(new Permissions(scenario, new byte[26], mission: 5).Allows(BuildingCatalog.Monument));
+
+        BitConverter.TryWriteBytes(scenario.AsSpan(1288), (short)Mastaba.Small);
+        var permissions = new Permissions(scenario, new byte[26], mission: 4);
+        Assert.False(permissions.Allows(BuildingCatalog.Monument) || permissions.Allows(BuildingCatalog.BricklayersGuild));
+        permissions.Give(Lesson.Monuments);
+        Assert.True(permissions.Allows(BuildingCatalog.Monument) && permissions.Allows(BuildingCatalog.BricklayersGuild));
+    }
 }

@@ -174,6 +174,26 @@ namespace Pharaoh.Core.Simulation
             Health = Physician > 0 ? (byte)1 : (byte)0;
         }
 
+        // Only the parts of a monument have what follows.
+        /// <summary>Layers of bricks already laid.</summary>
+        public byte Layers         { get => Record[86]; set => Record[86] = value; }
+        /// <summary>While the ground is prepared, how far that has gone. Afterwards, one if the part is finished.</summary>
+        public byte Stage          { get => Record[85]; set => Record[85] = value; }
+        /// <summary>One bit for each cell whose ground is ready.</summary>
+        public byte ReadyCells     { get => Record[91]; set => Record[91] = value; }
+        /// <summary>Of the first part: the blocks that the whole monument still needs.</summary>
+        public int BlocksLeft      { get => Get(200); set => Set(200, value); }
+
+        /// <summary>Makes it a part of a small mastaba that has just been marked on the ground.</summary>
+        public void StartPart(int part, byte stage)
+        {
+            Level       = part;
+            Set(20, 2); // what the original writes for the small ones
+            Sector      = Sector.None;
+            Stage       = stage;
+            IsFireproof = true;
+        }
+
         public bool IsHouse => InUse && Type is >= FirstHouse and <= LastHouse;
 
         public void Create()

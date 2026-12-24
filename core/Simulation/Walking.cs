@@ -223,7 +223,9 @@ namespace Pharaoh.Core.Simulation
             figure.Fine     = (at.X + side.X, at.Y + side.Y);
             figure.FineLeft = LeftOf(figure);
             var cell = (figure.Fine.X / Figure.CellLength, figure.Fine.Y / Figure.CellLength);
-            if (cell != figure.At) _city.MoveFigure(figure, cell);
+            if (cell == figure.At) return true;
+            figure.Previous = figure.At;
+            _city.MoveFigure(figure, cell);
             return true;
         }
 

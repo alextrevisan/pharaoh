@@ -39,7 +39,7 @@ namespace Pharaoh.Core.Simulation
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
         public int Cell                   { set => WriteInt32LittleEndian(Record[32..], value); }
-        public (int X, int Y) Destination { set => SetPair(36, value); }
+        public (int X, int Y) Destination { get => GetPair(36); set => SetPair(36, value); }
         public (int X, int Y) Source      { get => GetPair(44); set => SetPair(44, value); }
         public int Wait       { get => Get(54); set => Set(54, value); }
         public FigureAction Action { get => (FigureAction)Record[56]; set => Record[56] = (byte)value; }

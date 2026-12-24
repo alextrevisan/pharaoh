@@ -142,16 +142,17 @@ public partial class CityBuilder : Node2D
 		Refresh();
 	}
 
-	/// <summary>Where the building does not fit, shows which of its cells are free.</summary>
+	/// <summary>Where the building does not fit, or if it has no picture, shows which of its cells are free.</summary>
 	private void ShowCells((int X, int Y)[] cells, bool[] free)
 	{
+		if (_at is not { } at) return;
 		foreach (var old in _cells.GetChildren()) old.Free();
 		for (int i = 0; i < cells.Length; i++)
 		{
 			var cell = (Polygon2D)(free[i] ? _free : _blocked).Duplicate();
 			cell.UniqueNameInOwner = false;
 			cell.Visible  = true;
-			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - _terrain.MapToLocal(new Vector2I(cells[0].X, cells[0].Y));
+			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - _terrain.MapToLocal(at);
 			_cells.AddChild(cell);
 		}
 	}
@@ -163,9 +164,10 @@ public partial class CityBuilder : Node2D
 		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
 		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
 		bool fits  = shown && free.All(cell => cell);
-		_ghost.Visible   = fits;
+		bool isDrawn = fits && _tool.Value.Kind is not { IsMonument: true };
+		_ghost.Visible   = isDrawn;
 		_blocked.Visible = shown && !fits && cells.Length == 1;
-		ShowCells(shown && !fits && cells.Length > 1 ? cells : [], free);
+		ShowCells(shown && !isDrawn && cells.Length > 1 ? cells : [], free);
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
 		if (_at is not { } at) return;
 

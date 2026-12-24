@@ -14,6 +14,8 @@ public partial class CityFigures : Node2D
 	// Measured in the original: the foot is slightly below the middle of the cell.
 	private static readonly Vector2 Foot = new(1, 10);
 
+	private const int LayerHeight = 15; // bricks of a monument
+
 	private readonly Dictionary<int, Sprite2D> _sprites = new();
 	private readonly Dictionary<int, (ImageTexture Texture, Vector2I Foot)?> _images = new();
 
@@ -33,7 +35,7 @@ public partial class CityFigures : Node2D
 			}
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
-			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y));
+			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * figure.Layers * LayerHeight;
 			ShowCart(sprite, figure.Cart);
 		}
 		foreach (int id in gone)

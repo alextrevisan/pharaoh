@@ -20,6 +20,7 @@ public class CityLifeTests
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
         + "195,Reed Gatherer,{,50,-2,1,1,2,8,10,0,0,0,}\n203,Papyrus Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n"
         + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n"
+        + "178,Bricklayers Guild,{,100,-6,1,1,4,10,10,10,0,0,}\n199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n"
         + "206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
@@ -666,6 +667,60 @@ public class CityLifeTests
         // One load went out with the man, who has nowhere to take it. The rest waits.
         Assert.True(house.Goods + Carts.Load >= (cut - mostOut) * Reeds.Load, $"{house.Goods} from {cut}");
         Assert.Equal(22, city.Figure(house.Walker).Resource);
+    }
+
+    [Fact]
+    public void PeasantsAndBricklayersBuildAMastaba()
+    {
+        const int bricks = 12, east = 22, north = 14;
+        var (city, life, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)Mastaba.Small);
+        BuildResult Mark() => Place(construction, BuildingCatalog.Monument, east + Mastaba.Handle.X, north + Mastaba.Handle.Y);
+        Building Door() => city.Buildings().First(b => b.Type == BuildingCatalog.Monument);
+
+        Assert.Equal(BuildResult.Done, Mark());
+        Assert.Equal(10, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument));
+        Assert.Equal((55, 1), (Door().BlocksLeft, city.Buildings().Count(b => b.Type == BuildingCatalog.MonumentEntry)));
+        construction.Undo();
+        Assert.DoesNotContain(city.Buildings(), b => b.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry);
+
+        Mark();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WorkCamp, 18, 14));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 18, 18));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
+        for (int day = 0; day < 24 * 16 && Door().Stage > 1; day++) SafeDay();
+        Assert.Equal((0, 0), (Door().Stage, city.Monument));
+        Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
+
+        int brought = 0;
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        var yard    = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+        for (int day = 0; day < 6 * 12 * 16 && Door().BlocksLeft > 0; day++)
+        {
+            if (storage.StockOf(yard, bricks) < 400)
+            {
+                var space = storage.SpacesOf(yard).First();
+                brought += 400 - space.Goods;
+                (space.Stored, space.Goods) = (bricks, 400);
+            }
+            SafeDay();
+            if (Door().BlocksLeft == 26) Assert.Equal(5, city.Monument);
+        }
+        Assert.Equal((0, 9), (Door().BlocksLeft, city.Monument));
+        Assert.InRange(brought, 55 * 200, 58 * 200 + 400);
+        Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
+        Assert.False(life.Allows(BuildingCatalog.Monument));
+
+        // Without marshals nor architects the village would not last.
+        void SafeDay()
+        {
+            foreach (var each in city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0);
+            }
+            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        }
     }
 
     [Fact]

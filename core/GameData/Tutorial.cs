@@ -99,6 +99,7 @@ namespace Pharaoh.Core.GameData
         public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
             : IsThirdMission && ThirdLessonOf(type) is { } needed ? WasGiven(needed)
             : IsFifthMission && FifthLessonOf(type) is { } last ? WasGiven(last)
+            : type is BuildingCatalog.Monument or BuildingCatalog.BricklayersGuild ? AsksForMastaba
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
             : BuildingCatalog.MaterialOf(type) is { } material ? Makes(material) || _resources!.Bought.Contains(material)
@@ -132,10 +133,16 @@ namespace Pharaoh.Core.GameData
         private static Lesson? FifthLessonOf(int type) => type switch
         {
             BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.ScribalSchool => Lesson.Education,
+            BuildingCatalog.Monument or BuildingCatalog.BricklayersGuild => Lesson.Monuments,
             _ => null,
         };
 
         private const int SchoolFlag = 16;
+
+        // The monuments of the scenario. Only the small mastaba can be built yet.
+        private const int MonumentsAt = 1288, MostMonuments = 3;
+        private bool AsksForMastaba => Enumerable.Range(0, MostMonuments).Select(i => MonumentsAt + i * 2)
+            .Any(at => at < _scenario.Length && _scenario[at] == Mastaba.Small);
 
         // Zero for what every city has, and null for what is not known yet.
         private static int? FlagOf(int type) => type switch

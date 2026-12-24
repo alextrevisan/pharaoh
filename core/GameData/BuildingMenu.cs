@@ -13,7 +13,7 @@ namespace Pharaoh.Core.GameData
         public const int Housing = 0, Roads = 1, ClearLand = 2, Categories = 12;
 
         // The names of these menus are among the names of the buildings, with these numbers.
-        private const int Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Temples = 96, Shrines = 150;
+        private const int Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Monuments = 48, Temples = 96, Shrines = 150;
 
         private static readonly MenuEntry[][] Menus =
         [
@@ -21,10 +21,10 @@ namespace Pharaoh.Core.GameData
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
                 BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.HuntingLodge), One(194), One(BuildingCatalog.WorkCamp)],
             [Menu(RawMaterials, 161, 217, 162, 109, 195, 108, 216), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(111), One(113), One(203), One(204),
-                Menu(Guilds, 177, 179)],
+                Menu(Guilds, 177, BuildingCatalog.BricklayersGuild, 179)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35)],
-            [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64)],
+            [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64), Menu(Monuments, BuildingCatalog.Monument)],
             [One(BuildingCatalog.ScribalSchool), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(184), One(187), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,

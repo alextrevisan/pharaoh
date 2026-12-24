@@ -80,6 +80,11 @@ public partial class City : Node2D
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind?.Site);
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
+			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
+			{
+				_interface.Warn(GameText.Get(Warnings, 161, "This monument needs bricks"));
+				_builder.Tool = null;
+			}
 			ShowMoney();
 		};
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
@@ -113,7 +118,7 @@ public partial class City : Node2D
 		_interface.Warn(GameText.Get(Warnings, line, fallback));
 	}
 
-	private void Offer() => _interface.Offer(Game.Permissions.Allows, type => _models[type].Cost);
+	private void Offer() => _interface.Offer(_life.Allows, type => _models[type].Cost);
 
 	private void SetUpLife()
 	{
@@ -132,7 +137,11 @@ public partial class City : Node2D
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
-		_construction.Settled += _life.OnBuilt;
+		_construction.Settled += (cells, kind) =>
+		{
+			_life.OnBuilt(cells, kind);
+			Offer(); // building or undoing a monument changes what is left to build
+		};
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
 		{

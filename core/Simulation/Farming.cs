@@ -8,14 +8,15 @@ namespace Pharaoh.Core.Simulation
     /// Farms of the floodplain. They have no workers of their own: the work camps send peasants, each of which works for
     /// some time. The whole harvest is made at once, before the flood.
     /// </summary>
-    internal class Farming(CityScene scene, Walking walking, Flood flood, Industry industry)
+    internal class Farming(CityScene scene, Walking walking, Flood flood, Industry industry, Monuments monuments)
     {
         public const int Peasant = 85;
+        internal const int PeasantImage = 6605;
 
         private const FigureAction ToFarm = (FigureAction)10;
-        private const int PeasantImage = 6605;
         private const int Employees = 10;
         private const int DaysOfWork = 96, FewDays = 48;
+        private const int ExtraDays = 3; // a full camp sends four peasants a month to a monument
         private const int GrowthOfFertility = 16; // percentage
         public const int Ripe = 2000;
         private const int BestHarvest = 800;
@@ -63,16 +64,23 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        /// <summary>The camp sends a peasant to the closest farm that needs one.</summary>
+        /// <summary>The camp sends a peasant to the closest farm that needs one or, if none does, to the monument.</summary>
         public void Send(Building camp)
         {
-            if (camp.Type != BuildingCatalog.WorkCamp || flood.IsSeason) return;
+            if (camp.Type != BuildingCatalog.WorkCamp) return;
             if (Services.DaysBetween(camp.Workers * 100 / scene.Models[camp.Type].Employees) is not { } days) return;
             if (++camp.DaysSinceWalker <= days) return;
-            camp.DaysSinceWalker = 0;
             var expected = _city.Figures().Where(f => f.Type == Peasant).Select(f => f.Target).ToHashSet();
-            if (scene.Nearest(camp.Road, _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && b.DaysOfWork < FewDays && !expected.Contains(b.Id))) is not { } farm
-                || walking.Appear(Peasant, camp.Road, ToFarm) is not { } peasant) return;
+            var waiting  = _city.Buildings().Where(b => !flood.IsSeason && BuildingCatalog.IsFarm(b.Type) && b.DaysOfWork < FewDays && !expected.Contains(b.Id));
+            if (scene.Nearest(camp.Road, waiting) is not { } farm)
+            {
+                if (camp.DaysSinceWalker <= days + ExtraDays) return;
+                camp.DaysSinceWalker = 0;
+                monuments.SendPeasant(camp);
+                return;
+            }
+            camp.DaysSinceWalker = 0;
+            if (walking.Appear(Peasant, camp.Road, ToFarm) is not { } peasant) return;
             peasant.Building = camp.Id;
             peasant.Target   = farm.Id;
             peasant.Image    = PeasantImage;
@@ -81,6 +89,11 @@ namespace Pharaoh.Core.Simulation
 
         public void Move(Figure peasant)
         {
+            if (monuments.Employs(peasant))
+            {
+                monuments.MovePeasant(peasant);
+                return;
+            }
             var farm = _city.Building(peasant.Target);
             if (farm.InUse && BuildingCatalog.IsFarm(farm.Type) && peasant.Action == ToFarm && !flood.IsSeason)
             {

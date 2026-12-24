@@ -56,8 +56,9 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183,
-            [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
+            [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
+        private const int Guild = 172, Foreman = 178, MonumentNames = 198;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
             FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, VaultsHold = 2, TaxRateOf = 1;
@@ -79,6 +80,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.StorageSpace)
                 building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
+            if (building.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) return AboutMonument(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             var title = new GameTextLine(Names, building.Type);
             int section = Sections.GetValueOrDefault(building.Type), needed = scene.Models[building.Type].Employees;
@@ -202,6 +204,7 @@ namespace Pharaoh.Core.Simulation
             }
 
             int staffLine = staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine;
+            if (type == BuildingCatalog.BricklayersGuild) return report with { Text = [Line(section, staffLine)] };
             if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer)
                 return report with
                 {
@@ -220,6 +223,28 @@ namespace Pharaoh.Core.Simulation
             }
             work.Add(Line(section, staffLine));
             return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
+        }
+
+        /// <summary>The foreman tells how the work goes, or what it is missing.</summary>
+        private static Report AboutMonument(CityScene scene, Building part)
+        {
+            const int name = 12, clearing = 4, noCamp = 13, noGuild = 15, noPeasants = 17, noBricklayers = 19, noBricks = 27, clearingWithoutBricks = 39, fine = 40, complete = 41;
+            var storage    = new Storage(scene);
+            var monuments  = new Monuments(scene, new Walking(scene), storage);
+            var buildings  = scene.City.Buildings().ToArray();
+            var door       = monuments.DoorOf(part);
+            bool hasBricks = buildings.Any(b => b.Type == BuildingCatalog.StorageYard && storage.StockOf(b, Permissions.Bricks) > 0);
+            int line = door.BlocksLeft == 0 ? complete
+                : !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : !Works(BuildingCatalog.WorkCamp) ? noPeasants
+                : monuments.IsBeingLeveled(door) ? hasBricks ? clearing : clearingWithoutBricks
+                : !Has(BuildingCatalog.BricklayersGuild) ? noGuild
+                : !Works(BuildingCatalog.BricklayersGuild) ? noBricklayers
+                : hasBricks ? fine : noBricks;
+            return new Report(new GameTextLine(MonumentNames, Mastaba.Small), [Line(Foreman, line)], [Line(Foreman, name)]);
+
+            bool Has(int type)   => buildings.Any(b => b.Type == type);
+            bool Works(int type) => buildings.Any(b => b.Type == type && b.Workers > 0);
         }
 
         private static Report AboutFarm(CityScene scene, Building farm, Report report)

@@ -12,7 +12,9 @@ namespace Pharaoh.Core.GameData
         [
             ("Pharaoh_General", 11907, 14452, 11707),
             ("Pharaoh_Terrain", 14453, 15767, 14253),
-            ("Expansion",       23388, 24087, 23188),
+            ("Expansion",       23388, 23935, 23188),
+            // The images of the monument of the city, over the last ones of the file before.
+            ("mastaba",         23936, 24163, 23736),
         ];
 
         /// <summary>Null if the number does not belong to one of the known files.</summary>
