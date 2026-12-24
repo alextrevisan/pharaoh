@@ -1,0 +1,331 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/TreasuryReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/17.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/16.png" id="down_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/15.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/14.png" id="up_pressed"]
+
+[node name="TreasuryReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 48.0
+offset_right = 608.0
+offset_bottom = 120.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Assets" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 52.0
+offset_right = 600.0
+offset_bottom = 72.0
+text = "City treasury has assets of 0 Deben"
+theme_type_variation = &"WhiteLabel"
+
+[node name="Lower" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 70.0
+offset_right = 204.0
+offset_bottom = 94.0
+focus_mode = 0
+texture_normal = ExtResource("down")
+texture_pressed = ExtResource("down_pressed")
+
+[node name="Raise" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 204.0
+offset_top = 70.0
+offset_right = 228.0
+offset_bottom = 94.0
+focus_mode = 0
+texture_normal = ExtResource("up")
+texture_pressed = ExtResource("up_pressed")
+
+[node name="TaxRate" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 72.0
+offset_top = 75.0
+offset_right = 177.0
+offset_bottom = 95.0
+text = "Tax rate of"
+theme_type_variation = &"WhiteLabel"
+
+[node name="Expected" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 246.0
+offset_top = 75.0
+offset_right = 601.0
+offset_bottom = 95.0
+text = "9% yields an estimated 0 Deben"
+theme_type_variation = &"WhiteLabel"
+
+[node name="Registered" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 76.0
+offset_top = 98.0
+offset_right = 601.0
+offset_bottom = 118.0
+text = "0% of population registered for tax"
+theme_type_variation = &"WhiteLabel"
+
+[node name="LastYear" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 270.0
+offset_top = 123.0
+offset_right = 400.0
+offset_bottom = 143.0
+text = "Last year"
+theme_type_variation = &"DarkLabel"
+
+[node name="ThisYear" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 400.0
+offset_top = 123.0
+offset_right = 600.0
+offset_bottom = 143.0
+text = "So far this year"
+theme_type_variation = &"DarkLabel"
+
+[node name="NamesIncomes" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 138.0
+offset_right = 280.0
+offset_bottom = 200.0
+text = "Incomes"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="LastIncomes" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 138.0
+offset_right = 405.0
+offset_bottom = 200.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="ThisIncomes" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 138.0
+offset_right = 545.0
+offset_bottom = 200.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="NamesIncome" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 202.0
+offset_right = 280.0
+offset_bottom = 222.0
+text = "Income"
+theme_type_variation = &"DarkLabel"
+
+[node name="LastIncome" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 202.0
+offset_right = 405.0
+offset_bottom = 222.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="ThisIncome" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 202.0
+offset_right = 545.0
+offset_bottom = 222.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="NamesExpenses" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 226.0
+offset_right = 280.0
+offset_bottom = 350.0
+text = "Expenses"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="LastExpenses" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 226.0
+offset_right = 405.0
+offset_bottom = 350.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="ThisExpenses" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 226.0
+offset_right = 545.0
+offset_bottom = 350.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -6
+
+[node name="NamesSpent" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 349.0
+offset_right = 280.0
+offset_bottom = 369.0
+text = "Spent"
+theme_type_variation = &"DarkLabel"
+
+[node name="LastSpent" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 349.0
+offset_right = 405.0
+offset_bottom = 369.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="ThisSpent" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 349.0
+offset_right = 545.0
+offset_bottom = 369.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="NamesNet" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 372.0
+offset_right = 280.0
+offset_bottom = 392.0
+text = "Net"
+theme_type_variation = &"DarkLabel"
+
+[node name="LastNet" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 372.0
+offset_right = 405.0
+offset_bottom = 392.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="ThisNet" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 372.0
+offset_right = 545.0
+offset_bottom = 392.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="NamesBalance" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 396.0
+offset_right = 280.0
+offset_bottom = 416.0
+text = "Balance"
+theme_type_variation = &"DarkLabel"
+
+[node name="LastBalance" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 396.0
+offset_right = 405.0
+offset_bottom = 416.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="ThisBalance" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 435.0
+offset_top = 396.0
+offset_right = 545.0
+offset_bottom = 416.0
+text = "0"
+theme_type_variation = &"DarkLabel"
+
+[node name="Line1" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 202.0
+offset_right = 351.0
+offset_bottom = 203.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Line2" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 202.0
+offset_right = 491.0
+offset_bottom = 203.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Line3" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 349.0
+offset_right = 351.0
+offset_bottom = 350.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Line4" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 349.0
+offset_right = 491.0
+offset_bottom = 350.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+

@@ -208,6 +208,12 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>What the taxes of the whole year should come to.</summary>
+        public int ExpectedTaxes => _finance.ExpectedTaxes();
+
+        /// <summary>Lines of the section of texts about ratings that explain one of them.</summary>
+        public IReadOnlyList<int> AdviceOn(Rating rating) => _ratings.AdviceOn(rating);
+
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
 

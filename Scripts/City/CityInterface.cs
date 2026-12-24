@@ -61,6 +61,9 @@ public partial class CityInterface : Control
 	}
 
 	private Control _panel, _smallPanel, _dialogs;
+	private CityLife _life;
+	private SavedCity _city;
+	private int _lastOverseer = Overseers.Treasury;
 	private BuildMenu _buildMenu;
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
@@ -88,7 +91,7 @@ public partial class CityInterface : Control
 		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
 		OnPressed("%OverlaysButton", 11, "Select a city overlay report", NotAvailable);
 		OnPressed("%WorldMap", 42, "Go to the map of the world", NotAvailable);
-		OnPressed("%OverseersButton", 41, "Visit your overseers", NotAvailable);
+		OnPressed("%OverseersButton", 41, "Visit your overseers", () => Visit(_lastOverseer));
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
 		SetTip("%Messages", 33, "View messages");
 		SetTip("%Trouble", 34, "Cycle through any recent trouble spots in the city");
@@ -199,7 +202,7 @@ public partial class CityInterface : Control
 			"Overseer of Monuments",
 		];
 		SetUpMenu("%Overseers", 4, "Overseers", 54, "Go directly to specific overseer reports",
-			overseers.Select((name, i) => (i + 1, name, (Action)NotAvailable)).ToArray());
+			overseers.Select((name, i) => (i + 1, name, (Action)(() => Visit(i)))).ToArray());
 	}
 
 	private void SetUpMenu(string path, int section, string title, int tip, string tipFallback,
@@ -274,6 +277,28 @@ public partial class CityInterface : Control
 		dialog.GetNode<Button>("%Proceed").Text = GameText.Get(62, 3, "Proceed");
 		dialog.GetNode<Button>("%Proceed").Pressed += onProceed;
 		_dialogs.AddChild(dialog);
+	}
+
+	/// <summary>The city the overseers report on.</summary>
+	public void Report(SavedCity city, CityLife life) => (_city, _life) = (city, life);
+
+	/// <summary>Opens the report of an overseer, by its place in the menu.</summary>
+	private void Visit(int overseer)
+	{
+		if (_city == null || !Overseers.IsReady(overseer))
+		{
+			NotAvailable();
+			return;
+		}
+		if (!Overseers.IsIn(overseer, _city))
+		{
+			Warn(GameText.Get(19, 11, "Not available in this assignment!"));
+			return;
+		}
+		var window = GD.Load<PackedScene>("res://Ui/overseers.tscn").Instantiate<Overseers>();
+		_dialogs.AddChild(window);
+		window.Changed += each => _lastOverseer = each;
+		window.Open(overseer, _city, _life);
 	}
 
 	/// <summary>What the tutorial suggests doing now, by its line of the texts, or null.</summary>

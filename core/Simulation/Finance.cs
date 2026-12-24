@@ -42,16 +42,26 @@ namespace Pharaoh.Core.Simulation
         private void CollectTaxes()
         {
             var accounts = _city.Accounts;
-            var houses = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToLookup(house => (IsTaxed: house.TaxCoverage > 0, IsNoble: house.Level >= FirstNobleLevel));
-            int People(bool isTaxed, bool isNoble) => houses[(isTaxed, isNoble)].Sum(house => house.Population);
-            int Due(bool isTaxed, bool isNoble) => houses[(isTaxed, isNoble)].Sum(house => house.Population * scene.Models.House(house.Level).Tax) / TaxedPart * accounts.TaxRate / 100;
+            var (people, nobles, others, otherNobles) = (HousesOf(true, false), HousesOf(true, true), HousesOf(false, false), HousesOf(false, true));
 
-            int taxes = Due(true, false) + Due(true, true);
+            int taxes = Due(people) + Due(nobles);
             _city.Funds += taxes;
             accounts.Add(Entry.Taxes, taxes);
-            accounts.Uncollected += Due(false, false) + Due(false, true);
-            accounts.SetTaxed(People(true, false), People(true, true), People(false, false), People(false, true));
+            accounts.Uncollected += Due(others) + Due(otherNobles);
+            accounts.SetTaxed(PeopleIn(people), PeopleIn(nobles), PeopleIn(others), PeopleIn(otherNobles));
+
+            static int PeopleIn(Building[] houses) => houses.Sum(house => house.Population);
         }
+
+        /// <summary>What the year brings if the houses go on as they are.</summary>
+        public int ExpectedTaxes() => _city.Accounts.ThisYear(Entry.Taxes)
+            + (SavedCity.MonthsPerYear - _city.CurrentMonth) * (Due(HousesOf(true, false)) + Due(HousesOf(true, true)));
+
+        private Building[] HousesOf(bool isTaxed, bool isNoble) => _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }
+            && b.TaxCoverage > 0 == isTaxed && b.Level >= FirstNobleLevel == isNoble).ToArray();
+
+        private int Due(Building[] houses) =>
+            houses.Sum(house => house.Population * scene.Models.House(house.Level).Tax) / TaxedPart * _city.Accounts.TaxRate / 100;
 
         public void TurnYear()
         {

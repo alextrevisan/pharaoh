@@ -1,0 +1,70 @@
+extends SceneTree
+# The reports of the overseers, in the fifth mission, which asks for ratings, and in the first one, which does not.
+
+var failures := 0
+
+func check(name: String, ok: bool) -> void:
+	print("%s %s" % ["ok  " if ok else "FAIL", name])
+	if not ok: failures += 1
+
+func settle() -> Node:
+	for i in 4: await process_frame
+	return current_scene
+
+func _initialize() -> void: run.call_deferred()
+
+## Opens the mission through the saved game that it is, with only the interface free to use.
+func open(mission: int) -> Control:
+	var pak := FileAccess.open(OS.get_environment("PHARAOH_DIR") + "/mission1.pak", FileAccess.READ)
+	pak.seek(mission * 4)
+	pak.seek(pak.get_32())
+	var save := FileAccess.open("user://Save/Kiya/mission.sav", FileAccess.WRITE)
+	save.store_buffer(pak.get_buffer(1 << 20))
+	save.close()
+	change_scene_to_file("res://Ui/family_home.tscn")
+	var s := await settle()
+	s.get_node("%LoadSavedGame").pressed.emit()
+	var dialog := s.get_node("LoadGameDialog")
+	dialog.get_node("%SaveList").Select(0)
+	dialog.get_node("%Proceed").pressed.emit()
+	s = await settle()
+	return s.get_node("%Interface")
+
+func run() -> void:
+	change_scene_to_file("res://Ui/enter_family_name.tscn")
+	var s := await settle()
+	s.get_node("%FamilyNameInput").text = "Kiya"
+	s.get_node("%ContinueButton").pressed.emit()
+	await settle()
+
+	var ui := await open(4)
+	ui.get_node("%OverseersButton").pressed.emit()
+	await settle()
+	var window: Control = ui.get_node("%Dialogs").get_child(0)
+	var find := func(name: String): return window.find_child(name, true, false)
+	check("the treasury opens first", find.call("LastBalance").text == "9000" and find.call("ThisBalance").text == "9000")
+	check("time stops", ui.HasDialog)
+	check("starts with the usual tax rate", find.call("Expected").text.begins_with("9%"))
+	find.call("Raise").pressed.emit()
+	check("the rate goes up", find.call("Expected").text.begins_with("10%"))
+	for i in 12: find.call("Lower").pressed.emit()
+	check("but not below zero", find.call("Expected").text.begins_with("0%"))
+	check("overseers with no report have no tab", window.get_node("%Tabs/Workers").disabled)
+
+	window.get_node("%Tabs/Ratings").pressed.emit()
+	await settle()
+	check("the ratings of a new city", find.call("Kingdom").get_node("Value").text == "50" and find.call("Culture").get_node("Value").text == "0")
+	check("with the goals", find.call("Culture").get_node("Goal").text.begins_with("15"))
+	check("only what was achieved has a capital", find.call("KingdomColumn").get_node("Capital").visible and not find.call("CultureColumn").get_node("Capital").visible)
+	var before: String = find.call("Text").text
+	find.call("Culture").pressed.emit()
+	check("each rating is explained", find.call("Text").text != before)
+	window.get_node("%Leave").pressed.emit()
+	await settle()
+	check("the last tab leaves", not ui.HasDialog)
+
+	ui = await open(0)
+	ui.get_node("%Overseers").index_pressed.emit(3)
+	await settle()
+	check("the first mission has no ratings", not ui.HasDialog and ui.get_node("%Warnings").get_child_count() == 1)
+	quit(1 if failures else 0)

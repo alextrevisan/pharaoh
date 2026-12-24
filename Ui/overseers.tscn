@@ -1,0 +1,276 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/Overseers.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2599.png" id="bar"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/402.png" id="icon"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2600.png" id="tab00"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2601.png" id="tab01"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2602.png" id="tab02"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2603.png" id="tab03"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2604.png" id="tab10"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2605.png" id="tab11"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2606.png" id="tab12"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2607.png" id="tab13"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2608.png" id="tab20"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2609.png" id="tab21"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2610.png" id="tab22"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2611.png" id="tab23"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2612.png" id="tab30"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2613.png" id="tab31"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2614.png" id="tab32"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2615.png" id="tab33"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2616.png" id="tab40"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2617.png" id="tab41"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2618.png" id="tab42"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2619.png" id="tab43"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2620.png" id="tab50"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2621.png" id="tab51"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2622.png" id="tab52"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2623.png" id="tab53"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2624.png" id="tab60"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2625.png" id="tab61"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2626.png" id="tab62"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2627.png" id="tab63"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2628.png" id="tab70"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2629.png" id="tab71"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2630.png" id="tab72"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2631.png" id="tab73"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2632.png" id="tab80"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2633.png" id="tab81"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2634.png" id="tab82"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2635.png" id="tab83"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2636.png" id="tab90"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2637.png" id="tab91"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2638.png" id="tab92"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2639.png" id="tab93"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2640.png" id="tab100"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2641.png" id="tab101"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2642.png" id="tab102"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2643.png" id="tab103"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2644.png" id="tab110"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2645.png" id="tab111"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2646.png" id="tab112"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2647.png" id="tab113"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2648.png" id="tab120"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2649.png" id="tab121"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2650.png" id="tab122"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2651.png" id="tab123"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2652.png" id="leave0"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2653.png" id="leave1"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2654.png" id="leave2"]
+[ext_resource type="PackedScene" path="res://Ui/ratings_report.tscn" id="ratings"]
+[ext_resource type="PackedScene" path="res://Ui/treasury_report.tscn" id="treasury"]
+
+[sub_resource type="ButtonGroup" id="tabs"]
+
+[node name="Overseers" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Reports = Array[PackedScene]([null, null, null, ExtResource("ratings"), null, null, null, null, null, null, ExtResource("treasury"), null, null])
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 432.0
+
+[node name="Icon" type="TextureRect" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 50.0
+offset_bottom = 50.0
+texture = ExtResource("icon")
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 10.0
+offset_right = 620.0
+offset_bottom = 42.0
+theme_type_variation = &"TitleLabel"
+text = "Overseer"
+
+[node name="Report" type="Control" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 432.0
+mouse_filter = 2
+
+[node name="Bar" type="TextureRect" parent="Screen"]
+layout_mode = 0
+offset_top = 432.0
+offset_right = 640.0
+offset_bottom = 481.0
+texture = ExtResource("bar")
+
+[node name="Tabs" type="HBoxContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 441.0
+offset_right = 628.0
+offset_bottom = 473.0
+theme_override_constants/separation = 5
+
+[node name="Workers" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab00")
+texture_pressed = ExtResource("tab02")
+texture_hover = ExtResource("tab01")
+texture_disabled = ExtResource("tab03")
+
+[node name="Military" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab10")
+texture_pressed = ExtResource("tab12")
+texture_hover = ExtResource("tab11")
+texture_disabled = ExtResource("tab13")
+
+[node name="Political" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab20")
+texture_pressed = ExtResource("tab22")
+texture_hover = ExtResource("tab21")
+texture_disabled = ExtResource("tab23")
+
+[node name="Ratings" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab30")
+texture_pressed = ExtResource("tab32")
+texture_hover = ExtResource("tab31")
+texture_disabled = ExtResource("tab33")
+
+[node name="Commerce" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab40")
+texture_pressed = ExtResource("tab42")
+texture_hover = ExtResource("tab41")
+texture_disabled = ExtResource("tab43")
+
+[node name="Granaries" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab50")
+texture_pressed = ExtResource("tab52")
+texture_hover = ExtResource("tab51")
+texture_disabled = ExtResource("tab53")
+
+[node name="Health" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab60")
+texture_pressed = ExtResource("tab62")
+texture_hover = ExtResource("tab61")
+texture_disabled = ExtResource("tab63")
+
+[node name="Learning" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab70")
+texture_pressed = ExtResource("tab72")
+texture_hover = ExtResource("tab71")
+texture_disabled = ExtResource("tab73")
+
+[node name="Diversions" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab80")
+texture_pressed = ExtResource("tab82")
+texture_hover = ExtResource("tab81")
+texture_disabled = ExtResource("tab83")
+
+[node name="Temples" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab90")
+texture_pressed = ExtResource("tab92")
+texture_hover = ExtResource("tab91")
+texture_disabled = ExtResource("tab93")
+
+[node name="Treasury" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab100")
+texture_pressed = ExtResource("tab102")
+texture_hover = ExtResource("tab101")
+texture_disabled = ExtResource("tab103")
+
+[node name="Chief" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab110")
+texture_pressed = ExtResource("tab112")
+texture_hover = ExtResource("tab111")
+texture_disabled = ExtResource("tab113")
+
+[node name="Monuments" type="TextureButton" parent="Screen/Tabs"]
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("tabs")
+texture_normal = ExtResource("tab120")
+texture_pressed = ExtResource("tab122")
+texture_hover = ExtResource("tab121")
+texture_disabled = ExtResource("tab123")
+
+[node name="Leave" type="TextureButton" parent="Screen/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+texture_normal = ExtResource("leave0")
+texture_pressed = ExtResource("leave2")
+texture_hover = ExtResource("leave1")

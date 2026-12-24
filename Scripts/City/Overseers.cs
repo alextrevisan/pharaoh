@@ -1,0 +1,77 @@
+using System;
+using System.Linq;
+using Godot;
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using pharaoh.Scripts.Core;
+
+namespace pharaoh.Scripts.City;
+
+/// <summary>What an overseer shows about the city.</summary>
+public abstract partial class OverseerReport : Control
+{
+	public abstract void Show(SavedCity city, CityLife life);
+}
+
+/// <summary>The reports of the overseers, with a tab for each one. Time stops until it closes.</summary>
+public partial class Overseers : Control
+{
+	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
+	public const int Ratings = 3, Treasury = 10;
+
+	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
+	private const int Menu = 4, Tips = 68; // text sections
+
+	/// <summary>Another tab was chosen.</summary>
+	public event Action<int> Changed;
+
+	/// <summary>The report of each overseer, or null for those that do not exist yet.</summary>
+	[Export] public PackedScene[] Reports { get; set; } = [];
+
+	private SavedCity _city;
+	private CityLife _life;
+	private TextureButton[] _tabs;
+
+	public static bool IsReady(int overseer) => overseer is Ratings or Treasury;
+
+	/// <summary>The missions that ask for no rating do not have its overseer.</summary>
+	public static bool IsIn(int overseer, SavedCity city) => overseer != Ratings
+		|| city.Scenario is { Culture: not null } or { Prosperity: not null } or { Monument: not null } or { Kingdom: not null };
+
+	public void Open(int overseer, SavedCity city, CityLife life)
+	{
+		(_city, _life) = (city, life);
+		_tabs = GetNode("%Tabs").GetChildren().Cast<TextureButton>().Take(Count).ToArray();
+		for (int i = 0; i < Count; i++)
+		{
+			int each = i;
+			_tabs[i].Disabled    = !IsReady(i) || !IsIn(i, city);
+			_tabs[i].TooltipText = GameText.Get(Tips, FirstTip + i, string.Empty);
+			_tabs[i].Pressed    += () => Turn(each);
+		}
+		var leave = GetNode<BaseButton>("%Leave");
+		leave.TooltipText = GameText.Get(Tips, LeaveTip, "Return to main city view");
+		leave.Pressed    += QueueFree;
+		Turn(overseer);
+	}
+
+	private void Turn(int overseer)
+	{
+		_tabs[overseer].SetPressedNoSignal(true);
+		GetNode<TextureRect>("%Icon").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + overseer}.png");
+		GetNode<Label>("%Title").Text = GameText.Get(Menu, overseer + 1, string.Empty);
+		var place = GetNode("%Report");
+		foreach (var old in place.GetChildren()) old.QueueFree();
+		var report = Reports[overseer].Instantiate<OverseerReport>();
+		place.AddChild(report);
+		report.Show(_city, _life);
+		Changed?.Invoke(overseer);
+	}
+
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
+		GetViewport().SetInputAsHandled();
+		QueueFree();
+	}
+}

@@ -118,6 +118,7 @@ public partial class City : Node2D
 	{
 		_life    = new CityLife(Game, _models);
 		_construction.IsOccupied = _life.IsOccupied;
+		_interface.Report(Game, _life);
 		_life.Taught += lesson =>
 		{
 			Offer();

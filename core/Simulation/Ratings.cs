@@ -4,6 +4,9 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
+    /// <summary>In the order of the texts of the original.</summary>
+    public enum Rating { Culture, Prosperity, Monument, Kingdom }
+
     /// <summary>How the city does in culture, prosperity and standing in the kingdom, from 0 to 100.</summary>
     internal class Ratings(CityScene scene, Finance finance)
     {
@@ -36,9 +39,9 @@ namespace Pharaoh.Core.Simulation
 
         public void TurnMonth()
         {
-            _city.Culture = Culture.Min(service => PointsOf(service, service.Coverage(this)));
+            _city.Culture = PointsIn(WorstService());
             if (_city.CurrentMonth % MonthsPerProsperity == 0)
-                _city.Prosperity = Math.Clamp(Math.Min(_city.Prosperity + ProsperityChange(), HighestProsperity()), 0, Most);
+                _city.Prosperity = Math.Clamp(Math.Min(_city.Prosperity + ProsperityChange().Change, HighestProsperity()), 0, Most);
         }
 
         public void TurnYear()
@@ -51,6 +54,39 @@ namespace Pharaoh.Core.Simulation
             else if (accounts.IncomeLastYear > accounts.SpentLastYear) change++;
             _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, Most);
         }
+
+        /// <summary>Lines of the section of texts about ratings, with what the overseer says of one of them.</summary>
+        public int[] AdviceOn(Rating rating)
+        {
+            const int splendid = 65, firstService = 9, rising = 20, falling = 21, stagnant = 22, limitedByHouses = 23;
+            const int kingdomFell = 32, tributeMissing = 40, kingdomStayed = 45, monuments = 55;
+            const int great = 90;
+            int value = rating switch
+            {
+                Rating.Culture    => _city.Culture,
+                Rating.Prosperity => _city.Prosperity,
+                Rating.Monument   => _city.Monument,
+                _                 => _city.Kingdom,
+            };
+            if (value > great) return [splendid + (int)rating];
+            switch (rating)
+            {
+                case Rating.Culture:  return [firstService + WorstService()];
+                case Rating.Monument: return [monuments];
+                case Rating.Kingdom:
+                    return [finance.IsTributeMissing ? tributeMissing
+                        : _city.Accounts.IncomeLastYear > _city.Accounts.SpentLastYear ? kingdomStayed : kingdomFell];
+            }
+            var (change, reason) = ProsperityChange();
+            if (change < 0) return [falling, reason];
+            if (change > 0 && value >= HighestProsperity()) return [stagnant, limitedByHouses];
+            return change == 0 ? [stagnant] : reason == 0 ? [rising] : [rising, reason];
+        }
+
+        /// <summary>The city is only as cultured as its worst service.</summary>
+        private int WorstService() => Enumerable.Range(0, Culture.Length).MinBy(PointsIn);
+
+        private int PointsIn(int service) => PointsOf(Culture[service], Culture[service].Coverage(this));
 
         private static int PointsOf(Service service, int coverage)
         {
@@ -77,8 +113,10 @@ namespace Pharaoh.Core.Simulation
                 * _city.Buildings().LongCount(b => b.Type == BuildingCatalog.FirstTemple + god && b.Workers > 0))) / gods.Length;
         }
 
-        private int ProsperityChange()
+        /// <summary>How much it goes up or down, and the line about what holds it back the most, or zero.</summary>
+        private (int Change, int Reason) ProsperityChange()
         {
+            const int finances = 24, unemployment = 25, huts = 27, tribute = 28, workers = 30, trade = 31;
             var accounts = _city.Accounts;
             var houses   = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
             int construction = accounts.LastYear(Entry.Construction);
@@ -86,14 +124,22 @@ namespace Pharaoh.Core.Simulation
             int profit = accounts.IncomeLastYear - construction - accounts.LastYear(Entry.Imports) - accounts.LastYear(Entry.Wages)
                 - accounts.LastYear(Entry.Interest) - accounts.LastYear(Entry.Salary);
 
-            int change = profit > 0 ? 5 : profit + construction / 2 > 0 ? 3 : profit < 0 ? -8 : 0;
-            change += Math.Sign(accounts.LastYear(Entry.Exports) - accounts.LastYear(Entry.Imports));
-            change += _city.WorkersNeeded > 0 ? -1 : _city.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 };
-            if (houses.Select(house => house.Foods).DefaultIfEmpty().Max() < 2) change--;
-            if (ShareOfPeople(houses.Where(house => house.Level <= LastShantyLevel).Sum(house => house.Population)) > MostShanties) change--;
+            int change = 0, worst = 0, reason = 0;
+            Add(profit > 0 ? 5 : profit + construction / 2 > 0 ? 3 : profit < 0 ? -8 : 0, finances);
+            Add(Math.Sign(accounts.LastYear(Entry.Exports) - accounts.LastYear(Entry.Imports)), trade);
+            if (_city.WorkersNeeded > 0) Add(-1, workers);
+            else Add(_city.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 }, unemployment);
+            if (houses.Select(house => house.Foods).DefaultIfEmpty().Max() < 2) change--; // the original does not say it
+            if (ShareOfPeople(houses.Where(house => house.Level <= LastShantyLevel).Sum(house => house.Population)) > MostShanties) Add(-1, huts);
             if (ShareOfPeople(houses.Where(house => house.Level >= FirstManorLevel).Sum(house => house.Population)) > ManyManors) change += 2;
-            if (finance.IsTributeMissing) change--;
-            return change;
+            if (finance.IsTributeMissing) Add(-1, tribute);
+            return (change, reason);
+
+            void Add(int part, int about)
+            {
+                change += part;
+                if (part < worst) (worst, reason) = (part, about);
+            }
         }
 
         /// <summary>No more than the average of the houses, by the people in them.</summary>
