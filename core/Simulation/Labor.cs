@@ -50,7 +50,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var sector in Turns.Select(turn => turn.Sector))
                 _city.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
                     active[sector].Sum(b => b.HousesFound), active[sector].Count());
-            _city.SetWorkforce(workforce, shares.Values.Sum());
+            _city.SetWorkforce(workforce, shares.Values.Sum(), needs.Values.Sum());
 
             foreach (var building in employers.Where(b => b.HousesFound <= 0)) building.Workers = 0;
             foreach (var sector in active) Employ(sector.ToArray(), shares[sector.Key]);

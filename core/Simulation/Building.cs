@@ -105,7 +105,9 @@ namespace Pharaoh.Core.Simulation
 
         // Only houses have what follows. The services go down one a day since the last visit.
         public bool HasWell        { get => Record[63] != 0; set => Record[63] = value ? (byte)1 : (byte)0; }
-        public byte BazaarAccess   { get => Record[78]; set => Record[78] = value; }
+        public byte BazaarAccess   { get => Record[110]; set => Record[110] = value; }
+        /// <summary>Days it still remembers the last tax collector.</summary>
+        public byte TaxCoverage    { get => Record[78]; set => Record[78] = value; }
         public byte Dentist        => Record[116];
         public byte Water          { get => Record[119]; set => Record[119] = value; }
         public byte Jugglers       { get => Record[108]; set => Record[108] = value; }
@@ -159,7 +161,7 @@ namespace Pharaoh.Core.Simulation
 
         public void ForgetServices()
         {
-            if (BazaarAccess > 0) BazaarAccess--;
+            if (TaxCoverage > 0) TaxCoverage--;
             foreach (ref byte service in Record[FirstService..(LastService + 1)])
                 if (service > 0) service--;
             byte gods = 0;

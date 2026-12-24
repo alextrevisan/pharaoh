@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         // What a bazaar has before it goes for more. Only food goes up to the second one.
         private const int LowStock = 50, EnoughFood = 600;
         private const int TraderLength = 384, Reach = 2;
-        private const int FullAccess = 50, StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
+        private const int FullAccess = 96, StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
 
         /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
         private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =

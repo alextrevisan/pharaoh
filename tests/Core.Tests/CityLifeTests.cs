@@ -18,6 +18,7 @@ public class CityLifeTests
         "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
+        + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n"
         + "206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
@@ -101,6 +102,68 @@ public class CityLifeTests
         var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
         Assert.Contains(houses, house => house.Gods == 1);
         Assert.Contains(houses, house => house.Entertainment >= 10);
+    }
+
+    private static void Pass(CityLife life, int days)
+    {
+        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
+    }
+
+    [Fact]
+    public void TaxCollectorsNeedAPalace()
+    {
+        var (city, life, construction) = Village();
+        city.Accounts.TaxRate = 25;
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.TaxCollector, 16, 8));
+        Pass(life, 40);
+        Assert.DoesNotContain(city.Buildings(), b => b.IsHouse && b.TaxCoverage > 0);
+        Assert.Equal(0, city.Accounts.Registered);
+
+        Assert.Equal(BuildResult.Done, Place(construction, 187, 10, 6));
+        Pass(life, 60);
+        Assert.Contains(city.Buildings(), b => b.IsHouse && b.TaxCoverage > 0);
+        Assert.True(city.Accounts.Registered > 0);
+        Assert.True(city.Accounts.ThisYear(Entry.Taxes) > 0);
+    }
+
+    [Fact]
+    public void YearEndsWithTheTributeAndTheRatings()
+    {
+        var (city, life, _) = Village();
+        city.Kingdom = 50;
+        city.Accounts.Add(Entry.Exports, 10000);
+        Pass(life, 11 * 16);
+        Assert.Equal(10000, city.Accounts.LastYear(Entry.Exports));
+        Assert.Equal(0, city.Accounts.ThisYear(Entry.Exports));
+        Assert.InRange(city.Accounts.TributeLastYear, 2000, 2500);
+        Assert.Equal(city.Accounts.BalanceLastYear, city.Funds + city.Accounts.Spent - city.Accounts.Income);
+        Assert.Equal(50, city.Kingdom); // one less for the year, and one more for the profit
+        Assert.Equal(0, city.Culture);  // there are no temples
+    }
+
+    [Fact]
+    public void ProfitBringsProsperityUpToWhatTheHousesAllow()
+    {
+        var (city, life, _) = Village();
+        city.Accounts.Add(Entry.Exports, 10000);
+        city.Accounts.TurnYear();
+        city.Accounts.SetBalance(city.Funds);
+        Pass(life, 2 * 16);
+        // Profit and exports, against no work, no food and only huts.
+        Assert.Equal(5 + 1 - 3 - 1 - 1, city.Prosperity);
+        city.Prosperity = 50;
+        Pass(life, 3 * 16);
+        Assert.Equal(5, city.Prosperity);
+    }
+
+    [Fact]
+    public void KingdomGoesDownInAYearOfLoss()
+    {
+        var (city, life, _) = Village();
+        city.Kingdom = 50;
+        Pass(life, 11 * 16);
+        Assert.Equal(49, city.Kingdom);
+        Assert.Equal(0, city.Prosperity);
     }
 
     /// <summary>Makes room beside the crossing of the village.</summary>

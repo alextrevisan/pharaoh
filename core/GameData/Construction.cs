@@ -25,7 +25,9 @@ namespace Pharaoh.Core.GameData
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
     {
-        int Funds { get; set; }
+        int Funds { get; }
+        /// <summary>Pays for a construction, or gives the money back if negative.</summary>
+        void Pay(int cost);
     }
 
     /// <summary>
@@ -198,7 +200,7 @@ namespace Pharaoh.Core.GameData
             var lots = _tool == BuildTool.House ? _before.Keys.Where(at => _map.ImageAt(at.X, at.Y) == Grid).ToArray() : [];
             foreach (var at in lots) SetImage(at, Lot);
 
-            _treasury.Funds -= Cost;
+            _treasury.Pay(Cost);
             // The original does not allow undoing a clearing.
             _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
             bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Any(HasRoadBeside);
@@ -223,7 +225,7 @@ namespace Pharaoh.Core.GameData
 
             Cancel();
             foreach (var (at, cell) in last.Before) Write(at, cell);
-            _treasury.Funds += last.Cost;
+            _treasury.Pay(-last.Cost);
             _undo  = null;
             Announce();
             Settled?.Invoke(last.Before.Keys, null);

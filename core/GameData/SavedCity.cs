@@ -34,7 +34,7 @@ namespace Pharaoh.Core.GameData
         private const int Fertility = 135, RiverChunk = 147;
 
         // In the city data. The treasury appears twice.
-        private const int FundsAt = 18916, FundsCopyAt = 30356, PopulationAt = 18940;
+        private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
@@ -56,6 +56,7 @@ namespace Pharaoh.Core.GameData
         public Scenario Scenario { get; }
 
         public Permissions Permissions { get; }
+        public Accounts Accounts { get; }
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
@@ -63,6 +64,7 @@ namespace Pharaoh.Core.GameData
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
+            Accounts    = new Accounts(file[CityData]);
         }
 
         /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
@@ -80,12 +82,20 @@ namespace Pharaoh.Core.GameData
         public int Funds
         {
             get => Get(CityData, FundsAt);
-            set
-            {
-                Set(CityData, FundsAt, value);
-                Set(CityData, FundsCopyAt, value);
-            }
+            set => Set(CityData, FundsAt, value);
         }
+
+        public void Pay(int cost)
+        {
+            Funds -= cost;
+            Accounts.Add(Entry.Construction, cost);
+        }
+
+        /// <summary>The ratings go from 0 to 100.</summary>
+        public int Culture    { get => Get(CityData, CultureAt);    internal set => Set(CityData, CultureAt, value); }
+        public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
+        public int Monument   => Get(CityData, MonumentAt);
+        public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
 
         public int Population
         {
@@ -194,6 +204,7 @@ namespace Pharaoh.Core.GameData
             if (From(file) is not { } city) return null;
 
             city.Funds      = city.Scenario.Funds;
+            city.Accounts.SetBalance(city.Funds);
             city.Population = 0;
             Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
             foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
@@ -401,7 +412,7 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        internal void SetWorkforce(int workforce, int employed)
+        internal void SetWorkforce(int workforce, int employed, int needed)
         {
             int unemployed = workforce - employed, share = workforce > 0 ? unemployed * 100 / workforce : 0;
             Set(CityData, WorkforceAt, workforce);
@@ -410,10 +421,14 @@ namespace Pharaoh.Core.GameData
             Set(CityData, EmployedAt + 4, unemployed);
             Set(CityData, EmployedAt + 8, share);
             Set(CityData, EmployedAt + 12, share);
+            Set(CityData, EmployedAt + 16, needed - employed);
         }
 
         public int Workforce => Get(CityData, WorkforceAt);
         public int Employed  => Get(CityData, EmployedAt);
+        /// <summary>Percentage of the workforce.</summary>
+        public int Unemployment  => Get(CityData, EmployedAt + 8);
+        public int WorkersNeeded => Get(CityData, EmployedAt + 16);
 
         private int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
 
@@ -442,7 +457,7 @@ namespace Pharaoh.Core.GameData
 
         public static SavedCity? From(SaveFile file)
         {
-            if (file[CityData].Length < FundsCopyAt + 4
+            if (file[CityData].Length < Accounts.End
                 || new[] { Step, Day, Month, Year, ViewColumn, ViewRow }.Any(chunk => file[chunk].Length != 4)
                 || Scenario.Parse(file[ScenarioChunk], file[Events]) is not { } scenario) return null;
 

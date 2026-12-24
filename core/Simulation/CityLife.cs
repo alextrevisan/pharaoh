@@ -23,9 +23,6 @@ namespace Pharaoh.Core.Simulation
         private const int ForgetStep = 12, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44;
 
-        // For each ten workers in a year.
-        private const int Wages = 30;
-
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
 
         private readonly SavedCity _city;
@@ -45,6 +42,8 @@ namespace Pharaoh.Core.Simulation
         private readonly Industry _industry;
         private readonly Flood _flood;
         private readonly Farming _farming;
+        private readonly Finance _finance;
+        private readonly Ratings _ratings;
 
         public CityLife(SavedCity city, BuildingModels models, int? seed = null)
         {
@@ -65,6 +64,8 @@ namespace Pharaoh.Core.Simulation
             _flood       = new Flood(_scene);
             _farming     = new Farming(_scene, walking, _flood, _industry);
             _flood.HarvestTime += _farming.Harvest;
+            _finance     = new Finance(_scene);
+            _ratings     = new Ratings(_scene, _finance);
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
             _mining.Delivered += () =>
@@ -103,9 +104,16 @@ namespace Pharaoh.Core.Simulation
         {
             int people = _city.Population, funds = _city.Funds;
             var passed = _city.AdvanceClock();
-            if (passed is TimePassed.Month or TimePassed.Year)             {
+            if (passed is TimePassed.Month or TimePassed.Year)
+            {
                 _city.ArrivalsThisMonth = 0;
-                _city.Funds -= _city.Employed * Wages / 10 / SavedCity.MonthsPerYear;
+                _finance.TurnMonth();
+                if (passed is TimePassed.Year)
+                {
+                    _finance.TurnYear();
+                    _ratings.TurnYear();
+                }
+                _ratings.TurnMonth();
             }
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();

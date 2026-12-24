@@ -1,0 +1,71 @@
+using System;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>
+    /// The taxes, wages and interest of each month, and the tribute of each year. A house pays while it remembers the
+    /// visit of a tax collector.
+    /// </summary>
+    internal class Finance(CityScene scene)
+    {
+        // For each ten workers in a year.
+        private const int Wages = 30;
+        // The rate applies to half of what the table says.
+        private const int TaxedPart = 2;
+        private const int FirstNobleLevel = 14;
+        private const int PartOfProfit = 4;
+
+        // What Egypt takes from a city with more than so many people: after a year of profit, and after one of loss.
+        private static readonly (int People, int Profit, int Loss)[] Tributes =
+            [(5000, 500, 200), (3000, 400, 200), (2000, 300, 200), (1000, 225, 100), (500, 150, 0), (-1, 50, 0)];
+
+        private readonly SavedCity _city = scene.City;
+
+        /// <summary>The last year ended in debt, so no tribute was paid.</summary>
+        public bool IsTributeMissing => _city.Accounts.BalanceLastYear <= 0;
+
+        public void TurnMonth()
+        {
+            CollectTaxes();
+            Spend(Entry.Wages, _city.Employed * Wages / 10 / SavedCity.MonthsPerYear);
+            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * _city.Scenario.InterestRate / 100 / SavedCity.MonthsPerYear);
+        }
+
+        private void Spend(Entry entry, int amount)
+        {
+            _city.Funds -= amount;
+            _city.Accounts.Add(entry, amount);
+        }
+
+        private void CollectTaxes()
+        {
+            var accounts = _city.Accounts;
+            var houses = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToLookup(house => (IsTaxed: house.TaxCoverage > 0, IsNoble: house.Level >= FirstNobleLevel));
+            int People(bool isTaxed, bool isNoble) => houses[(isTaxed, isNoble)].Sum(house => house.Population);
+            int Due(bool isTaxed, bool isNoble) => houses[(isTaxed, isNoble)].Sum(house => house.Population * scene.Models.House(house.Level).Tax) / TaxedPart * accounts.TaxRate / 100;
+
+            int taxes = Due(true, false) + Due(true, true);
+            _city.Funds += taxes;
+            accounts.Add(Entry.Taxes, taxes);
+            accounts.Uncollected += Due(false, false) + Due(false, true);
+            accounts.SetTaxed(People(true, false), People(true, true), People(false, false), People(false, true));
+        }
+
+        public void TurnYear()
+        {
+            var accounts = _city.Accounts;
+            accounts.TurnYear();
+            if (_city.Funds > 0)
+            {
+                int profit = accounts.IncomeLastYear - accounts.SpentLastYear;
+                var usual  = Tributes.First(tribute => _city.Population > tribute.People);
+                int due    = profit > 0 ? Math.Max(usual.Profit, profit / PartOfProfit) : usual.Loss;
+                _city.Funds -= due;
+                accounts.PayTribute(due);
+            }
+            accounts.SetBalance(_city.Funds);
+        }
+    }
+}

@@ -75,6 +75,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 _city.Funds     += man.Amount;
                 _city.GoldMined += man.Amount;
+                _city.Accounts.Add(Entry.Gold, man.Amount);
                 man.Amount       = 0;
                 Delivered?.Invoke();
                 if (walking.Head(man, mine.Road, onRoads: true))

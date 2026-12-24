@@ -35,6 +35,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
 
+        public const int TaxCollector = 86;
         private const int FirstPalace = 187, LastPalace = 189, CattleRanch = 194;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
@@ -109,7 +110,7 @@ namespace Pharaoh.Core.GameData
             General(StorageYard, 3, 1352, Sector.Industry),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
             General(Police, 1, 1221, Sector.Infrastructure),
-            General(86, 2, 1159, Sector.Government), General(184, 3, 1173, Sector.Government),
+            General(TaxCollector, 2, 1159, Sector.Government), General(184, 3, 1173, Sector.Government),
             General(FirstPalace, 4, 793, Sector.Government, Site.Groundwater),
             General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),
             General(108, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),

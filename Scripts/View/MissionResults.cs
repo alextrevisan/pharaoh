@@ -22,7 +22,7 @@ public partial class MissionResults : Control
 
 		GetNode<Label>("%Praise").Text  = GameText.Get(Praise, Result.Mission < 0 ? PraiseWithoutMission : Result.Mission, string.Empty);
 		GetNode<Label>("%Ratings").Text = string.Join("\n",
-			Line(0, "Final Culture rating", 0), Line(1, "Final Prosperity rating", 0), Line(3, "Final Kingdom Rating", Result.Kingdom),
+			Line(0, "Final Culture rating", Result.Culture), Line(1, "Final Prosperity rating", Result.Prosperity), Line(3, "Final Kingdom Rating", Result.Kingdom),
 			Line(5, "Final city funds", Result.Funds), Line(4, "Final population", Result.Population));
 		GetNode<Label>("%Score").Text = string.Join("\n",
 			$"{Line(7, "Mission was completed in", Result.Months)}  {GameText.Get(Texts, 15, "months")}",

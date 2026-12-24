@@ -7,12 +7,12 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// Those who leave their building to wander the streets and serve the houses they pass: water carriers, fire
-    /// marshals, architects, priests and jugglers.
+    /// marshals, architects, tax collectors, priests and jugglers.
     /// </summary>
     internal class Services(CityScene scene, Walking walking, Fires fires)
     {
         private const int Reach = 2, WellReach = 2;
-        private const int FullService = 96;
+        private const int FullService = 96, FullTaxCoverage = 50;
 
         /// <summary>Someone who patrols from a kind of building. The actions and images are those of the original.</summary>
         private sealed record Round(int Building, int Figure, FigureAction Roaming, int Image, int Length, Action<Building> Serve)
@@ -30,6 +30,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Bandstand, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
             new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; }),
             new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; }),
+            new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
                 FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
@@ -59,6 +60,8 @@ namespace Pharaoh.Core.Simulation
             if (needed == 0 || DaysBetween(building.Workers * 100 / needed) is not { } days) return;
             if (++building.DaysSinceWalker <= days) return;
             building.DaysSinceWalker = 0;
+            // There is nowhere to take the taxes.
+            if (building.Type == BuildingCatalog.TaxCollector && !_city.Buildings().Any(b => BuildingCatalog.IsPalace(b.Type) && b.Workers > 0)) return;
             if (walking.Appear(round.Figure, building.Road, round.Roaming) is not { } figure) return;
             building.Walker = figure.Id;
             figure.Image    = round.Image;

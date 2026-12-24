@@ -31,10 +31,10 @@ namespace Pharaoh.Core.GameData
             [Road] = new(4), [Clear] = new(2), [Plot] = new(10, 0, 15),
         };
 
-        private const int HouseLevels = 20, HouseColumns = 19;
+        private const int HouseLevels = 20, HouseColumns = 20;
 
         private readonly Dictionary<int, BuildingModel> _models = new(Fallbacks);
-        private readonly HouseModel[] _houses = Enumerable.Repeat(new HouseModel(-99, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5), HouseLevels).ToArray();
+        private readonly HouseModel[] _houses = Enumerable.Repeat(new HouseModel(-99, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0), HouseLevels).ToArray();
 
         public BuildingModel this[int type] => _models.GetValueOrDefault(type);
 
@@ -83,7 +83,7 @@ namespace Pharaoh.Core.GameData
                     .Select(value => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : 0).ToArray();
                 if (n.Length < HouseColumns) continue;
                 _houses[level++] = new HouseModel(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13],
-                    n[14], n[18]);
+                    n[14], n[17], n[18], n[19]);
             }
         }
 

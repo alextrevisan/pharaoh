@@ -48,6 +48,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
+        /// <summary>Percentage a year on the debt of the city.</summary>
+        public int InterestRate { get; private init; }
         /// <summary>From 0 (trivial) to 9 (practically impossible).</summary>
         public int Difficulty { get; private init; }
 
@@ -67,6 +69,7 @@ namespace Pharaoh.Core.GameData
                 Subtitle       = Encoding.Latin1.GetString(scenario, 60, SubtitleSize).Split('\0')[0].Trim(),
                 MapSize        = Int(44),
                 Climate        = scenario[984],
+                InterestRate   = scenario[1284],
                 Picture        = Short(646),
                 OpenPlay       = scenario[648] != 0,
                 Entry          = (Short(908), Short(910)),

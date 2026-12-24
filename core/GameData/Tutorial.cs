@@ -76,7 +76,11 @@ namespace Pharaoh.Core.GameData
             };
 
         /// <summary>From 0: Osiris, Ra, Ptah, Seth and Bast.</summary>
-        private bool Knows(int god) => _scenario[GodsAt + god * 2] != 0;
+        private bool Knows(int god) => RoleOf(god) != 0;
+
+        internal const int Patron = 2;
+        /// <summary>What the god is to the city: 0 unknown, 1 known and 2 its patron.</summary>
+        internal int RoleOf(int god) => _scenario[GodsAt + god * 2];
 
         /// <summary>The building is allowed, or will be once the lesson about it comes.</summary>
         internal bool WillAllow(int type) => Allows(type) || IsThirdMission && ThirdLessonOf(type) != null
@@ -133,7 +137,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Apothecary  => 20,
             BuildingCatalog.Physician   => 21,
             47                          => 22,
-            86                          => 23,
+            BuildingCatalog.TaxCollector => 23,
             184                         => 24,
             187                         => 25,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue

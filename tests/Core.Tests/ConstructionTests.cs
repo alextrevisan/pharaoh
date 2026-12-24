@@ -10,7 +10,11 @@ public class ConstructionTests
     private static readonly BuildingModels Models = new();
     private static readonly (int Clear, int Road, int House) Costs = (2, 4, 10);
 
-    private class Purse : ITreasury { public int Funds { get; set; } }
+    private class Purse : ITreasury
+    {
+        public int Funds { get; set; }
+        public void Pay(int cost) => Funds -= cost;
+    }
     private Purse _purse = new();
     private int Funds => _purse.Funds;
 
