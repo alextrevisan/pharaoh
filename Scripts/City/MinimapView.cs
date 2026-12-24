@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
@@ -19,6 +20,8 @@ public partial class MinimapView : Control
 	private ReferenceRect _view;
 	private int _columnOffset; // column 0 in the texture
 	private Rect2 _used;       // part of the texture that has map
+	private Image _pixels;
+	private readonly Dictionary<int, Image> _dots = new();
 
 	public override void _Ready()
 	{
@@ -30,19 +33,27 @@ public partial class MinimapView : Control
 	{
 		_columnOffset = map.Size - 1;
 		// Each dot is 2 pixels wide, and the last one starts at column 2 * (Size - 1).
-		var pixels = Image.CreateEmpty(map.Size * 2, map.Size * 2 - 1, false, Image.Format.Rgba8);
-		var dots   = new System.Collections.Generic.Dictionary<int, Image>();
+		_pixels = Image.CreateEmpty(map.Size * 2, map.Size * 2 - 1, false, Image.Format.Rgba8);
 		for (int y = 0; y < map.Size; y++)
 			for (int x = 0; x < map.Size; x++)
-			{
-				if (!map.IsInside(x, y)) continue;
-				int number = Minimap.ImageOf(map.TerrainAt(x, y), map.RandomAt(x, y));
-				if (!dots.TryGetValue(number, out var dot)) dots[number] = dot = LoadDot(number);
-				if (dot != null) pixels.BlitRect(dot, new Rect2I(0, 0, 2, 1), new Vector2I(x - y + _columnOffset, x + y));
-			}
-		_used         = pixels.GetUsedRect();
-		_land.Texture = ImageTexture.CreateFromImage(pixels);
-		_land.Size    = pixels.GetSize();
+				if (map.IsInside(x, y)) DrawCell(map, x, y);
+		_used         = _pixels.GetUsedRect();
+		_land.Texture = ImageTexture.CreateFromImage(_pixels);
+		_land.Size    = _pixels.GetSize();
+	}
+
+	/// <summary>Updates the cells that changed in the displayed map.</summary>
+	public void Redraw(CityMap map, IEnumerable<(int X, int Y)> cells)
+	{
+		foreach (var (x, y) in cells) DrawCell(map, x, y);
+		((ImageTexture)_land.Texture).Update(_pixels);
+	}
+
+	private void DrawCell(CityMap map, int x, int y)
+	{
+		int number = Minimap.ImageOf(map.TerrainAt(x, y), map.RandomAt(x, y));
+		if (!_dots.TryGetValue(number, out var dot)) _dots[number] = dot = LoadDot(number);
+		if (dot != null) _pixels.BlitRect(dot, new Rect2I(0, 0, 2, 1), new Vector2I(x - y + _columnOffset, x + y));
 	}
 
 	/// <summary>Marks the area in view, in half cells, and scrolls the minimap to keep it in the middle.</summary>

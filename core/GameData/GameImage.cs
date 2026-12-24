@@ -22,6 +22,13 @@ namespace Pharaoh.Core.GameData
             return found.Archive == null ? null : new GameImage(found.Archive, (int)number - found.Offset);
         }
 
+        /// <summary>The opposite of <see cref="FromNumber"/>. The file must be one of the known ones.</summary>
+        public int ToNumber()
+        {
+            string archive = Archive;
+            return Index + Archives.First(a => a.Archive == archive).Offset;
+        }
+
         // Open water: 6 frames in Pharaoh_Terrain, interleaved with the shores, which are still.
         private const int WaterFirst  = 1057;
         private const int WaterStep   = 15;

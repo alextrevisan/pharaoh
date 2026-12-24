@@ -5,6 +5,13 @@
 [ext_resource type="Script" uid="uid://dfbrirr0m4whf" path="res://Scripts/City/City.cs" id="script"]
 [ext_resource type="Script" uid="uid://dvwhrgtg35v3k" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
 
+[ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="AudioStream" path="vfs://Audio/Wavs/Build.wav" id="build"]
+
+[sub_resource type="CanvasItemMaterial" id="multiply"]
+blend_mode = 3
+
 [node name="City" type="Node2D" unique_id=920545919]
 script = ExtResource("script")
 
@@ -31,11 +38,40 @@ y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("terrain")
 
+[node name="Builder" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("builder")
+
+[node name="Ghost" type="Sprite2D" parent="Builder"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0.1, 1, 0.12, 1)
+texture_filter = 1
+
+[node name="Blocked" type="Polygon2D" parent="Builder"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("multiply")
+color = Color(1, 0, 0, 1)
+polygon = PackedVector2Array(-30, 0, 0, -15, 30, 0, 0, 15)
+
+[node name="BuildSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("build")
+bus = &"Effects"
+
 [node name="Camera" type="Camera2D" parent="." unique_id=84742446]
 unique_name_in_owner = true
 script = ExtResource("camera")
 
 [node name="Foreground" type="CanvasLayer" parent="." unique_id=33273950]
+
+[node name="Cost" type="Label" parent="Foreground"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_type_variation = &"BuildCost"
 
 [node name="Interface" parent="Foreground" unique_id=1703252817 instance=ExtResource("interface")]
 unique_name_in_owner = true

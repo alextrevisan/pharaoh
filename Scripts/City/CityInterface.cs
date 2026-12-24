@@ -15,8 +15,13 @@ public partial class CityInterface : Control
 
 	private const int BarHeight = 30;
 
+	private const float WarningSeconds = 8;
+
 	public event Action NewGame;
 	public event Action Replay;
+	public event Action Undo;
+	/// <summary><see cref="Category"/> changed.</summary>
+	public event Action CategoryChanged;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
 
@@ -62,7 +67,7 @@ public partial class CityInterface : Control
 		OnPressed("%OverlaysButton", 11, "Select a city overlay report", NotAvailable);
 		OnPressed("%WorldMap", 42, "Go to the map of the world", NotAvailable);
 		OnPressed("%OverseersButton", 41, "Visit your overseers", NotAvailable);
-		SetTip("%Undo", 32, "UNDO your last action (only available when icon is lit up)");
+		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
 		SetTip("%Messages", 33, "View messages");
 		SetTip("%Trouble", 34, "Cycle through any recent trouble spots in the city");
 		SetTip("%Mission", 35, "Review your mission");
@@ -75,10 +80,24 @@ public partial class CityInterface : Control
 
 	public void ShowStatus(int funds, int population, int month, int year)
 	{
-		GetNode<Label>("%Funds").Text      = $"{GameText.Get(6, 0, "Db")}   {funds}";
+		ShowFunds(funds);
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}   {population}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
 		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", "  ");
+	}
+
+	public void ShowFunds(int funds) => GetNode<Label>("%Funds").Text = $"{GameText.Get(6, 0, "Db")}   {funds}";
+
+	/// <summary>Lights up or dims the undo button.</summary>
+	public void AllowUndo(bool allowed) => GetNode<BaseButton>("%Undo").Disabled = !allowed;
+
+	/// <summary>Warning at the top of the city, which goes away by itself.</summary>
+	public void Warn(string text)
+	{
+		var list    = GetNode<Control>("%Warnings");
+		var warning = new Label { Text = text, ThemeTypeVariation = "Warning", SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+		list.AddChild(warning);
+		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(WarningSeconds);
 	}
 
 	/// <summary>Chooses the building category, or none with -1.</summary>
@@ -89,6 +108,7 @@ public partial class CityInterface : Control
 			for (int i = 0; i < panel.Length; i++) panel[i].SetPressedNoSignal(i == category);
 		// Without a category, the last picture stays.
 		if (category >= 0 && category < Pictures.Length) GetNode<TextureRect>("%Picture").Texture = Pictures[category];
+		CategoryChanged?.Invoke();
 	}
 
 	private void SetUpCategories()

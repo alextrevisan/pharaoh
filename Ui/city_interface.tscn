@@ -836,6 +836,16 @@ texture_normal = ExtResource("i2573")
 texture_pressed = ExtResource("i2575")
 texture_hover = ExtResource("i2574")
 
+[node name="Warnings" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 34.0
+offset_right = -186.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
 [node name="Dialogs" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1

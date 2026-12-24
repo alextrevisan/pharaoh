@@ -1,0 +1,152 @@
+using System;
+using Godot;
+using Pharaoh.Core.GameData;
+using pharaoh.Scripts.Core;
+
+namespace pharaoh.Scripts.City;
+
+/// <summary>
+/// Builds with the mouse: click or drag with the chosen tool, release to pay, right button or Esc to give
+/// up. Shows the building under the mouse in green, or the cell in red if it does not fit.
+/// </summary>
+public partial class CityBuilder : Node2D
+{
+	private static readonly Vector2 CostOffset = new(32, -18); // from the middle of the cell, measured in the original
+
+	private CityTerrain _terrain;
+	private Construction _construction;
+	private Sprite2D _ghost;
+	private Polygon2D _blocked;
+	private Label _cost;
+
+	private BuildTool? _tool;
+	private Vector2I? _from; // where the drag started
+	private Vector2I? _at;   // cell under the mouse
+	private Vector2 _mouse;
+
+	/// <summary>A building was finished, or an attempt at one.</summary>
+	public event Action<BuildResult> Built;
+
+	/// <summary>Tool in use, or null.</summary>
+	public BuildTool? Tool
+	{
+		get => _tool;
+		set
+		{
+			Cancel();
+			_tool = value;
+			Refresh();
+		}
+	}
+
+	public bool IsDragging => _from != null;
+
+	public override void _Ready()
+	{
+		_ghost   = GetNode<Sprite2D>("%Ghost");
+		_blocked = GetNode<Polygon2D>("%Blocked");
+		_cost    = GetNode<Label>("%Cost");
+	}
+
+	public void Start(CityTerrain terrain, Construction construction)
+	{
+		_terrain      = terrain;
+		_construction = construction;
+	}
+
+	/// <summary>Gives up the drag. Returns false if there was none.</summary>
+	public bool Cancel()
+	{
+		if (!IsDragging) return false;
+		_from = null;
+		_construction.Cancel();
+		Refresh();
+		return true;
+	}
+
+	/// <summary>The map moved under the mouse.</summary>
+	public void OnViewMoved()
+	{
+		if (_at != null) Point(_mouse);
+	}
+
+	// While dragging, the mouse also counts over the panels.
+	public override void _Input(InputEvent @event)
+	{
+		if (IsDragging && @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+		{
+			_from = null;
+			var result = _construction.Commit();
+			Refresh();
+			Built?.Invoke(result);
+			GetViewport().SetInputAsHandled();
+		}
+		else if (IsDragging && @event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+		{
+			Cancel();
+			GetViewport().SetInputAsHandled();
+		}
+		else if (@event is InputEventMouseMotion motion)
+		{
+			if (IsDragging) Point(motion.Position);
+			// If the mouse is over the map, _UnhandledInput shows it again.
+			else if (_at != null)
+			{
+				_at = null;
+				Refresh();
+			}
+		}
+	}
+
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		if (_tool == null || _construction == null) return;
+
+		if (@event is InputEventMouseMotion motion) Point(motion.Position);
+		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
+		{
+			Point(click.Position);
+			if (_at == null) return;
+			_from = _at;
+			Preview();
+		}
+	}
+
+	private void Point(Vector2 mouse)
+	{
+		_mouse = mouse;
+		var cell = _terrain.LocalToMap(_terrain.ToLocal(GetCanvasTransform().AffineInverse() * mouse));
+		if (City.Map.Contains(cell.X, cell.Y))
+		{
+			bool moved = _at != cell;
+			_at = cell;
+			if (moved && IsDragging) Preview();
+		}
+		else if (!IsDragging) _at = null;
+		Refresh();
+	}
+
+	private void Preview()
+	{
+		if (_tool is not { } tool || _from is not { } from || _at is not { } at) return;
+		_construction.Preview(tool, (from.X, from.Y), (at.X, at.Y));
+		Refresh();
+	}
+
+	private void Refresh()
+	{
+		var image = _tool is { } tool ? Construction.GhostOf(tool) : null;
+		bool shown = _at != null && image != null;
+		bool free  = shown && _construction.IsFree(_at.Value.X, _at.Value.Y);
+		_ghost.Visible   = shown && free;
+		_blocked.Visible = shown && !free;
+		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
+		if (_at is not { } at) return;
+
+		Position = _terrain.MapToLocal(at);
+		if (image is { } picture)
+			_ghost.Texture = GD.Load<Texture2D>($"vfs://{picture.Archive}.sg3/{picture.Index}.png");
+		_cost.Text     = _construction?.Cost.ToString();
+		_cost.Position = GetCanvasTransform() * Position + CostOffset;
+	}
+}

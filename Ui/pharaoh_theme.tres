@@ -211,6 +211,18 @@ expand_margin_bottom = -1.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
+[sub_resource type="StyleBoxFlat" id="warning"]
+content_margin_left = 24.0
+content_margin_top = 1.0
+content_margin_right = 24.0
+content_margin_bottom = 1.0
+bg_color = Color(0.71, 0.4, 0.18, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7, 0.24, 0.08, 1)
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
@@ -342,3 +354,11 @@ WhiteLabel/base_type = &"Label"
 WhiteLabel/fonts/font = ExtResource("font_white")
 YellowLabel/base_type = &"Label"
 YellowLabel/fonts/font = ExtResource("font_yellow")
+BuildCost/base_type = &"Label"
+BuildCost/colors/font_color = Color(1, 0.349, 0.031, 1)
+BuildCost/colors/font_shadow_color = Color(0, 0, 0, 1)
+BuildCost/constants/shadow_offset_x = 1
+BuildCost/constants/shadow_offset_y = 1
+BuildCost/fonts/font = ExtResource("font_small")
+Warning/base_type = &"Label"
+Warning/styles/normal = SubResource("warning")

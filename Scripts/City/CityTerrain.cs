@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
@@ -21,6 +22,7 @@ public partial class CityTerrain : TileMapLayer
 	}
 
 	private TileMapLayer _gaps;
+	private TerrainTiles _tiles;
 
 	public override void _Ready() => _gaps = GetNode<TileMapLayer>("%Gaps");
 
@@ -46,11 +48,11 @@ public partial class CityTerrain : TileMapLayer
 			.Select(cell => (Cell: cell, Image: map.ImageAt(cell.X, cell.Y).Value)).ToArray();
 
 		Clear();
-		var tiles = new TerrainTiles(pieces.Select(piece => piece.Image));
-		TileSet = tiles.TileSet;
+		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images));
+		TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
-			if (tiles.Find(image) is { } tile)
-				SetCell(cell, tiles.SourceId, tile);
+			if (_tiles.Find(image) is { } tile)
+				SetCell(cell, _tiles.SourceId, tile);
 
 		_gaps.TileSet     = TileSet;
 		_gaps.TileMapData = TileMapData;
@@ -59,5 +61,17 @@ public partial class CityTerrain : TileMapLayer
 		Bounds = cells.Select(cell => new Rect2(MapToLocal(cell) - size / 2, size))
 			.Aggregate(new Rect2(MapToLocal(cells[0]), Vector2.Zero), (a, b) => a.Merge(b))
 			.GrowIndividual(-size.X / 2, -size.Y / 2, -size.X / 2, -size.Y / 2);
+	}
+
+	/// <summary>Updates the cells that changed in the displayed map.</summary>
+	public void Redraw(CityMap map, IEnumerable<(int X, int Y)> cells)
+	{
+		foreach (var (x, y) in cells)
+		{
+			var tile = map.IsDrawn(x, y) && map.ImageAt(x, y) is { } image ? _tiles.Find(image) : null;
+			foreach (var layer in new[] { this, _gaps })
+				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at);
+				else layer.EraseCell(new Vector2I(x, y));
+		}
 	}
 }

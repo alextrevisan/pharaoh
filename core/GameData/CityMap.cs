@@ -13,6 +13,9 @@ namespace Pharaoh.Core.GameData
         public const int GridSize  = 228;
         public const int GridCells = GridSize * GridSize;
 
+        /// <summary>Corner of a single-cell piece, which is the one that draws it.</summary>
+        internal const byte SingleCell = DrawnFlag;
+
         private const byte DrawnFlag = 0x40;
 
         // Maps saved by old editor versions number the images from another starting point.
@@ -46,6 +49,14 @@ namespace Pharaoh.Core.GameData
             _imageShift = KnownShifts.MaxBy(shift => images.Count(number => GameImage.IsTerrain((long)number - shift)));
         }
 
+        private CityMap(CityMap other)
+        {
+            (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
+            (_border, _imageShift)       = (other._border, other._imageShift);
+            (_images, _terrain, _edges, _random) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
+                (byte[])other._edges.Clone(), other._random);
+        }
+
         /// <summary>Null if any grid has the wrong size or the map does not fit in it.</summary>
         /// <param name="viewColumn">Corner of the initial view, in cell widths from the grid edge.</param>
         /// <param name="viewRow">Same, in half cell heights.</param>
@@ -57,6 +68,9 @@ namespace Pharaoh.Core.GameData
                 || size is < 1 or > GridSize) return null;
             return new CityMap(size, climate, ToInts(images), edges, ToInts(terrain), random, viewColumn, viewRow);
         }
+
+        /// <summary>Like <see cref="IsInside"/>, but accepts any position.</summary>
+        public bool Contains(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && IsInside(x, y);
 
         /// <summary>The cell is part of the playable map.</summary>
         public bool IsInside(int x, int y) => _images[Cell(x, y)] != 0;
@@ -75,6 +89,19 @@ namespace Pharaoh.Core.GameData
         /// <summary>Number drawn at random when the map was made, to vary how cells look.</summary>
         public byte RandomAt(int x, int y) => _random[Cell(x, y)];
 
+        internal CityMap Copy() => new(this);
+
+        internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y));
+
+        internal void SetCell(int x, int y, CityCell cell)
+        {
+            int at = Cell(x, y);
+            (_images[at], _edges[at], _terrain[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain);
+        }
+
+        /// <summary>Number this map uses for the image.</summary>
+        internal uint NumberOf(GameImage image) => (uint)(image.ToNumber() + _imageShift);
+
         private int Cell(int x, int y)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(x);
@@ -92,6 +119,13 @@ namespace Pharaoh.Core.GameData
         }
     }
 
+    /// <summary>What the map stores for a cell. The corner also tells its position in the piece it belongs to.</summary>
+    internal readonly record struct CityCell(uint Image, byte Edge, Terrain Terrain)
+    {
+        public int PieceX => Edge & 7;
+        public int PieceY => (Edge >> 3) & 7;
+    }
+
     /// <summary>What a cell contains. Only the flags already confirmed in the original files.</summary>
     [Flags]
     public enum Terrain : uint
@@ -101,6 +135,8 @@ namespace Pharaoh.Core.GameData
         Water      = 0x4,
         Building   = 0x8,
         Road       = 0x40,
+        /// <summary>Does not prevent building. Almost all ground in the missions near the river has it.</summary>
+        Groundwater = 0x80,
         Meadow     = 0x800,
         Floodplain = 0x10000,
         Marsh      = 0x40000,
