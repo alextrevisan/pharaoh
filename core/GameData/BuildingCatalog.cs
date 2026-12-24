@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
             WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
-            Brewery = 110, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
+            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
@@ -45,7 +45,7 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Gold = 21;
+            Barley = 14, Beer = 15, Flax = 16, Gold = 21, Reeds = 22, Papyrus = 23;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -63,6 +63,8 @@ namespace Pharaoh.Core.GameData
             ClayPit      => Clay,
             Potter       => Pottery,
             GoldMine     => Gold,
+            ReedGatherer => Reeds,
+            PapyrusMaker => Papyrus,
             _            => 0,
         };
 
@@ -74,6 +76,7 @@ namespace Pharaoh.Core.GameData
         {
             Potter  => Clay,
             Brewery => Barley,
+            PapyrusMaker => Reeds,
             _       => null,
         };
 
@@ -114,12 +117,12 @@ namespace Pharaoh.Core.GameData
             General(FirstPalace, 4, 793, Sector.Government, Site.Groundwater),
             General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),
             General(108, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),
-            General(195, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
+            General(ReedGatherer, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(162, 2, 927, Sector.Industry, Site.NearRock), General(217, 2, 930, Sector.Industry, Site.NearRock),
             General(216, 2, 925, Sector.Industry, Site.NearRock),
             General(Brewery, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),
             General(113, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
-            General(203, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
+            General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(179, 2, 870, Sector.Industry),
             General(112, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
             General(94, 4, 1312, Sector.Military), General(95, 3, 1319, Sector.Military),

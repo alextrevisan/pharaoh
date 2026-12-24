@@ -31,7 +31,7 @@ namespace Pharaoh.Core.GameData
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrders = 113, EmpireCities = 142, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
-        private const int Fertility = 135, RiverChunk = 147;
+        private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
@@ -279,6 +279,10 @@ namespace Pharaoh.Core.GameData
         /// <summary>From 0 to 100.</summary>
         internal int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
         internal void SetFertility(int x, int y, int value) => File[Fertility][Map.GridCell(x, y)] = (byte)value;
+
+        /// <summary>How much the reeds of a marsh have grown, up to 255.</summary>
+        internal byte ReedsAt(int x, int y) => File[ReedGrowth][Map.GridCell(x, y)];
+        internal void SetReeds(int x, int y, byte value) => File[ReedGrowth][Map.GridCell(x, y)] = value;
 
         /// <summary>Gives a building its storage orders: it takes only these resources.</summary>
         internal void AddOrders(Building building, IReadOnlyCollection<int>? accepted)

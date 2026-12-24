@@ -18,6 +18,7 @@ public class CityLifeTests
         "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
+        + "195,Reed Gatherer,{,50,-2,1,1,2,8,10,0,0,0,}\n203,Papyrus Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n"
         + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n"
         + "206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
@@ -614,5 +615,89 @@ public class CityLifeTests
             Assert.Equal(5, city.Population);
         }
         finally { File.Delete(path); }
+    }
+
+    private const int LowReeds = 720, GrownReeds = 800;
+
+    /// <summary>The village with a marsh below the road, of 9 cells with grown reeds.</summary>
+    private static (SavedCity City, CityLife Life, Construction Construction) MarshVillage()
+    {
+        var (city, _, _) = Village();
+        for (int y = 24; y < 27; y++)
+            for (int x = 23; x < 26; x++)
+            {
+                city.Map.SetCell(x, y, new CityCell(city.Map.NumberOf(new GameImage("Pharaoh_Terrain", GrownReeds)), CityMap.SingleCell, Terrain.Marsh));
+                city.SetReeds(x, y, Reeds.Grown);
+            }
+        var life         = new CityLife(city, CityModels, seed: 1);
+        var construction = new Construction(city.Map, CityModels, city);
+        construction.Settled += life.OnBuilt;
+        life.Changed         += construction.Forget;
+        return (city, life, construction);
+    }
+
+    [Fact]
+    public void GatherersBringReedsFromTheMarsh()
+    {
+        var (city, life, construction) = MarshVillage();
+        Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.ReedGatherer, 21, 15));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.ReedGatherer, 21, 23));
+        int cut = 0, mostOut = 0;
+        life.Changed += cells => cut += cells.Count(at => city.Map.ImageAt(at.X, at.Y)!.Value.Index is >= LowReeds and < LowReeds + 8);
+        for (int i = 0; i < 40 * SavedCity.StepsPerDay; i++)
+        {
+            life.Advance();
+            mostOut = Math.Max(mostOut, city.Figures().Count(figure => figure.Type == Reeds.Gatherer));
+        }
+        var house = city.Buildings().Single(b => b.Type == BuildingCatalog.ReedGatherer);
+        Assert.InRange(cut, 1, 9);
+        Assert.InRange(mostOut, 1, 5);
+        // One load went out with the man, who has nowhere to take it. The rest waits.
+        Assert.True(house.Goods + Carts.Load >= (cut - mostOut) * Reeds.Load, $"{house.Goods} from {cut}");
+        Assert.Equal(22, city.Figure(house.Walker).Resource);
+    }
+
+    [Fact]
+    public void NewYardsTakeWhatOtherCitiesSell()
+    {
+        const int bricks = 12, papyrus = 23;
+        var (city, _, construction) = Village();
+        (city.File[50][0], city.File[50][2], city.File[50][42 + bricks]) = (1, (byte)CityKind.EgyptianTrading, 1);
+        Place(construction, BuildingCatalog.StorageYard, 21, 12);
+        var yard = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+        Assert.True(city.Accepts(yard, bricks));
+        Assert.False(city.Accepts(yard, papyrus));
+    }
+
+    [Fact]
+    public void ReedsGrowBack()
+    {
+        var (city, life, _) = MarshVillage();
+        city.SetReeds(23, 24, 0);
+        for (int i = 0; i < 20 * SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.InRange(city.ReedsAt(23, 24), (byte)40, (byte)150);
+        for (int i = 0; i < 100 * SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.Equal(Reeds.Grown, city.ReedsAt(23, 24));
+        Assert.InRange(city.Map.ImageAt(23, 24)!.Value.Index, GrownReeds, GrownReeds + 7);
+    }
+
+    [Fact]
+    public void PapyrusMakersUseTheReedsAndFillTheYard()
+    {
+        var (city, life, construction) = MarshVillage();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.ReedGatherer, 21, 23));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.PapyrusMaker, 21, 17));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
+        city.RemoveOrders(city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard)); // the empty mission would let nothing in
+        for (int day = 0; day < 16 * 6 && life.StockOf(23) == 0; day++)
+        {
+            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            foreach (var each in city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0); // there are no marshals here
+            }
+        }
+        Assert.Equal(100, life.StockOf(23));
     }
 }

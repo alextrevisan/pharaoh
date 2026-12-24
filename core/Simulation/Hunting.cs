@@ -23,14 +23,14 @@ namespace Pharaoh.Core.Simulation
 
         public void Send(Building lodge)
         {
-            if (lodge.Type != BuildingCatalog.HuntingLodge || lodge.Hunters >= Hunters) return;
+            if (lodge.Type != BuildingCatalog.HuntingLodge || lodge.Team >= Hunters) return;
             if (Services.DaysBetween(lodge.Workers * 100 / scene.Models[lodge.Type].Employees) is not { } days) return;
             if (++lodge.DaysSinceWalker <= days) return;
             lodge.DaysSinceWalker = 0;
             if (walking.Appear(Hunter, lodge.Road, Choosing) is not { } hunter) return;
             hunter.Building = lodge.Id;
             hunter.Image    = WalkImage;
-            lodge.Hunters++;
+            lodge.Team++;
         }
 
         public void Move(Figure hunter)

@@ -34,6 +34,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Desirability _desirability;
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
+        private readonly Reeds _reeds;
         private readonly Food _food;
         private readonly Fires _fires;
         private readonly Mining _mining;
@@ -59,6 +60,7 @@ namespace Pharaoh.Core.Simulation
             _desirability = new Desirability(_scene);
             _evolution   = new Evolution(_scene);
             _hunting     = new Hunting(_scene, walking);
+            _reeds       = new Reeds(_scene, walking);
             _storage     = new Storage(_scene);
             _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
@@ -127,6 +129,7 @@ namespace Pharaoh.Core.Simulation
                 switch (figure.Type)
                 {
                     case Hunting.Hunter: _hunting.Move(figure); break;
+                    case Reeds.Gatherer: _reeds.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
                     case Industry.YardMan: _industry.MoveYardMan(figure); break;
                     case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
@@ -154,6 +157,7 @@ namespace Pharaoh.Core.Simulation
                     _mining.Work();
                     _industry.Work();
                     _farming.Grow();
+                    _reeds.Grow();
                     SendWalkers();
                     break;
                 case DecayStep:
@@ -289,13 +293,14 @@ namespace Pharaoh.Core.Simulation
                 for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
         }
 
-        /// <summary>Granaries and storage yards take what the mission makes.</summary>
+        /// <summary>Granaries and storage yards take what the mission makes and what other cities may sell.</summary>
         private void GiveOrders(Building building)
         {
             if (building.Type == BuildingCatalog.Bazaar) _city.AddOrders(building, null);
             if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
             _city.AddOrders(building, BuildingCatalog.All.Where(kind => _city.Permissions.WillAllow(kind.Type))
                 .Select(kind => BuildingCatalog.ResourceOf(kind.Type))
+                .Concat(Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource)))
                 .Where(resource => resource != 0 && resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
         }
 
@@ -321,6 +326,7 @@ namespace Pharaoh.Core.Simulation
                 _labor.SendRecruiter(building);
                 _services.Send(building);
                 _hunting.Send(building);
+                _reeds.Send(building);
                 _food.Send(building);
                 _entertainment.Send(building);
                 _farming.Send(building);

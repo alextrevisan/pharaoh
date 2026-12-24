@@ -29,7 +29,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The man belongs to a building whose loads this part moves.</summary>
         public static bool Has(Building building) =>
-            BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter or BuildingCatalog.Brewery;
+            BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
+                or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
@@ -43,7 +44,13 @@ namespace Pharaoh.Core.Simulation
                 if (isWorkshop && maker.Goods < Carts.Load) continue;
                 int full = ProgressFor(maker.Type);
                 maker.Progress = Math.Min(full, maker.Progress + maker.Workers);
-                if (maker.Progress < full || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;
+                bool isGathered = maker.Type == BuildingCatalog.ReedGatherer; // the loads come from the marsh, not from the work here
+                if ((isGathered ? maker.Goods < Carts.Load : maker.Progress < full) || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;
+                if (isGathered)
+                {
+                    maker.Goods -= Carts.Load;
+                    continue;
+                }
                 maker.Progress = 0;
                 if (isWorkshop) maker.Goods -= Carts.Load;
             }

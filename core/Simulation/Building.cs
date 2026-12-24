@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -90,7 +90,8 @@ namespace Pharaoh.Core.Simulation
         public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }
         /// <summary>The first stage of a venue has the workers and the shows of all of it.</summary>
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
-        public int Hunters         { get => Get(166); set => Set(166, value); }
+        /// <summary>How many hunters or gatherers of the building there are.</summary>
+        public int Team            { get => Get(166); set => Set(166, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
         /// <summary>Grows until the building falls down, unless an architect passes by.</summary>
@@ -197,6 +198,7 @@ namespace Pharaoh.Core.Simulation
             Output = BuildingCatalog.ResourceOf(type);
             if (type == BuildingCatalog.Potter) Level = PotterLevel;
             if (type == BuildingCatalog.Brewery) Level = BreweryLevel;
+            if (type == BuildingCatalog.PapyrusMaker) Level = PapyrusLevel;
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (type == BuildingCatalog.Granary)
             {

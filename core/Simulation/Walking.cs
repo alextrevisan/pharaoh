@@ -28,9 +28,9 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Next image of a walk of 12 frames in 8 directions.</summary>
-        public static void Animate(Figure figure, int firstImage)
+        public static void Animate(Figure figure, int firstImage, int frames = Frames)
         {
-            figure.Frame = (byte)((figure.Frame + 1) % Frames);
+            figure.Frame = (byte)((figure.Frame + 1) % frames);
             figure.Image = firstImage + figure.Direction + Paths.Directions.Length * figure.Frame;
         }
 
