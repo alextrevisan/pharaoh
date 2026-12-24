@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/MessageWindow.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+
+[node name="MessageWindow" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EventArea" type="Control" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 88.0
+offset_right = 480.0
+offset_bottom = 408.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 480.0
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DarkTitleLabel"
+text = "Title"
+horizontal_alignment = 1
+
+[node name="Inset" type="PanelContainer" parent="Screen/Panel/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"InsetContainer"
+
+[node name="Text" type="RichTextLabel" parent="Screen/Panel/Rows/Inset"]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+text = "Text"
+
+[node name="Buttons" type="HBoxContainer" parent="Screen/Panel/Rows"]
+layout_mode = 2
+alignment = 2
+
+[node name="Close" type="TextureButton" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+texture_normal = ExtResource("close")
+texture_pressed = ExtResource("close_pressed")
+texture_hover = ExtResource("close_hover")

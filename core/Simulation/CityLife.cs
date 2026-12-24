@@ -8,6 +8,8 @@ namespace Pharaoh.Core.Simulation
     /// <summary>A person or animal to draw. The position is in cells, and the image is an index in SprMain.</summary>
     public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null);
 
+    public enum Disaster { Fire, Collapse }
+
     /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
     public readonly record struct VisibleCart(int Image, int X, int Y);
 
@@ -51,8 +53,8 @@ namespace Pharaoh.Core.Simulation
             _evolution   = new Evolution(_scene);
             _hunting     = new Hunting(_scene, walking);
             _food        = new Food(_scene, walking);
-            _fires.Ignited   += () => Teach(Lesson.Fire);
-            _fires.Collapsed += () => Teach(Lesson.Collapse);
+            _fires.Ignited   += type => Tell(Disaster.Fire, Lesson.Fire, type);
+            _fires.Collapsed += type => Tell(Disaster.Collapse, Lesson.Collapse, type);
             _food.Stored += stock =>
             {
                 if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
@@ -64,6 +66,11 @@ namespace Pharaoh.Core.Simulation
         public event Action? PopulationChanged;
         /// <summary>The first mission gave a lesson, and allows new buildings.</summary>
         public event Action<Lesson>? Taught;
+        /// <summary>A building was lost, of this type. The first ones come as lessons instead.</summary>
+        public event Action<Disaster, int>? Struck;
+        /// <summary>The goals of the mission were met. Happens once.</summary>
+        public event Action? Won;
+        private bool _isWon;
 
         /// <summary>Advances one step of the clock and everything that depends on it.</summary>
         public TimePassed Advance()
@@ -108,12 +115,23 @@ namespace Pharaoh.Core.Simulation
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (_city.Population != people) PopulationChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
+            if (!_isWon && Victory.IsWon(_city))
+            {
+                _isWon = true;
+                Won?.Invoke();
+            }
             return passed;
+        }
+
+        private void Tell(Disaster disaster, Lesson lesson, int type)
+        {
+            if (_city.Permissions.IsFirstMission && !_city.Permissions.WasGiven(lesson)) Teach(lesson);
+            else Struck?.Invoke(disaster, type);
         }
 
         private void Teach(Lesson lesson)
         {
-            if (_city.Permissions.WasGiven(lesson)) return;
+            if (!_city.Permissions.IsFirstMission || _city.Permissions.WasGiven(lesson)) return;
             _city.Permissions.Give(lesson);
             Taught?.Invoke(lesson);
         }

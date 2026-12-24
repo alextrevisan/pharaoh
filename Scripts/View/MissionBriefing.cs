@@ -13,9 +13,6 @@ public partial class MissionBriefing : Control
 
 	private const string Indent = "        ";
 
-	// First hint of each tutorial mission (lines of section 62). The other missions have none.
-	private static readonly int[] TutorialHints = [21, 24, 28, 33, 31];
-
 	// In the original, the narration starts one second earlier, with only the background in view.
 	private const double IntroSeconds = 1;
 
@@ -33,8 +30,7 @@ public partial class MissionBriefing : Control
 		var boxes = GetNode("%Goals").GetChildren();
 		for (int i = 0; i < boxes.Count; i++)
 			ShowBox((Control)boxes[i], goals.ElementAtOrDefault(i));
-		ShowBox(GetNode<Control>("%Hint"), MissionId < TutorialHints.Length
-			? GameText.Get(TextSection, TutorialHints[MissionId], string.Empty) : string.Empty);
+		ShowBox(GetNode<Control>("%Hint"), Hints.First(MissionId) is { } hint ? GameText.Get(TextSection, hint, string.Empty) : string.Empty);
 
 		SoundManager.Instance.PlaySpeech(PharaohFiles.BriefingVoice(MissionId));
 		var screen = GetNode<Control>("Screen");

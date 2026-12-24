@@ -238,6 +238,41 @@ public partial class CityInterface : Control
 		panel.Open(report);
 	}
 
+	/// <summary>Explains what the first mission has just allowed.</summary>
+	public void Teach(Lesson lesson) => MessageWindow.Open(_dialogs, lesson switch
+	{
+		Lesson.Fire  => 252,
+		Lesson.Food  => 239,
+		Lesson.Water => 255,
+		_            => 253,
+	});
+
+	/// <summary>Tells that a building of this type was lost.</summary>
+	public void Tell(Disaster disaster, int type, SavedCity city)
+	{
+		if (HasDialog) return; // one at a time
+		var window = MessageWindow.Open(_dialogs, disaster == Disaster.Fire ? 111 : 112);
+		window.ShowEvent($"{GameText.Get(25, city.CurrentMonth, string.Empty)}  {ScenarioText.Year(city.CurrentYear)}", GameText.Get(28, type, string.Empty));
+	}
+
+	public void OpenVictory(Action onProceed)
+	{
+		var dialog = GD.Load<PackedScene>("res://Ui/victory_dialog.tscn").Instantiate<Control>();
+		dialog.GetNode<Label>("%Title").Text   = GameText.Get(62, 0, "Victory");
+		dialog.GetNode<Label>("%Message").Text = GameText.Get(62, 2, "Click to proceed");
+		dialog.GetNode<Button>("%Proceed").Text = GameText.Get(62, 3, "Proceed");
+		dialog.GetNode<Button>("%Proceed").Pressed += onProceed;
+		_dialogs.AddChild(dialog);
+	}
+
+	/// <summary>What the tutorial suggests doing now, by its line of the texts, or null.</summary>
+	public void ShowHint(int? line)
+	{
+		var hint = GetNode<Label>("%Hint");
+		hint.Text    = line is { } text ? GameText.Get(62, text, string.Empty) : string.Empty;
+		hint.Visible = hint.Text != string.Empty;
+	}
+
 	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),
 		GameText.Get(5, 1, "Leave the Kingdom?"), () => GetTree().Quit());
 

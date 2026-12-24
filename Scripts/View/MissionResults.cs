@@ -1,0 +1,48 @@
+using Godot;
+using Pharaoh.Core.Simulation;
+using pharaoh.Scripts.Core;
+using pharaoh.Scripts.Core.Data;
+
+namespace pharaoh.Scripts.View;
+
+/// <summary>How the family did in the mission it has just won. The right button goes on to the next mission.</summary>
+public partial class MissionResults : Control
+{
+	private const int Texts = 148, Praise = 147, Levels = 153;
+
+	/// <summary>Set by the city before opening this screen.</summary>
+	public static MissionResult Result { get; set; }
+
+	public override void _Ready()
+	{
+		GetNode<Label>("%Title").Text = GameText.Get(62, 0, "Victory");
+		GetNode<Label>("%Next").Text  = GameText.Get(13, 1, "Right-click to continue");
+		if (Result == null) return; // scene opened directly from the editor
+
+		GetNode<Label>("%Praise").Text  = GameText.Get(Praise, Result.Mission, string.Empty);
+		GetNode<Label>("%Ratings").Text = string.Join("\n",
+			Line(0, "Final Culture rating", 0), Line(1, "Final Prosperity rating", 0), Line(3, "Final Kingdom Rating", Result.Kingdom),
+			Line(5, "Final city funds", Result.Funds), Line(4, "Final population", Result.Population));
+		GetNode<Label>("%Score").Text = string.Join("\n",
+			$"{Line(7, "Mission was completed in", Result.Months)}  {GameText.Get(Texts, 15, "months")}",
+			$"{GameText.Get(Texts, 8, "Least-difficult level:")} {GameText.Get(Levels, Result.Difficulty + 1, string.Empty)}",
+			Line(9, "Score:", Result.Score));
+		GetNode<Label>("%Comment").Text = GameText.Get(Texts, 10, "Congratulations.");
+	}
+
+	private static string Line(int text, string fallback, int value) => $"{GameText.Get(Texts, text, fallback)}  {value}";
+
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
+		int next = (Result?.Mission ?? 0) + 1;
+		if (MissionData.GetScenario(next) == null)
+		{
+			GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+			return;
+		}
+		// Simplification: ignores the alternative paths in campaign.txt (choice=).
+		MissionBriefing.MissionId = next;
+		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
+	}
+}

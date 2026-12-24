@@ -1,4 +1,5 @@
 using System;
+using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {
@@ -16,6 +17,7 @@ namespace Pharaoh.Core.GameData
         private const int CompletedOffset = 60;
         private const int Offset38 = MissionCount * MissionSize;
         private const int Offset35 = Offset38 + 4 + MissionCount * 50;
+        private const int ScoresOffset = Offset35 + 4 + 64 + 4;
 
         public static byte[] CreateEmpty()
         {
@@ -23,6 +25,15 @@ namespace Pharaoh.Core.GameData
             BitConverter.GetBytes(38).CopyTo(data, Offset38);
             BitConverter.GetBytes(35).CopyTo(data, Offset35);
             return data;
+        }
+
+        /// <summary>Marks the mission as won and keeps its best result.</summary>
+        public static void Complete(byte[] data, MissionResult result, string family)
+        {
+            if (data.Length != FileSize || result.Mission is < 0 or >= MissionCount) return;
+            data[result.Mission * MissionSize + CompletedOffset] = 1;
+            int at = ScoresOffset + result.Mission * HighScores.EntrySize;
+            if (BitConverter.ToInt32(data, at) < result.Score) HighScores.Record(result, family).CopyTo(data, at);
         }
 
         public static bool IsMissionCompleted(byte[] data, int missionId) =>

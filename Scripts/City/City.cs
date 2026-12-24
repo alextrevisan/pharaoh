@@ -4,6 +4,7 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
@@ -114,7 +115,13 @@ public partial class City : Node2D
 	{
 		_life    = new CityLife(Game, _models);
 		_construction.IsOccupied = _life.IsOccupied;
-		_life.Taught += _ => Offer();
+		_life.Taught += lesson =>
+		{
+			Offer();
+			_interface.Teach(lesson);
+		};
+		_life.Struck += (disaster, type) => _interface.Tell(disaster, type, Game);
+		_life.Won    += () => _interface.OpenVictory(Win);
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_construction.Settled += _life.OnBuilt;
@@ -140,8 +147,11 @@ public partial class City : Node2D
 		_interface.AllowUndo(_construction.CanUndo);
 	}
 
-	private void ShowStatus() =>
+	private void ShowStatus()
+	{
 		_interface.ShowStatus(Game.Funds, Game.Population, Game.CurrentMonth, Game.CurrentYear);
+		_interface.ShowHint(Request is StartMap ? null : Hints.For(Game));
+	}
 
 	public override void _Process(double delta)
 	{
@@ -172,6 +182,18 @@ public partial class City : Node2D
 			if (_builder.Cancel()) return;
 			if (_interface.Category >= 0) _interface.Select(-1);
 			else Leave();
+		}
+	}
+
+	private void Win()
+	{
+		var result = Victory.ResultOf(Game, SettingsManager.Instance.Difficulty);
+		if (Request is StartMap) Leave(); // a standalone map is not part of the family history
+		else
+		{
+			SaveManager.RecordVictory(FamilyHome.FamilyName, result);
+			MissionResults.Result = result;
+			GetTree().ChangeSceneToFile("res://Ui/mission_results.tscn");
 		}
 	}
 

@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/MissionResults.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/505.png" id="background_image"]
+
+[node name="MissionResults" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Background" type="TextureRect" parent="."]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 16.0
+offset_right = 592.0
+offset_bottom = 448.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 28.0
+offset_right = 592.0
+offset_bottom = 60.0
+theme_type_variation = &"DarkTitleLabel"
+text = "Victory"
+horizontal_alignment = 1
+
+[node name="Inset" type="Panel" parent="Screen"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 72.0
+offset_right = 576.0
+offset_bottom = 184.0
+theme_type_variation = &"InsetPanel"
+
+[node name="Praise" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 82.0
+offset_top = 80.0
+offset_right = 562.0
+offset_bottom = 180.0
+theme_type_variation = &"WhiteLabel"
+text = "Well done!"
+autowrap_mode = 2
+
+[node name="Ratings" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 88.0
+offset_top = 191.0
+offset_right = 562.0
+offset_bottom = 292.0
+text = "Final Culture rating"
+
+[node name="Score" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 292.0
+offset_right = 576.0
+offset_bottom = 350.0
+text = "Score"
+horizontal_alignment = 1
+
+[node name="Comment" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 88.0
+offset_top = 350.0
+offset_right = 562.0
+offset_bottom = 392.0
+text = "Congratulations."
+autowrap_mode = 2
+
+[node name="Next" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 406.0
+offset_right = 592.0
+offset_bottom = 428.0
+text = "Right-click to continue"
+horizontal_alignment = 1

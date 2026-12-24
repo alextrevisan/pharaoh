@@ -243,6 +243,14 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.7, 0.24, 0.08, 1)
 
+[sub_resource type="StyleBoxFlat" id="hint"]
+bg_color = Color(0.8, 0.45, 0.25, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.2, 0.08, 1)
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
@@ -366,6 +374,8 @@ TooltipLabel/constants/shadow_offset_y = 1
 TooltipLabel/constants/shadow_outline_size = 0
 TooltipLabel/fonts/font = ExtResource("font_small")
 TooltipPanel/styles/panel = SubResource("tooltip")
+RichTextLabel/constants/line_separation = -5
+RichTextLabel/fonts/normal_font = ExtResource("font_white")
 VScrollBar/icons/decrement = ExtResource("up")
 VScrollBar/icons/decrement_highlight = ExtResource("up_hover")
 VScrollBar/icons/decrement_pressed = ExtResource("up_pressed")
@@ -387,5 +397,8 @@ BuildCost/colors/font_shadow_color = Color(0, 0, 0, 1)
 BuildCost/constants/shadow_offset_x = 1
 BuildCost/constants/shadow_offset_y = 1
 BuildCost/fonts/font = ExtResource("font_small")
+Hint/base_type = &"Label"
+Hint/fonts/font = ExtResource("font_white")
+Hint/styles/normal = SubResource("hint")
 Warning/base_type = &"Label"
 Warning/styles/normal = SubResource("warning")

@@ -1,6 +1,7 @@
 using Godot;
 using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 
 namespace pharaoh.Scripts.Core;
 
@@ -16,6 +17,7 @@ public partial class SaveManager : Node
     public static SaveManager Instance { get; private set; }
 
     private const string SaveRoot = "user://Save";
+    private const string HighScorePath = $"{SaveRoot}/highscore.jas";
 
     public override void _Ready()
     {
@@ -50,7 +52,17 @@ public partial class SaveManager : Node
     // Family progress (.dat), or empty if it does not exist.
     public static byte[] ReadProgress(string name) => ReadBytes(DatPath(name));
 
-    public static ScoreEntry[] ReadHighScores() => HighScores.Parse(ReadBytes($"{SaveRoot}/highscore.jas"));
+    public static ScoreEntry[] ReadHighScores() => HighScores.Parse(ReadBytes(HighScorePath));
+
+    // Records a won mission in the family progress and among the greatest families.
+    public static void RecordVictory(string family, MissionResult result)
+    {
+        var progress = ReadProgress(family);
+        if (progress.Length != PlayerDat.FileSize) progress = PlayerDat.CreateEmpty();
+        PlayerDat.Complete(progress, result, family);
+        WriteBytes(DatPath(family), progress);
+        WriteBytes(HighScorePath, HighScores.Add(ReadBytes(HighScorePath), result, family));
+    }
 
     // Creates the save folder and zeroed .dat for a new family.
     // Returns false if the name is invalid or the family already exists.
@@ -84,6 +96,13 @@ public partial class SaveManager : Node
 
     private static byte[] ReadBytes(string path) =>
         FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : [];
+
+    private static void WriteBytes(string path, byte[] data)
+    {
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+        if (file == null) GD.PushError($"SaveManager: could not write {path}: {FileAccess.GetOpenError()}");
+        else file.StoreBuffer(data);
+    }
 
     private static string FolderPath(string name) => $"{SaveRoot}/{name}";
     private static string DatPath(string name)    => $"{SaveRoot}/{name}.dat";

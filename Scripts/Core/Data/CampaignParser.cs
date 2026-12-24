@@ -26,7 +26,8 @@ public static class CampaignParser
         ["CLEOPATRAS_ALEXANDRIA"] = "Cleopatra's Capital",
     };
 
-    public record MmBriefing(string Title, string Caption, string MainText);
+    /// <summary>Main text without the marks, and as in the file.</summary>
+    public record MmBriefing(string Title, string Caption, string MainText, string Marked);
     public record CampaignSection(string Key, List<(int MissionId, int MmId)> Missions);
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
@@ -218,7 +219,7 @@ public static class CampaignParser
         void CommitSection()
         {
             if (section >= 0)
-                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()));
+                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString());
         }
 
         foreach (var line in lines)
