@@ -28,9 +28,7 @@ window/size/viewport_width=1024
 window/size/viewport_height=768
 window/size/window_width_override=1024
 window/size/window_height_override=768
-window/stretch/aspect="keep_height"
-window/stretch/scale=2.0
-window/stretch/scale_mode="integer"
+window/stretch/mode="canvas_items"
 
 [dotnet]
 

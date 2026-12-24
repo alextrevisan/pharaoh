@@ -1,0 +1,26 @@
+extends SceneTree
+# The main panel of each screen must fit the default window.
+
+const PANELS := {
+	"main_menu": "CenterContainer/VBoxContainer",
+	"options_dialog": "Panel",
+	"family_registry": "FamilyRegistryPanel",
+	"enter_family_name": "Panel",
+	"egyptian_name_picker": "Panel",
+	"family_home": "Panel",
+	"explore_history": "MarginContainer",
+	"confirm_dialog": "Panel",
+}
+
+func _initialize() -> void: run.call_deferred()
+
+func run() -> void:
+	var failed := false
+	for scene in PANELS:
+		change_scene_to_file("res://Ui/%s.tscn" % scene)
+		for i in 4: await process_frame
+		var rect: Rect2 = current_scene.get_node(PANELS[scene]).get_global_rect()
+		var ok := root.get_visible_rect().encloses(rect)
+		print("%s %s fits the window %s" % ["ok  " if ok else "FAIL", scene, rect])
+		failed = failed or not ok
+	quit(1 if failed else 0)
