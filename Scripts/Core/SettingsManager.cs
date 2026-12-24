@@ -32,6 +32,8 @@ public partial class SettingsManager : Node
     {
         Instance = this;
         LoadSettings();
+        // The interface does not shrink with the window; this is the size of the original screens.
+        GetWindow().MinSize = new Vector2I(640, 480);
     }
 
     public void SaveSettings()

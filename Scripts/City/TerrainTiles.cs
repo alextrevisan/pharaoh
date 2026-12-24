@@ -42,6 +42,7 @@ public class TerrainTiles
 				atlas.BlitRect(tile.Frames[i], new Rect2I(Vector2I.Zero, size), at);
 			}
 
+		atlas.FixAlphaEdges(); // otherwise smooth filtering darkens the cell edges
 		var source = new TileSetAtlasSource { Texture = ImageTexture.CreateFromImage(atlas), TextureRegionSize = Cell };
 		foreach (var tile in tiles)
 		{

@@ -8,7 +8,8 @@ namespace pharaoh.Scripts.Core;
 
 /// <summary>
 /// Original fonts, used in the theme as vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt.
-/// The color is part of the drawing of the letters, so each color is a font.
+/// Color is part of the letter drawings, so each color is a font. Only the Small ones are black stencils
+/// that the game tints: here they come out white, so the theme gives the color and the shadow.
 /// </summary>
 public static class PharaohFont
 {
@@ -16,6 +17,8 @@ public static class PharaohFont
 	private const string Suffix = ".fnt";
 	private const int FontSize = 16;
 	private const int LineGap = 1;
+	private const string StencilPrefix = "Small";
+	private const int StencilSpacing = 2;
 	private const int NormalHeight = 20;
 
 	// Order of the drawings in the .sg3.
@@ -55,14 +58,25 @@ public static class PharaohFont
 		}
 		if (GameFolder.Resolve(PharaohFiles.Fonts) == null) return null;
 
+		bool stencil = path[Prefix.Length..].StartsWith(StencilPrefix);
+
 		var glyphs = source.Characters
 			.Select((character, i) => (character, image: SGImageLoader.LoadPixels(PharaohFiles.Fonts, source.First + i)))
 			.Where(g => g.image != null)
 			.ToArray();
-		return glyphs.Length == 0 ? null : Build(glyphs);
+		if (stencil)
+			foreach (var (_, image) in glyphs) PaintWhite(image);
+		return glyphs.Length == 0 ? null : Build(glyphs, stencil ? StencilSpacing : 0);
 	}
 
-	private static FontFile Build((char Character, Image Image)[] glyphs)
+	private static void PaintWhite(Image image)
+	{
+		for (int y = 0; y < image.GetHeight(); y++)
+			for (int x = 0; x < image.GetWidth(); x++)
+				image.SetPixel(x, y, new Color(1, 1, 1, image.GetPixel(x, y).A));
+	}
+
+	private static FontFile Build((char Character, Image Image)[] glyphs, int spacing)
 	{
 		int height = glyphs.Max(g => g.Image.GetHeight());
 		var atlas  = Image.CreateEmpty(glyphs.Sum(g => g.Image.GetWidth()), height, false, Image.Format.Rgba8);
@@ -82,7 +96,7 @@ public static class PharaohFont
 		{
 			var area = new Rect2I(x, 0, image.GetSize());
 			atlas.BlitRect(image, new Rect2I(Vector2I.Zero, area.Size), area.Position);
-			AddGlyph(font, size, character, area, area.Size.X, height);
+			AddGlyph(font, size, character, area, area.Size.X + spacing, height);
 			x += area.Size.X;
 		}
 		AddGlyph(font, size, ' ', new Rect2I(), height > NormalHeight ? 8 : 6, height);

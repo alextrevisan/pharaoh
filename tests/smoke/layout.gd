@@ -1,5 +1,5 @@
 extends SceneTree
-# The main panel of each screen must fit the default window.
+# The main panel of each screen must fit in the window, without changing size with it.
 
 const PANELS := {
 	"main_menu": "%Quit",
@@ -24,9 +24,13 @@ func run() -> void:
 	var failed := false
 	for scene in PANELS:
 		change_scene_to_file("res://Ui/%s.tscn" % scene)
-		for i in 4: await process_frame
-		var rect: Rect2 = current_scene.get_node(PANELS[scene]).get_global_rect()
-		var ok := root.get_visible_rect().encloses(rect)
-		print("%s %s fits the window %s" % ["ok  " if ok else "FAIL", scene, rect])
-		failed = failed or not ok
+		var sizes := {}
+		for window in [Vector2i(1024, 768), Vector2i(800, 600), Vector2i(1920, 1080)]:
+			root.size = window
+			for i in 3: await process_frame
+			var rect: Rect2 = current_scene.get_node(PANELS[scene]).get_global_rect()
+			sizes[rect.size] = true
+			var ok := root.get_visible_rect().encloses(rect) and root.get_visible_rect().size == Vector2(window) and sizes.size() == 1
+			print("%s %s fits in %s: %s" % ["ok  " if ok else "FAIL", scene, window, rect])
+			failed = failed or not ok
 	quit(1 if failed else 0)

@@ -1,0 +1,169 @@
+using System;
+using System.Linq;
+using Godot;
+using Pharaoh.Core.GameData;
+using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
+
+namespace pharaoh.Scripts.City;
+
+/// <summary>Top bar and side panel of the city.</summary>
+public partial class CityInterface : Control
+{
+	private const int Tips          = 68;
+	private const int FirstCategory = 20; // in the tooltip section
+
+	private const int BarHeight = 30;
+
+	public event Action NewGame;
+	public event Action Replay;
+	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
+	public event Action AreaChanged;
+
+	/// <summary>Panel picture for each building category.</summary>
+	[Export] public Texture2D[] Pictures { get; set; } = [];
+
+	/// <summary>Chosen building category, or -1.</summary>
+	public int Category { get; private set; } = -1;
+
+	public MinimapView Minimap { get; private set; }
+
+	/// <summary>A window is open over the city.</summary>
+	public bool HasDialog => _dialogs.GetChildCount() > 0;
+
+	/// <summary>Part of the window that shows the city.</summary>
+	public Rect2 CityArea
+	{
+		get
+		{
+			var side = _panel.Visible ? _panel : _smallPanel;
+			// From the margins, because the panel position only changes after the window change is announced.
+			return new Rect2(0, BarHeight, Size.X + side.OffsetLeft, Size.Y - BarHeight);
+		}
+	}
+
+	private Control _panel, _smallPanel, _dialogs;
+	private TextureButton[][] _categories;
+
+	public override void _Ready()
+	{
+		Minimap     = GetNode<MinimapView>("%Minimap");
+		_panel      = GetNode<Control>("%Panel");
+		_smallPanel = GetNode<Control>("%SmallPanel");
+		_dialogs    = GetNode<Control>("%Dialogs");
+
+		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
+		Resized += () => AreaChanged?.Invoke();
+		SetUpMenus();
+		SetUpCategories();
+
+		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () => ShowPanel(false));
+		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
+		OnPressed("%OverlaysButton", 11, "Select a city overlay report", NotAvailable);
+		OnPressed("%WorldMap", 42, "Go to the map of the world", NotAvailable);
+		OnPressed("%OverseersButton", 41, "Visit your overseers", NotAvailable);
+		SetTip("%Undo", 32, "UNDO your last action (only available when icon is lit up)");
+		SetTip("%Messages", 33, "View messages");
+		SetTip("%Trouble", 34, "Cycle through any recent trouble spots in the city");
+		SetTip("%Mission", 35, "Review your mission");
+		SetTip("%Minimap", 36, "Click on this overview map to move to distant parts of your city");
+		SetTip("%Funds", 61, "Current city funds");
+		SetTip("%Population", 62, "Current city population");
+		SetTip("%Date", 63, "The current date!");
+		SetTip("%Year", 63, "The current date!");
+	}
+
+	public void ShowStatus(int funds, int population, int month, int year)
+	{
+		GetNode<Label>("%Funds").Text      = $"{GameText.Get(6, 0, "Db")}   {funds}";
+		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}   {population}";
+		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
+		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", "  ");
+	}
+
+	/// <summary>Chooses the building category, or none with -1.</summary>
+	public void Select(int category)
+	{
+		Category = category;
+		foreach (var panel in _categories)
+			for (int i = 0; i < panel.Length; i++) panel[i].SetPressedNoSignal(i == category);
+		// Without a category, the last picture stays.
+		if (category >= 0 && category < Pictures.Length) GetNode<TextureRect>("%Picture").Texture = Pictures[category];
+	}
+
+	private void SetUpCategories()
+	{
+		string[] fallbacks =
+		[
+			"Build Housing", "Build Roads", "Clear Land", "Farming and Food Structures", "Industrial Structures",
+			"Storage and Distribution Structures", "Entertainment Structures", "Religious Structures",
+			"Education Structures", "Health and Sanitation Structures", "Municipal Structures", "Military Structures",
+		];
+		_categories = new[] { "%Categories", "%SmallCategories" }
+			.Select(path => GetNode(path).GetChildren().Cast<TextureButton>().ToArray()).ToArray();
+		foreach (var panel in _categories)
+			for (int i = 0; i < panel.Length; i++)
+			{
+				int category = i;
+				panel[i].TooltipText = GameText.Get(Tips, FirstCategory + i, fallbacks[i]);
+				panel[i].Pressed    += () => Select(category);
+			}
+	}
+
+	private void SetUpMenus()
+	{
+		// Text section and items, in the order they appear.
+		SetUpMenu("%File", 1, "File",
+			(1, "New game", () => NewGame?.Invoke()), (2, "Replay mission", () => Replay?.Invoke()),
+			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", NotAvailable),
+			(6, "Delete game", NotAvailable), (5, "Exit game", AskToQuit));
+		SetUpMenu("%Options", 2, "Options",
+			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
+			(3, "Speed settings", NotAvailable), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
+			(6, "Difficulty", NotAvailable), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
+		SetUpMenu("%Help", 3, "Help",
+			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),
+			(7, "About", NotAvailable));
+		string[] overseers =
+		[
+			"Overseer of the Workers", "Overseer of the Military", "Political Overseer", "Ratings Overseer",
+			"Overseer of Commerce", "Overseer of the Granaries", "Overseer of Public Health", "Overseer of Learning",
+			"Overseer of Diversions", "Overseer of the Temples", "Overseer of the Treasury", "Chief Overseer",
+			"Overseer of Monuments",
+		];
+		SetUpMenu("%Overseers", 4, "Overseers",
+			overseers.Select((name, i) => (i + 1, name, (Action)NotAvailable)).ToArray());
+	}
+
+	private void SetUpMenu(string path, int section, string title, params (int Text, string Fallback, Action Run)[] items)
+	{
+		var menu = GetNode<PopupMenu>(path);
+		var bar  = GetNode<MenuBar>("%Menus");
+		bar.SetMenuTitle(menu.GetIndex(), GameText.Get(section, 0, title));
+		foreach (var item in items) menu.AddItem(GameText.Get(section, item.Text, item.Fallback));
+		menu.IndexPressed += index => items[index].Run();
+	}
+
+	private void ShowPanel(bool full)
+	{
+		_panel.Visible      = full;
+		_smallPanel.Visible = !full;
+		AreaChanged?.Invoke();
+	}
+
+	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),
+		GameText.Get(5, 1, "Leave the Kingdom?"), () => GetTree().Quit());
+
+	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
+
+	private void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());
+
+	private void OnPressed(string path, int tip, string fallback, Action run)
+	{
+		SetTip(path, tip, fallback);
+		GetNode<BaseButton>(path).Pressed += run;
+	}
+
+	private void SetTip(string path, int tip, string fallback) =>
+		GetNode<Control>(path).TooltipText = GameText.Get(Tips, tip, fallback);
+}

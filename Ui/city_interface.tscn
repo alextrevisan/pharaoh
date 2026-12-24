@@ -1,0 +1,807 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/CityInterface.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/City/MinimapView.cs" id="minimap"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2579.png" id="i2579"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2585.png" id="i2585"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2511.png" id="i2511"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2577.png" id="i2577"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2581.png" id="i2581"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2518.png" id="i2518"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2519.png" id="i2519"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2520.png" id="i2520"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2503.png" id="i2503"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2504.png" id="i2504"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2505.png" id="i2505"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2507.png" id="i2507"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2508.png" id="i2508"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2509.png" id="i2509"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2598.png" id="i2598"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2439.png" id="i2439"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2440.png" id="i2440"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2441.png" id="i2441"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2443.png" id="i2443"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2444.png" id="i2444"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2445.png" id="i2445"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2447.png" id="i2447"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2448.png" id="i2448"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2449.png" id="i2449"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2451.png" id="i2451"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2452.png" id="i2452"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2453.png" id="i2453"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2455.png" id="i2455"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2456.png" id="i2456"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2457.png" id="i2457"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2459.png" id="i2459"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2460.png" id="i2460"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2461.png" id="i2461"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2463.png" id="i2463"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2464.png" id="i2464"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2465.png" id="i2465"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2467.png" id="i2467"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2468.png" id="i2468"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2469.png" id="i2469"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2471.png" id="i2471"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2472.png" id="i2472"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2473.png" id="i2473"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2475.png" id="i2475"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2476.png" id="i2476"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2477.png" id="i2477"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2479.png" id="i2479"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2480.png" id="i2480"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2481.png" id="i2481"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2483.png" id="i2483"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2484.png" id="i2484"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2485.png" id="i2485"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2487.png" id="i2487"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2488.png" id="i2488"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2489.png" id="i2489"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2490.png" id="i2490"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2491.png" id="i2491"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2492.png" id="i2492"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2493.png" id="i2493"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2494.png" id="i2494"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2495.png" id="i2495"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2496.png" id="i2496"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2497.png" id="i2497"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2498.png" id="i2498"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2499.png" id="i2499"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2500.png" id="i2500"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2501.png" id="i2501"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2502.png" id="i2502"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2578.png" id="i2578"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2582.png" id="i2582"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2521.png" id="i2521"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2522.png" id="i2522"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2523.png" id="i2523"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2529.png" id="i2529"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2530.png" id="i2530"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2531.png" id="i2531"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2533.png" id="i2533"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2534.png" id="i2534"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2535.png" id="i2535"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2537.png" id="i2537"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2538.png" id="i2538"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2539.png" id="i2539"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2541.png" id="i2541"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2542.png" id="i2542"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2543.png" id="i2543"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2545.png" id="i2545"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2546.png" id="i2546"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2547.png" id="i2547"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2549.png" id="i2549"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2550.png" id="i2550"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2551.png" id="i2551"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2553.png" id="i2553"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2554.png" id="i2554"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2555.png" id="i2555"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2557.png" id="i2557"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2558.png" id="i2558"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2559.png" id="i2559"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2561.png" id="i2561"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2562.png" id="i2562"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2563.png" id="i2563"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2565.png" id="i2565"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2566.png" id="i2566"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2567.png" id="i2567"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2569.png" id="i2569"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2570.png" id="i2570"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2571.png" id="i2571"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2573.png" id="i2573"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2574.png" id="i2574"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2575.png" id="i2575"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2587.png" id="i2587"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2591.png" id="i2591"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2595.png" id="i2595"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2596.png" id="i2596"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2592.png" id="i2592"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2588.png" id="i2588"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2589.png" id="i2589"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2593.png" id="i2593"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2597.png" id="i2597"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2590.png" id="i2590"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2594.png" id="i2594"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/381.png" id="i381"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/382.png" id="i382"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/383.png" id="i383"]
+
+[sub_resource type="AtlasTexture" id="bar_end"]
+atlas = ExtResource("i2579")
+region = Rect2(0, 0, 24, 30)
+
+[sub_resource type="AtlasTexture" id="edge"]
+atlas = ExtResource("i2579")
+region = Rect2(0, 30, 24, 738)
+
+[sub_resource type="AtlasTexture" id="bar_left"]
+atlas = ExtResource("i2585")
+region = Rect2(0, 0, 800, 30)
+
+[node name="CityInterface" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Pictures = [ExtResource("i2587"), ExtResource("i2591"), ExtResource("i2595"), ExtResource("i2596"), ExtResource("i2592"), ExtResource("i2588"), ExtResource("i2589"), ExtResource("i2593"), ExtResource("i2597"), ExtResource("i2590"), ExtResource("i2594"), ExtResource("i2598")]
+
+[node name="Edge" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 30.0
+texture = SubResource("edge")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="BarEnd" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_bottom = 30.0
+texture = SubResource("bar_end")
+
+[node name="BarLeft" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+offset_right = -24.0
+offset_bottom = 30.0
+texture = SubResource("bar_left")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Bar" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -1024.0
+offset_right = -24.0
+offset_bottom = 30.0
+texture = ExtResource("i2585")
+
+[node name="Menus" type="MenuBar" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 0.0
+offset_right = 270.0
+offset_bottom = 30.0
+focus_mode = 0
+flat = false
+prefer_global_menu = false
+
+[node name="File" type="PopupMenu" parent="Menus"]
+unique_name_in_owner = true
+
+[node name="Options" type="PopupMenu" parent="Menus"]
+unique_name_in_owner = true
+
+[node name="Help" type="PopupMenu" parent="Menus"]
+unique_name_in_owner = true
+
+[node name="Overseers" type="PopupMenu" parent="Menus"]
+unique_name_in_owner = true
+
+[node name="Funds" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -17.0
+offset_top = 2.0
+offset_right = 123.0
+offset_bottom = 26.0
+mouse_filter = 0
+horizontal_alignment = 0
+
+[node name="Population" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 133.0
+offset_top = 2.0
+offset_right = 253.0
+offset_bottom = 26.0
+mouse_filter = 0
+horizontal_alignment = 0
+
+[node name="Pyramid" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -186.0
+offset_right = -150.0
+offset_bottom = 21.0
+texture = ExtResource("i2511")
+
+[node name="Date" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 2.0
+offset_right = -90.0
+offset_bottom = 26.0
+mouse_filter = 0
+horizontal_alignment = 0
+
+[node name="Year" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -90.0
+offset_top = 2.0
+offset_right = -24.0
+offset_bottom = 26.0
+mouse_filter = 0
+
+[node name="Panel" type="ColorRect" parent="."]
+clip_contents = true
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -186.0
+offset_top = 30.0
+offset_right = -24.0
+color = Color(0, 0, 0, 1)
+
+[node name="Top" type="TextureRect" parent="Panel"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 162.0
+offset_bottom = 450.0
+texture = ExtResource("i2577")
+
+[node name="Bottom" type="TextureRect" parent="Panel"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 450.0
+expand_mode = 1
+stretch_mode = 1
+texture = ExtResource("i2581")
+
+[node name="OverlaysButton" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 8.0
+offset_top = -5.0
+offset_right = 126.0
+offset_bottom = 20.0
+focus_mode = 0
+texture_normal = ExtResource("i381")
+texture_pressed = ExtResource("i383")
+texture_hover = ExtResource("i382")
+
+[node name="Overlays" type="Label" parent="Panel/OverlaysButton"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 7.0
+offset_top = 6.0
+offset_right = 117.0
+offset_bottom = 28.0
+mouse_filter = 2
+horizontal_alignment = 1
+
+[node name="Collapse" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 128.0
+offset_top = 0.0
+offset_right = 161.0
+offset_bottom = 20.0
+focus_mode = 0
+texture_normal = ExtResource("i2518")
+texture_pressed = ExtResource("i2520")
+texture_hover = ExtResource("i2519")
+
+[node name="Minimap" type="Control" parent="Panel"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 29.0
+offset_right = 158.0
+offset_bottom = 140.0
+script = ExtResource("minimap")
+
+[node name="Land" type="TextureRect" parent="Panel/Minimap"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="View" type="ReferenceRect" parent="Panel/Minimap"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+border_color = Color(0.902, 0.89, 0.353, 1)
+editor_only = false
+
+[node name="WorldMap" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 143.0
+offset_right = 76.0
+offset_bottom = 179.0
+focus_mode = 0
+texture_normal = ExtResource("i2503")
+texture_pressed = ExtResource("i2505")
+texture_hover = ExtResource("i2504")
+
+[node name="OverseersButton" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 90.0
+offset_top = 143.0
+offset_right = 152.0
+offset_bottom = 179.0
+focus_mode = 0
+texture_normal = ExtResource("i2507")
+texture_pressed = ExtResource("i2509")
+texture_hover = ExtResource("i2508")
+
+[node name="Picture" type="TextureRect" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 11.0
+offset_top = 181.0
+offset_right = 158.0
+offset_bottom = 250.0
+texture = ExtResource("i2598")
+
+[node name="Categories" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 162.0
+offset_bottom = 450.0
+mouse_filter = 2
+
+[node name="Housing" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 251.0
+offset_right = 43.0
+offset_bottom = 299.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2439")
+texture_pressed = ExtResource("i2441")
+texture_hover = ExtResource("i2440")
+
+[node name="Roads" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 300.0
+offset_right = 43.0
+offset_bottom = 350.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2443")
+texture_pressed = ExtResource("i2445")
+texture_hover = ExtResource("i2444")
+
+[node name="ClearLand" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 351.0
+offset_right = 43.0
+offset_bottom = 400.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2447")
+texture_pressed = ExtResource("i2449")
+texture_hover = ExtResource("i2448")
+
+[node name="Food" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 251.0
+offset_right = 82.0
+offset_bottom = 299.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2451")
+texture_pressed = ExtResource("i2453")
+texture_hover = ExtResource("i2452")
+
+[node name="Industry" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 300.0
+offset_right = 82.0
+offset_bottom = 350.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2455")
+texture_pressed = ExtResource("i2457")
+texture_hover = ExtResource("i2456")
+
+[node name="Storage" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 351.0
+offset_right = 82.0
+offset_bottom = 400.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2459")
+texture_pressed = ExtResource("i2461")
+texture_hover = ExtResource("i2460")
+
+[node name="Entertainment" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 86.0
+offset_top = 251.0
+offset_right = 120.0
+offset_bottom = 299.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2463")
+texture_pressed = ExtResource("i2465")
+texture_hover = ExtResource("i2464")
+
+[node name="Religion" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 86.0
+offset_top = 300.0
+offset_right = 120.0
+offset_bottom = 350.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2467")
+texture_pressed = ExtResource("i2469")
+texture_hover = ExtResource("i2468")
+
+[node name="Education" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 86.0
+offset_top = 351.0
+offset_right = 120.0
+offset_bottom = 400.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2471")
+texture_pressed = ExtResource("i2473")
+texture_hover = ExtResource("i2472")
+
+[node name="Health" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 251.0
+offset_right = 159.0
+offset_bottom = 299.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2475")
+texture_pressed = ExtResource("i2477")
+texture_hover = ExtResource("i2476")
+
+[node name="Municipal" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 300.0
+offset_right = 159.0
+offset_bottom = 350.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2479")
+texture_pressed = ExtResource("i2481")
+texture_hover = ExtResource("i2480")
+
+[node name="Military" type="TextureButton" parent="Panel/Categories"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 351.0
+offset_right = 159.0
+offset_bottom = 400.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2483")
+texture_pressed = ExtResource("i2485")
+texture_hover = ExtResource("i2484")
+
+[node name="Undo" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 9.0
+offset_top = 404.0
+offset_right = 44.0
+offset_bottom = 449.0
+focus_mode = 0
+texture_normal = ExtResource("i2487")
+texture_pressed = ExtResource("i2489")
+texture_hover = ExtResource("i2488")
+texture_disabled = ExtResource("i2490")
+disabled = true
+
+[node name="Messages" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 46.0
+offset_top = 404.0
+offset_right = 84.0
+offset_bottom = 449.0
+focus_mode = 0
+texture_normal = ExtResource("i2491")
+texture_pressed = ExtResource("i2493")
+texture_hover = ExtResource("i2492")
+texture_disabled = ExtResource("i2494")
+disabled = true
+
+[node name="Trouble" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 86.0
+offset_top = 404.0
+offset_right = 114.0
+offset_bottom = 449.0
+focus_mode = 0
+texture_normal = ExtResource("i2495")
+texture_pressed = ExtResource("i2497")
+texture_hover = ExtResource("i2496")
+texture_disabled = ExtResource("i2498")
+disabled = true
+
+[node name="Mission" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 116.0
+offset_top = 404.0
+offset_right = 159.0
+offset_bottom = 449.0
+focus_mode = 0
+texture_normal = ExtResource("i2499")
+texture_pressed = ExtResource("i2501")
+texture_hover = ExtResource("i2500")
+texture_disabled = ExtResource("i2502")
+disabled = true
+
+[node name="SmallPanel" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -66.0
+offset_top = 30.0
+offset_right = -24.0
+color = Color(0, 0, 0, 1)
+
+[node name="Top" type="TextureRect" parent="SmallPanel"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 42.0
+offset_bottom = 450.0
+texture = ExtResource("i2578")
+
+[node name="Bottom" type="TextureRect" parent="SmallPanel"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 450.0
+expand_mode = 1
+stretch_mode = 1
+texture = ExtResource("i2582")
+
+[node name="Expand" type="TextureButton" parent="SmallPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 9.0
+offset_top = 0.0
+offset_right = 42.0
+offset_bottom = 20.0
+focus_mode = 0
+texture_normal = ExtResource("i2521")
+texture_pressed = ExtResource("i2523")
+texture_hover = ExtResource("i2522")
+
+[node name="SmallCategories" type="Control" parent="SmallPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 42.0
+offset_bottom = 450.0
+mouse_filter = 2
+
+[node name="Housing" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 21.0
+offset_right = 36.0
+offset_bottom = 56.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2529")
+texture_pressed = ExtResource("i2531")
+texture_hover = ExtResource("i2530")
+
+[node name="Roads" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 57.0
+offset_right = 36.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2533")
+texture_pressed = ExtResource("i2535")
+texture_hover = ExtResource("i2534")
+
+[node name="ClearLand" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 92.0
+offset_right = 36.0
+offset_bottom = 128.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2537")
+texture_pressed = ExtResource("i2539")
+texture_hover = ExtResource("i2538")
+
+[node name="Food" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 129.0
+offset_right = 36.0
+offset_bottom = 162.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2541")
+texture_pressed = ExtResource("i2543")
+texture_hover = ExtResource("i2542")
+
+[node name="Industry" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 163.0
+offset_right = 36.0
+offset_bottom = 197.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2545")
+texture_pressed = ExtResource("i2547")
+texture_hover = ExtResource("i2546")
+
+[node name="Storage" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 198.0
+offset_right = 36.0
+offset_bottom = 232.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2549")
+texture_pressed = ExtResource("i2551")
+texture_hover = ExtResource("i2550")
+
+[node name="Entertainment" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 233.0
+offset_right = 36.0
+offset_bottom = 265.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2553")
+texture_pressed = ExtResource("i2555")
+texture_hover = ExtResource("i2554")
+
+[node name="Religion" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 266.0
+offset_right = 36.0
+offset_bottom = 301.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2557")
+texture_pressed = ExtResource("i2559")
+texture_hover = ExtResource("i2558")
+
+[node name="Education" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 302.0
+offset_right = 36.0
+offset_bottom = 336.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2561")
+texture_pressed = ExtResource("i2563")
+texture_hover = ExtResource("i2562")
+
+[node name="Health" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 338.0
+offset_right = 36.0
+offset_bottom = 373.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2565")
+texture_pressed = ExtResource("i2567")
+texture_hover = ExtResource("i2566")
+
+[node name="Municipal" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 374.0
+offset_right = 36.0
+offset_bottom = 405.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2569")
+texture_pressed = ExtResource("i2571")
+texture_hover = ExtResource("i2570")
+
+[node name="Military" type="TextureButton" parent="SmallPanel/SmallCategories"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 406.0
+offset_right = 36.0
+offset_bottom = 445.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("i2573")
+texture_pressed = ExtResource("i2575")
+texture_hover = ExtResource("i2574")
+
+[node name="Dialogs" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

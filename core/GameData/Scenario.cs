@@ -20,6 +20,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Negative is BC.</summary>
         public int StartYear { get; private init; }
+        /// <summary>Debens at the start, on normal difficulty.</summary>
+        public int Funds { get; private init; }
         public string Subtitle { get; private init; } = "";
         /// <summary>Side of the map, in cells.</summary>
         public int MapSize { get; private init; }
@@ -58,6 +60,7 @@ namespace Pharaoh.Core.GameData
             var result = new Scenario
             {
                 StartYear      = Short(0),
+                Funds          = Int(32),
                 Subtitle       = Encoding.Latin1.GetString(scenario, 60, SubtitleSize).Split('\0')[0].Trim(),
                 MapSize        = Int(44),
                 Climate        = scenario[984],

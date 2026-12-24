@@ -7,8 +7,34 @@ namespace pharaoh.Scripts.City;
 /// <summary>The city terrain. TileMapLayer coordinates are the same as those of <see cref="CityMap"/>.</summary>
 public partial class CityTerrain : TileMapLayer
 {
-	/// <summary>Area taken by the playable cells. There is nothing to show outside it.</summary>
+	/// <summary>Area covered by the playable cells, without the jagged teeth they form at the edge.</summary>
 	public Rect2 Bounds { get; private set; }
+
+	/// <summary>
+	/// Zoomed out, the map uses smooth filtering, and a shifted copy of it underneath covers the gaps that
+	/// shrinking opens between the cells.
+	/// </summary>
+	public void SetMapScale(float scale)
+	{
+		_gaps.Visible = scale < 1;
+		TextureFilter = scale < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+	}
+
+	private TileMapLayer _gaps;
+
+	public override void _Ready() => _gaps = GetNode<TileMapLayer>("%Gaps");
+
+	/// <summary>City point for a position in half cells: column x - y and row x + y.</summary>
+	public Vector2 FromHalfCells(Vector2 at) => Origin + at * TileSet.TileSize / 2;
+
+	public Rect2 ToHalfCells(Rect2 area)
+	{
+		var half = (Vector2)TileSet.TileSize / 2;
+		return new Rect2((area.Position - Origin) / half, area.Size / half);
+	}
+
+	// Corner of the rectangle around cell 0, 0.
+	private Vector2 Origin => MapToLocal(Vector2I.Zero) - (Vector2)TileSet.TileSize / 2;
 
 	public void ShowMap(CityMap map)
 	{
@@ -26,8 +52,12 @@ public partial class CityTerrain : TileMapLayer
 			if (tiles.Find(image) is { } tile)
 				SetCell(cell, tiles.SourceId, tile);
 
+		_gaps.TileSet     = TileSet;
+		_gaps.TileMapData = TileMapData;
+
 		var size = (Vector2)TileSet.TileSize;
 		Bounds = cells.Select(cell => new Rect2(MapToLocal(cell) - size / 2, size))
-			.Aggregate(new Rect2(MapToLocal(cells[0]), Vector2.Zero), (a, b) => a.Merge(b));
+			.Aggregate(new Rect2(MapToLocal(cells[0]), Vector2.Zero), (a, b) => a.Merge(b))
+			.GrowIndividual(-size.X / 2, -size.Y / 2, -size.X / 2, -size.Y / 2);
 	}
 }

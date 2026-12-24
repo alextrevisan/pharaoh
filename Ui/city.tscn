@@ -1,28 +1,43 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cgt4uigin7ixd"]
 
-[ext_resource type="Script" path="res://Scripts/City/City.cs" id="script"]
-[ext_resource type="Script" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
-[ext_resource type="Script" path="res://Scripts/City/CityCamera.cs" id="camera"]
+[ext_resource type="Script" uid="uid://bjo8wtbtrfrp2" path="res://Scripts/City/CityCamera.cs" id="camera"]
+[ext_resource type="PackedScene" path="res://Ui/city_interface.tscn" id="interface"]
+[ext_resource type="Script" uid="uid://dfbrirr0m4whf" path="res://Scripts/City/City.cs" id="script"]
+[ext_resource type="Script" uid="uid://dvwhrgtg35v3k" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
 
-[node name="City" type="Node2D"]
+[node name="City" type="Node2D" unique_id=920545919]
 script = ExtResource("script")
 
-[node name="Background" type="CanvasLayer" parent="."]
+[node name="Background" type="CanvasLayer" parent="." unique_id=369942536]
 layer = -1
 
-[node name="Black" type="ColorRect" parent="Background"]
+[node name="Black" type="ColorRect" parent="Background" unique_id=1995570668]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="Terrain" type="TileMapLayer" parent="."]
+[node name="Gaps" type="TileMapLayer" parent="." unique_id=1438801474]
 unique_name_in_owner = true
-texture_filter = 1
+visible = false
 y_sort_enabled = true
+texture_filter = 2
+position = Vector2(6, 0)
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1670559561]
+unique_name_in_owner = true
+y_sort_enabled = true
+texture_filter = 1
 script = ExtResource("terrain")
 
-[node name="Camera" type="Camera2D" parent="."]
+[node name="Camera" type="Camera2D" parent="." unique_id=84742446]
 unique_name_in_owner = true
 script = ExtResource("camera")
+
+[node name="Foreground" type="CanvasLayer" parent="." unique_id=33273950]
+
+[node name="Interface" parent="Foreground" unique_id=1703252817 instance=ExtResource("interface")]
+unique_name_in_owner = true
+grow_horizontal = 2
+grow_vertical = 2

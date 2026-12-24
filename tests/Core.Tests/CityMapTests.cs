@@ -18,7 +18,9 @@ public class CityMapTests
             BitConverter.TryWriteBytes(terrain.AsSpan(cell * 4), c.Terrain);
             edges[cell] = c.Edge;
         }
-        return CityMap.Create(Size, 1, images, edges, terrain)!;
+        var random = new byte[CityMap.GridCells];
+        random[113 * CityMap.GridSize + 114] = 77; // cell 2, 1
+        return CityMap.Create(Size, 1, images, edges, terrain, random)!;
     }
 
     [Fact]
@@ -31,6 +33,7 @@ public class CityMapTests
         Assert.Equal((Terrain.Water, Terrain.Tree), (map.TerrainAt(0, 0), map.TerrainAt(3, 2)));
         Assert.Null(map.ImageAt(1, 1));
         Assert.False(map.IsInside(1, 1));
+        Assert.Equal((77, 0), (map.RandomAt(2, 1), map.RandomAt(1, 2)));
     }
 
     [Fact]
@@ -70,11 +73,13 @@ public class CityMapTests
     {
         var ints = new byte[CityMap.GridCells * 4];
         var bytes = new byte[CityMap.GridCells];
-        Assert.Null(CityMap.Create(Size, 0, bytes, bytes, ints));
-        Assert.Null(CityMap.Create(Size, 0, ints, ints, ints));
-        Assert.Null(CityMap.Create(Size, 0, ints, bytes, bytes));
-        Assert.Null(CityMap.Create(0, 0, ints, bytes, ints));
-        Assert.Null(CityMap.Create(CityMap.GridSize + 1, 0, ints, bytes, ints));
+        Assert.NotNull(CityMap.Create(Size, 0, ints, bytes, ints, bytes));
+        Assert.Null(CityMap.Create(Size, 0, bytes, bytes, ints, bytes));
+        Assert.Null(CityMap.Create(Size, 0, ints, ints, ints, bytes));
+        Assert.Null(CityMap.Create(Size, 0, ints, bytes, bytes, bytes));
+        Assert.Null(CityMap.Create(Size, 0, ints, bytes, ints, ints));
+        Assert.Null(CityMap.Create(0, 0, ints, bytes, ints, bytes));
+        Assert.Null(CityMap.Create(CityMap.GridSize + 1, 0, ints, bytes, ints, bytes));
     }
 
     [Fact]
@@ -87,13 +92,14 @@ public class CityMapTests
 
     // Initial views checked in the original: Bridges, NAFTA and mission 38.
     [Theory]
-    [InlineData(140, 97, 158, 28, 56)]
-    [InlineData(170, 119, 188, 80, 64)]
-    [InlineData(226, 145, 246, 163, 95)]
-    public void StartsWhereTheOriginalDoes(int size, int column, int row, int x, int y)
+    [InlineData(140, 97, 158, -35, 70)]
+    [InlineData(170, 119, 188, 9, 130)]
+    [InlineData(226, 145, 246, 61, 244)]
+    public void StartsWhereTheOriginalDoes(int size, int column, int row, int cornerColumn, int cornerRow)
     {
-        var ints = new byte[CityMap.GridCells * 4];
-        Assert.Equal((x, y), CityMap.Create(size, 0, ints, new byte[CityMap.GridCells], ints, column, row)!.Start);
+        var ints  = new byte[CityMap.GridCells * 4];
+        var bytes = new byte[CityMap.GridCells];
+        Assert.Equal((cornerColumn, cornerRow), CityMap.Create(size, 0, ints, bytes, ints, bytes, column, row)!.ViewCorner);
     }
 
     [Fact]

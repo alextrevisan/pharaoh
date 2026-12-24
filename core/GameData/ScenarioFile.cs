@@ -19,15 +19,16 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Where the table is, where its first chunk starts and which chunk is which.</summary>
         private record Layout(long TableAt, int FirstChunk, long FirstChunkAt, int Scenario, int Events, int Images, int Edges, int Terrain,
-            int ViewColumn, int ViewRow);
+            int Random, int ViewColumn, int ViewRow);
 
         // In a .map, the header and the table itself are the first chunks.
         private static readonly Layout MapLayout =
-            new(HeaderSize, 0, 0, Scenario: 14, Events: 16, Images: 4, Edges: 5, Terrain: 6, ViewColumn: 12, ViewRow: 13);
+            new(HeaderSize, 0, 0, Scenario: 14, Events: 16, Images: 4, Edges: 5, Terrain: 6,
+                Random: 8, ViewColumn: 12, ViewRow: 13);
 
         private static Layout MissionLayout(long tableAt) =>
             new(tableAt, 7, tableAt + TableSize, Scenario: 75, Events: 136, Images: 7, Edges: 8, Terrain: 10,
-                ViewColumn: 43, ViewRow: 44);
+                Random: 15, ViewColumn: 43, ViewRow: 44);
 
         /// <summary>Scenario of a standalone map (.map), or null if the file cannot be read.</summary>
         public static Scenario? LoadMap(string path)
@@ -86,9 +87,10 @@ namespace Pharaoh.Core.GameData
                 || ReadChunk(stream, layout, layout.Images) is not { } images
                 || ReadChunk(stream, layout, layout.Edges) is not { } edges
                 || ReadChunk(stream, layout, layout.Terrain) is not { } terrain
+                || ReadChunk(stream, layout, layout.Random) is not { } random
                 || ReadChunk(stream, layout, layout.ViewColumn) is not { Length: 4 } viewColumn
                 || ReadChunk(stream, layout, layout.ViewRow) is not { Length: 4 } viewRow) return null;
-            return CityMap.Create(scenario.MapSize, scenario.Climate, images, edges, terrain,
+            return CityMap.Create(scenario.MapSize, scenario.Climate, images, edges, terrain, random,
                 BitConverter.ToInt32(viewColumn), BitConverter.ToInt32(viewRow));
         }
 

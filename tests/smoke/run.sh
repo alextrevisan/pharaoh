@@ -22,7 +22,7 @@ for script in tests/smoke/*.gd; do
 	*) printf %s "$PHARAOH_DIR" >"$user_dir/game_folder.txt" ;;
 	esac
 	(
-		XDG_DATA_HOME="$tmp/$name" timeout 60 godot --headless --path . -s "$script" >"$tmp/$name.log" 2>&1
+		XDG_DATA_HOME="$tmp/$name" timeout 60 godot --headless --resolution 1024x768 --path . -s "$script" >"$tmp/$name.log" 2>&1
 		echo "exit $?" >>"$tmp/$name.log"
 	) &
 done

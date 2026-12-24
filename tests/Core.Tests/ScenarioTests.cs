@@ -36,7 +36,7 @@ public class ScenarioTests
     [Fact]
     public void Parse_ReadsFields()
     {
-        var data = Bytes((44, 226), (844, 65), (848, 75), (852, 30), (856, 40), (860, 5), (864, 19),
+        var data = Bytes((32, 7500), (44, 226), (844, 65), (848, 75), (852, 30), (856, 40), (860, 5), (864, 19),
             (880, 1), (884, 20), (888, 1), (892, 7), (896, 1), (900, 20000));
         BitConverter.TryWriteBytes(data, (short)-400);
         Encoding.Latin1.GetBytes("An Affair\0lixo").CopyTo(data, 60);
@@ -52,6 +52,7 @@ public class ScenarioTests
         Assert.Equal((65, 75, 30, 40), (s.Culture, s.Prosperity, s.Monument, s.Kingdom));
         Assert.Equal((5, 19, 20000, 20, 7), (s.HousingCount, s.HousingLevel, s.Population, s.TimeLimitYears, s.SurvivalYears));
         Assert.Equal([3], s.Monuments);
+        Assert.Equal(7500, s.Funds);
     }
 
     [Fact]

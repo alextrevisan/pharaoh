@@ -32,7 +32,6 @@ window/size/viewport_width=1024
 window/size/viewport_height=768
 window/size/window_width_override=1024
 window/size/window_height_override=768
-window/stretch/mode="canvas_items"
 
 [dotnet]
 
@@ -48,6 +47,7 @@ enabled=PackedStringArray("res://addons/vfs_plugin/plugin.cfg")
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
 textures/lossless_compression/force_png=true

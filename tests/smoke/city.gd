@@ -1,5 +1,5 @@
 extends SceneTree
-# The city map: terrain, water animation, camera and the way back to the menus.
+# The city: terrain, water animation, camera, interface and return to the menus.
 
 var failures := 0
 
@@ -31,9 +31,13 @@ func open_mission(id: int) -> Node:
 	s.get_node("%Continue").pressed.emit()
 	return await settle()
 
-func view(city: Node) -> Rect2:
-	var size := root.get_visible_rect().size
-	return Rect2(city.get_node("%Camera").position - size / 2, size)
+func wheel(button: MouseButton, at: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = at
+	event.global_position = at
+	root.push_input(event, true)
 
 func key(code: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
@@ -55,7 +59,9 @@ func run() -> void:
 	var terrain: TileMapLayer = city.get_node("%Terrain")
 	var camera: Camera2D = city.get_node("%Camera")
 	check("the map cells are drawn", terrain.get_used_cells().size() > 9000)
-	check("opens where the original opens, as far as the map edge allows", terrain.local_to_map(Vector2(camera.position.x, terrain.to_global(terrain.map_to_local(Vector2i(28, 56))).y)) == Vector2i(28, 56))
+	# Corner of the view in half cells, read from the original: x - y = -35 and x + y = 70.
+	var first: Rect2 = Rect2(terrain.map_to_local(Vector2i.ZERO) - Vector2(30, 15), Vector2.ZERO)
+	check("opens where the original opens", camera.View.position == first.position + Vector2(-35 * 30, 70 * 15))
 	var source: TileSetAtlasSource = terrain.tile_set.get_source(0)
 	var animated := terrain.get_used_cells().filter(func(c): return source.get_tile_animation_frames_count(terrain.get_cell_atlas_coords(c)) == 6)
 	check("the water is animated (%d cells)" % animated.size(), animated.size() > 1000)
@@ -67,13 +73,79 @@ func run() -> void:
 	check("the arrow key moves the camera", camera.position.x > before.x and camera.position.y == before.y)
 	for corner in [Vector2(-99999, -99999), Vector2(99999, 99999)]:
 		camera.MoveTo(corner)
-		check("the camera stays inside the map at %s" % corner, terrain.Bounds.encloses(view(city)))
+		check("the camera does not leave the map at %s" % corner, terrain.Bounds.encloses(camera.View))
 	var drag := InputEventMouseMotion.new()
 	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
 	drag.relative = Vector2(50, 20)
 	before = camera.position
 	root.push_input(drag, true)
 	check("dragging pulls the map", camera.position == before - Vector2(50, 20))
+
+	# Window and scale: the interface does not stretch, and only the map changes size.
+	var ui: Control = city.get_node("%Interface")
+	var panel: Control = ui.get_node("%Panel")
+	var before_size := root.size
+	# Headless, the mouse is always in the corner, and the window edge scrolls the map.
+	camera.notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	camera.MoveTo(terrain.Bounds.get_center())
+	var corner: Vector2 = camera.View.position
+	for size in [Vector2i(1600, 1000), Vector2i(800, 600)]:
+		root.size = size
+		await settle()
+		check("at %s the panel stays at the edge, the same size" % size, panel.position.x + panel.size.x == size.x - 24 and panel.size == Vector2(162, size.y - 30))
+		check("at %s the window only shows more or less map" % size, camera.View.size == Vector2(size.x - 186, size.y - 30) and camera.View.position == corner)
+	root.size = before_size
+	await settle()
+	var at := Vector2(200, 300)
+	var under: Vector2 = root.canvas_transform.affine_inverse() * at
+	wheel(MOUSE_BUTTON_WHEEL_UP, at)
+	await settle()
+	check("the wheel zooms the map around the mouse", camera.zoom.x == 1.5 and (root.canvas_transform.affine_inverse() * at).distance_to(under) < 2)
+	check("the map scale does not affect the interface", panel.size == Vector2(162, before_size.y - 30) and panel.scale == Vector2.ONE)
+	for i in 9: wheel(MOUSE_BUTTON_WHEEL_DOWN, at)
+	check("the scale has a limit", camera.zoom.x == 0.5 and city.get_node("%Gaps").visible)
+	camera.ChangeScale(2, at)
+	check("back to normal, without filtering", camera.zoom.x == 1 and not city.get_node("%Gaps").visible)
+
+	check("shows the scenario's funds, population and date", ui.get_node("%Funds").text.ends_with(" 7500")
+		and ui.get_node("%Population").text.ends_with(" 0") and ui.get_node("%Year").text.begins_with("500 "))
+	var minimap: Control = ui.get_node("%Minimap")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = minimap.global_position + minimap.size / 2
+	click.global_position = click.position
+	camera.MoveTo(terrain.Bounds.position)
+	before = camera.position
+	root.push_input(click, true)
+	check("clicking the minimap moves the camera", camera.position != before)
+	var marked: Control = ui.get_node("%View")
+	check("the view is in the middle of the minimap", (marked.position + marked.size / 2).distance_to(minimap.size / 2) < 3)
+	var width: float = camera.View.size.x
+	corner = camera.View.position
+	ui.get_node("%Collapse").pressed.emit()
+	check("collapsing the panel shows more map", camera.View.size.x == width + 120 and camera.View.position == corner)
+	ui.get_node("%Expand").pressed.emit()
+	check("and expanding undoes it", camera.View.size.x == width and panel.visible)
+
+	ui.get_node("%Categories/Food").pressed.emit()
+	check("choosing a category marks both panels", ui.Category == 3 and ui.get_node("%SmallCategories/Food").button_pressed
+		and ui.get_node("%Picture").texture == ui.Pictures[3])
+	key(KEY_ESCAPE, true)
+	key(KEY_ESCAPE, false)
+	await settle()
+	check("Esc drops the category before leaving", current_scene == city and ui.Category == -1 and not ui.get_node("%Categories/Food").button_pressed)
+	ui.get_node("%File").index_pressed.emit(5)
+	key(KEY_ESCAPE, true)
+	key(KEY_ESCAPE, false)
+	await settle()
+	check("with a window open, the city waits", current_scene == city and ui.HasDialog and not camera.is_processing())
+	ui.get_node("%Dialogs").get_child(0).get_node("%No").pressed.emit()
+	await settle()
+	check("and resumes when it closes", not ui.HasDialog and camera.is_processing())
+	ui.get_node("%File").index_pressed.emit(1)
+	city = await settle()
+	check("replaying opens the same map", city.name == "City" and city.get_node("%Interface/%Funds").text.ends_with(" 7500"))
 
 	var music: AudioStreamPlayer = root.get_node("SoundManager/Music")
 	key(KEY_ESCAPE, true)
