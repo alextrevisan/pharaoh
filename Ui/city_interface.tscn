@@ -135,6 +135,18 @@ region = Rect2(0, 0, 24, 30)
 atlas = ExtResource("i2579")
 region = Rect2(0, 30, 24, 738)
 
+[sub_resource type="AtlasTexture" id="border1"]
+atlas = ExtResource("i2585")
+region = Rect2(666, 23, 60, 7)
+
+[sub_resource type="AtlasTexture" id="border2"]
+atlas = ExtResource("i2585")
+region = Rect2(665, 23, 178, 7)
+
+[sub_resource type="AtlasTexture" id="border3"]
+atlas = ExtResource("i2585")
+region = Rect2(779, 23, 67, 7)
+
 [sub_resource type="AtlasTexture" id="bar_left"]
 atlas = ExtResource("i2585")
 region = Rect2(0, 0, 800, 30)
@@ -253,29 +265,25 @@ offset_right = -150.0
 offset_bottom = 21.0
 texture = ExtResource("i2511")
 
-[node name="Date" type="Label" parent="."]
-unique_name_in_owner = true
+[node name="When" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -140.0
 offset_top = 2.0
-offset_right = -90.0
-offset_bottom = 26.0
-mouse_filter = 0
-horizontal_alignment = 0
-
-[node name="Year" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -90.0
-offset_top = 2.0
 offset_right = -24.0
 offset_bottom = 26.0
+theme_override_constants/separation = 11
+
+[node name="Date" type="Label" parent="When"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Year" type="Label" parent="When"]
+unique_name_in_owner = true
+layout_mode = 2
 mouse_filter = 0
 
 [node name="Panel" type="ColorRect" parent="."]
@@ -637,6 +645,31 @@ offset_top = 450.0
 expand_mode = 1
 stretch_mode = 1
 texture = ExtResource("i2582")
+
+[node name="Border1" type="TextureRect" parent="SmallPanel"]
+editor_description = "The painted bar only reaches the open panel. The Border pieces carry the border on to the collapsed one, with the seams in the middle of blocks of the same color."
+layout_mode = 0
+offset_left = -297.0
+offset_top = -7.0
+offset_right = -237.0
+offset_bottom = 0.0
+texture = SubResource("border1")
+
+[node name="Border2" type="TextureRect" parent="SmallPanel"]
+layout_mode = 0
+offset_left = -237.0
+offset_top = -7.0
+offset_right = -59.0
+offset_bottom = 0.0
+texture = SubResource("border2")
+
+[node name="Border3" type="TextureRect" parent="SmallPanel"]
+layout_mode = 0
+offset_left = -59.0
+offset_top = -7.0
+offset_right = 8.0
+offset_bottom = 0.0
+texture = SubResource("border3")
 
 [node name="Expand" type="TextureButton" parent="SmallPanel"]
 unique_name_in_owner = true
