@@ -104,9 +104,9 @@ func run() -> void:
 		and s.get_node("%Subtitle").text == "A Village is Born" and s.get_node("%Description").text != "")
 	check("the Nubt briefing shows the goal and the hint", goals(s) == ["6 Meager Shanties"]
 		and s.get_node("%Hint/Text").text == "Create an area of housing, and watch immigrants arrive")
-	await press(s, "Continue")
-	check("Continue says the city does not exist", s.has_node("ConfirmDialog"))
-	await right_click()
+	s = await press(s, "Continue")
+	check("Continue opens the city", s.name == "City")
+	s = await goto("mission_briefing")
 	s = await right_click()
 	check("the right button returns to Explore History", s.name == "ExploreHistory")
 
@@ -139,8 +139,8 @@ func run() -> void:
 	await settle()
 	var map := s.get_node("%Objectives")
 	check("open play explains that there are no goals", map.get_node("%OpenPlay").text != "" and not map.get_node("%WinConditions").visible)
-	await press(s, "Play")
-	check("Play on a map reaches the launcher", s.has_node("ConfirmDialog"))
+	s = await press(s, "Play")
+	check("Play on the map opens the city", s.name == "City")
 
 	s = await goto("greatest_families")
 	check("without high scores, says so", s.get_node("%Empty").visible and s.get_node("%Scores").get_child_count() == 0)

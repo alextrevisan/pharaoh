@@ -185,6 +185,10 @@ public class ScenarioFileTests : IDisposable
         File.WriteAllBytes(_path, Enumerable.Repeat((byte)0xFF, 40000).ToArray());
         Assert.Null(ScenarioFile.LoadMap(_path));
         Assert.Null(ScenarioFile.LoadMap(_path + ".nada"));
+        Assert.Null(ScenarioFile.LoadMapTerrain(_path));
+        Assert.Null(ScenarioFile.LoadMapTerrain(_path + ".nada"));
+        Assert.Null(ScenarioFile.LoadMissionTerrain(_path, 0));
+        Assert.Null(ScenarioFile.LoadMissionTerrain(_path, 99));
     }
 
     [Fact]

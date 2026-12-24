@@ -1,0 +1,108 @@
+using Pharaoh.Core.GameData;
+using Xunit;
+
+public class CityMapTests
+{
+    private const int Size = 4;
+
+    // A 4x4 map in the center of the grid; each item is a cell, in map coordinates.
+    private static CityMap Map(params (int X, int Y, uint Image, byte Edge, uint Terrain)[] cells)
+    {
+        var images  = new byte[CityMap.GridCells * 4];
+        var terrain = new byte[CityMap.GridCells * 4];
+        var edges   = new byte[CityMap.GridCells];
+        foreach (var c in cells)
+        {
+            int cell = (c.Y + 112) * CityMap.GridSize + c.X + 112;
+            BitConverter.TryWriteBytes(images.AsSpan(cell * 4), c.Image);
+            BitConverter.TryWriteBytes(terrain.AsSpan(cell * 4), c.Terrain);
+            edges[cell] = c.Edge;
+        }
+        return CityMap.Create(Size, 1, images, edges, terrain)!;
+    }
+
+    [Fact]
+    public void ReadsCellsFromTheCenteredMap()
+    {
+        var map = Map((0, 0, 15310, 0x40, 4), (3, 2, 14470, 0x41, 1));
+
+        Assert.Equal(new GameImage("Pharaoh_Terrain", 1057), map.ImageAt(0, 0));
+        Assert.Equal(new GameImage("Pharaoh_Terrain", 217), map.ImageAt(3, 2));
+        Assert.Equal((Terrain.Water, Terrain.Tree), (map.TerrainAt(0, 0), map.TerrainAt(3, 2)));
+        Assert.Null(map.ImageAt(1, 1));
+        Assert.False(map.IsInside(1, 1));
+    }
+
+    [Fact]
+    public void LargePiecesAreDrawnByOneCellOnly()
+    {
+        var map = Map((0, 0, 14818, 0, 0), (1, 0, 14818, 1, 0), (0, 1, 14818, 0x48, 0), (1, 1, 14818, 9, 0));
+
+        Assert.True(map.IsDrawn(0, 1));
+        Assert.False(map.IsDrawn(0, 0) || map.IsDrawn(1, 0) || map.IsDrawn(1, 1) || map.IsDrawn(2, 2));
+        Assert.True(map.IsInside(0, 0));
+    }
+
+    [Theory]
+    [InlineData(539)]
+    [InlineData(51083)]
+    public void OldEditorNumbersAreTranslated(int shift)
+    {
+        var map = Map((0, 0, (uint)(14470 + shift), 0x40, 0), (1, 0, (uint)(15767 + shift), 0x40, 4));
+
+        Assert.Equal(new GameImage("Pharaoh_Terrain", 217), map.ImageAt(0, 0));
+        Assert.Equal(new GameImage("Pharaoh_Terrain", 1514), map.ImageAt(1, 0));
+    }
+
+    [Fact]
+    public void ImagesFromOtherArchives()
+    {
+        var map = Map((0, 0, 14470, 0x40, 0), (1, 0, 14049, 0x40, 0x40), (2, 0, 23928, 0x40, 2), (3, 0, 99, 0x40, 8));
+
+        Assert.Equal(new GameImage("Pharaoh_General", 2342), map.ImageAt(1, 0));
+        Assert.Equal(new GameImage("Expansion", 740), map.ImageAt(2, 0));
+        Assert.Null(map.ImageAt(3, 0));
+        Assert.True(map.IsInside(3, 0));
+    }
+
+    [Fact]
+    public void WrongSizesAreNull()
+    {
+        var ints = new byte[CityMap.GridCells * 4];
+        var bytes = new byte[CityMap.GridCells];
+        Assert.Null(CityMap.Create(Size, 0, bytes, bytes, ints));
+        Assert.Null(CityMap.Create(Size, 0, ints, ints, ints));
+        Assert.Null(CityMap.Create(Size, 0, ints, bytes, bytes));
+        Assert.Null(CityMap.Create(0, 0, ints, bytes, ints));
+        Assert.Null(CityMap.Create(CityMap.GridSize + 1, 0, ints, bytes, ints));
+    }
+
+    [Fact]
+    public void OutsideTheMapThrows()
+    {
+        var map = Map();
+        Assert.Throws<ArgumentOutOfRangeException>(() => map.IsInside(-1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => map.IsInside(0, Size));
+    }
+
+    // Initial views checked in the original: Bridges, NAFTA and mission 38.
+    [Theory]
+    [InlineData(140, 97, 158, 28, 56)]
+    [InlineData(170, 119, 188, 80, 64)]
+    [InlineData(226, 145, 246, 163, 95)]
+    public void StartsWhereTheOriginalDoes(int size, int column, int row, int x, int y)
+    {
+        var ints = new byte[CityMap.GridCells * 4];
+        Assert.Equal((x, y), CityMap.Create(size, 0, ints, new byte[CityMap.GridCells], ints, column, row)!.Start);
+    }
+
+    [Fact]
+    public void OpenWaterCyclesFromItsOwnFrame()
+    {
+        Assert.Equal([1087, 1102, 1117, 1132, 1057, 1072], new GameImage("Pharaoh_Terrain", 1087).Frames().Select(f => f.Index));
+        Assert.Single(new GameImage("Pharaoh_Terrain", 1058).Frames());
+        Assert.Single(new GameImage("Pharaoh_Terrain", 1147).Frames());
+        Assert.Single(new GameImage("Pharaoh_Terrain", 1042).Frames());
+        Assert.Single(new GameImage("Expansion", 1057).Frames());
+    }
+}

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/City.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
+[ext_resource type="Script" path="res://Scripts/City/CityCamera.cs" id="camera"]
+
+[node name="City" type="Node2D"]
+script = ExtResource("script")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Black" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Terrain" type="TileMapLayer" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+y_sort_enabled = true
+script = ExtResource("terrain")
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("camera")

@@ -1,4 +1,5 @@
 using Godot;
+using Pharaoh.Core.GameData;
 using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.Core;
@@ -11,10 +12,27 @@ public record StartMap(string Path)       : StartRequest;
 /// <summary>Single point through which the menus start a game.</summary>
 public static class GameLauncher
 {
-	// The city does not exist yet: for now this only says so.
 	public static void Start(Node from, StartRequest request)
 	{
-		GD.Print($"GameLauncher: {request}");
-		ConfirmDialog.ShowNotice(from, "Not available yet", "The city itself has not been implemented yet.");
+		if (request is LoadSave)
+		{
+			ConfirmDialog.ShowNotice(from, "Not available yet", "Saved games can not be opened yet.");
+			return;
+		}
+
+		var map = request switch
+		{
+			StartMission mission => ScenarioFile.LoadMissionTerrain(GameFolder.Resolve(PharaohFiles.Scenarios) ?? string.Empty, mission.MissionId),
+			StartMap file        => ScenarioFile.LoadMapTerrain(file.Path),
+			_                    => null,
+		};
+		if (map == null)
+		{
+			ConfirmDialog.ShowNotice(from, "Map not available", "The map of this mission could not be read.");
+			return;
+		}
+
+		City.City.Map = map;
+		from.GetTree().ChangeSceneToFile("res://Ui/city.tscn");
 	}
 }
