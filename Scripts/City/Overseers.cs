@@ -36,8 +36,8 @@ public partial class Overseers : Control
 
 	public static bool IsReady(int overseer) => overseer is Political or Ratings or Commerce or Treasury;
 
-	/// <summary>The missions that ask for no rating do not have its overseer.</summary>
-	public static bool IsIn(int overseer, SavedCity city) => overseer != Ratings
+	/// <summary>The missions that ask for no rating do not have its overseer, and trade may come with a lesson.</summary>
+	public static bool IsIn(int overseer, SavedCity city) => overseer == Commerce ? city.Permissions.CanTrade : overseer != Ratings
 		|| city.Scenario is { Culture: not null } or { Prosperity: not null } or { Monument: not null } or { Kingdom: not null };
 
 	public void Open(int overseer, SavedCity city, CityLife life)

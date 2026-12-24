@@ -26,6 +26,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>A resource got to a granary or a storage yard, which has this much of it now.</summary>
         public event Action<int, int>? Stored;
+        /// <summary>A workshop or school of this type got its material.</summary>
+        public event Action<int>? Supplied;
 
         /// <summary>The man belongs to a building whose loads this part moves.</summary>
         public static bool Has(Building building) =>
@@ -188,12 +190,13 @@ namespace Pharaoh.Core.Simulation
             _city.DeleteFigure(man);
         }
 
-        private static void Deliver(Figure man, Building workshop)
+        private void Deliver(Figure man, Building workshop)
         {
             if (!workshop.InUse || BuildingCatalog.MaterialOf(workshop.Type) != man.Resource) return;
             workshop.IsExpecting = false;
             workshop.Goods      += man.Amount;
             man.Amount           = 0;
+            Supplied?.Invoke(workshop.Type);
         }
 
         private void Forget(Figure man)

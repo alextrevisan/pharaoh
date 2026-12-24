@@ -25,7 +25,7 @@ namespace Pharaoh.Core.GameData
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35)],
             [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64)],
-            [One(51), One(53)],
+            [One(BuildingCatalog.ScribalSchool), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(184), One(187), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],

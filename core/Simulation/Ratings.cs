@@ -13,6 +13,7 @@ namespace Pharaoh.Core.Simulation
         private const int Most = 100;
         private const int MonthsPerProsperity = 3;
         private const int PeoplePerTemple = 750, PeoplePerPatronTemple = 375;
+        private const int PupilsPerSchool = 300, OldestPupil = 13;
         private const int LastShantyLevel = 3, FirstManorLevel = 14;
         private const int MostShanties = 95, ManyManors = 10;
 
@@ -28,7 +29,7 @@ namespace Pharaoh.Core.Simulation
             new(_ => 0, Most, 50, 55, 65, 75, 85, 95, 100),   // senet
             new(_ => 0, Most, 70, 75, 80, 85, 90, 95, 100),   // zoo
             new(city => city.Worship(), Most, 0, 10, 25, 40, 60, 85, 100),
-            new(_ => 0, Most, 40, 45, 50, 60, 75, 85, 100),   // schools
+            new(city => city.Schools(), Most, 40, 45, 50, 60, 75, 85, 100),
             new(_ => 0, Most, 60, 65, 70, 75, 80, 90, 100),   // libraries
             new(city => city.Visited(house => house.Dentist > 0), 90, 15, 20, 25, 35, 50, 65, 100),
             new(city => city.Visited(house => house.Physician > 0), 90, 20, 25, 30, 40, 55, 70, 100),
@@ -102,6 +103,12 @@ namespace Pharaoh.Core.Simulation
 
         private int Stages(int type, int people) => ShareOfPeople((long)people * _city.Buildings().Count(b => b.Type == type
             && scene.StagesOf(b)[0].Workers > 0));
+
+        private int Schools()
+        {
+            int children = _city.PeopleAged(0, OldestPupil), places = PupilsPerSchool * _city.Buildings().Count(b => b.Type == BuildingCatalog.ScribalSchool && b.Workers > 0);
+            return children == 0 ? 0 : Math.Min(Most, places * Most / children);
+        }
 
         private int Visited(Func<Building, bool> isVisited) =>
             ShareOfPeople(_city.Buildings().Where(b => b.IsHouse && isVisited(b)).Sum(b => b.Population));

@@ -27,7 +27,9 @@ namespace Pharaoh.Core.GameData
         private static readonly int[] LessonsOfSecondMission = [0, 1, 2, 3, 4, 5, 15, 16];
         private static readonly int[] LessonsOfThirdMission  = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17];
         private static readonly int[] DetailsOfThirdMission  = [4, 8];
-        private const int FourthMission = 3;
+        private static readonly int[] LessonsOfFourthMission = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19];
+        private static readonly int[] DetailsOfFourthMission = [4, 5, 8, 12, 13];
+        private const int FourthMission = 3, FifthMission = 4;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrders = 113, EmpireCities = 142, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
@@ -177,6 +179,11 @@ namespace Pharaoh.Core.GameData
                 Teach(LessonsOfThirdMission);
                 file[Lessons][FourthMessage] = 1;
                 foreach (int detail in DetailsOfThirdMission) file[LessonDetails][detail] = 1;
+            }
+            else if (mission == FifthMission)
+            {
+                Teach(LessonsOfFourthMission);
+                foreach (int detail in DetailsOfFourthMission) file[LessonDetails][detail] = 1;
             }
             return city;
 

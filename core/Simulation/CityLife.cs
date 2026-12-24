@@ -90,6 +90,10 @@ namespace Pharaoh.Core.Simulation
             {
                 if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
             };
+            _industry.Supplied += type =>
+            {
+                if (type == BuildingCatalog.ScribalSchool) Teach(Lesson.Trade);
+            };
             _industry.Stored += (resource, stock) =>
             {
                 if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(Lesson.Industry);
@@ -176,7 +180,11 @@ namespace Pharaoh.Core.Simulation
                     _entertainment.Update();
                     break;
                 case DesirabilityStep: _desirability.Update(); break;
-                case EvolutionStep: _evolution.Update(); break;
+                case EvolutionStep:
+                    _evolution.Update();
+                    if (_city.Permissions.WillGive(Lesson.Education) && _city.Buildings().Any(b => b.Type == Permissions.HouseToTeach)) Teach(Lesson.Education);
+                    if (_city.Permissions.WillGive(Lesson.Monuments) && _storage.StockOf(Permissions.Bricks) >= Permissions.BricksToBuild) Teach(Lesson.Monuments);
+                    break;
                 case MergeStep:
                     _immigration.MergeHouses();
                     _fires.Burn();

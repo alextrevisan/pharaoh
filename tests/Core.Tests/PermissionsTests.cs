@@ -72,4 +72,20 @@ public class PermissionsTests
         Assert.True(permissions.Allows(BuildingCatalog.Firehouse));
         Assert.False(BuildingMenu.IsOpen(Education, permissions.Allows));
     }
+
+    [Fact]
+    public void FifthMissionOpensEducationAndTradeWithItsLessons()
+    {
+        const int reeds = 22;
+        var permissions = new Permissions(Scenario([6, 7]), new byte[26], mission: 4,
+            resources: new CityResources(new HashSet<int> { reeds }, new HashSet<int>()));
+        Assert.False(BuildingMenu.IsOpen(Education, permissions.Allows) || permissions.Allows(BuildingCatalog.PapyrusMaker) || permissions.CanTrade);
+        Assert.True(permissions.WillAllow(BuildingCatalog.ReedGatherer));
+
+        permissions.Give(Lesson.Education);
+        Assert.True(BuildingMenu.IsOpen(Education, permissions.Allows) && permissions.Allows(BuildingCatalog.PapyrusMaker) && permissions.Allows(BuildingCatalog.ReedGatherer));
+        Assert.False(permissions.CanTrade);
+        permissions.Give(Lesson.Trade);
+        Assert.True(permissions.CanTrade);
+    }
 }

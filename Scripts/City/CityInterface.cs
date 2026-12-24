@@ -265,6 +265,9 @@ public partial class CityInterface : Control
 		Lesson.Entertainment => 240,
 		Lesson.Industry => 259,
 		Lesson.Beautification => 256,
+		Lesson.Education => 254,
+		Lesson.Trade => 260,
+		Lesson.Monuments => 283,
 		Lesson.Fire  => 252,
 		Lesson.Food  => 239,
 		Lesson.Water => 255,
@@ -338,7 +341,7 @@ public partial class CityInterface : Control
 	/// <summary>The map of the kingdom. The missions with nobody to trade with do not have it.</summary>
 	private void OpenKingdom()
 	{
-		if (_city == null || !_city.Commerce.Partners.Any())
+		if (_city == null || !_city.Permissions.CanTrade || !_city.Commerce.Partners.Any())
 		{
 			Warn(GameText.Get(19, 11, "Not available in this assignment!"));
 			return;

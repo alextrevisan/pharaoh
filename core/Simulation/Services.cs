@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// Those who leave their building to wander the streets and serve the houses they pass: water carriers, fire
-    /// marshals, architects, tax collectors, priests and jugglers.
+    /// marshals, architects, tax collectors, priests, teachers and jugglers.
     /// </summary>
     internal class Services(CityScene scene, Walking walking, Fires fires)
     {
@@ -18,6 +18,10 @@ namespace Pharaoh.Core.Simulation
         private sealed record Round(int Building, int Figure, FigureAction Roaming, int Image, int Length, Action<Building> Serve)
         {
             public FigureAction Returning => Roaming + 1;
+            /// <summary>What is used up each time someone leaves.</summary>
+            public int Material { get; init; }
+            /// <summary>Those who leave less often than the others.</summary>
+            public bool IsRare { get; init; }
         }
 
         private static readonly Round[] Rounds =
@@ -31,6 +35,8 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; }),
             new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; }),
             new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
+            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, house => { if (house.IsHouse) house.School = FullService; })
+                { Material = 10, IsRare = true },
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
                 FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
@@ -52,18 +58,29 @@ namespace Pharaoh.Core.Simulation
             _      => null,
         };
 
+        private static int? RareDaysBetween(int staff) => staff switch
+        {
+            >= 100 => 5,
+            >= 75  => 10,
+            >= 50  => 25,
+            >= 25  => 50,
+            > 0    => 100,
+            _      => null,
+        };
+
         public void Send(Building building)
         {
             if (building.Walker != 0) return;
             if (ByBuilding[building.Type].FirstOrDefault(each => !Venues.Has(building.Type) || Entertainment.HasShow(building, each.Figure)) is not { } round) return;
             int needed = scene.Models[building.Type].Employees;
-            if (needed == 0 || DaysBetween(building.Workers * 100 / needed) is not { } days) return;
-            if (++building.DaysSinceWalker <= days) return;
+            if (needed == 0 || (round.IsRare ? RareDaysBetween(building.Workers * 100 / needed) : DaysBetween(building.Workers * 100 / needed)) is not { } days) return;
+            if (++building.DaysSinceWalker <= days || building.Goods < round.Material) return;
             building.DaysSinceWalker = 0;
             // There is nowhere to take the taxes.
             if (building.Type == BuildingCatalog.TaxCollector && !_city.Buildings().Any(b => BuildingCatalog.IsPalace(b.Type) && b.Workers > 0)) return;
             if (walking.Appear(round.Figure, building.Road, round.Roaming) is not { } figure) return;
             building.Walker = figure.Id;
+            building.Goods -= round.Material;
             figure.Image    = round.Image;
             walking.StartRoaming(figure, building, round.Length);
         }

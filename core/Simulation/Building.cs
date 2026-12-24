@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -115,7 +115,8 @@ namespace Pharaoh.Core.Simulation
         public byte Musicians      { get => Record[109]; set => Record[109] = value; }
         public byte Dancers        => Record[111];
         public byte Entertainment  { get => Record[128]; set => Record[128] = value; }
-        public byte Education      => Record[129];
+        public byte School         { get => Record[115]; set => Record[115] = value; }
+        public byte Education      { get => Record[129]; private set => Record[129] = value; }
         public byte Health         { get => Record[130]; private set => Record[130] = value; }
         public byte Physician      { get => Record[117]; set => Record[117] = value; }
         public byte Apothecary     { get => Record[118]; set => Record[118] = value; }
@@ -169,6 +170,7 @@ namespace Pharaoh.Core.Simulation
             foreach (byte god in Record.Slice(FirstGod, BuildingCatalog.Gods))
                 if (god > 0) gods++;
             Gods = gods;
+            Education = School > 0 ? (byte)1 : (byte)0;
             Health = Physician > 0 ? (byte)1 : (byte)0;
         }
 
@@ -199,6 +201,7 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Potter) Level = PotterLevel;
             if (type == BuildingCatalog.Brewery) Level = BreweryLevel;
             if (type == BuildingCatalog.PapyrusMaker) Level = PapyrusLevel;
+            if (type == BuildingCatalog.ScribalSchool) Level = SchoolLevel;
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (type == BuildingCatalog.Granary)
             {

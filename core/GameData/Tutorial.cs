@@ -2,9 +2,9 @@ namespace Pharaoh.Core.GameData
 {
     /// <summary>
     /// What the first missions teach step by step. Each lesson unlocks buildings. Gods and entertainment are of the
-    /// second one, industry and beautification of the third. The numbers are their places in the saved game.
+    /// second one, industry and beautification of the third, and the last three of the fifth. The numbers are their places in the saved game.
     /// </summary>
-    public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Industry = 7, Beautification = 9 }
+    public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Industry = 7, Beautification = 9, Education = 11, Trade = 12, Monuments = 13 }
 
     /// <summary>The numbers of the resources a city makes and of those it can buy.</summary>
     internal sealed record CityResources(IReadOnlySet<int> Made, IReadOnlySet<int> Bought);
@@ -23,6 +23,10 @@ namespace Pharaoh.Core.GameData
         internal const int GoldToWorship = 500;
         /// <summary>Pottery in a storage yard for the lesson about beautification.</summary>
         internal const int PotteryToBeautify = 200;
+        /// <summary>Bricks in the storage yards for the lesson about monuments.</summary>
+        internal const int BricksToBuild = 100, Bricks = 12;
+        /// <summary>The type of a spacious apartment, for the lesson about education.</summary>
+        internal const int HouseToTeach = 19;
 
         // In the scenario, what each god is to the city. Zero for the unknown ones.
         private const int GodsAt = 10;
@@ -33,11 +37,15 @@ namespace Pharaoh.Core.GameData
 
         internal Permissions(byte[] scenario, byte[] lessons, int mission = 0, byte[]? details = null,
             CityResources? resources = null) =>
-            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission) =
-            (scenario, lessons, details, resources, mission == 1, mission == 2);
+            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission, IsFifthMission) =
+            (scenario, lessons, details, resources, mission == 1, mission == 2, mission == 4);
 
         public bool IsSecondMission { get; }
         public bool IsThirdMission { get; }
+        public bool IsFifthMission { get; }
+
+        /// <summary>The overseer of commerce and the map of the kingdom come with a lesson in the fifth mission.</summary>
+        public bool CanTrade => !IsFifthMission || WasGiven(Lesson.Trade);
 
         /// <summary>The first mission allows nothing by itself: everything comes with the lessons.</summary>
         public bool IsFirstMission
@@ -61,6 +69,7 @@ namespace Pharaoh.Core.GameData
                          Lesson.Gods          => [10],
                          Lesson.Entertainment => [11],
                          Lesson.Industry      => [1],
+                         Lesson.Education     => [9],
                          _                    => [],
                      })
                 if (_details is { } details && detail < details.Length) details[detail] = 1;
@@ -72,6 +81,7 @@ namespace Pharaoh.Core.GameData
             {
                 Lesson.Gods or Lesson.Entertainment      => IsSecondMission,
                 Lesson.Industry or Lesson.Beautification => IsThirdMission,
+                Lesson.Education or Lesson.Trade or Lesson.Monuments => IsFifthMission,
                 _                                        => IsFirstMission,
             };
 
@@ -83,11 +93,13 @@ namespace Pharaoh.Core.GameData
         internal int RoleOf(int god) => _scenario[GodsAt + god * 2];
 
         /// <summary>The building is allowed, or will be once the lesson about it comes.</summary>
-        internal bool WillAllow(int type) => Allows(type) || IsThirdMission && ThirdLessonOf(type) != null
+        internal bool WillAllow(int type) => Allows(type) || IsThirdMission && ThirdLessonOf(type) != null || IsFifthMission && FifthLessonOf(type) != null
             || IsFirstMission && LessonOf(type) != null;
 
         public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
             : IsThirdMission && ThirdLessonOf(type) is { } needed ? WasGiven(needed)
+            : IsFifthMission && FifthLessonOf(type) is { } last ? WasGiven(last)
+            : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
             : BuildingCatalog.MaterialOf(type) is { } material ? Makes(material) || _resources!.Bought.Contains(material)
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
@@ -117,6 +129,14 @@ namespace Pharaoh.Core.GameData
             _              => null,
         };
 
+        private static Lesson? FifthLessonOf(int type) => type switch
+        {
+            BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.ScribalSchool => Lesson.Education,
+            _ => null,
+        };
+
+        private const int SchoolFlag = 16;
+
         // Zero for what every city has, and null for what is not known yet.
         private static int? FlagOf(int type) => type switch
         {
@@ -130,7 +150,6 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => 12,
             35                          => 13,
             32                          => 14,
-            51                          => 16,
             53                          => 17,
             BuildingCatalog.WaterSupply => 18,
             49                          => 19,

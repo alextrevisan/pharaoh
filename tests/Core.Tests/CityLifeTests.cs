@@ -7,7 +7,7 @@ public class CityLifeTests
     private const int Size = 40, Border = (CityMap.GridSize - Size) / 2;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
-        "115,Hunting Lodge,{,20,-4,1,1,4,6,25,0,0,0,}\n70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
+        "51,Scribal School,{,150,4,1,-1,4,10,0,0,0,0,}\n115,Hunting Lodge,{,20,-4,1,1,4,6,25,0,0,0,}\n70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
         + "167,Firehouse,{,30,-2,1,1,2,6,2,0,0,100,}\n81,Engineers' Post,{,30,0,0,0,0,5,0,2,0,50,}\n"
         + "92,Well,{,5,1,1,-1,1,0,0,0,0,0,}\n180,Water Supply,{,50,4,1,-1,4,5,0,0,0,0,}\n10,Hut,{,10,-2,1,1,3,0,15,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,-10,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n"
@@ -710,5 +710,30 @@ public class CityLifeTests
             }
         }
         Assert.Equal(100, life.StockOf(23));
+    }
+
+    [Fact]
+    public void TeachersUsePapyrusAndEducateTheHouses()
+    {
+        Build(BuildTool.House, (12, 9), (24, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.ScribalSchool), (9, 8), (9, 8));
+        var school = Only(BuildingCatalog.ScribalSchool);
+        var house  = _city.Buildings().First(b => b.IsHouse);
+        Teach(10);
+        Assert.Equal(0, school.Walker); // there is no papyrus
+
+        school.Goods = 25;
+        Teach(10);
+        Assert.Equal((15, 1), (school.Goods, (int)house.Education));
+
+        void Teach(int days)
+        {
+            for (int day = 0; day < days; day++)
+            {
+                school.HousesFound = 300; // everyone knows it
+                Days(1);
+            }
+        }
     }
 }

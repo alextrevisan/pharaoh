@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
             WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
-            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
+            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
@@ -71,12 +71,13 @@ namespace Pharaoh.Core.GameData
         /// <summary>Takes from the land what only some cities have. Gold has a permission of its own.</summary>
         public static bool IsRaw(int type) => type != GoldMine && ResourceOf(type) != 0 && MaterialOf(type) == null;
 
-        /// <summary>The resource a workshop needs, or null for the other buildings.</summary>
+        /// <summary>The resource a workshop or school needs, or null for the other buildings.</summary>
         public static int? MaterialOf(int type) => type switch
         {
             Potter  => Clay,
             Brewery => Barley,
             PapyrusMaker => Reeds,
+            ScribalSchool => Papyrus,
             _       => null,
         };
 
@@ -101,7 +102,7 @@ namespace Pharaoh.Core.GameData
             General(Apothecary, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),
             General(49, 1, 1273, Sector.Health), General(Physician, 2, 1299, Sector.Health),
             General(WaterSupply, 2, 1344, Sector.Health, Site.Groundwater), General(Well, 1, 1340, Sector.None, Site.Groundwater),
-            General(51, 2, 1205, Sector.Education), General(53, 3, 1186, Sector.Education),
+            General(ScribalSchool, 2, 1205, Sector.Education), General(53, 3, 1186, Sector.Education),
             General(60, 3, 2675, Sector.Religion), General(61, 3, 2714, Sector.Religion),
             General(62, 3, 2701, Sector.Religion), General(64, 3, 2727, Sector.Religion),
             General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(144, 1, 2744),

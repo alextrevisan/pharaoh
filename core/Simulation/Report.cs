@@ -53,7 +53,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183,
             [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
@@ -160,6 +160,11 @@ namespace Pharaoh.Core.Simulation
                 return type == BuildingCatalog.Firehouse ? report with { Below = [Line(section, 1)] } : report;
             }
             if (type == BuildingCatalog.WaterSupply || Schools.Contains(type)) return report with { Text = [Line(section, RoundsLine(staff) - 2)] };
+            if (type == BuildingCatalog.ScribalSchool) return report with
+            {
+                Text = [new ReportLine(building.Goods, new GameTextLine(Resources, BuildingCatalog.MaterialOf(type)!.Value)) { Resource = BuildingCatalog.MaterialOf(type)!.Value },
+                        Line(section, staff == 0 || building.Goods == 0 ? 2 : 3)],
+            };
             if (Offices.Contains(type)) return report with { Text = [Line(section, staff == 0 ? 2 : 3)] };
             if (type == BuildingCatalog.TaxCollector || BuildingCatalog.IsPalace(type))
             {

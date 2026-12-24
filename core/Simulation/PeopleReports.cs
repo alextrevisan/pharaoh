@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>What people and animals tell about themselves in the information panel.</summary>
     internal static class PeopleReports
     {
-        private const int Most = 7, Types = 64, Buildings = 28, Resources = 23, Trade = 129, UnitsOf = 20, CityNames = 21;
+        private const int Most = 7, Types = 64, Buildings = 28, Resources = 23, Trade = 129, UnitsOf = 20, CityNames = 195;
         private const int FirstAnimal = 68, LastAnimal = 70;
         private static readonly int[] Beasts = [82, 83, 84, 102, 103, 104, 106];
         private const int Priest = 27;
