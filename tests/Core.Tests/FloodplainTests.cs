@@ -11,6 +11,7 @@ public class FloodplainTests
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n196,Fig Farm,{,40,-2,1,1,2,10,0,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,0,0,0,0,}\n"
         + "109,Clay Pit,{,40,-3,1,1,2,8,0,0,0,0,}\n114,Potter,{,60,-4,1,1,4,12,0,0,0,0,}\n72,Storage Yard,{,70,-5,2,2,3,6,0,0,0,0,}\n"
+        + "110,Brewery,{,75,-5,1,1,5,12,0,0,0,0,}\n"
         + "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n180,Water Supply,{,50,4,1,-1,4,5,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
@@ -25,6 +26,7 @@ public class FloodplainTests
         BitConverter.TryWriteBytes(file[75].AsSpan(908), (short)(Size - 1));
         BitConverter.TryWriteBytes(file[75].AsSpan(910), (short)10);
         BitConverter.TryWriteBytes(file[37], -100);
+        (file[142][0], file[142][30], file[142][31]) = (1, 6, 11); // the city makes figs and clay
         BitConverter.TryWriteBytes(file[147], 240);
         BitConverter.TryWriteBytes(file[147].AsSpan(4), 60);
         BitConverter.TryWriteBytes(file[147].AsSpan(20), 100);
@@ -169,6 +171,22 @@ public class FloodplainTests
         _construction.Preview(BuildTool.Clear, (15, 12), (15, 12));
         _construction.Commit();
         Assert.DoesNotContain(_city.Buildings(), b => b.Type is BuildingCatalog.StorageYard or BuildingCatalog.StorageSpace);
+    }
+
+    [Fact]
+    public void YardsTakeMaterialToTheWorkshops()
+    {
+        const int barley = 14;
+        Settle();
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.StorageYard, 14, 11));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Brewery, 12, 8));
+        var stock = new Storage(new CityScene(_city, Models, new Random(1)));
+        Assert.Equal(400, stock.Add(Only(BuildingCatalog.StorageYard), barley, 400));
+        Days(60);
+        Assert.True(stock.StockOf(Only(BuildingCatalog.StorageYard), barley) <= 300);
+        var brewery = Only(BuildingCatalog.Brewery);
+        Assert.Equal(9, brewery.Level); // the original takes it for a potter otherwise
+        Assert.True(brewery.Goods > 0 || brewery.Progress > 0);
     }
 
     [Fact]

@@ -27,17 +27,25 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Deletes the building and its link to the map. The terrain is up to the caller.</summary>
         public void Remove(Building building)
         {
+            if (Venues.Has(building.Type))
+            {
+                FreeCrossing(building);
+                return;
+            }
             if (building.IsHouse) City.RemovePeople(building.Population, Random);
             for (int y = building.Y; y < building.Y + building.Size; y++)
                 for (int x = building.X; x < building.X + building.Size; x++)
                     if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
-            if (building.Type == BuildingCatalog.Booth) FreeCrossing(building);
             City.RemoveOrders(building);
             if (building.Type == BuildingCatalog.StorageYard)
                 foreach (var space in SquareFrom(building).Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
                     if (space.Type == BuildingCatalog.StorageSpace) Remove(space);
             building.Delete();
         }
+
+        /// <summary>The cells that are lost with the building. The roads under a venue stay.</summary>
+        public (int X, int Y)[] GroundOf(Building building) => Venues.Has(building.Type)
+            ? VenueOf(building).Where(at => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0).ToArray() : SquareFrom(building);
 
         /// <summary>The cells of a building, with the spaces of a storage yard.</summary>
         public static (int X, int Y)[] SquareFrom(Building building)
@@ -57,12 +65,38 @@ namespace Pharaoh.Core.Simulation
             return near.Length == 0 ? null : near.MinBy(b => distances[b.Road.X, b.Road.Y]);
         }
 
-        /// <summary>The roads under a booth are roads again.</summary>
-        private void FreeCrossing(Building booth)
+        /// <summary>The cells of the whole venue a stage belongs to.</summary>
+        private (int X, int Y)[] VenueOf(Building stage) => Venues.Find(Map, stage.X, stage.Y) is { } venue
+            ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y)).ToArray() : ScanVenue(stage);
+
+        // While it is being cleared its images are already gone, but the cells still have its numbers.
+        private (int X, int Y)[] ScanVenue(Building stage)
         {
-            foreach (var at in Construction.SquareOf(booth.X, booth.Y).Where(at => Map.Contains(at.X, at.Y)))
+            var ids = StagesOf(stage).Select(part => part.Id).ToHashSet();
+            return (from y in Enumerable.Range(stage.Y - 2, 5)
+                from x in Enumerable.Range(stage.X - 2, 5)
+                where Map.Contains(x, y) && ids.Contains(City.BuildingAt(x, y))
+                select (x, y)).ToArray();
+        }
+
+        /// <summary>All the stages of a venue. Each one knows the one before and the one after.</summary>
+        public Building[] StagesOf(Building stage)
+        {
+            var stages = new List<Building> { stage };
+            for (int id = stage.Previous; id != 0 && stages.All(s => s.Id != id); id = City.Building(id).Previous) stages.Insert(0, City.Building(id));
+            for (int id = stage.Next; id != 0 && stages.All(s => s.Id != id); id = City.Building(id).Next) stages.Add(City.Building(id));
+            return stages.Where(s => s.InUse && Venues.Has(s.Type)).ToArray();
+        }
+
+        /// <summary>The roads under a venue are roads again, and all its stages are gone.</summary>
+        private void FreeCrossing(Building stage)
+        {
+            var cells  = VenueOf(stage);
+            var stages = StagesOf(stage);
+            foreach (var part in stages) part.Delete();
+            foreach (var at in cells)
             {
-                if (City.BuildingAt(at.X, at.Y) == booth.Id) City.SetBuildingAt(at.X, at.Y, 0);
+                City.SetBuildingAt(at.X, at.Y, 0);
                 var cell = Map.CellAt(at.X, at.Y);
                 if ((cell.Terrain & (Terrain.Road | Terrain.Building)) != (Terrain.Road | Terrain.Building)) continue;
                 SetCell(at, new CityCell(Map.NumberOf(Construction.RoadFor(Map, at)), CityMap.SingleCell, cell.Terrain & ~Terrain.Building));

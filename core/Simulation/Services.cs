@@ -26,10 +26,14 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
             new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, building => building.DamageRisk = 0),
             new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
+            new(BuildingCatalog.Bandstand, Entertainment.Musician, (FigureAction)13, Entertainment.MusicianImage, 512, house => { if (house.IsHouse) house.Musicians = FullService; }),
+            new(BuildingCatalog.Bandstand, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
+            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; }),
+            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; }),
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
                 FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
-        private static readonly Dictionary<int, Round> ByBuilding = Rounds.ToDictionary(round => round.Building);
+        private static readonly ILookup<int, Round> ByBuilding = Rounds.ToLookup(round => round.Building);
         private static readonly HashSet<int> Figures = Rounds.Select(round => round.Figure).ToHashSet();
 
         private readonly SavedCity _city = scene.City;
@@ -49,8 +53,8 @@ namespace Pharaoh.Core.Simulation
 
         public void Send(Building building)
         {
-            if (!ByBuilding.TryGetValue(building.Type, out var round) || building.Walker != 0) return;
-            if (building is { Type: BuildingCatalog.Booth, DaysOfShow: 0 }) return;
+            if (building.Walker != 0) return;
+            if (ByBuilding[building.Type].FirstOrDefault(each => !Venues.Has(building.Type) || Entertainment.HasShow(building, each.Figure)) is not { } round) return;
             int needed = scene.Models[building.Type].Employees;
             if (needed == 0 || DaysBetween(building.Workers * 100 / needed) is not { } days) return;
             if (++building.DaysSinceWalker <= days) return;
@@ -64,7 +68,7 @@ namespace Pharaoh.Core.Simulation
         public void Move(Figure figure)
         {
             var building = _city.Building(figure.Building);
-            if (!building.InUse || building.Walker != figure.Id || !ByBuilding.TryGetValue(building.Type, out var round))
+            if (!building.InUse || building.Walker != figure.Id || ByBuilding[building.Type].FirstOrDefault(each => each.Figure == figure.Type) is not { } round)
             {
                 _city.DeleteFigure(figure);
                 return;

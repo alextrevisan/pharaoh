@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -27,22 +27,37 @@ namespace Pharaoh.Core.GameData
         public const int BurningRuin = 99;
         public const int HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
-            Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199;
+            Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
+            BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
+            Brewery = 110, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
+            SmallStatue = 41, MediumStatue = 42, LargeStatue = 43;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
 
-        private const int FirstPalace = 187, LastPalace = 189;
+        private const int FirstPalace = 187, LastPalace = 189, CattleRanch = 194;
 
-        public static bool IsFarm(int type) => type == FigFarm;
+        /// <summary>It changes the ground and is not a building once it is there.</summary>
+        public static bool IsGround(int type) => type is Garden or Plaza;
+
+        public static bool IsFarm(int type) => type is FigFarm or >= BarleyFarm and <= ChickpeaFarm;
 
         // Numbers of the resources.
-        private const int Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13, Gold = 21;
+        private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13,
+            Barley = 14, Beer = 15, Flax = 16, Gold = 21;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
         {
             FigFarm      => Figs,
+            GrainFarm    => Grain,
+            LettuceFarm  => Lettuce,
+            ChickpeaFarm => Chickpeas,
+            PomegranateFarm => Pomegranates,
+            BarleyFarm   => Barley,
+            FlaxFarm     => Flax,
+            CattleRanch  => Meat,
+            Brewery      => Beer,
             HuntingLodge => GameMeat,
             ClayPit      => Clay,
             Potter       => Pottery,
@@ -50,8 +65,16 @@ namespace Pharaoh.Core.GameData
             _            => 0,
         };
 
+        /// <summary>Takes from the land what only some cities have. Gold has a permission of its own.</summary>
+        public static bool IsRaw(int type) => type != GoldMine && ResourceOf(type) != 0 && MaterialOf(type) == null;
+
         /// <summary>The resource a workshop needs, or null for the other buildings.</summary>
-        public static int? MaterialOf(int type) => type == Potter ? Clay : null;
+        public static int? MaterialOf(int type) => type switch
+        {
+            Potter  => Clay,
+            Brewery => Barley,
+            _       => null,
+        };
 
         public static bool IsPalace(int type) => type is >= FirstPalace and <= LastPalace;
 
@@ -65,21 +88,23 @@ namespace Pharaoh.Core.GameData
 
         private static readonly BuildingKind[] Kinds =
         [
-            // The stage of the booth. The rest of its square is over the roads of a crossing.
-            General(Booth, 2, 1094, Sector.Entertainment, Site.Crossing),
-            General(JugglerSchool, 2, 1071, Sector.Entertainment), General(34, 3, 1070, Sector.Entertainment),
+            // The stages. The rest of their squares is over the roads of a crossing.
+            General(Booth, 2, 1094, Sector.Entertainment, Site.Crossing), General(Bandstand, 3, 1096, Sector.Entertainment, Site.Crossing),
+            General(JugglerSchool, 2, 1071, Sector.Entertainment), General(Conservatory, 3, 1070, Sector.Entertainment),
             General(35, 4, 1069, Sector.Entertainment), General(32, 4, 1100, Sector.Entertainment),
-            General(41, 1, 2301), General(42, 2, 2305), General(43, 3, 2317),
-            General(46, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),
-            General(49, 1, 1273, Sector.Health), General(206, 2, 1299, Sector.Health),
+            General(SmallStatue, 1, 2301), General(MediumStatue, 2, 2305), General(LargeStatue, 3, 2317),
+            General(Garden, 1, Beautification.FirstGarden), General(Plaza, 1, Beautification.FirstPlaza, Sector.None, Site.PavedRoad),
+            General(Apothecary, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),
+            General(49, 1, 1273, Sector.Health), General(Physician, 2, 1299, Sector.Health),
             General(WaterSupply, 2, 1344, Sector.Health, Site.Groundwater), General(Well, 1, 1340, Sector.None, Site.Groundwater),
             General(51, 2, 1205, Sector.Education), General(53, 3, 1186, Sector.Education),
             General(60, 3, 2675, Sector.Religion), General(61, 3, 2714, Sector.Religion),
             General(62, 3, 2701, Sector.Religion), General(64, 3, 2727, Sector.Religion),
             General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(144, 1, 2744),
             General(Bazaar, 2, 816, Sector.Food), General(Granary, 4, 2284, Sector.Food),
-            General(HuntingLodge, 2, 1050, Sector.Food), General(194, 3, 2200, Sector.Food),
-            General(WorkCamp, 2, 2177, Sector.Food), General(FigFarm, 3, 2169, Sector.None, Site.Floodplain),
+            General(HuntingLodge, 2, 1050, Sector.Food), General(CattleRanch, 3, 2200, Sector.Food),
+            General(WorkCamp, 2, 2177, Sector.Food), Farm(FigFarm),
+            Farm(GrainFarm), Farm(LettuceFarm), Farm(ChickpeaFarm), Farm(PomegranateFarm), Farm(BarleyFarm), Farm(FlaxFarm),
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
@@ -91,7 +116,7 @@ namespace Pharaoh.Core.GameData
             General(195, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(162, 2, 927, Sector.Industry, Site.NearRock), General(217, 2, 930, Sector.Industry, Site.NearRock),
             General(216, 2, 925, Sector.Industry, Site.NearRock),
-            General(110, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),
+            General(Brewery, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),
             General(113, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(203, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(179, 2, 870, Sector.Industry),
@@ -100,16 +125,18 @@ namespace Pharaoh.Core.GameData
         ];
 
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
-        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.ToDictionary(kind => kind.Image);
+        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !IsFarm(kind.Type) && !IsGround(kind.Type)).ToDictionary(kind => kind.Image);
 
         public static IEnumerable<BuildingKind> All => Kinds;
 
         /// <summary>Null if the type is not one of the square buildings.</summary>
         public static BuildingKind? Find(int type) => ByType.GetValueOrDefault(type);
 
-        /// <summary>The building drawn with this image, or null.</summary>
+        /// <summary>The building drawn with this image, or null. All the farms have the same images: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
             Floodplain.IsSoil(image) ? Find(FigFarm) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
+
+        private static BuildingKind Farm(int type) => General(type, 3, 2169, Sector.None, Site.Floodplain);
 
         private static BuildingKind General(int type, int size, int image, Sector sector = Sector.None, Site site = Site.Anywhere) =>
             new(type, size, new GameImage("Pharaoh_General", image), sector, site);

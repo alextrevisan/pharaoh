@@ -116,6 +116,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     case Hunting.Hunter: _hunting.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
+                    case Industry.YardMan: _industry.MoveYardMan(figure); break;
                     case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
                     case Farming.Peasant: _farming.Move(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
@@ -124,7 +125,7 @@ namespace Pharaoh.Core.Simulation
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
-                    case Entertainment.Juggler when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
+                    case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
                 }
 
@@ -183,7 +184,7 @@ namespace Pharaoh.Core.Simulation
             where !figure.IsHidden && figure.Image > FirstSprite
             select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type == Carts.Man && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
+                figure.Type is Carts.Man or Industry.YardMan && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
@@ -194,7 +195,7 @@ namespace Pharaoh.Core.Simulation
                 for (int i = 0; i < cells; i++)
                 {
                     var at = (X: farm.X + i % farm.Size, Y: farm.Y + i / farm.Size);
-                    if ((_map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0) yield return (at, Floodplain.Crop(stages - i * Floodplain.CropStages));
+                    if ((_map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0) yield return (at, Floodplain.Crop(farm.Type, stages - i * Floodplain.CropStages));
                 }
             }
         }
@@ -206,7 +207,7 @@ namespace Pharaoh.Core.Simulation
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
 
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
-        public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells)
+        public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
             int before = _city.Population;
             foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
@@ -218,20 +219,19 @@ namespace Pharaoh.Core.Simulation
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _immigration.CreateLot(x, y);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
-                    Create(kind, x, y);
+                    Create(BuildingCatalog.IsFarm(kind.Type) && placed != null ? placed : kind, x, y);
             }
             if (_city.Population != before) StatusChanged?.Invoke();
         }
 
         private void Create(BuildingKind kind, int x, int y)
         {
-            if (_city.NewBuilding() is not { } building) return;
-            if (kind.Type == BuildingCatalog.Booth)
+            if (Venues.Has(kind.Type))
             {
-                building.Create(kind.Type, x, y, 1, _map);
-                foreach (var (column, row) in Construction.SquareOf(x, y)) _city.SetBuildingAt(column, row, building.Id);
+                _entertainment.Build(x, y);
                 return;
             }
+            if (_city.NewBuilding() is not { } building) return;
             if (kind.Type == BuildingCatalog.StorageYard)
             {
                 building.Create(kind.Type, x, y, 1, _map);
@@ -282,6 +282,7 @@ namespace Pharaoh.Core.Simulation
                 _food.Send(building);
                 _entertainment.Send(building);
                 _farming.Send(building);
+                _industry.Send(building);
             }
         }
     }

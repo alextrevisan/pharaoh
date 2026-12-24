@@ -12,8 +12,12 @@ namespace Pharaoh.Core.Simulation
     {
         private const FigureAction Waiting = (FigureAction)8, ToYard = (FigureAction)9, ToGranary = (FigureAction)10,
             ToWorkshop = (FigureAction)11, Returning = (FigureAction)15;
+        private const FigureAction FromYard = (FigureAction)9, BackToYard = (FigureAction)11; // of the men of the yards
         private const int StepsBetweenTries = 30;
         private const int MostMaterial = 200;
+
+        /// <summary>Someone who takes material from a storage yard to a workshop.</summary>
+        public const int YardMan = 9;
 
         /// <summary>The progress a load takes. Workshops use one load of material for each they make.</summary>
         public const int RawProgress = 200, WorkshopProgress = 400;
@@ -25,7 +29,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The man belongs to a building whose loads this part moves.</summary>
         public static bool Has(Building building) =>
-            BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter;
+            BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter or BuildingCatalog.Brewery;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
@@ -103,7 +107,7 @@ namespace Pharaoh.Core.Simulation
         {
             int resource = man.Resource;
             if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && b is { Workers: > 0, GranarySpace: > 0 } && _city.Accepts(b, resource));
-            else if (!Try(ToWorkshop, b => BuildingCatalog.MaterialOf(b.Type) == resource && b.Goods < MostMaterial && !IsExpected(b)))
+            else if (!Try(ToWorkshop, b => Needs(b, resource)))
                 Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanStore(b, resource));
 
             bool Try(FigureAction action, Func<Building, bool> fits)
@@ -116,25 +120,86 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private bool IsExpected(Building workshop) =>
-            _city.Figures().Any(f => f is { Type: Carts.Man, Action: ToWorkshop } && f.Target == workshop.Id);
+        private bool Needs(Building workshop, int material) =>
+            BuildingCatalog.MaterialOf(workshop.Type) == material && workshop.Goods < MostMaterial && !IsExpected(workshop);
+
+        private bool IsExpected(Building workshop) => _city.Figures().Any(f => f.Target == workshop.Id
+            && f is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard });
+
+        /// <summary>A storage yard takes a load of material to the closest workshop that lacks it.</summary>
+        public void Send(Building yard)
+        {
+            if (yard.Type != BuildingCatalog.StorageYard || yard.Walker != 0) return;
+            if (Services.DaysBetween(yard.Workers * 100 / scene.Models[yard.Type].Employees) is not { } days) return;
+            if (++yard.DaysSinceWalker <= days) return;
+            yard.DaysSinceWalker = 0;
+            foreach (int material in storage.SpacesOf(yard).Where(space => space.Goods > 0).Select(space => space.Stored).Distinct().ToArray())
+            {
+                if (storage.StockOf(yard, material) < Carts.Load) continue;
+                if (scene.Nearest(yard.Road, _city.Buildings().Where(b => Needs(b, material))) is not { } workshop) continue;
+                if (walking.Appear(YardMan, yard.Road, FromYard) is not { } man) return;
+                if (!walking.Head(man, workshop.Road, onRoads: true))
+                {
+                    _city.DeleteFigure(man);
+                    continue;
+                }
+                (man.Building, man.Target, man.Resource) = (yard.Id, workshop.Id, (byte)material);
+                man.Amount = storage.Take(yard, material, Carts.Load);
+                man.Image  = Carts.ManImage + man.Direction;
+                Carts.Show(man);
+                yard.Walker = man.Id;
+                workshop.IsExpecting = true;
+                return;
+            }
+        }
+
+        public void MoveYardMan(Figure man)
+        {
+            var yard = _city.Building(man.Building);
+            if (yard.InUse && yard.Walker == man.Id)
+            {
+                if (walking.Walk(man))
+                {
+                    Walking.Animate(man, Carts.ManImage);
+                    Carts.Show(man);
+                    return;
+                }
+                if (man.Action == FromYard)
+                {
+                    Deliver(man, _city.Building(man.Target));
+                    if (yard.HasRoad && walking.Head(man, yard.Road, onRoads: true))
+                    {
+                        man.Action = BackToYard;
+                        return;
+                    }
+                }
+                // What the workshop did not take, as it is gone, goes back.
+                if (man.Amount > 0) storage.Add(yard, man.Resource, man.Amount);
+                yard.Walker = 0;
+            }
+            else Forget(man);
+            _city.DeleteFigure(man);
+        }
+
+        private static void Deliver(Figure man, Building workshop)
+        {
+            if (!workshop.InUse || BuildingCatalog.MaterialOf(workshop.Type) != man.Resource) return;
+            workshop.IsExpecting = false;
+            workshop.Goods      += man.Amount;
+            man.Amount           = 0;
+        }
 
         private void Forget(Figure man)
         {
             var target = _city.Building(man.Target);
-            if (man.Action == ToWorkshop && target.InUse) target.IsExpecting = false;
+            if (man is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard } && target.InUse) target.IsExpecting = false;
         }
 
         private void Unload(Figure man)
         {
             var to = _city.Building(man.Target);
             if (!to.InUse) return;
-            if (man.Action == ToWorkshop && BuildingCatalog.MaterialOf(to.Type) == man.Resource)
-            {
-                to.IsExpecting = false;
-                to.Goods      += man.Amount;
-                man.Amount     = 0;
-            }
+            if (man.Action == ToWorkshop) Deliver(man, to);
             else if (man.Action == ToGranary && to.Type == BuildingCatalog.Granary)
             {
                 int fits = Math.Min(to.GranarySpace, man.Amount);

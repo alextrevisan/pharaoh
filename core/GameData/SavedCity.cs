@@ -25,9 +25,12 @@ namespace Pharaoh.Core.GameData
         // What the original has at the start of the second mission.
         private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
         private static readonly int[] LessonsOfSecondMission = [0, 1, 2, 3, 4, 5, 15, 16];
+        private static readonly int[] LessonsOfThirdMission  = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17];
+        private static readonly int[] DetailsOfThirdMission  = [4, 8];
+        private const int FourthMission = 3;
         // The message that opens each of these missions was shown.
-        private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17;
-        private const int StorageOrders = 113, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
+        private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
+        private const int StorageOrders = 113, EmpireCities = 142, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
         private const int Fertility = 135, RiverChunk = 147;
 
         // In the city data. The treasury appears twice.
@@ -59,7 +62,19 @@ namespace Pharaoh.Core.GameData
             (File, Map, Scenario) = (file, map, scenario);
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
-                file.Mission, file[LessonDetails]);
+                file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
+        }
+
+        /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
+        private static CityResources? ResourcesOf(byte[] cities)
+        {
+            const int size = 98, kindAt = 24, madeAt = 30, boughtAt = 52, end = 68, ours = 0, used = 1;
+            for (int at = 0; at + size <= cities.Length; at += size)
+                if (cities[at] == used && cities[at + kindAt] == ours)
+                    return new CityResources(List(at + madeAt, at + boughtAt), List(at + boughtAt, at + end));
+            return null;
+
+            HashSet<int> List(int from, int to) => cities[from..to].Where(resource => resource != 0).Select(resource => (int)resource).ToHashSet();
         }
 
         public int Funds
@@ -142,6 +157,12 @@ namespace Pharaoh.Core.GameData
             {
                 Teach(LessonsOfSecondMission);
                 file[Lessons][ThirdMessage] = 1;
+            }
+            else if (mission == FourthMission)
+            {
+                Teach(LessonsOfThirdMission);
+                file[Lessons][FourthMessage] = 1;
+                foreach (int detail in DetailsOfThirdMission) file[LessonDetails][detail] = 1;
             }
             return city;
 
@@ -481,7 +502,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the city knows about the river, by its place in the saved game. The season is in 392nds of a year.</summary>
-    internal enum River { Season = 0, Duration = 1, Next = 5, NextCopy = 7, Current = 8 }
+    internal enum River { Season = 0, Duration = 1, Usual = 2, Next = 5, NextCopy = 7, Current = 8 }
 
     public enum TimePassed { Step, Day, Month, Year }
 }

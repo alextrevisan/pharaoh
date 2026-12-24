@@ -11,7 +11,14 @@ namespace Pharaoh.Core.GameData
         private const int FirstDry = 904, Kinds = 2, Stages = 6;
         private const int OpenWater = 1157, WaterKinds = 6, LastWater = 1245;
         private const int FirstSoil = 2169, Soils = 8;
-        private const int FirstCrop = 2248;
+
+        // The first image of the plants of each farm.
+        private static readonly Dictionary<int, int> Crops = new()
+        {
+            [BuildingCatalog.GrainFarm] = 2242, [BuildingCatalog.FigFarm] = 2248, [BuildingCatalog.BarleyFarm] = 2254,
+            [BuildingCatalog.LettuceFarm] = 2260, [BuildingCatalog.PomegranateFarm] = 2266, [BuildingCatalog.ChickpeaFarm] = 2272,
+            [BuildingCatalog.FlaxFarm] = 2278,
+        };
 
         public const int FullGrowth = Stages - 1;
 
@@ -67,12 +74,12 @@ namespace Pharaoh.Core.GameData
         public static bool IsSoil(GameImage? image) => image is { Archive: Buildings, Index: >= FirstSoil and < FirstSoil + Soils };
 
         /// <summary>The plants of one cell of a farm, from the first stage to the last.</summary>
-        public static GameImage Crop(int stage) => new(Buildings, FirstCrop + Math.Clamp(stage, 0, Stages - 1));
+        public static GameImage Crop(int farm, int stage) => new(Buildings, Crops[farm] + Math.Clamp(stage, 0, Stages - 1));
 
         public static int CropStages => Stages;
 
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstDry, Kinds * Stages).Concat(Enumerable.Range(OpenWater, LastWater - OpenWater + 1)).Select(index => new GameImage(Archive, index))
-                .Concat(Enumerable.Range(FirstSoil, Soils).Concat(Enumerable.Range(FirstCrop, Stages)).Select(index => new GameImage(Buildings, index)));
+                .Concat(Enumerable.Range(FirstSoil, Soils).Concat(Crops.Values.SelectMany(first => Enumerable.Range(first, Stages))).Select(index => new GameImage(Buildings, index)));
     }
 }

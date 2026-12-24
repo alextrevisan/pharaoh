@@ -6,6 +6,9 @@ namespace Pharaoh.Core.GameData
     /// </summary>
     public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Industry = 7, Beautification = 9 }
 
+    /// <summary>The numbers of the resources a city makes and of those it can buy.</summary>
+    internal sealed record CityResources(IReadOnlySet<int> Made, IReadOnlySet<int> Bought);
+
     /// <summary>Which buildings the city may have, by its scenario and by the lessons already given.</summary>
     public sealed class Permissions
     {
@@ -26,9 +29,12 @@ namespace Pharaoh.Core.GameData
 
         private readonly byte[] _scenario, _lessons;
         private readonly byte[]? _details;
+        private readonly CityResources? _resources;
 
-        internal Permissions(byte[] scenario, byte[] lessons, int mission = 0, byte[]? details = null) =>
-            (_scenario, _lessons, _details, IsSecondMission, IsThirdMission) = (scenario, lessons, details, mission == 1, mission == 2);
+        internal Permissions(byte[] scenario, byte[] lessons, int mission = 0, byte[]? details = null,
+            CityResources? resources = null) =>
+            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission) =
+            (scenario, lessons, details, resources, mission == 1, mission == 2);
 
         public bool IsSecondMission { get; }
         public bool IsThirdMission { get; }
@@ -78,11 +84,15 @@ namespace Pharaoh.Core.GameData
 
         public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
             : IsThirdMission && ThirdLessonOf(type) is { } needed ? WasGiven(needed)
-            : IsThirdMission && type is BuildingCatalog.FigFarm or BuildingCatalog.StorageYard ? IsThirdMission
-            : IsThirdMission && type == BuildingCatalog.HuntingLodge ? false
+            : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
+            : BuildingCatalog.MaterialOf(type) is { } material ? Makes(material) || _resources!.Bought.Contains(material)
+            : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
             : IsSecondMission && WasGiven(Lesson.Entertainment) && type is BuildingCatalog.Booth or BuildingCatalog.JugglerSchool ? true
             : FlagOf(type) is { } flag && (flag == 0 || Has(flag));
+
+        /// <summary>Everything, if there is no list of what the city makes.</summary>
+        private bool Makes(int resource) => _resources == null || _resources.Made.Contains(resource);
 
         private bool Has(int flag) => FlagsAt + flag * 2 < _scenario.Length && _scenario[FlagsAt + flag * 2] != 0;
 
@@ -98,34 +108,36 @@ namespace Pharaoh.Core.GameData
         private static Lesson? ThirdLessonOf(int type) => type switch
         {
             BuildingCatalog.ClayPit or BuildingCatalog.Potter => Lesson.Industry,
-            41 or 42 or 43 => Lesson.Beautification,
+            BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
+                or BuildingCatalog.Garden or BuildingCatalog.Plaza => Lesson.Beautification,
             _              => null,
         };
 
         // Zero for what every city has, and null for what is not known yet.
         private static int? FlagOf(int type) => type switch
         {
-            BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.HuntingLodge
-                or BuildingCatalog.Police => 0,
+            BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.Police => 0,
             BuildingCatalog.GoldMine                         => 2,
             BuildingCatalog.WorkCamp    => 6,
             BuildingCatalog.Granary     => 7,
             BuildingCatalog.Bazaar      => 8,
+            BuildingCatalog.StorageYard => 9,
             BuildingCatalog.Booth or BuildingCatalog.JugglerSchool => 11,
-            34                          => 12,
+            BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => 12,
             35                          => 13,
             32                          => 14,
             51                          => 16,
             53                          => 17,
             BuildingCatalog.WaterSupply => 18,
             49                          => 19,
-            46                          => 20,
-            206                         => 21,
+            BuildingCatalog.Apothecary  => 20,
+            BuildingCatalog.Physician   => 21,
             47                          => 22,
             86                          => 23,
             184                         => 24,
             187                         => 25,
-            41 or 42 or 43              => 32,
+            BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
+                or BuildingCatalog.Garden or BuildingCatalog.Plaza => 32,
             95                          => 36,
             94                          => 40,
             112                         => 41,

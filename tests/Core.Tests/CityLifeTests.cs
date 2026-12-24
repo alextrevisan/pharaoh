@@ -17,6 +17,8 @@ public class CityLifeTests
     private static readonly BuildingModels CityModels = BuildingModels.Parse(
         "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
+        + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
+        + "206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
     /// <summary>A city with people to work, and roads on column 20 besides row 10.</summary>
@@ -99,6 +101,68 @@ public class CityLifeTests
         var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
         Assert.Contains(houses, house => house.Gods == 1);
         Assert.Contains(houses, house => house.Entertainment >= 10);
+    }
+
+    /// <summary>Makes room beside the crossing of the village.</summary>
+    private static BuildResult PlaceBandstand(Construction construction)
+    {
+        construction.Preview(BuildTool.Clear, (19, 11), (19, 12));
+        construction.Commit();
+        return Place(construction, BuildingCatalog.Bandstand, 19, 10);
+    }
+
+    [Fact]
+    public void BandstandHasThreeStagesAndGoesAwayWhole()
+    {
+        var (city, _, construction) = Village();
+        Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.Bandstand, 25, 10));
+        Assert.Equal(BuildResult.Done, PlaceBandstand(construction));
+        var stages = city.Buildings().Where(b => Venues.Has(b.Type)).ToArray();
+        Assert.Equal([BuildingCatalog.Bandstand, BuildingCatalog.Bandstand, BuildingCatalog.Booth], stages.Select(b => b.Type));
+        Assert.Equal([true, false, false], stages.Select(b => b.IsFirstStage));
+        Assert.Equal((stages[1].Id, stages[2].Id), (stages[0].Next, stages[1].Next));
+        Assert.Equal(stages[0].Id, city.BuildingAt(21, 11));
+        Assert.True((city.Map.TerrainAt(21, 11) & Terrain.Garden) != 0);
+
+        construction.Preview(BuildTool.Clear, (21, 12), (21, 12));
+        construction.Commit();
+        Assert.DoesNotContain(city.Buildings(), b => Venues.Has(b.Type));
+        for (int i = 0; i < 9; i++)
+        {
+            var (x, y) = (19 + i % 3, 10 + i / 3);
+            Assert.Equal(0, city.BuildingAt(x, y));
+            Assert.Equal(y == 10 || x == 20 ? Terrain.Road : Terrain.Groundwater, city.Map.TerrainAt(x, y));
+        }
+    }
+
+    [Fact]
+    public void MusiciansAndHealersServeTheHouses()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, PlaceBandstand(construction));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Conservatory, 16, 7));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Physician, 14, 8));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Apothecary, 13, 9));
+        for (int i = 0; i < 90 * SavedCity.StepsPerDay; i++) life.Advance();
+        var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
+        Assert.Contains(houses, house => house.Musicians > 0 && house.Entertainment >= 20);
+        Assert.Contains(houses, house => house is { Physician: > 0, Health: 1 });
+        Assert.Contains(houses, house => house.Apothecary > 0);
+        var stages = city.Buildings().Where(b => Venues.Has(b.Type)).ToArray();
+        Assert.True(stages[0].Workers > 0);
+        Assert.All(stages.Skip(1), stage => Assert.Equal(0, stage.Workers));
+    }
+
+    [Fact]
+    public void RoadsArePavedWhereItIsPleasant()
+    {
+        var (city, life, construction) = Village();
+        bool IsPaved(int x) => city.Map.ImageAt(x, 10)!.Value.Index == 957;
+        construction.Preview(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Garden)!), (30, 11), (32, 12));
+        construction.Commit();
+        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.True(IsPaved(31));
+        Assert.False(IsPaved(25));
     }
 
     [Fact]

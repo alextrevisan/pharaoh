@@ -34,6 +34,18 @@ public class PermissionsTests
     }
 
     [Fact]
+    public void FarmsAndWorkshopsNeedTheirResource()
+    {
+        const int clay = 11, barley = 14, papyrusMaker = 113;
+        var permissions = new Permissions(Scenario([6, 7]), new byte[26], mission: 3,
+            resources: new CityResources(new HashSet<int> { clay }, new HashSet<int> { barley }));
+        Assert.True(permissions.Allows(BuildingCatalog.ClayPit) && permissions.Allows(BuildingCatalog.Potter));
+        Assert.False(permissions.Allows(BuildingCatalog.BarleyFarm));
+        Assert.True(permissions.Allows(BuildingCatalog.Brewery)); // the barley can be bought
+        Assert.False(permissions.Allows(BuildingCatalog.GrainFarm) || permissions.Allows(papyrusMaker));
+    }
+
+    [Fact]
     public void FirstMissionOpensWithItsLessons()
     {
         var permissions = With(new byte[26]);

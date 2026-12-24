@@ -110,6 +110,8 @@ namespace Pharaoh.Core.GameData
             (_images[at], _edges[at], _terrain[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain);
         }
 
+        internal GameImage? ImageOf(CityCell cell) => GameImage.FromNumber((long)cell.Image - _imageShift);
+
         /// <summary>Number this map uses for the image.</summary>
         internal uint NumberOf(GameImage image) => (uint)(image.ToNumber() + _imageShift);
 

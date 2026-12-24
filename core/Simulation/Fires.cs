@@ -52,7 +52,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Collapse(Building building)
         {
-            var cells = CityScene.SquareFrom(building);
+            var cells = scene.GroundOf(building);
             int type  = building.Type;
             scene.Remove(building);
             foreach (var at in cells) LeaveRubble(at);
@@ -62,7 +62,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Each cell of the building becomes a ruin that burns by itself.</summary>
         public void Ignite(Building building)
         {
-            var cells = CityScene.SquareFrom(building);
+            var cells = scene.GroundOf(building);
             scene.Remove(building);
             foreach (var at in cells)
             {

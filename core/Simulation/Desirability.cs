@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
         private const int BesideWater = 10;
 
         private static readonly DesirabilityModel Rubble = new(-2, 1, 1, 2), Garden = new(3, 1, -1, 3), Plaza = new(4, 1, -2, 2);
-        private const int FirstPlaza = 2425, LastPlaza = 2439; // images of the road
+        private const int PavedFrom = 5;
 
         private readonly CityMap _map = scene.Map;
         private readonly int[,] _values = new int[scene.Map.Size, scene.Map.Size];
@@ -28,12 +28,25 @@ namespace Pharaoh.Core.Simulation
                     var terrain = _map.TerrainAt(x, y);
                     if ((terrain & Terrain.Rubble) != 0) Spread(x, y, 1, Rubble);
                     if ((terrain & Terrain.Garden) != 0) Spread(x, y, 1, Garden);
-                    if ((terrain & Terrain.Road) != 0 && _map.ImageAt(x, y) is { Archive: "Pharaoh_General", Index: >= FirstPlaza and <= LastPlaza })
+                    if ((terrain & Terrain.Road) != 0 && Beautification.IsPlaza(_map.ImageAt(x, y)))
                         Spread(x, y, 1, Plaza);
                 }
             foreach (var building in scene.City.Buildings())
                 Spread(building.X, building.Y, building.Size, scene.Models[building.Type].Desirability);
             foreach (var building in scene.City.Buildings()) building.Desirability = Best(building);
+            PaveRoads();
+        }
+
+        /// <summary>The roads of the pleasant places are paved.</summary>
+        private void PaveRoads()
+        {
+            for (int y = 0; y < _map.Size; y++)
+                for (int x = 0; x < _map.Size; x++)
+                {
+                    if (!_map.Contains(x, y) || !Construction.IsPlainRoad(_map, (x, y))) continue;
+                    var image = Construction.RoadFor(_map, (x, y), isPaved: _values[x, y] >= PavedFrom);
+                    if (_map.ImageAt(x, y) != image) scene.SetCell((x, y), _map.CellAt(x, y) with { Image = _map.NumberOf(image) });
+                }
         }
 
         private void Spread(int x, int y, int size, DesirabilityModel model)

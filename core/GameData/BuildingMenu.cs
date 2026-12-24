@@ -18,15 +18,17 @@ namespace Pharaoh.Core.GameData
         private static readonly MenuEntry[][] Menus =
         [
             [], [], [],
-            [Menu(Farms, BuildingCatalog.FigFarm), One(BuildingCatalog.HuntingLodge), One(194), One(BuildingCatalog.WorkCamp)],
-            [Menu(RawMaterials, 161, 217, 162, 109, 195, 108, 216), One(110), One(111), One(113), One(114), One(203), One(204),
+            [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
+                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.HuntingLodge), One(194), One(BuildingCatalog.WorkCamp)],
+            [Menu(RawMaterials, 161, 217, 162, 109, 195, 108, 216), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(111), One(113), One(203), One(204),
                 Menu(Guilds, 177, 179)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard)],
-            [One(BuildingCatalog.Booth), One(32), One(BuildingCatalog.JugglerSchool), One(34), One(35)],
+            [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35)],
             [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64)],
             [One(51), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
-            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(86), One(184), One(187), Menu(Beautification, 41, 42, 43)],
+            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(86), One(184), One(187), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
+                BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
             [One(95), One(94), One(112), One(205)],
         ];
 

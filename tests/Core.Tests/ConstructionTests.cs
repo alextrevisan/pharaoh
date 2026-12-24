@@ -113,6 +113,34 @@ public class ConstructionTests
     }
 
     [Fact]
+    public void GardensJoinIntoLargerOnes()
+    {
+        var (map, city) = City();
+        city.Preview(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Garden)!), (4, 4), (7, 6));
+        Assert.Equal(BuildResult.Done, city.Commit());
+        Assert.True(Enumerable.Range(0, 9).All(i => Image(map, 4 + i % 3, 4 + i / 3) == 1093));
+        Assert.Equal([1087, 1089, 1087], new[] { 4, 5, 6 }.Select(y => Image(map, 7, y)));
+        Assert.Equal(Terrain.Garden, map.TerrainAt(5, 5));
+
+        city.Preview(BuildTool.Clear, (5, 5), (5, 5)); // only this one goes
+        city.Commit();
+        Assert.Equal((default(Terrain), 1086, CityMap.SingleCell), (map.TerrainAt(5, 5), Image(map, 4, 4), map.CellAt(4, 4).Edge));
+    }
+
+    [Fact]
+    public void PlazasGoOnPavedRoadsOnly()
+    {
+        var plaza = BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Plaza)!);
+        var (map, city) = City(1000, (3, 3, Shift + 957, 0x40, (uint)Terrain.Road), (5, 3, Shift + 1006, 0x40, (uint)Terrain.Road));
+        city.Preview(plaza, (5, 3), (5, 3));
+        Assert.Equal(BuildResult.WrongSite, city.Commit());
+        city.Preview(plaza, (2, 2), (6, 4));
+        Assert.Equal(BuildResult.Done, city.Commit());
+        Assert.Equal((2431, 1006), (Image(map, 3, 3), Image(map, 5, 3)));
+        Assert.True(IsRoad(map, 3, 3));
+    }
+
+    [Fact]
     public void ClearingChargesOnlyWhatItRemovesAndIsFinal()
     {
         var (map, city) = City(1000, (3, 3, Shift + 1, 0x40, 1), (5, 3, 15310, 0x40, 4), (6, 3, Shift + 581, 0x40, 8));

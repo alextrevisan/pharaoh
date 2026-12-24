@@ -7,7 +7,8 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// The way of the food: delivery men take it from where it is made to a granary, buyers from there to a bazaar, and
-    /// traders from the bazaar to the houses, which eat it every month. Pottery goes the same way from the storage yards.
+    /// traders from the bazaar to the houses, which eat it every month. Beer and pottery go the same way from the storage
+    /// yards.
     /// </summary>
     internal class Food(CityScene scene, Walking walking, Storage storage)
     {
@@ -16,11 +17,15 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Delivering = (FigureAction)10, BackFromDelivery = (FigureAction)15;
         private const FigureAction ToGranary = (FigureAction)8, ToBazaar = (FigureAction)9;
         private const int TraderImage = 1776, BuyerImage = 1672;
-        private const int Load = Carts.Load, MostBought = 800, MostPottery = 400;
+        private const int Load = Carts.Load, MostBought = 800, MostGoods = 400;
         // What a bazaar has before it goes for more. Only food goes up to the second one.
         private const int LowStock = 50, EnoughFood = 600;
         private const int TraderLength = 384, Reach = 2;
-        private const int FullAccess = 50, StockPerPerson = 4, PotteryPerCell = 2, PeoplePerMeal = 4;
+        private const int FullAccess = 50, StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
+
+        /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
+        private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =
+            [(Building.Beer, level => level.Beer), (Building.Pottery, level => level.Pottery)];
 
         private readonly SavedCity _city = scene.City;
 
@@ -48,12 +53,13 @@ namespace Pharaoh.Core.Simulation
         private Building? ClosestGranary(Building from, Func<Building, bool> fits) =>
             scene.Nearest(from.Road, _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && fits(b)));
 
-        private Building? ClosestWith(Building bazaar, int resource) => resource == Building.Pottery
+        private Building? ClosestWith(Building bazaar, int resource) => resource > Building.FoodKinds
             ? scene.Nearest(bazaar.Road, _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard && storage.StockOf(b, resource) >= Load))
             : ClosestGranary(bazaar, granary => granary.GranaryStock(resource) >= Load);
 
-        /// <summary>Some house needs pottery to stay as it is or to evolve.</summary>
-        private bool IsPotteryWanted => _city.Buildings().Any(b => b is { IsHouse: true, Population: > 0 } && scene.Models.House(b.Level + 1).Pottery > 0);
+        /// <summary>Some house needs it to stay as it is or to evolve.</summary>
+        private bool IsWanted(Func<HouseModel, int> needed) =>
+            _city.Buildings().Any(b => b is { IsHouse: true, Population: > 0 } && needed(scene.Models.House(b.Level + 1)) > 0);
 
         private Figure? Start(int type, Building from, (int X, int Y) to, FigureAction action, int image)
         {
@@ -123,7 +129,7 @@ namespace Pharaoh.Core.Simulation
         private void SendBuyer(Building bazaar)
         {
             var goods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) < EnoughFood);
-            if (bazaar.BazaarStock(Building.Pottery) < LowStock && IsPotteryWanted) goods = goods.Append(Building.Pottery);
+            goods = goods.Concat(Goods.Where(good => bazaar.BazaarStock(good.Resource) < LowStock && IsWanted(good.Needed)).Select(good => good.Resource));
             // First what is missing, then what is about to be, and then more food.
             foreach (int resource in goods.OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
             {
@@ -168,9 +174,9 @@ namespace Pharaoh.Core.Simulation
             var granary  = _city.Building(buyer.Target);
             int resource = Building.ResourceIn(buyer.Wanted);
             if (!granary.InUse) return;
-            if (resource == Building.Pottery)
+            if (resource > Building.FoodKinds)
             {
-                if (granary.Type == BuildingCatalog.StorageYard) buyer.Bought = storage.Take(granary, resource, MostPottery);
+                if (granary.Type == BuildingCatalog.StorageYard) buyer.Bought = storage.Take(granary, resource, MostGoods);
                 return;
             }
             if (granary.Type != BuildingCatalog.Granary) return;
@@ -213,22 +219,25 @@ namespace Pharaoh.Core.Simulation
                 bazaar.AddToBazaar(food, -sold);
                 house.AddFood(food, sold);
             }
-            if (scene.Models.House(house.Level + 1).Pottery == 0) return;
-            int pottery = Math.Min(PotteryPerCell * house.Size * house.Size - house.PotteryStock, bazaar.BazaarStock(Building.Pottery));
-            if (pottery <= 0) return;
-            bazaar.AddToBazaar(Building.Pottery, -pottery);
-            house.PotteryStock += pottery;
+            foreach (var (resource, needed) in Goods)
+            {
+                if (needed(scene.Models.House(house.Level + 1)) == 0) continue;
+                int sold = Math.Min(GoodsPerCell * house.Size * house.Size - house.GoodStock(resource), bazaar.BazaarStock(resource));
+                if (sold <= 0) continue;
+                bazaar.AddToBazaar(resource, -sold);
+                house.SetGoodStock(resource, house.GoodStock(resource) + sold);
+            }
         }
 
         /// <summary>
-        /// A month of meals: four people eat one unit, split between the kinds the house needs. Pottery breaks at the
-        /// same time.
+        /// A month of meals: four people eat one unit, split between the kinds the house needs. Some of the goods
+        /// run out at the same time.
         /// </summary>
         public void Eat()
         {
             foreach (var house in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
-                BreakPottery(house);
+                UseGoods(house);
                 int kinds = scene.Models.House(house.Level).Foods;
                 if (kinds == 0) continue;
                 int each = house.Population / PeoplePerMeal / kinds;
@@ -244,9 +253,10 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private void BreakPottery(Building house)
+        private void UseGoods(Building house)
         {
-            if (scene.Models.House(house.Level).Pottery > 0) house.PotteryStock = Math.Max(0, house.PotteryStock - house.Size);
+            foreach (var (resource, needed) in Goods)
+                if (needed(scene.Models.House(house.Level)) > 0) house.SetGoodStock(resource, Math.Max(0, house.GoodStock(resource) - house.Size));
         }
     }
 }

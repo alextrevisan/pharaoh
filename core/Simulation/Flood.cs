@@ -14,7 +14,9 @@ namespace Pharaoh.Core.Simulation
         private const int StepsPerCycle = 25;
         private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
         private const int CyclesBeforeHarvest = 22, RowsOnTheWayBack = 17;
-        private const int WorstFlood = 60, PerfectFlood = 100;
+        private const int PerfectFlood = 100;
+        // From the usual flood of the place to that of a year, as seen in the original.
+        private static readonly int[] Changes = [-40, -20, 0, 20];
         /// <summary>A harvest leaves this percentage of the fertility.</summary>
         private const int LeftByHarvest = 20;
         private const int Nearby = 4;
@@ -138,7 +140,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Foretell()
         {
-            int next = scene.Random.Next(WorstFlood / 10, PerfectFlood / 10 + 1) * 10;
+            int next = Math.Clamp(_city.River(River.Usual) + Changes[scene.Random.Next(Changes.Length)], 0, PerfectFlood);
             _city.SetRiver(River.Next, next);
             _city.SetRiver(River.NextCopy, next);
         }

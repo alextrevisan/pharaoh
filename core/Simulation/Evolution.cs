@@ -59,11 +59,11 @@ namespace Pharaoh.Core.Simulation
             if (model.Foods > 0 && house.BazaarAccess == 0) return Reason.NoBazaar;
             if (house.Foods < model.Foods) return house.Foods == 0 ? Reason.NoFood : Reason.FewFoods;
             if (house.Education < model.Education) return Reason.NoSchool;
-            if (house.PotteryStock < model.Pottery) return Reason.NoPottery;
+            if (house.GoodStock(Building.Pottery) < model.Pottery) return Reason.NoPottery;
             if (house.Gods < model.Religion) return Reason.NoTemple;
             if (house.Dentist < model.Dentist) return Reason.NoDentist;
             if (house.Health < model.Health) return Reason.NoHealth;
-            if (house.Beer < model.Beer) return Reason.NoBeer;
+            if (house.GoodStock(Building.Beer) < model.Beer) return Reason.NoBeer;
             if (house.Linen < model.Linen) return Reason.NoLinen;
             return house.Luxuries < model.Luxuries ? Reason.NoLuxuries : null;
         }
