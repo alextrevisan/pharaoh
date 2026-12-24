@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="core/**" />
+    <Compile Remove="tests/**" />
     <Compile Remove="Ozymandias/**" />
     <Compile Remove="Akhenaten/**" />
   </ItemGroup>

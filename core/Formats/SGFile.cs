@@ -74,6 +74,21 @@ namespace Pharaoh.Core.Formats
             return new SGFile(Path.GetFileName(path), new DataBuffer(data));
         }
 
+        /// <summary>
+        /// Name of the image's group (source bitmap, without extension). Null if the file does not say:
+        /// in SprMain and the like every image points to group 0, which declares zero images.
+        /// </summary>
+        public string? GetFolder(int imageIndex)
+        {
+            if (imageIndex < 0 || imageIndex >= Images.Length) return null;
+
+            int id = Images[imageIndex].BitmapId;
+            if (id >= Bitmaps.Length || Bitmaps[id].NumImages <= 0) return null;
+
+            string name = Path.GetFileNameWithoutExtension(Bitmaps[id].Filename);
+            return name.Length > 0 ? name : null;
+        }
+
         private void ReadHeader(DataBuffer buffer)
         {
             _sgFilesize = buffer.ReadInt();

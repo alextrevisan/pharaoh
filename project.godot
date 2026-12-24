@@ -36,6 +36,10 @@ window/stretch/scale_mode="integer"
 
 project/assembly_name="pharaoh"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/vfs_plugin/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

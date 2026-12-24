@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://ccbvc1btoaydi"]
 
 [ext_resource type="Script" uid="uid://csen56y0xe478" path="res://Scripts/View/SpashScreen.cs" id="1_8npa5"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/C3title/424.png" id="bg_vfs"]
 
 [node name="SpashScreen" type="Control" unique_id=1334625976]
 layout_mode = 3
@@ -13,6 +14,7 @@ script = ExtResource("1_8npa5")
 
 [node name="Background" type="TextureRect" parent="." unique_id=1255366582]
 unique_name_in_owner = true
+texture_filter = 2
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -25,3 +27,6 @@ offset_right = 512.0
 offset_bottom = 384.0
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("bg_vfs")
+expand_mode = 1
+stretch_mode = 6

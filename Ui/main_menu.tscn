@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://4lx1ws5ruacs"]
 
 [ext_resource type="Script" uid="uid://54yyhj408t1e" path="res://Scripts/View/MainMenu.cs" id="1_main_menu"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/Senate/291.png" id="bg_vfs"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_nr7ed"]
 viewport_path = NodePath("SubViewport")
@@ -34,6 +35,7 @@ size = Vector2i(1024, 768)
 
 [node name="Background" type="TextureRect" parent="SubViewport" unique_id=2146714616]
 unique_name_in_owner = true
+texture_filter = 2
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -45,7 +47,8 @@ offset_right = 512.0
 offset_bottom = 384.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 4
+texture = ExtResource("bg_vfs")
+expand_mode = 1
 stretch_mode = 6
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=584052037]

@@ -1,14 +1,11 @@
  	using Godot;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
-using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
 public partial class FamilyRegistry : Control
 {
-	private const int BackgroundIndex = 653;
-
 	private TextureRect _background;
 	private Material    _debandingMaterial;
 
@@ -16,15 +13,6 @@ public partial class FamilyRegistry : Control
 	{
 		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		_background = GetNodeOrNull<TextureRect>("%Background");
-
-		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-		if (bgTexture != null)
-		{
-			_background.Texture = bgTexture;
-			_background.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-			_background.TextureFilter = TextureFilterEnum.Linear;
-		}
 
 		// Apply debanding settings
 		UpdateDebanding();

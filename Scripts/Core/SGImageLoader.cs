@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
+using Pharaoh.Core.Vfs;
 
 namespace Pharaoh.Scripts.Core
 {
@@ -30,6 +31,48 @@ namespace Pharaoh.Scripts.Core
 		/// <param name="imageIndex">Index of the image to load</param>
 		/// <returns>ImageTexture or null if failed</returns>
 		public static ImageTexture LoadImage(string sgPath, int imageIndex)
+		{
+			// The editor loads resources on several threads, and the caches are shared.
+			lock (_sgFileCache)
+				return LoadImageLocked(sgPath, imageIndex);
+		}
+
+		/// <summary>
+		/// Loads an image by its address vfs://File.sg3/group/index.png.
+		/// </summary>
+		/// <returns>ImageTexture, or null if the address or the image does not exist</returns>
+		public static ImageTexture LoadVfs(string address)
+		{
+			var path = VfsPath.Parse(address);
+			if (path == null)
+			{
+				GD.PrintErr($"SGImageLoader: invalid address: {address}");
+				return null;
+			}
+
+			string sgFile = GameFiles.FindIgnoreCase(ProjectSettings.GlobalizePath("res://Data"), path.Archive + ".sg3");
+			if (sgFile == null)
+			{
+				GD.PushWarning($"SGImageLoader: {path.Archive}.sg3 not found in res://Data ({address})");
+				return null;
+			}
+
+			lock (_sgFileCache)
+			{
+				string sgPath = "res://Data/" + Path.GetFileName(sgFile);
+				var texture = LoadImageLocked(sgPath, path.Index);
+				if (texture == null || path.Folder == null) return texture;
+
+				// A wrong group suggests a wrong index: better to warn than to show another image.
+				string folder = _sgFileCache[sgPath].GetFolder(path.Index);
+				if (string.Equals(folder, path.Folder, StringComparison.OrdinalIgnoreCase)) return texture;
+
+				GD.PrintErr($"SGImageLoader: image {path.Index} belongs to group '{folder}', not '{path.Folder}' ({address})");
+				return null;
+			}
+		}
+
+		private static ImageTexture LoadImageLocked(string sgPath, int imageIndex)
 		{
 			try
 			{
@@ -237,9 +280,9 @@ namespace Pharaoh.Scripts.Core
 				externFilename = externFilename.Substring(0, externFilename.Length - 4) + ".555";
 			}
 
-			string extern555Path = Path.Combine(baseDir, externFilename);
+			string extern555Path = GameFiles.FindIgnoreCase(baseDir, externFilename);
 
-			if (File.Exists(extern555Path))
+			if (extern555Path != null)
 			{
 				string cacheKey = extern555Path;
 				if (!_bufferCache.TryGetValue(cacheKey, out var buffer))
@@ -251,8 +294,8 @@ namespace Pharaoh.Scripts.Core
 			}
 
 			// Fallback: try Pharaoh/Data
-			string fallbackPath = Path.Combine(ProjectSettings.GlobalizePath("res://Data"), externFilename);
-			if (File.Exists(fallbackPath))
+			string fallbackPath = GameFiles.FindIgnoreCase(ProjectSettings.GlobalizePath("res://Data"), externFilename);
+			if (fallbackPath != null)
 			{
 				string cacheKey = fallbackPath;
 				if (!_bufferCache.TryGetValue(cacheKey, out var buffer))

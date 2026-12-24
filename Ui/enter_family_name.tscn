@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cgyiyokxflx0y"]
 
 [ext_resource type="Script" uid="uid://blaq3xw57ln2m" path="res://Scripts/View/EnterFamilyName.cs" id="1_enfamname"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/Senate/291.png" id="bg_vfs"]
 
 [node name="EnterFamilyName" type="Control" unique_id=2016178519]
 layout_mode = 3
@@ -13,12 +14,16 @@ script = ExtResource("1_enfamname")
 
 [node name="Background" type="TextureRect" parent="." unique_id=499722653]
 unique_name_in_owner = true
+texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("bg_vfs")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Panel" type="Panel" parent="." unique_id=71329176]
 layout_mode = 1

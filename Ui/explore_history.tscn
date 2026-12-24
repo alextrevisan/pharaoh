@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ExploreHistory.cs" id="1_explorehistory"]
 [ext_resource type="Material" uid="uid://pe8p3mo6b8bg" path="res://shaders/debanding_shader.material" id="2_8yqa6"]
-[ext_resource type="Texture2D" uid="uid://c60cmyls2vowt" path="res://Ui/657.png" id="2_sgldt"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/FE_History/657.png" id="bg_vfs"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_sgldt"]
 viewport_path = NodePath("SubViewport")
@@ -40,6 +40,7 @@ size = Vector2i(1024, 768)
 
 [node name="Background" type="TextureRect" parent="SubViewport" unique_id=200000002]
 unique_name_in_owner = true
+texture_filter = 2
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -51,7 +52,7 @@ offset_right = 512.0
 offset_bottom = 384.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_sgldt")
+texture = ExtResource("bg_vfs")
 stretch_mode = 2
 
 [node name="MarginContainer" type="Control" parent="." unique_id=1409592078]

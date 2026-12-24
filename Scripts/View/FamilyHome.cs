@@ -1,14 +1,11 @@
 using Godot;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
-using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
 public partial class FamilyHome : Control
 {
-	private const int BackgroundIndex = 653;
-
 	private static readonly PackedScene ConfirmDialogScene =
 		GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn");
 
@@ -21,13 +18,6 @@ public partial class FamilyHome : Control
 	{
 		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		_background = GetNodeOrNull<TextureRect>("%Background");
-		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-		if (bgTexture != null && _background != null)
-		{
-			_background.Texture       = bgTexture;
-			_background.TextureFilter = TextureFilterEnum.Linear;
-		}
-
 		// Apply debanding settings
 		UpdateDebanding();
 		SettingsManager.Instance.SettingsChanged += UpdateDebanding;

@@ -7,8 +7,6 @@ namespace pharaoh.Scripts.View;
 
 public partial class EnterFamilyName : Control
 {
-    private const int BackgroundIndex = 291;
-
     private static readonly PackedScene NamePickerScene = GD.Load<PackedScene>("res://Ui/egyptian_name_picker.tscn");
 
     public static string CurrentFamilyName = string.Empty;
@@ -19,18 +17,8 @@ public partial class EnterFamilyName : Control
 
     public override void _Ready()
     {
-        var background = GetNodeOrNull<TextureRect>("%Background");
         _nameInput     = GetNodeOrNull<LineEdit>("%FamilyNameInput");
         _nameInput.Text = CurrentFamilyName;
-
-        var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-        if (bgTexture != null)
-        {
-            background.Texture       = bgTexture;
-            background.ExpandMode    = TextureRect.ExpandModeEnum.IgnoreSize;
-            background.StretchMode   = TextureRect.StretchModeEnum.KeepAspectCovered;
-            background.TextureFilter = TextureFilterEnum.Linear;
-        }
 
         ApplyStyles();
 

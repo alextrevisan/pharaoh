@@ -8,7 +8,6 @@ namespace pharaoh.Scripts.View;
 
 public partial class ExploreHistory : Control
 {
-	private const int BackgroundIndex   = 657;
 	private const int MissionImageIndex = 247;
 	private const int VisibleCount      = 12;
 
@@ -37,14 +36,6 @@ public partial class ExploreHistory : Control
 	public override void _Ready()
 	{
 		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
-		var background = GetNodeOrNull<TextureRect>("%Background");
-		var bgTexture  = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-		if (bgTexture != null && background != null)
-		{
-			background.Texture       = bgTexture;
-			background.TextureFilter = TextureFilterEnum.Linear;
-		}
-
 		var missionImg = GetNodeOrNull<TextureRect>("%MissionImage");
 		var missionTex = SGImageLoader.LoadImage(PharaohFiles.Unloaded, MissionImageIndex);
 		if (missionTex != null && missionImg != null)

@@ -1,14 +1,11 @@
 using Godot;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
-using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
 public partial class MainMenu : Control
 {
-	private const int BackgroundIndex = 291;
-
 	private TextureRect _background;
 	private Material    _debandingMaterial;
 
@@ -16,7 +13,6 @@ public partial class MainMenu : Control
 	{
 		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
 		_background = GetNodeOrNull<TextureRect>("%Background");
-		_background.TextureFilter = TextureFilterEnum.Linear;
 
 		GetNode<Button>("%Play").Pressed += OnPlayButtonPressed;
 		GetNode<Button>("%Options").Pressed += OnOptionsButtonPressed;
@@ -26,7 +22,6 @@ public partial class MainMenu : Control
 		UpdateDebanding();
 		SettingsManager.Instance.SettingsChanged += UpdateDebanding;
 
-		LoadMenuAssets();
 		ApplyButtonStyle();
 	}
 
@@ -52,17 +47,6 @@ public partial class MainMenu : Control
 	{
 		var options = ResourceLoader.Load<PackedScene>("res://Ui/options_dialog.tscn").Instantiate();
 		AddChild(options);
-	}
-
-	private void LoadMenuAssets()
-	{
-		var bgTexture = SGImageLoader.LoadImage(PharaohFiles.Unloaded, BackgroundIndex);
-		if (bgTexture != null)
-		{
-			_background.Texture = bgTexture;
-			_background.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-			_background.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-		}
 	}
 
 	private void ApplyButtonStyle()
