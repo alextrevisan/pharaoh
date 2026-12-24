@@ -129,16 +129,33 @@ namespace Pharaoh.Core.Simulation
             (prey.Action, prey.Wait) = (Reborn, RebornTime);
         }
 
-        /// <summary>Animals that come back to the herd. The others are still.</summary>
+        /// <summary>Animals that come back to the herd. The others stay where they are.</summary>
         public void MoveAnimal(Figure animal)
         {
-            if (animal.Action != Reborn || --animal.Wait > 0) return;
-            animal.IsHidden = false;
-            animal.Action   = Idle;
-            if (animal.Type == Ostrich) animal.Image = OstrichImage;
+            if (animal.Action == Reborn)
+            {
+                if (--animal.Wait > 0) return;
+                animal.IsHidden = false;
+                animal.Action   = Idle;
+            }
+            if (animal.Type != Ostrich || animal.Action == Dying) return;
+            animal.Frame = (byte)((animal.Frame + 1) % (EatingPoses * LookingPoses * StepsPerPose));
+            Show(animal);
         }
 
-        private const int OstrichImage = 8681;
+        /// <summary>The files of the missions were made with other image numbers, so those in them are of no use.</summary>
+        public void ShowAnimals()
+        {
+            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Action != Dying && f.Action != Reborn)) Show(animal);
+        }
+
+        private static void Show(Figure ostrich) => ostrich.Image = (ostrich.Action == Looking ? LookingImage : EatingImage)
+            + ostrich.Direction % Directions + ostrich.Frame / StepsPerPose % (ostrich.Action == Looking ? LookingPoses : EatingPoses) * Directions;
+
+        private const FigureAction Looking = (FigureAction)19;
+        private const int EatingImage = 8673, LookingImage = 8737;
+        // The pace is not the measured one.
+        private const int Directions = 8, EatingPoses = 8, LookingPoses = 7, StepsPerPose = 4;
 
         public static bool IsAnimal(int type) => type is Birds or Ostrich or Antelope;
 

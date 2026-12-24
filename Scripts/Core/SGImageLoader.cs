@@ -34,12 +34,15 @@ namespace Pharaoh.Scripts.Core
 		/// <returns>ImageTexture or null if failed</returns>
 		public static ImageTexture LoadImage(string sgPath, int imageIndex) => ToTexture(LoadPixels(sgPath, imageIndex));
 
-		/// <summary>Like LoadImage, but returns the pixels, for composing other images.</summary>
-		public static Image LoadPixels(string sgPath, int imageIndex)
+		/// <summary>
+		/// Like LoadImage, but returns the pixels, for composing other images. An isometric image may come without its
+		/// ground, with only what stands over it.
+		/// </summary>
+		public static Image LoadPixels(string sgPath, int imageIndex, bool topOnly = false)
 		{
 			// The editor loads resources on several threads, and the caches are shared.
 			lock (_sgFileCache)
-				return LoadPixelsLocked(sgPath, imageIndex);
+				return LoadPixelsLocked(sgPath, imageIndex, topOnly);
 		}
 
 		/// <summary>A figure and the point of it that touches the ground, or null if it cannot be read.</summary>
@@ -50,6 +53,22 @@ namespace Pharaoh.Scripts.Core
 				if (ToTexture(LoadPixelsLocked(sgPath, imageIndex)) is not { } texture) return null;
 				var image = _sgFileCache[sgPath].Images[imageIndex];
 				return (texture, new Vector2I(image.OffX, image.OffY));
+			}
+		}
+
+		/// <summary>What moves over an image, from its upper left corner, or null if nothing does.</summary>
+		public static (Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size)? LoadAnimation(string sgPath, int imageIndex)
+		{
+			lock (_sgFileCache)
+			{
+				if (LoadPixelsLocked(sgPath, imageIndex) == null) return null;
+				var images = _sgFileCache[sgPath].Images;
+				var image  = images[imageIndex];
+				// In some, the following images are other versions of the building and not frames. Those have no place for them.
+				if (image.AnimationFrames == 0 || (image.AnimationX, image.AnimationY) == (0, 0) || images[imageIndex + 1].IsIsometric) return null;
+				var frames = Enumerable.Range(imageIndex + 1, image.AnimationFrames)
+					.Select(index => ToTexture(LoadPixelsLocked(sgPath, index))).OfType<Texture2D>().ToArray();
+				return frames.Length == 0 ? null : (frames, new Vector2I(image.AnimationX, image.AnimationY), image.AnimationPace, new Vector2I(image.Width, image.Height));
 			}
 		}
 
@@ -117,7 +136,7 @@ namespace Pharaoh.Scripts.Core
 
 		private static ImageTexture ToTexture(Image image) => image == null ? null : ImageTexture.CreateFromImage(image);
 
-		private static Image LoadPixelsLocked(string sgPath, int imageIndex)
+		private static Image LoadPixelsLocked(string sgPath, int imageIndex, bool topOnly = false)
 		{
 			try
 			{
@@ -152,7 +171,7 @@ namespace Pharaoh.Scripts.Core
 				{
 					int source = imageIndex + img.InvertOffset;
 					if (source < 0 || source >= sg.Images.Length || sg.Images[source].Length == 0) return null;
-					var mirrored = LoadPixelsLocked(sgPath, source);
+					var mirrored = LoadPixelsLocked(sgPath, source, topOnly);
 					mirrored?.FlipX();
 					return mirrored;
 				}
@@ -172,7 +191,7 @@ namespace Pharaoh.Scripts.Core
 				}
 
 				// Load the image data
-				img.LoadImageData(mainBuffer, externalBuffer);
+				img.LoadImageData(mainBuffer, externalBuffer, topOnly);
 
 				if (img.Sprite == null)
 				{

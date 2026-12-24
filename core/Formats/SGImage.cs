@@ -79,6 +79,14 @@ namespace Pharaoh.Core.Formats
             }
         }
 
+        // An animated image is followed by its frames, which are drawn over it at a fixed place.
+        public int AnimationFrames => Unknown1[1];
+        public int AnimationX => Unknown1[3];
+        public int AnimationY => Unknown1[4];
+        /// <summary>How slow the animation is, from 0.</summary>
+        public int AnimationPace => Unknown2[1];
+        public bool IsIsometric => Type == 30;
+
         public bool IsExtern()
         {
             return Flags[0] != 0;
@@ -89,7 +97,8 @@ namespace Pharaoh.Core.Formats
             LoadImageData(file555, null);
         }
 
-        public void LoadImageData(DataBuffer file555, DataBuffer externalBuffer)
+        /// <param name="topOnly">Leaves out the ground of an isometric image: only what stands over it.</param>
+        public void LoadImageData(DataBuffer file555, DataBuffer externalBuffer, bool topOnly = false)
         {
             if (Width <= 0 || Height <= 0 || Length <= 0)
             {
@@ -122,7 +131,7 @@ namespace Pharaoh.Core.Formats
                     break;
 
                 case 30:
-                    LoadIsometricImage(data, buffer1);
+                    LoadIsometricImage(data, buffer1, topOnly);
                     break;
 
                 case 256:
@@ -185,9 +194,9 @@ namespace Pharaoh.Core.Formats
             }
         }
 
-        private void LoadIsometricImage(SGSprite pixels, DataBuffer buffer)
+        private void LoadIsometricImage(SGSprite pixels, DataBuffer buffer, bool topOnly)
         {
-            WriteIsometricBase(pixels, buffer);
+            if (!topOnly) WriteIsometricBase(pixels, buffer);
             WriteTransparentImage(pixels, buffer.Extract(UncompressedLength, Length - UncompressedLength));
         }
 

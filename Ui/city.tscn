@@ -7,11 +7,13 @@
 
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
+[ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 
 [sub_resource type="CanvasItemMaterial" id="multiply"]
 blend_mode = 3
+
 
 [node name="City" type="Node2D" unique_id=920545919]
 script = ExtResource("script")
@@ -39,15 +41,24 @@ y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("terrain")
 
-[node name="Crops" type="TileMapLayer" parent="Terrain"]
+[node name="Crops" type="TileMapLayer" parent="."]
 unique_name_in_owner = true
-z_index = 1
 y_sort_enabled = true
+texture_filter = 1
 
-[node name="Figures" type="Node2D" parent="Terrain"]
+[node name="Tops" type="TileMapLayer" parent="."]
 unique_name_in_owner = true
 y_sort_enabled = true
-z_index = 1
+texture_filter = 1
+
+[node name="Animations" type="Node2D" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
+script = ExtResource("animations")
+
+[node name="Figures" type="Node2D" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
 script = ExtResource("figures")
 
 [node name="Builder" type="Node2D" parent="."]

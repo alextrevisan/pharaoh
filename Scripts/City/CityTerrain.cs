@@ -18,16 +18,18 @@ public partial class CityTerrain : TileMapLayer
 	public void SetMapScale(float scale)
 	{
 		_gaps.Visible = scale < 1;
-		TextureFilter = scale < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+		TextureFilter = _crops.TextureFilter = _tops.TextureFilter = scale < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
 	}
 
-	private TileMapLayer _gaps, _crops;
+	// The tops are what stands over the ground. The figures are sorted among them, and are hidden by what is in front.
+	private TileMapLayer _gaps, _crops, _tops;
 	private TerrainTiles _tiles;
 
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
 	public Vector2I CellUnder(Vector2 mouse) => LocalToMap(ToLocal(GetCanvasTransform().AffineInverse() * mouse));
 
-	public override void _Ready() => (_gaps, _crops) = (GetNode<TileMapLayer>("%Gaps"), GetNode<TileMapLayer>("%Crops"));
+	public override void _Ready() =>
+		(_gaps, _crops, _tops) = (GetNode<TileMapLayer>("%Gaps"), GetNode<TileMapLayer>("%Crops"), GetNode<TileMapLayer>("%Tops"));
 
 	/// <summary>Shows these plants over the farms, and no others.</summary>
 	public void ShowCrops(IEnumerable<((int X, int Y) At, GameImage Image)> crops)
@@ -69,11 +71,15 @@ public partial class CityTerrain : TileMapLayer
 			.Select(cell => (Cell: cell, Image: map.ImageAt(cell.X, cell.Y).Value)).ToArray();
 
 		Clear();
+		_tops.Clear();
 		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images));
-		TileSet = _tiles.TileSet;
+		TileSet = _tops.TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
 			if (_tiles.Find(image) is { } tile)
+			{
 				SetCell(cell, _tiles.SourceId, tile);
+				ShowTop(cell, tile);
+			}
 
 		_gaps.TileSet     = TileSet;
 		_gaps.TileMapData = TileMapData;
@@ -94,6 +100,13 @@ public partial class CityTerrain : TileMapLayer
 			foreach (var layer in new[] { this, _gaps })
 				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at);
 				else layer.EraseCell(new Vector2I(x, y));
+			ShowTop(new Vector2I(x, y), tile);
 		}
+	}
+
+	private void ShowTop(Vector2I cell, Vector2I? tile)
+	{
+		if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
+		else _tops.EraseCell(cell);
 	}
 }

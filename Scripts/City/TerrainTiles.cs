@@ -24,23 +24,44 @@ public class TerrainTiles
 
 	public TileSet TileSet { get; }
 
-	/// <summary>The only source of the <see cref="TileSet"/>.</summary>
+	/// <summary>The source with the whole images, and the one with only what stands over the ground, at the same positions.</summary>
 	public int SourceId { get; }
+	public int TopsId { get; }
+
+	private readonly HashSet<Vector2I> _tall = new();
 
 	public TerrainTiles(IEnumerable<GameImage> images)
 	{
 		var tiles = Load(images);
 		int rows = Place(tiles);
 
+		TileSet = new TileSet
+		{
+			TileShape  = TileSet.TileShapeEnum.Isometric,
+			TileLayout = TileSet.TileLayoutEnum.DiamondDown,
+			TileSize   = Cell,
+		};
+		SourceId = TileSet.AddSource(Compose(tiles, rows, tile => tile.Frames));
+
+		var tall = tiles.Where(tile => tile.IsTall).ToArray();
+		foreach (var tile in tall) _tall.Add(_positions[tile.Image]);
+		TopsId = TileSet.AddSource(Compose(tall, rows, tile => tile.Image.Frames().Select(frame => LoadPixels(frame, topOnly: true)).ToArray()));
+	}
+
+	private TileSetAtlasSource Compose(Tile[] tiles, int rows, Func<Tile, Image[]> framesOf)
+	{
 		var atlas = Image.CreateEmpty(Columns * Cell.X, rows * Cell.Y, false, Image.Format.Rgba8);
 		foreach (var tile in tiles)
-			for (int i = 0; i < tile.Frames.Length; i++)
+		{
+			var frames = framesOf(tile);
+			for (int i = 0; i < frames.Length; i++)
 			{
 				// Aligned to the bottom: that is where the base is, and the excess goes up.
-				var size = tile.Frames[i].GetSize();
+				var size = frames[i].GetSize();
 				var at   = (_positions[tile.Image] + new Vector2I(i * tile.Size.X, tile.Size.Y)) * Cell - new Vector2I(0, size.Y);
-				atlas.BlitRect(tile.Frames[i], new Rect2I(Vector2I.Zero, size), at);
+				atlas.BlitRect(frames[i], new Rect2I(Vector2I.Zero, size), at);
 			}
+		}
 
 		atlas.FixAlphaEdges(); // otherwise smooth filtering darkens the cell edges
 		var source = new TileSetAtlasSource { Texture = ImageTexture.CreateFromImage(atlas), TextureRegionSize = Cell };
@@ -52,15 +73,11 @@ public class TerrainTiles
 			source.SetTileAnimationFramesCount(at, tile.Frames.Length);
 			for (int i = 0; i < tile.Frames.Length; i++) source.SetTileAnimationFrameDuration(at, i, FrameSeconds);
 		}
-
-		TileSet = new TileSet
-		{
-			TileShape  = TileSet.TileShapeEnum.Isometric,
-			TileLayout = TileSet.TileLayoutEnum.DiamondDown,
-			TileSize   = Cell,
-		};
-		SourceId = TileSet.AddSource(source);
+		return source;
 	}
+
+	/// <summary>Whether what is at this position of the source stands over the ground, and may hide who is behind it.</summary>
+	public bool IsTall(Vector2I at) => _tall.Contains(at);
 
 	/// <summary>Position of the image in the source, or null if it could not be read.</summary>
 	public Vector2I? Find(GameImage image) => _positions.TryGetValue(image, out var at) ? at : null;
@@ -75,16 +92,19 @@ public class TerrainTiles
 	private record Tile(GameImage Image, Image[] Frames, Vector2I Size)
 	{
 		public int Width => Size.X * Frames.Length;
+		// The ground of an image is half as tall as it is wide.
+		public bool IsTall => Frames.Any(frame => frame.GetHeight() > (frame.GetWidth() + 2) / 2);
 	}
 
 	// Tallest first, so the rows are well filled.
 	private static Tile[] Load(IEnumerable<GameImage> images) => images.Distinct()
-		.Select(image => (Image: image, Frames: image.Frames().Select(LoadPixels).ToArray()))
+		.Select(image => (Image: image, Frames: image.Frames().Select(frame => LoadPixels(frame)).ToArray()))
 		.Where(tile => tile.Frames.All(frame => frame != null))
 		.Select(tile => new Tile(tile.Image, tile.Frames, InCells(tile.Frames[0].GetSize())))
 		.OrderByDescending(tile => tile.Size.Y).ToArray();
 
-	private static Image LoadPixels(GameImage image) => SGImageLoader.LoadPixels($"Data/{image.Archive}.sg3", image.Index);
+	private static Image LoadPixels(GameImage image, bool topOnly = false) =>
+		SGImageLoader.LoadPixels($"Data/{image.Archive}.sg3", image.Index, topOnly);
 
 	private static Vector2I InCells(Vector2I pixels) =>
 		new((pixels.X + Cell.X - 1) / Cell.X, (pixels.Y + Cell.Y - 1) / Cell.Y);

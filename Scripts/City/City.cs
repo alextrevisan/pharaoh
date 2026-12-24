@@ -30,6 +30,7 @@ public partial class City : Node2D
 	private BuildingModels _models;
 	private CityLife _life;
 	private CityFigures _figures;
+	private CityAnimations _animations;
 
 	public override void _Ready()
 	{
@@ -130,6 +131,7 @@ public partial class City : Node2D
 		_life.Won    += () => _interface.OpenVictory(Win);
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
+		_animations = GetNode<CityAnimations>("%Animations");
 		_construction.Settled += _life.OnBuilt;
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
@@ -137,7 +139,9 @@ public partial class City : Node2D
 			_construction.Forget(cells);
 			Redraw(cells);
 			_interface.AllowUndo(_construction.CanUndo);
+			_animations.Show(_terrain, _life.MovingImages());
 		};
+		_animations.Show(_terrain, _life.MovingImages());
 		_figures.Show(_terrain, _life.VisibleFigures());
 		_terrain.ShowCrops(_life.VisibleCrops());
 	}
@@ -173,7 +177,9 @@ public partial class City : Node2D
 		{
 			var passed = _life.Advance();
 			if (passed is TimePassed.Month or TimePassed.Year) ShowStatus();
-			if (passed != TimePassed.Step) _terrain.ShowCrops(_life.VisibleCrops());
+			if (passed == TimePassed.Step) continue;
+			_terrain.ShowCrops(_life.VisibleCrops());
+			_animations.Show(_terrain, _life.MovingImages());
 		}
 		_figures.Show(_terrain, _life.VisibleFigures());
 	}
