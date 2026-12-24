@@ -243,12 +243,12 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>Opens the information panel over the city. Time stops until it closes.</summary>
-	public void Inform(Report report)
+	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null)
 	{
 		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
-		panel.Open(report);
+		panel.Open(report, viewOf);
 	}
 
 	/// <summary>Explains what is new in one of the first missions, when it starts.</summary>

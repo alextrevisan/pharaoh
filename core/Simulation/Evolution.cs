@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 
@@ -68,17 +69,34 @@ namespace Pharaoh.Core.Simulation
             return house.Luxuries < model.Luxuries ? Reason.NoLuxuries : null;
         }
 
+        /// <summary>The lines after the one about no entertainment are for having some, but not enough.</summary>
+        private static int Shows(Building house) => house.Entertainment switch { 0 => 0, < 10 => 1, < 25 => 2, < 50 => 3, < 75 => 4, _ => 5 };
+
         /// <summary>Line of the section about houses that says what the house needs.</summary>
         public static int TextFor(Building house, BuildingModels models)
         {
             var model = models.House(house.Level);
             Reason reason;
             if (house.Level > 0 && house.Desirability <= model.DevolvesAt) reason = Reason.Falling;
-            else if (house.Level > 0 && Missing(house, model) is { } lost) return FirstReason + (int)lost + ToDevolve;
+            else if (house.Level > 0 && Missing(house, model) is { } lost) return FirstReason + (int)lost + ToDevolve + (lost == Reason.NoEntertainment ? Shows(house) : 0);
             else if (Missing(house, models.House(house.Level + 1)) is { } missing) reason = missing;
             else if (house.Desirability < model.EvolvesAt) reason = Reason.Unpleasant;
             else reason = house.Level >= LastSmallLevel ? Reason.NoSpace : Reason.Evolving;
-            return FirstReason + (int)reason;
+            return FirstReason + (int)reason + (reason == Reason.NoEntertainment ? Shows(house) : 0);
+        }
+
+        /// <summary>What the panel of the house says about it. A bad neighbour is told by its name.</summary>
+        public static IReadOnlyList<ReportLine> Explain(CityScene scene, Building house)
+        {
+            const int houses = 127, buildings = 28, neighbour = 102, isHarmful = 103, reach = 6;
+            int text = TextFor(house, scene.Models);
+            if (text is not (FirstReason + (int)Reason.Unpleasant or FirstReason + (int)Reason.Falling)) return [new ReportLine(new GameTextLine(houses, text))];
+            var worst = scene.City.Buildings()
+                .Where(b => !b.IsHouse && b.Id != house.Id && scene.Models[b.Type].Desirability.Value < 0
+                    && Math.Max(Math.Abs(b.X - house.X), Math.Abs(b.Y - house.Y)) <= Math.Min(reach, scene.Models[b.Type].Desirability.Range + b.Size - 1))
+                .OrderBy(b => scene.Models[b.Type].Desirability.Value).Select(b => (int?)b.Type).FirstOrDefault();
+            return worst is not { } type ? [new ReportLine(new GameTextLine(houses, text))]
+                : [new ReportLine(new GameTextLine(houses, text)), new ReportLine(new GameTextLine(houses, neighbour), new GameTextLine(buildings, type), ")", new GameTextLine(houses, isHarmful))];
         }
 
         private void SetLevel(Building house, int level)

@@ -5,6 +5,19 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/497.png" id="worker"]
+
+[sub_resource type="StyleBoxFlat" id="person"]
+content_margin_left = 4.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.957, 0.827, 0.588, 1)
 
 [node name="InfoPanel" type="Control"]
 layout_mode = 3
@@ -16,9 +29,69 @@ grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
 
+[node name="Line" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+
+[node name="Icon" type="TextureRect" parent="Line"]
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 3
+
+[node name="Words" type="Label" parent="Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Line"
+autowrap_mode = 2
+
+[node name="Stock" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 0
+
+[node name="Icon" type="TextureRect" parent="Stock"]
+layout_mode = 2
+stretch_mode = 3
+
+[node name="Amount" type="Label" parent="Stock"]
+layout_mode = 2
+text = "0"
+
+[node name="View" type="TextureButton" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 0
+focus_mode = 0
+toggle_mode = true
+stretch_mode = 3
+
+[node name="Border" type="ReferenceRect" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+border_color = Color(0.882, 0.671, 0.38, 1)
+border_width = 2.0
+editor_only = false
+
+[node name="Chosen" type="ReferenceRect" parent="View"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+border_color = Color(0.4, 0.05, 0.02, 1)
+border_width = 2.0
+editor_only = false
+
 [node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 288)
+custom_minimum_size = Vector2(464, 352)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -26,12 +99,12 @@ anchor_right = 0.5
 offset_left = -232.0
 offset_top = 34.0
 offset_right = 232.0
-offset_bottom = 322.0
+offset_bottom = 386.0
 grow_horizontal = 2
 
 [node name="Rows" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Panel/Rows"]
 unique_name_in_owner = true
@@ -40,35 +113,101 @@ theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
 
-[node name="Text" type="Label" parent="Panel/Rows"]
+[node name="Output" type="TextureRect" parent="Panel/Rows/Title"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 60)
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 30.0
+offset_bottom = 30.0
+
+[node name="Text" type="VBoxContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Text"
-autowrap_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Stocks" type="VBoxContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_horizontal = 4
 
 [node name="Inset" type="PanelContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
 theme_type_variation = &"InsetContainer"
 
-[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Rows/Inset"]
 layout_mode = 2
-theme_override_constants/separation = 2
 
-[node name="Line" type="Label" parent="Panel/Rows/Inset/Lines"]
+[node name="Worker" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+texture = ExtResource("worker")
+
+[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="People" type="PanelContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-text = "Line"
-vertical_alignment = 1
-autowrap_mode = 2
+theme_type_variation = &"InsetContainer"
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Rows/People"]
+layout_mode = 2
+
+[node name="Views" type="HBoxContainer" parent="Panel/Rows/People/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Person" type="PanelContainer" parent="Panel/Rows/People/Rows"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_styles/panel = SubResource("person")
+
+[node name="Columns" type="HBoxContainer" parent="Panel/Rows/People/Rows/Person"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Portrait" type="TextureRect" parent="Panel/Rows/People/Rows/Person/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(55, 79)
+layout_mode = 2
+size_flags_vertical = 0
+stretch_mode = 2
+
+[node name="Words" type="VBoxContainer" parent="Panel/Rows/People/Rows/Person/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Panel/Rows/People/Rows/Person/Columns/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DarkTitleLabel"
+text = "Name"
+
+[node name="About" type="VBoxContainer" parent="Panel/Rows/People/Rows/Person/Columns/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Below" type="VBoxContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(384, 0)
+layout_mode = 2
+size_flags_horizontal = 4
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/Rows"]
 layout_mode = 2
-size_flags_vertical = 8
+size_flags_vertical = 10
 alignment = 2
 
 [node name="Close" type="TextureButton" parent="Panel/Rows/Buttons"]

@@ -184,6 +184,19 @@ public partial class City : Node2D
 		_figures.Show(_terrain, _life.VisibleFigures());
 	}
 
+	/// <summary>Cuts pieces out of what the city looks like now, around people and animals.</summary>
+	private Func<PersonReport, Texture2D> Views()
+	{
+		const int side = 50, feet = 12;
+		if (DisplayServer.GetName() == "headless") return null;
+		var city = GetViewport().GetTexture().GetImage();
+		return person =>
+		{
+			var middle = _terrain.GetGlobalTransformWithCanvas() * _terrain.CenterOf(new Vector2(person.X, person.Y)) - new Vector2(0, feet);
+			return ImageTexture.CreateFromImage(city.GetRegion(new Rect2I((Vector2I)middle - new Vector2I(side, side) / 2, side, side)));
+		};
+	}
+
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		if (Map == null || _interface.HasDialog) return;
@@ -192,7 +205,7 @@ public partial class City : Node2D
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (_interface.Category >= 0) _interface.Select(-1);
-			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y)) _interface.Inform(_life.ReportOn(cell.X, cell.Y));
+			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y)) _interface.Inform(_life.ReportOn(cell.X, cell.Y), Views());
 		}
 		else if (@event.IsActionPressed("ui_cancel"))
 		{

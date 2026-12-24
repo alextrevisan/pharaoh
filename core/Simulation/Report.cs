@@ -8,14 +8,34 @@ namespace Pharaoh.Core.Simulation
     /// <summary>A line of a section of the game texts.</summary>
     public readonly record struct GameTextLine(int Section, int Line);
 
-    /// <summary>A line of the inset: numbers and texts, side by side.</summary>
-    public sealed record ReportLine(params object[] Parts);
+    /// <summary>Numbers and texts, side by side, after the icon of a resource if there is one.</summary>
+    public sealed record ReportLine(params object[] Parts)
+    {
+        public int Resource { get; init; }
+    }
 
-    /// <summary>
-    /// What the information panel says about a cell. Over plain land the inset comes before the text, and has
-    /// whoever stands there; for the rest it comes after.
-    /// </summary>
-    public sealed record Report(GameTextLine Title, GameTextLine? Text, IReadOnlyList<ReportLine> Inset, bool IsLand = false);
+    /// <summary>Someone, or an animal, near the cell. The position is in cells.</summary>
+    public sealed record PersonReport(int Type, float X, float Y)
+    {
+        public GameTextLine? Name { get; init; }
+        /// <summary>What it is, and what it carries or trades.</summary>
+        public IReadOnlyList<ReportLine> Lines { get; init; } = [];
+        public GameTextLine? Phrase { get; init; }
+    }
+
+    /// <summary>What the information panel says about a cell, from top to bottom: the texts, the stocks, the inset and the rest.</summary>
+    public sealed record Report(GameTextLine Title, IReadOnlyList<ReportLine> Text, IReadOnlyList<ReportLine> Inset, bool IsLand = false)
+    {
+        /// <summary>The resource whose icon is in the corner, or zero.</summary>
+        public int Output { get; init; }
+        /// <summary>Rows of resources and what there is of each.</summary>
+        public IReadOnlyList<IReadOnlyList<(int Resource, int Amount)>> Stocks { get; init; } = [];
+        /// <summary>The stocks come with the name of each resource.</summary>
+        public bool NamesStocks { get; init; }
+        public IReadOnlyList<ReportLine> Below { get; init; } = [];
+        /// <summary>If there is someone, they take the place of the title and the inset.</summary>
+        public IReadOnlyList<PersonReport> People { get; init; } = [];
+    }
 
     /// <summary>Writes the reports, with the texts the original uses in each case.</summary>
     internal static class Reports
@@ -25,7 +45,7 @@ namespace Pharaoh.Core.Simulation
 
         // In the section about land, each name has its description this many lines below.
         private const int Descriptions = 26;
-        private const int NoPeople = 0;
+        private const int NoPeople = 0, RoadName = 16;
 
         // Section of each kind of building. Those in Rounds send someone out, and the other lines tell how often.
         private static readonly Dictionary<int, int> Sections = new()
@@ -36,38 +56,61 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183,
+            [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
-        private const int GoldMines = 162, Potters = 126, GrainFarms = 112;
-        private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2;
+        private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
+        private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
+            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, VaultsHold = 2, TaxRateOf = 1;
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
+        // Schools say how many artists they train, and the health offices only whether they work.
+        private static readonly int[] Schools = [34, 35, BuildingCatalog.JugglerSchool], Offices = [BuildingCatalog.Physician, BuildingCatalog.Apothecary, 47, 49];
+        private static readonly int[] Goods = [Building.Pottery, Luxuries, Linen, Building.Beer];
+        private const int Luxuries = 19, Linen = 17;
 
         // Below this many houses found, workers are hard to get.
         private const int PoorAccess = 40;
 
-        public static Report About(CityScene scene, int x, int y)
+        /// <summary>The list has the resources that the city may ever have.</summary>
+        public static Report About(CityScene scene, int x, int y, IReadOnlyList<int> known)
         {
             int id = scene.City.BuildingAt(x, y);
-            if (id == 0) return AboutLand(scene.Map.TerrainAt(x, y));
+            if (id == 0) return AboutLand(scene, x, y);
             var building = scene.City.Building(id);
             if (building.Type == BuildingCatalog.StorageSpace)
                 building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
-            if (BuildingCatalog.IsFarm(building.Type)) return AboutFarm(scene, building);
-            if (building.Type == BuildingCatalog.StorageYard) return AboutYard(scene, building);
-            return building.IsHouse ? AboutHouse(building, scene.Models) : AboutWork(building, scene.Models[building.Type].Employees);
+            var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
+            if (building.IsHouse) return AboutHouse(scene, building, foods);
+            var title = new GameTextLine(Names, building.Type);
+            int section = Sections.GetValueOrDefault(building.Type), needed = scene.Models[building.Type].Employees;
+            var report = needed == 0
+                ? new Report(title, section > 0 ? [Line(section, 1)] : [], [])
+                : new Report(title, [], [Staff(building, needed)]);
+            return needed == 0 ? report : AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
         }
 
-        private static Report AboutLand(Terrain terrain)
+        private static ReportLine Line(int section, int line) => new(new GameTextLine(section, line));
+
+        private static ReportLine Staff(Building building, int needed) =>
+            new(building.Workers, new GameTextLine(Units, building.Workers == 1 ? 12 : 13), $"({needed}", new GameTextLine(Working, 0));
+
+        private static Report AboutLand(CityScene scene, int x, int y)
         {
-            int name = Name(terrain);
-            return new Report(new GameTextLine(Land, name), new GameTextLine(Land, name + Descriptions),
-                [new ReportLine(new GameTextLine(Land, NoPeople))], IsLand: true);
+            int name   = Name(scene.Map.TerrainAt(x, y));
+            var people = PeopleReports.Around(scene, x, y);
+            // The road only has a description when nobody is there to look at.
+            bool isRoad = name == RoadName;
+            return new Report(new GameTextLine(Land, name), [], [Line(Land, NoPeople)], IsLand: true)
+            {
+                Below  = isRoad && people.Count > 0 ? [] : [Line(Land, name + Descriptions)],
+                People = people,
+            };
         }
 
         private static int Name(Terrain terrain)
         {
             foreach (var (kind, line) in new[]
                      {
-                         (Terrain.Road, 16), (Terrain.Floodplain, 29), (Terrain.Water, 13), (Terrain.Rock, 12), (Terrain.Tree, 11),
+                         (Terrain.Road, RoadName), (Terrain.Floodplain, 29), (Terrain.Water, 13), (Terrain.Rock, 12), (Terrain.Tree, 11),
                          (Terrain.Marsh, 31), (Terrain.Rubble, 18), (Terrain.Garden, 22),
                          (Terrain.Meadow, 35), (Terrain.Dune, 32),
                      })
@@ -75,81 +118,137 @@ namespace Pharaoh.Core.Simulation
             return 20;
         }
 
-        private static Report AboutHouse(Building house, BuildingModels models)
+        private static Report AboutHouse(CityScene scene, Building house, int[] foods)
         {
-            if (house.Population == 0)
-                return new Report(new GameTextLine(Vacant, 0), new GameTextLine(Vacant, house.HasRoad ? 1 : 2), []);
+            const int occupants = 20, tooMany = 21, extraRoom = 22, untaxed = 23, generated = 24, inTax = 25, noCrime = 26;
+            if (house.Population == 0) return new Report(new GameTextLine(Vacant, 0), [Line(Vacant, house.HasRoad ? 1 : 2)], []);
 
-            var lines = new List<ReportLine> { new(house.Population, new GameTextLine(House, 20)) };
-            if (house.Room > 0) lines.Add(new ReportLine(new GameTextLine(House, 22), house.Room));
-            lines.Add(new ReportLine(new GameTextLine(House, 23)));
-            lines.Add(new ReportLine(new GameTextLine(House, 26)));
-            lines.InsertRange(0, Foods(house.FoodStock));
-            return new Report(new GameTextLine(HouseNames, house.Level + FirstHouseName), new GameTextLine(House, Evolution.TextFor(house, models)), lines);
-        }
-
-        private static Report AboutFarm(CityScene scene, Building farm) => new(new GameTextLine(Names, farm.Type), new GameTextLine(Sections[farm.Type], 1),
-        [
-            new ReportLine(new GameTextLine(GrainFarms, ProductionIs), $"{farm.Progress * 100 / Farming.Ripe}%", new GameTextLine(GrainFarms, Complete)),
-            new ReportLine(new GameTextLine(GrainFarms, LandIs), $"{scene.City.FertilityAt(farm.X, farm.Y)}%", new GameTextLine(GrainFarms, Fertile)),
-        ]);
-
-        private static Report AboutYard(CityScene scene, Building yard)
-        {
-            var report = AboutWork(yard, scene.Models[yard.Type].Employees);
-            var stocks = new Storage(scene).SpacesOf(yard).Where(s => s.Goods > 0).GroupBy(s => s.Stored).OrderBy(s => s.Key)
-                .Select(s => new ReportLine(s.Sum(space => space.Goods), new GameTextLine(Resources, s.Key))).ToArray();
-            if (stocks.Length == 0) stocks = [new ReportLine(new GameTextLine(Sections[yard.Type], EmptyYard))];
-            return report with { Inset = [.. report.Inset, .. stocks] };
-        }
-
-        private static Report AboutWork(Building building, int needed)
-        {
-            var title = new GameTextLine(Names, building.Type);
-            GameTextLine? text = Sections.TryGetValue(building.Type, out int section) ? new GameTextLine(section, 1) : null;
-            if (needed == 0) return new Report(title, text, []);
-
-            var lines = new List<ReportLine>
+            var people = new List<object> { house.Population, new GameTextLine(House, occupants) };
+            if (house.Room > 0) people.AddRange([new GameTextLine(House, extraRoom), house.Room]);
+            else if (house.Room < 0) people.AddRange([-house.Room, new GameTextLine(House, tooMany)]);
+            return new Report(new GameTextLine(HouseNames, house.Level + FirstHouseName), Evolution.Explain(scene, house),
+            [
+                new ReportLine([.. people]),
+                house.TaxCoverage == 0 ? Line(House, untaxed) : new ReportLine(new GameTextLine(House, generated),
+                    Finance.DueFrom(scene, house) * scene.City.CurrentMonth, new GameTextLine(Units, 0), new GameTextLine(House, inTax)),
+                Line(House, noCrime),
+            ])
             {
-                new(building.Workers, new GameTextLine(Units, building.Workers == 1 ? 12 : 13), $"({needed}", new GameTextLine(Working, 0)),
+                Stocks = [Stock(foods, house.FoodStock), Stock(Goods, resource => resource switch
+                {
+                    Luxuries  => house.Luxuries,
+                    Linen => house.Linen,
+                    _     => house.GoodStock(resource),
+                })],
             };
-            if (Trouble(building) is { } trouble) lines.Add(new ReportLine(new GameTextLine(Working, trouble)));
-            int staff = building.Workers * 100 / needed;
-            if (Rounds.Contains(building.Type)) lines.Add(new ReportLine(new GameTextLine(section, building.Walker != 0 ? 2 : RoundsLine(staff))));
-            else if (building.Type == BuildingCatalog.WaterSupply) lines.Add(new ReportLine(new GameTextLine(section, RoundsLine(staff) - 2)));
-            else if (building.Type == BuildingCatalog.GoldMine)
-                lines.Add(new ReportLine(new GameTextLine(section, 2), $"{building.Progress / 2}%", new GameTextLine(section, 3)));
-            else if (building.Type is BuildingCatalog.ClayPit || BuildingCatalog.MaterialOf(building.Type) != null)
-            {
-                lines.Add(new ReportLine(new GameTextLine(section, ProductionIs), $"{building.Progress * 100 / Industry.ProgressFor(building.Type)}%",
-                    new GameTextLine(section, Complete)));
-                if (building.Type != BuildingCatalog.ClayPit) lines.Add(new ReportLine(new GameTextLine(section, StoredMaterial), building.Goods));
-            }
-            else if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer)
-            {
-                lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 5 : RoundsLine(staff) + 2)));
-                lines.Add(new ReportLine(new GameTextLine(section, building.Type == BuildingCatalog.ReedGatherer ? StoredReeds : 13), building.Goods));
-            }
-            else if (building.Type == BuildingCatalog.Granary)
-            {
-                lines.Add(new ReportLine(new GameTextLine(section, 2), Food.GranaryCapacity - building.GranarySpace));
-                lines.Add(new ReportLine(new GameTextLine(section, 3), building.GranarySpace));
-                lines.AddRange(Foods(building.GranaryStock));
-            }
-            else if (building.Type == BuildingCatalog.Bazaar)
-            {
-                var foods = Foods(building.BazaarStock).ToArray();
-                lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 2 : foods.Length > 0 ? 3 : 4)));
-                lines.AddRange(foods);
-            }
-            return new Report(title, text, lines);
         }
 
-        /// <summary>A line for each food there is.</summary>
-        private static IEnumerable<ReportLine> Foods(Func<int, int> stock) =>
-            from food in Enumerable.Range(1, Building.FoodKinds)
-            where stock(food) > 0
-            select new ReportLine(stock(food), new GameTextLine(Resources, food));
+        private static (int, int)[] Stock(int[] resources, Func<int, int> amount) => resources.Select(resource => (resource, amount(resource))).ToArray();
+
+        private static Report AboutWork(CityScene scene, Building building, Report report, int section, int staff, int[] foods)
+        {
+            var inset = new List<ReportLine>(report.Inset);
+            if (!BuildingCatalog.IsFarm(building.Type) && Trouble(building) is { } trouble) inset.Add(Line(Working, trouble));
+            report = report with { Inset = inset };
+            if (section == 0 && !BuildingCatalog.IsFarm(building.Type)) return report;
+
+            int type = building.Type;
+            if (BuildingCatalog.IsFarm(type)) return AboutFarm(scene, building, report);
+            if (Rounds.Contains(type))
+            {
+                report = report with { Text = [Line(section, building.Walker != 0 ? 2 : 3), Line(section, RoundsLine(staff))] };
+                return type == BuildingCatalog.Firehouse ? report with { Below = [Line(section, 1)] } : report;
+            }
+            if (type == BuildingCatalog.WaterSupply || Schools.Contains(type)) return report with { Text = [Line(section, RoundsLine(staff) - 2)] };
+            if (Offices.Contains(type)) return report with { Text = [Line(section, staff == 0 ? 2 : 3)] };
+            if (type == BuildingCatalog.TaxCollector || BuildingCatalog.IsPalace(type))
+            {
+                var lines = new List<ReportLine>
+                {
+                    new(new GameTextLine(section, VaultsHold), scene.City.Funds, new GameTextLine(Units, 0)) { Resource = Building.Gold },
+                    new(new GameTextLine(Treasury, TaxRateOf), $"{scene.City.Accounts.TaxRate}%"),
+                };
+                lines.Add(Line(section, type == BuildingCatalog.TaxCollector ? RoundsLine(staff) + 1 : 1));
+                return report with { Text = lines };
+            }
+            if (type == BuildingCatalog.Granary)
+                return report with
+                {
+                    Text   = [new ReportLine(new GameTextLine(section, 2), Food.GranaryCapacity - building.GranarySpace, new GameTextLine(Units, 17)),
+                              new ReportLine(new GameTextLine(section, 3), building.GranarySpace, new GameTextLine(Units, 17))],
+                    Stocks = [Stock(foods, building.GranaryStock)], NamesStocks = true,
+                };
+            if (type == BuildingCatalog.Bazaar)
+            {
+                bool hasStock = foods.Concat([Building.Pottery, Building.Beer]).Any(resource => building.BazaarStock(resource) > 0);
+                if (staff > 0) inset.Add(Line(section, building.Walker == 0 ? 10 : scene.City.Figure(building.Walker).Action == FigureAction.Returning ? 12 : 11));
+                return report with
+                {
+                    Text   = [Line(section, staff == 0 ? 2 : hasStock ? 3 : 4)],
+                    Stocks = [Stock(foods, building.BazaarStock), Stock(Goods, resource => resource is Luxuries or Linen ? 0 : building.BazaarStock(resource))],
+                };
+            }
+            if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
+            if (type == BuildingCatalog.Booth)
+            {
+                if (building.DaysOfJugglers > 0) inset.Add(new ReportLine(new GameTextLine(section, 6), building.DaysOfJugglers, new GameTextLine(Units, 45)));
+                else inset.Add(Line(section, 5));
+                return report with { Text = [Line(section, staff == 0 ? 4 : building.DaysOfJugglers > 0 ? 3 : 2)] };
+            }
+
+            int staffLine = staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine;
+            if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer)
+                return report with
+                {
+                    Text = [new ReportLine(new GameTextLine(section, type == BuildingCatalog.ReedGatherer ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
+                            { Resource = building.Output }, Line(section, staffLine)],
+                };
+            if (type is not (BuildingCatalog.GoldMine or BuildingCatalog.ClayPit) && BuildingCatalog.MaterialOf(type) == null)
+                return report with { Text = [Line(section, 1)] };
+
+            int percent = type == BuildingCatalog.GoldMine ? building.Progress / 2 : building.Progress * 100 / Industry.ProgressFor(type);
+            var work = new List<ReportLine> { new(new GameTextLine(section, ProductionIs), $"{percent}%", new GameTextLine(section, Complete)) };
+            if (BuildingCatalog.MaterialOf(type) is { } material)
+            {
+                work.Add(new ReportLine(new GameTextLine(section, StoredMaterial), building.Goods, new GameTextLine(Units, 11)) { Resource = material });
+                if (staff > 0 && building.Goods == 0 && building.Progress == 0) staffLine = NoMaterial;
+            }
+            work.Add(Line(section, staffLine));
+            return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
+        }
+
+        private static Report AboutFarm(CityScene scene, Building farm, Report report)
+        {
+            const int worked = 6, notWorked = 5, plains = 177, isDry = 1, needsLaborers = 5, hasLaborers = 6;
+            bool hasPeople = farm.DaysOfWork > 0 || farm.Workers > 0;
+            // Laborers from the camps work the fields of the flood plain.
+            return report with
+            {
+                Output = BuildingCatalog.ResourceOf(farm.Type),
+                Inset  = [Line(plains, hasPeople ? hasLaborers : needsLaborers)],
+                Below  = [Line(plains, isDry)],
+                Text   =
+                [
+                    new ReportLine(new GameTextLine(GrainFarms, ProductionIs), $"{farm.Progress * 100 / Farming.Ripe}%", new GameTextLine(GrainFarms, Complete),
+                        new GameTextLine(GrainFarms, LandIs), $"{scene.City.FertilityAt(farm.X, farm.Y)}%", new GameTextLine(GrainFarms, Fertile)),
+                    Line(GrainFarms, hasPeople ? worked : notWorked),
+                ],
+            };
+        }
+
+        private static Report AboutYard(CityScene scene, Building yard, Report report)
+        {
+            const int isFull = 13, isGettingFull = 14, isReady = 15, isTaking = 16, isReturning = 17, perRow = 3;
+            int section = Sections[yard.Type];
+            var spaces  = new Storage(scene).SpacesOf(yard).ToArray();
+            var stocks  = spaces.Where(s => s.Goods > 0).GroupBy(s => s.Stored).OrderBy(s => s.Key).Select(s => (s.Key, s.Sum(space => space.Goods))).ToArray();
+            int man     = yard.Walker == 0 ? isReady : scene.City.Figure(yard.Walker).Amount > 0 ? isTaking : isReturning;
+            var text    = new List<ReportLine>();
+            if (stocks.Length == 0) text.Add(Line(section, EmptyYard));
+            else if (spaces.All(s => s.Goods >= Storage.Capacity)) text.Add(Line(section, isFull));
+            else if (spaces.All(s => s.Goods > 0)) text.Add(Line(section, isGettingFull));
+            return report with { Text = text, Inset = [.. report.Inset, Line(section, man)], Stocks = stocks.Chunk(perRow).ToArray(), NamesStocks = true };
+        }
 
         private static int? Trouble(Building building) => building switch
         {

@@ -14,7 +14,8 @@ namespace Pharaoh.Core.Simulation
     {
         public const int Leader = 19, Donkey = 21;
 
-        private const FigureAction Waiting = (FigureAction)8, Arriving = (FigureAction)9, Trading = (FigureAction)10, Leaving = (FigureAction)11;
+        private const FigureAction Waiting = (FigureAction)8, Arriving = (FigureAction)9;
+        public const FigureAction Trading = (FigureAction)10, Leaving = (FigureAction)11;
         private const int LeaderImage = 16500, DonkeyImage = 3971, Donkeys = 2;
         private const int DaysBetween = 4, StepsToChoose = 20, StepsPerLoad = 10;
         /// <summary>Loads each caravan may take, and as many that it may bring.</summary>

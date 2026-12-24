@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.Simulation;
@@ -8,28 +10,98 @@ namespace pharaoh.Scripts.City;
 /// <summary>What there is in a cell of the city. The right button or the check mark closes it.</summary>
 public partial class InfoPanel : Control
 {
+	private const int Resources = 23, FirstPortrait = 513;
+
 	public override void _Ready() => GetNode<BaseButton>("%Close").Pressed += QueueFree;
 
-	public void Open(Report report)
+	/// <summary>Whoever is there is shown with a view of the city around them, if there is one.</summary>
+	public void Open(Report report, Func<PersonReport, Texture2D> viewOf = null)
 	{
-		GetNode<Label>("%Title").Text = Text(report.Title);
-		var text = GetNode<Label>("%Text");
-		text.Text    = report.Text is { } line ? Text(line) : string.Empty;
-		text.Visible = text.Text != string.Empty;
+		bool hasPeople = report.People.Count > 0;
+		GetNode<Label>("%Title").Text = hasPeople ? string.Empty : Text(report.Title);
+		GetNode<TextureRect>("%Output").Texture = report.Output > 0 ? CommerceReport.IconOf(report.Output) : null;
+		Fill("%Text", report.Text);
+		Fill("%Below", report.Below);
+		ShowStocks(report);
 
-		var inset = GetNode<Control>("%Inset");
-		inset.Visible = report.Inset.Count > 0;
-		// Over land, the inset is large, with the text below.
-		if (report.IsLand) inset.GetParent().MoveChild(text, inset.GetIndex());
-		var model = GetNode<Label>("%Line");
-		foreach (var parts in report.Inset.Select(row => row.Parts))
+		GetNode<Control>("%Inset").Visible  = report.Inset.Count > 0 && !hasPeople;
+		GetNode<Control>("%People").Visible = hasPeople;
+		if (hasPeople) ShowPeople(report.People, viewOf);
+		else Fill("%Lines", report.Inset);
+		// Whoever works there has an icon, and nobody does on plain land.
+		GetNode<Control>("%Worker").Visible = !report.IsLand;
+		if (!report.IsLand) return;
+		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, LandInset);
+		foreach (var label in GetNode("%Lines").FindChildren("Words", "", true, false).Cast<Label>()) label.HorizontalAlignment = HorizontalAlignment.Center;
+	}
+
+	private const int LandInset = 160;
+
+	private void Fill(string path, IEnumerable<ReportLine> lines)
+	{
+		var list = GetNode<Control>(path);
+		foreach (var old in list.GetChildren())
 		{
-			var label = (Label)model.Duplicate();
-			label.Text    = string.Join(" ", parts.Select(part => part is GameTextLine words ? Text(words) : part.ToString()));
-			label.Visible = true;
-			if (report.IsLand) (label.HorizontalAlignment, label.SizeFlagsVertical) = (HorizontalAlignment.Center, SizeFlags.ExpandFill);
-			model.GetParent().AddChild(label);
+			list.RemoveChild(old);
+			old.QueueFree();
 		}
+		foreach (var line in lines)
+		{
+			var row = (Control)GetNode("%Line").Duplicate();
+			row.GetNode<TextureRect>("Icon").Texture = line.Resource > 0 ? CommerceReport.IconOf(line.Resource) : null;
+			row.GetNode<Control>("Icon").Visible     = line.Resource > 0;
+			row.GetNode<Label>("Words").Text = string.Join(" ", line.Parts.Select(part => part is GameTextLine words ? Text(words) : part.ToString()));
+			row.Visible = true;
+			list.AddChild(row);
+		}
+		list.Visible = list.GetChildCount() > 0;
+	}
+
+	private void ShowStocks(Report report)
+	{
+		var list = GetNode<Control>("%Stocks");
+		foreach (var stocks in report.Stocks)
+		{
+			var row = new HBoxContainer();
+			foreach (var (resource, amount) in stocks)
+			{
+				var stock = (Control)GetNode("%Stock").Duplicate();
+				stock.GetNode<TextureRect>("Icon").Texture = CommerceReport.IconOf(resource);
+				stock.GetNode<Label>("Amount").Text = report.NamesStocks ? $"{amount} {Text(new GameTextLine(Resources, resource))}" : amount.ToString();
+				stock.Visible = true;
+				row.AddChild(stock);
+			}
+			list.AddChild(row);
+		}
+		list.Visible = report.Stocks.Count > 0;
+	}
+
+	private void ShowPeople(IReadOnlyList<PersonReport> people, Func<PersonReport, Texture2D> viewOf)
+	{
+		var group = new ButtonGroup();
+		foreach (var person in people)
+		{
+			var button = (TextureButton)GetNode("%View").Duplicate();
+			button.TextureNormal = viewOf?.Invoke(person);
+			button.ButtonGroup   = group;
+			button.Visible       = true;
+			button.Toggled += isChosen =>
+			{
+				button.GetNode<ReferenceRect>("Chosen").Visible = isChosen;
+				if (isChosen) ShowPerson(person);
+			};
+			GetNode("%Views").AddChild(button);
+		}
+		GetNode("%Views").GetChildren().OfType<TextureButton>().First(button => button.Visible).ButtonPressed = true;
+	}
+
+	private void ShowPerson(PersonReport person)
+	{
+		GetNode<TextureRect>("%Portrait").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPortrait + person.Type}.png");
+		var name = GetNode<Label>("%Name");
+		name.Text    = person.Name is { } line ? Text(line) : string.Empty;
+		name.Visible = person.Name != null;
+		Fill("%About", person.Phrase is { } phrase ? person.Lines.Append(new ReportLine(phrase)) : person.Lines);
 	}
 
 	public override void _Input(InputEvent @event)

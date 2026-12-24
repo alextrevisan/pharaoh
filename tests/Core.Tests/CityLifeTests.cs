@@ -345,7 +345,7 @@ public class CityLifeTests
     {
         Build(BuildTool.House, (12, 9), (12, 9));
         Days(10);
-        Assert.Equal((10, 71), (Only(10).Type, _life.ReportOn(12, 9).Text!.Value.Line));
+        Assert.Equal((10, 71), (Only(10).Type, ((GameTextLine)_life.ReportOn(12, 9).Text[0].Parts[0]).Line));
 
         BitConverter.TryWriteBytes(_city.File[10].AsSpan(((8 + Border) * CityMap.GridSize + 14 + Border) * 4), (int)Terrain.Groundwater);
         var city = SavedCity.From(_city.File)!; // the map now has grass where the well goes
@@ -469,7 +469,7 @@ public class CityLifeTests
     private void Animal((int X, int Y) at)
     {
         var animal = _city.NewFigure()!.Value;
-        (animal.Type, animal.Action, animal.Source) = (69, (FigureAction)18, at);
+        (animal.Type, animal.Action, animal.Source, animal.Image) = (69, (FigureAction)18, at, 9148);
         animal.Fine = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
         _city.MoveFigure(animal, at);
     }
@@ -481,13 +481,24 @@ public class CityLifeTests
         Days(20);
         Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
         Assert.Equal((70, 16), At(_life.ReportOn(5, 10).Title));
-        Assert.Equal((70, 46), At(_life.ReportOn(5, 5).Text!.Value));
+        Assert.Equal((70, 46), Told(_life.ReportOn(5, 5).Below[0]));
         Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
         var firehouse = _life.ReportOn(10, 9);
-        Assert.Equal(((28, 167), (164, 1)), (At(firehouse.Title), At(firehouse.Text!.Value)));
+        Assert.Equal(((28, 167), (164, 3), (164, 9), (164, 1)), (At(firehouse.Title), Told(firehouse.Text[0]), Told(firehouse.Text[1]), Told(firehouse.Below[0])));
         Assert.Equal([0, new GameTextLine(8, 13), "(6", new GameTextLine(69, 0)], firehouse.Inset[0].Parts);
 
         static (int, int) At(GameTextLine line) => (line.Section, line.Line);
+        static (int, int) Told(ReportLine line) => At((GameTextLine)line.Parts[0]);
+    }
+
+    [Fact]
+    public void ReportsShowWhoIsNearTheCell()
+    {
+        Animal((5, 5));
+        var animal = Assert.Single(_life.ReportOn(6, 5).People);
+        Assert.Equal((69, null), (animal.Type, animal.Name));
+        Assert.Equal(new GameTextLine(64, 69), animal.Lines[0].Parts[0]);
+        Assert.Empty(_life.ReportOn(8, 5).People);
     }
 
     [Fact]

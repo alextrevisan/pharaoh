@@ -93,7 +93,7 @@ func run() -> void:
 	check("the right button puts the tool away", ui.Category == -1 and not ui.HasDialog)
 	right_click(dry)
 	var panel: Control = ui.get_node("%Dialogs/InfoPanel")
-	check("without a tool it tells what is there", panel.get_node("%Title").text == "Empty land" and panel.get_node("%Text").text.begins_with("Open land is prime"))
+	check("without a tool it tells what is there", panel.get_node("%Title").text == "Empty land" and panel.get_node("%Below").get_child(0).get_node("Words").text.begins_with("Open land is prime"))
 	panel.get_node("%Close").pressed.emit()
 	await settle()
 	check("the check mark closes the panel", not ui.HasDialog)

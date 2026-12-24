@@ -288,7 +288,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>What there is to know about a cell.</summary>
-        public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
+        public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();

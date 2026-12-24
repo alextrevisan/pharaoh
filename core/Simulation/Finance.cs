@@ -60,6 +60,10 @@ namespace Pharaoh.Core.Simulation
         private Building[] HousesOf(bool isTaxed, bool isNoble) => _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }
             && b.TaxCoverage > 0 == isTaxed && b.Level >= FirstNobleLevel == isNoble).ToArray();
 
+        /// <summary>What a house pays each month.</summary>
+        public static int DueFrom(CityScene scene, Building house) =>
+            house.Population * scene.Models.House(house.Level).Tax / TaxedPart * scene.City.Accounts.TaxRate / 100;
+
         private int Due(Building[] houses) =>
             houses.Sum(house => house.Population * scene.Models.House(house.Level).Tax) / TaxedPart * _city.Accounts.TaxRate / 100;
 
