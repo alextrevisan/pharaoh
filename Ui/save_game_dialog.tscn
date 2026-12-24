@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/SaveGameDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/TextList.cs" id="list"]
+
+[node name="SaveGameDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 128.0
+offset_top = 40.0
+offset_right = 512.0
+offset_bottom = 408.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 142.0
+offset_top = 44.0
+offset_right = 494.0
+offset_bottom = 82.0
+theme_type_variation = &"TitleLabel"
+text = "Title"
+horizontal_alignment = 1
+
+[node name="FileName" type="LineEdit" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 144.0
+offset_top = 80.0
+offset_right = 464.0
+offset_bottom = 112.0
+max_length = 31
+caret_blink = true
+
+[node name="SaveListScrollBar" type="VScrollBar" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 464.0
+offset_top = 121.0
+offset_right = 503.0
+offset_bottom = 326.0
+
+[node name="SaveList" type="Panel" parent="Screen" node_paths=PackedStringArray("ScrollBar")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 144.0
+offset_top = 120.0
+offset_right = 464.0
+offset_bottom = 328.0
+theme_type_variation = &"InsetPanel"
+script = ExtResource("list")
+ScrollBar = NodePath("../SaveListScrollBar")
+TextOffset = Vector2(16, 5)
+
+[node name="Proceed" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 142.0
+offset_top = 344.0
+offset_right = 254.0
+offset_bottom = 369.0
+text = "Proceed"
+
+[node name="Cancel" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 386.0
+offset_top = 344.0
+offset_right = 498.0
+offset_bottom = 369.0
+text = "Cancel"

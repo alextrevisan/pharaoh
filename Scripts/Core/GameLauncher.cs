@@ -1,6 +1,5 @@
 using Godot;
 using Pharaoh.Core.GameData;
-using pharaoh.Scripts.Core.Data;
 using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.Core;
@@ -15,24 +14,22 @@ public static class GameLauncher
 {
 	public static void Start(Node from, StartRequest request)
 	{
-		var saved = request is LoadSave save ? SavedCity.Load(save.Path) : null;
-		var (map, scenario) = request switch
+		string campaign = GameFolder.Resolve(PharaohFiles.Scenarios) ?? string.Empty;
+		var game = request switch
 		{
-			StartMission mission => (ScenarioFile.LoadMissionTerrain(GameFolder.Resolve(PharaohFiles.Scenarios) ?? string.Empty, mission.MissionId),
-				MissionData.GetScenario(mission.MissionId)),
-			StartMap file => (ScenarioFile.LoadMapTerrain(file.Path), ScenarioFile.LoadMap(file.Path)),
-			_             => (saved?.Map, saved?.Scenario),
+			LoadSave save        => SavedCity.Load(save.Path),
+			StartMission mission => SavedCity.StartMission(campaign, mission.MissionId),
+			StartMap file        => SavedCity.StartMap(file.Path, campaign),
+			_                    => null,
 		};
-		if (map == null)
+		if (game == null)
 		{
 			ConfirmDialog.ShowNotice(from, "Map not available", request is LoadSave ? "This saved game could not be read." : "The map of this mission could not be read.");
 			return;
 		}
 
-		City.City.Map      = map;
-		City.City.Scenario = scenario;
-		City.City.Request  = request;
-		City.City.Saved    = saved;
+		City.City.Game    = game;
+		City.City.Request = request;
 		from.GetTree().ChangeSceneToFile("res://Ui/city.tscn");
 	}
 }

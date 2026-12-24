@@ -91,6 +91,14 @@ namespace Pharaoh.Core.GameData
 
         internal CityMap Copy() => new(this);
 
+        /// <summary>Writes the grids, in the format of the files.</summary>
+        internal void CopyTo(byte[] images, byte[] edges, byte[] terrain)
+        {
+            Buffer.BlockCopy(_images, 0, images, 0, images.Length);
+            Buffer.BlockCopy(_terrain, 0, terrain, 0, terrain.Length);
+            _edges.CopyTo(edges, 0);
+        }
+
         internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y));
 
         internal void SetCell(int x, int y, CityCell cell)

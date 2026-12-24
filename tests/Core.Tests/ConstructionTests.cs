@@ -9,7 +9,11 @@ public class ConstructionTests
 
     private static readonly BuildingCosts Costs = new();
 
-    private static (CityMap Map, Construction City) City(int funds = 1000, params (int X, int Y, uint Image, byte Edge, uint Terrain)[] cells)
+    private class Purse : ITreasury { public int Funds { get; set; } }
+    private Purse _purse = new();
+    private int Funds => _purse.Funds;
+
+    private (CityMap Map, Construction City) City(int funds = 1000, params (int X, int Y, uint Image, byte Edge, uint Terrain)[] cells)
     {
         var images  = new byte[CityMap.GridCells * 4];
         var terrain = new byte[CityMap.GridCells * 4];
@@ -26,7 +30,7 @@ public class ConstructionTests
             for (int x = 0; x < Size; x++) Set(x, y, Sand, 0x40, 0);
         foreach (var c in cells) Set(c.X, c.Y, c.Image, c.Edge, c.Terrain);
         var map = CityMap.Create(Size, 1, images, edges, terrain, new byte[CityMap.GridCells])!;
-        return (map, new Construction(map, Costs, funds));
+        return (map, new Construction(map, Costs, _purse = new Purse { Funds = funds }));
     }
 
     private static int Image(CityMap map, int x, int y) => map.ImageAt(x, y)!.Value.Index;
@@ -54,7 +58,7 @@ public class ConstructionTests
         Assert.Equal(6 * Costs.Road, city.Cost);
         Assert.Equal(1022, Image(map, 5, 5));
         city.Cancel();
-        Assert.Equal((1006, 1000 - 7 * Costs.Road), (Image(map, 5, 5), city.Funds));
+        Assert.Equal((1006, 1000 - 7 * Costs.Road), (Image(map, 5, 5), Funds));
     }
 
     [Fact]
@@ -78,7 +82,7 @@ public class ConstructionTests
         city.Preview(BuildTool.House, (2, 2), (2, 2));
         Assert.Equal((10, 321, Terrain.Building), (city.Cost, Image(map, 3, 3), map.TerrainAt(2, 2)));
         city.Cancel();
-        Assert.Equal((0, 321, 1000, false), (city.Cost, Image(map, 2, 2), city.Funds, city.CanUndo));
+        Assert.Equal((0, 321, 1000, false), (city.Cost, Image(map, 2, 2), Funds, city.CanUndo));
     }
 
     [Fact]
@@ -101,10 +105,10 @@ public class ConstructionTests
         var (map, city) = City();
         city.Preview(BuildTool.Road, (2, 2), (6, 2));
         city.Commit();
-        Assert.Equal((980, true), (city.Funds, city.CanUndo));
+        Assert.Equal((980, true), (Funds, city.CanUndo));
         city.Undo();
         city.Undo();
-        Assert.Equal((1000, false, 321, false), (city.Funds, city.CanUndo, Image(map, 4, 2), IsRoad(map, 4, 2)));
+        Assert.Equal((1000, false, 321, false), (Funds, city.CanUndo, Image(map, 4, 2), IsRoad(map, 4, 2)));
     }
 
     [Fact]

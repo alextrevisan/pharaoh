@@ -38,6 +38,13 @@ public partial class SaveManager : Node
     public static string[] GetSaves(string name) =>
         GameFiles.List(ProjectSettings.GlobalizePath(FolderPath(name)), ".sav");
 
+    // Where a game of the family is saved. The folder is created if it is missing.
+    public static string SavePath(string family, string name)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(FolderPath(family));
+        return ProjectSettings.GlobalizePath($"{FolderPath(family)}/{name}.sav");
+    }
+
     public static bool FamilyHasSaves(string name) => GetSaves(name).Length > 0;
 
     // Family progress (.dat), or empty if it does not exist.

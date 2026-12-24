@@ -5,6 +5,7 @@ const PANELS := {
 	"main_menu": "%Quit",
 	"options_dialog": "%Panel",
 	"sound_options": "%Panel",
+	"speed_options": "%Panel",
 	"family_registry": "%Panel",
 	"enter_family_name": "%Panel",
 	"egyptian_name_picker": "%Panel",

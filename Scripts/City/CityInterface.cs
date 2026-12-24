@@ -33,6 +33,13 @@ public partial class CityInterface : Control
 
 	public MinimapView Minimap { get; private set; }
 
+	/// <summary>Time is stopped, with the notice on screen.</summary>
+	public bool Paused
+	{
+		get => GetNode<Control>("%Paused").Visible;
+		set => GetNode<Control>("%Paused").Visible = value;
+	}
+
 	/// <summary>A window is open over the city.</summary>
 	public bool HasDialog => _dialogs.GetChildCount() > 0;
 
@@ -58,6 +65,7 @@ public partial class CityInterface : Control
 		_dialogs    = GetNode<Control>("%Dialogs");
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
+		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
 		Resized += () => AreaChanged?.Invoke();
 		SetUpMenus();
 		SetUpCategories();
@@ -135,11 +143,11 @@ public partial class CityInterface : Control
 		// Text section and items, in the order they appear.
 		SetUpMenu("%File", 1, "File", 51, "Load, save, new game and exit",
 			(1, "New game", () => NewGame?.Invoke()), (2, "Replay mission", () => Replay?.Invoke()),
-			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", NotAvailable),
+			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", () => Open("save_game_dialog")),
 			(6, "Delete game", NotAvailable), (5, "Exit game", AskToQuit));
 		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
-			(3, "Speed settings", NotAvailable), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
+			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
 			(6, "Difficulty", NotAvailable), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
 			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),

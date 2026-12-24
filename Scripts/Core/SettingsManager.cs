@@ -25,6 +25,23 @@ public partial class SettingsManager : Node
 
     public SoundSettings Sound { get; private set; } = new();
 
+    private int _gameSpeed = Core.GameSpeed.Default;
+    private int _scrollSpeed = Core.GameSpeed.Highest;
+
+    /// <summary>Speed of time in the city, as a percentage. See <see cref="Core.GameSpeed"/>.</summary>
+    public int GameSpeed
+    {
+        get => _gameSpeed;
+        set => _gameSpeed = Mathf.Clamp(value, Core.GameSpeed.Lowest, Core.GameSpeed.Highest);
+    }
+
+    /// <summary>Speed at which the map scrolls, as a percentage.</summary>
+    public int ScrollSpeed
+    {
+        get => _scrollSpeed;
+        set => _scrollSpeed = Mathf.Clamp(value, Core.GameSpeed.Lowest, Core.GameSpeed.Highest);
+    }
+
     [Signal]
     public delegate void SettingsChangedEventHandler();
 
@@ -38,7 +55,10 @@ public partial class SettingsManager : Node
 
     public void SaveSettings()
     {
-        var data = new SettingsData { UseDebanding = UseDebanding, Difficulty = Difficulty, Sound = Sound };
+        var data = new SettingsData
+        {
+            UseDebanding = UseDebanding, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+        };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
         file.StoreString(json);
@@ -59,6 +79,8 @@ public partial class SettingsManager : Node
                 UseDebanding = data.UseDebanding;
                 Difficulty = data.Difficulty;
                 Sound = data.Sound ?? new SoundSettings();
+                GameSpeed = data.GameSpeed;
+                ScrollSpeed = data.ScrollSpeed;
             }
         }
         catch
@@ -72,5 +94,7 @@ public partial class SettingsManager : Node
         public bool UseDebanding { get; set; }
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
         public SoundSettings Sound { get; set; } = new();
+        public int GameSpeed { get; set; } = Core.GameSpeed.Default;
+        public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
     }
 }

@@ -15,7 +15,7 @@ namespace Pharaoh.Core.GameData
         private const int EntrySize    = 20;
         private const int TableSize    = ChunkCount * EntrySize;
         private const int HeaderSize   = 12;
-        private const int MissionSlots = 60;
+        internal const int MissionSlots = 60;
 
         /// <summary>Where the table is, where its first chunk starts and which chunk is which.</summary>
         private record Layout(long TableAt, int FirstChunk, long FirstChunkAt, int Scenario, int Events, int Images, int Edges, int Terrain,
@@ -42,6 +42,13 @@ namespace Pharaoh.Core.GameData
         {
             using var stream = Open(path);
             return stream == null ? null : LoadTerrain(stream, MapLayout);
+        }
+
+        /// <summary>A chunk of a standalone map, already decompressed, or null if the file cannot be read.</summary>
+        internal static byte[]? ReadMapChunk(string path, int chunk)
+        {
+            using var stream = Open(path);
+            return stream == null ? null : ReadChunk(stream, MapLayout, chunk);
         }
 
         /// <summary>Scenarios of the missions (mission1.pak), by mission number. Empty if there is no file.</summary>

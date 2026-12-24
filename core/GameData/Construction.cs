@@ -8,6 +8,12 @@ namespace Pharaoh.Core.GameData
 
     public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar }
 
+    /// <summary>Where the money comes from.</summary>
+    public interface ITreasury
+    {
+        int Funds { get; set; }
+    }
+
     /// <summary>
     /// Builds on the map. As in the original, dragging already changes the map: <see cref="Preview"/> undoes the
     /// previous preview and makes the new one, <see cref="Commit"/> charges and <see cref="Cancel"/> restores it all.
@@ -50,6 +56,7 @@ namespace Pharaoh.Core.GameData
         private readonly CityMap _map;
         private readonly CityMap _original;
         private readonly BuildingCosts _costs;
+        private readonly ITreasury _treasury;
 
         // What the cells changed by the preview were like.
         private Dictionary<(int X, int Y), CityCell> _before = new();
@@ -57,15 +64,13 @@ namespace Pharaoh.Core.GameData
         private BuildTool _tool;
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
 
-        public Construction(CityMap map, BuildingCosts costs, int funds)
+        public Construction(CityMap map, BuildingCosts costs, ITreasury treasury)
         {
             _map      = map;
             _original = map.Copy();
             _costs    = costs;
-            Funds     = funds;
+            _treasury = treasury;
         }
-
-        public int Funds { get; private set; }
 
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
@@ -123,7 +128,7 @@ namespace Pharaoh.Core.GameData
         public BuildResult Commit()
         {
             if (_before.Count == 0) return BuildResult.Blocked;
-            if (Funds <= CreditLimit)
+            if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
                 return BuildResult.OutOfCredit;
@@ -132,7 +137,7 @@ namespace Pharaoh.Core.GameData
             var lots = _tool == BuildTool.House ? _before.Keys.Where(at => _map.ImageAt(at.X, at.Y) == Grid).ToArray() : [];
             foreach (var at in lots) SetImage(at, Lot);
 
-            Funds -= Cost;
+            _treasury.Funds -= Cost;
             // The original does not allow undoing a clearing.
             _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
             _before = new();
@@ -153,7 +158,7 @@ namespace Pharaoh.Core.GameData
 
             Cancel();
             foreach (var (at, cell) in last.Before) Write(at, cell);
-            Funds += last.Cost;
+            _treasury.Funds += last.Cost;
             _undo  = null;
             Announce();
         }

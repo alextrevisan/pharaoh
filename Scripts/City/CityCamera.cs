@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
@@ -64,7 +65,7 @@ public partial class CityCamera : Camera2D
 	public override void _Process(double delta)
 	{
 		var direction = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down") + EdgeDirection();
-		if (direction != Vector2.Zero) MoveTo(_exact + direction.LimitLength() * Speed * (float)delta / Zoom);
+		if (direction != Vector2.Zero) MoveTo(_exact + direction.LimitLength() * Speed * SettingsManager.Instance.ScrollSpeed / 100 * (float)delta / Zoom);
 	}
 
 	public override void _UnhandledInput(InputEvent @event)

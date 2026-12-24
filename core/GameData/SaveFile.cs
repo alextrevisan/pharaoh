@@ -19,10 +19,59 @@ namespace Pharaoh.Core.GameData
         private const int FirstChunk  = TableChunk + 1;
         private const int DataAt      = TableAt + TableLength * EntrySize;
 
+        private const int CurrentVersion = 160;
+
+        // Chunks of the current version, in order: item size x items, and "c" on the compressed ones.
+        private const string CurrentTable =
+            "1x1 1x1 1x1 1x1 4x1 4x1 20x300 c4x51984 c1x51984 c2x51984 c4x51984 c1x51984 c2x51984 c1x51984 c1x51984 1x51984 "
+            + "c1x51984 c1x51984 c2x51984 c1x51984 c1x51984 c388x2000 c2x1000 c1x500000 c144x50 4x1 4x1 4x1 c18904x2 2x2 32x2 "
+            + "4x1 c264x4000 4x1*17 c106x61 4x36 4x36 8x36 4x1*21 1592x1 4x1 c48x1000 4x1*3 1x10 4x20 4x20 4x1*6 c32x101 4x1 "
+            + "128x70 4x1 88x100 4x1 c2x500 c2x500 c2x4000 4x1*14 196x200 c144x20 c144x20 4x1*10 2x1 4x1*2 65x1 8x4 4x1*3 4x99 "
+            + "1x51984 18628x1 224x50 44x50 4x4 820x10 c32x40 c98x200 c324x50 1x51984 20x1 24x22 c36x1 c4x51984 24x13 4x1*16 "
+            + "1x26 1x15 c1x51984 1x1 c1x51984 24x10 24x18 4x1*2 12x1 24x27 24x27 24x15 24x56 24x75";
+
         private readonly byte[] _start; // chunks 0 to 5 and the table
         private readonly byte[][] _chunks = new byte[TableLength][];
 
         private SaveFile(byte[] start) => _start = start;
+
+        /// <summary>A file of the current version, with every chunk zeroed.</summary>
+        public static SaveFile Create()
+        {
+            var save    = new SaveFile(new byte[DataAt]);
+            var entries = CurrentTable.Split(' ').SelectMany(entry =>
+            {
+                var parts = entry.Split('*');
+                return Enumerable.Repeat(parts[0], parts.Length > 1 ? int.Parse(parts[1]) : 1);
+            }).ToArray();
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var size = entries[i].TrimStart('c').Split('x').Select(int.Parse).ToArray();
+                save.SetEntry(i, 0, entries[i][0] == 'c' ? 1 : 0);
+                save.SetEntry(i, 8, size[0]);
+                save.SetEntry(i, 12, size[1]);
+                if (i >= FirstChunk) save._chunks[i] = new byte[size[0] * size[1]];
+            }
+            save._start[2] = save._start[3] = 0xff; // as the original writes it
+            BitConverter.TryWriteBytes(save._start.AsSpan(4), CurrentVersion);
+            BitConverter.TryWriteBytes(save._start.AsSpan(8), entries.Length);
+            return save;
+        }
+
+        /// <summary>
+        /// Copies a chunk from another file. Old versions have smaller items: what they lack stays as it is.
+        /// </summary>
+        public void CopyChunk(SaveFile from, int chunk)
+        {
+            if (from[chunk].Length > 0) CopyItems(from[chunk], from.ItemSize(chunk), chunk);
+        }
+
+        public void CopyItems(byte[] items, int itemSize, int chunk)
+        {
+            int size = ItemSize(chunk), copied = Math.Min(size, itemSize);
+            int count = Math.Min(items.Length / itemSize, this[chunk].Length / size);
+            for (int i = 0; i < count; i++) Array.Copy(items, i * itemSize, this[chunk], i * size, copied);
+        }
 
         /// <summary>Campaign mission the game belongs to.</summary>
         public int Mission { get => _start[0]; set => _start[0] = (byte)value; }
@@ -82,6 +131,9 @@ namespace Pharaoh.Core.GameData
         }
 
         private bool IsCompressed(int chunk) => Entry(chunk, 0) != 0;
+
+        private void SetEntry(int chunk, int field, int value) =>
+            BitConverter.TryWriteBytes(_start.AsSpan(TableAt + chunk * EntrySize + field), value);
 
         private int Entry(int chunk, int field) => BitConverter.ToInt32(_start, TableAt + chunk * EntrySize + field);
 

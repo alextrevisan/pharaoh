@@ -1,0 +1,75 @@
+using Pharaoh.Core.GameData;
+using Xunit;
+
+public class SavedCityTests
+{
+    private static SavedCity City(int year = -2, int month = 0, int day = 0, int step = 0)
+    {
+        var file = SaveFile.Create();
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), 40); // map size
+        foreach (var (chunk, value) in new[] { (34, step), (35, day), (36, month), (37, year) })
+            BitConverter.TryWriteBytes(file[chunk], value);
+        return SavedCity.From(file)!;
+    }
+
+    [Fact]
+    public void NewFileHasEveryChunkAndSurvivesWriting()
+    {
+        var file = SaveFile.Create();
+        Assert.Equal((160, 181, 264, 24), (file.Version, file.Count, file.ItemSize(32), file.ItemSize(180)));
+        Assert.Equal((264 * 4000, 4, 1592, 26, 75 * 24), (file[32].Length, file[49].Length, file[75].Length, file[166].Length, file[180].Length));
+        var written = new MemoryStream();
+        file.Write(written);
+        Assert.Equal(181, SaveFile.Read(written)!.Count);
+    }
+
+    [Fact]
+    public void ItemsFromOldVersionsKeepTheirPlace()
+    {
+        var file = SaveFile.Create();
+        file.CopyItems([1, 2, 3, 4], 2, 142); // here the items have 98 bytes
+        Assert.Equal([1, 2, 0], file[142][..3]);
+        Assert.Equal([3, 4, 0], file[142][98..101]);
+    }
+
+    [Fact]
+    public void ClockTurnsDaysMonthsAndYears()
+    {
+        var city = City();
+        var seen = Enumerable.Range(0, 51 * 16 * 12).Select(_ => city.AdvanceClock()).ToArray();
+        Assert.Equal((1, 11, 12 * 15), (seen.Count(t => t == TimePassed.Year), seen.Count(t => t == TimePassed.Month), seen.Count(t => t == TimePassed.Day)));
+        Assert.Equal((-1, 0, 0, 0), (city.CurrentYear, city.CurrentMonth, city.CurrentDay, city.CurrentStep));
+    }
+
+    [Fact]
+    public void ThereIsNoYearZero()
+    {
+        var city = City(-1, 11, 15, 50);
+        Assert.Equal(TimePassed.Year, city.AdvanceClock());
+        Assert.Equal(1, city.CurrentYear);
+    }
+
+    [Fact]
+    public void SavingKeepsStateAndMap()
+    {
+        var city = City(-300, 5);
+        city.Funds      = 1234;
+        city.Population = 77;
+        string path = Path.GetTempFileName();
+        try
+        {
+            city.Save(path);
+            var again = SavedCity.Load(path)!;
+            Assert.Equal((1234, 77, -300, 5), (again.Funds, again.Population, again.CurrentYear, again.CurrentMonth));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void MissingFilesAreNull()
+    {
+        Assert.Null(SavedCity.Load("/does/not/exist.sav"));
+        Assert.Null(SavedCity.StartMission("/does/not/exist.pak", 0));
+        Assert.Null(SavedCity.StartMap("/does/not/exist.map", "/does/not/exist.pak"));
+    }
+}

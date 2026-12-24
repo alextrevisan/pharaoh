@@ -170,6 +170,39 @@ func run() -> void:
 	city = await open_mission(38)
 	check("mission with images from Expansion", city.name == "City" and city.get_node("%Terrain").get_used_cells().size() == 25658)
 
+	# Time, pause and saving.
+	var settings := root.get_node("SettingsManager")
+	city = await open_map("Bridges")
+	ui = city.get_node("%Interface")
+	city.get_node("%Camera").notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	settings.GameSpeed = 100
+	for i in 20:
+		if ui.get_node("%Date").text != "Jan": break
+		await create_timer(0.25).timeout
+	check("time passes: %s" % ui.get_node("%Date").text, ui.get_node("%Date").text == "Feb")
+	key(KEY_P, true)
+	key(KEY_P, false)
+	await settle()
+	var date: String = ui.get_node("%Date").text
+	await create_timer(2.5).timeout
+	check("P stops time, with a notice", ui.get_node("%Paused").visible and ui.get_node("%Date").text == date)
+	ui.get_node("%File").index_pressed.emit(3)
+	await settle()
+	var saving := ui.get_node("%Dialogs").get_child(0)
+	saving.get_node("%FileName").text = "written"
+	saving.get_node("%Proceed").pressed.emit()
+	await settle()
+	check("saves from the menu", FileAccess.file_exists("user://Save/Kiya/written.sav") and not ui.HasDialog)
+	ui.get_node("%Options").index_pressed.emit(2)
+	await settle()
+	var speed := ui.get_node("%Dialogs").get_child(0)
+	speed.get_node("%Game/Down").pressed.emit()
+	check("speed in steps of 10", speed.get_node("%Game/Value").text == "90%")
+	speed.get_node("%Cancel").pressed.emit()
+	await settle()
+	check("canceling restores the speed", settings.GameSpeed == 100)
+	settings.GameSpeed = 10
+
 	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
 	var game := FileAccess.get_file_as_string("user://game_folder.txt").strip_edges()
 	var pak := FileAccess.open(game + "/mission1.pak", FileAccess.READ)
@@ -179,7 +212,7 @@ func run() -> void:
 	var bytes := pak.get_buffer(next - start)
 	FileAccess.open("user://Save/Kiya/saved.sav", FileAccess.WRITE).store_buffer(bytes)
 	FileAccess.open("user://Save/Kiya/truncated.sav", FileAccess.WRITE).store_buffer(bytes.slice(0, 9000))
-	for name in ["truncated", "saved"]:
+	for name in ["truncated", "saved", "written"]:
 		s = await goto("family_home")
 		s.get_node("%LoadSavedGame").pressed.emit()
 		var dialog := s.get_node("LoadGameDialog")
@@ -188,5 +221,7 @@ func run() -> void:
 		dialog.get_node("%Proceed").pressed.emit()
 		city = await settle()
 		if name == "truncated": check("a broken saved game only warns", city == s)
+		if name == "saved": check("a saved mission opens", city.name == "City")
+	check("what we saved comes back the same", city.get_node("%Interface/%Date").text == date and city.get_node("%Interface/%Funds").text.ends_with(" 7500"))
 	check("a saved game opens the city", city.name == "City" and city.get_node("%Terrain").get_used_cells().size() > 3000)
 	quit(1 if failures else 0)

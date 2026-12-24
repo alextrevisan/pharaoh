@@ -1,23 +1,24 @@
+using System;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
-/// <summary>The city in play: terrain, interface and building. Time does not pass yet.</summary>
+/// <summary>The city being played: terrain, interface, building and time.</summary>
 public partial class City : Node2D
 {
-	/// <summary>Map to open, set by <see cref="GameLauncher"/> before changing scene.</summary>
-	public static CityMap Map { get; set; }
-	public static Scenario Scenario { get; set; }
+	/// <summary>City to open, set by <see cref="GameLauncher"/> before changing scenes.</summary>
+	public static SavedCity Game { get; set; }
+	public static CityMap Map => Game?.Map;
 	/// <summary>The request that opened this city, for replaying it.</summary>
 	public static StartRequest Request { get; set; }
 
-	/// <summary>Where the city continues from, or null if it starts now.</summary>
-	public static SavedCity Saved { get; set; }
+	private const double MaxLag = 250; // milliseconds
 
 	private const int Warnings = 19; // text section
 
+	private double _time;
 	private CityTerrain _terrain;
 	private CityCamera _camera;
 	private CityInterface _interface;
@@ -36,8 +37,7 @@ public partial class City : Node2D
 		_terrain.ShowMap(Map);
 		_interface.Minimap.ShowMap(Map);
 		SetUpConstruction();
-		_interface.ShowStatus(_construction.Funds, Saved?.Population ?? 0, Saved?.CurrentMonth ?? 0,
-			Saved?.CurrentYear ?? Scenario?.StartYear ?? 0);
+		ShowStatus();
 		_interface.NewGame        += Leave;
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
@@ -57,7 +57,7 @@ public partial class City : Node2D
 	private void SetUpConstruction()
 	{
 		string costs = GameFolder.ReadText(BuildingCosts.FileFor(SettingsManager.Instance.Difficulty));
-		_construction = new Construction(Map, BuildingCosts.Parse(costs), Saved?.Funds ?? Scenario?.Funds ?? 0);
+		_construction = new Construction(Map, BuildingCosts.Parse(costs), Game);
 		_construction.Changed += cells =>
 		{
 			_terrain.Redraw(Map, cells);
@@ -92,17 +92,31 @@ public partial class City : Node2D
 
 	private void ShowMoney()
 	{
-		_interface.ShowFunds(_construction.Funds);
+		_interface.ShowFunds(Game.Funds);
 		_interface.AllowUndo(_construction.CanUndo);
 	}
 
-	public override void _Process(double delta) => _camera?.SetProcess(!_interface.HasDialog);
+	private void ShowStatus() =>
+		_interface.ShowStatus(Game.Funds, Game.Population, Game.CurrentMonth, Game.CurrentYear);
+
+	public override void _Process(double delta)
+	{
+		_camera?.SetProcess(!_interface.HasDialog);
+		if (Map == null || _interface.HasDialog || _interface.Paused) return;
+
+		// A hiccup must not turn into a race to catch up with the clock.
+		_time = Math.Min(_time + delta * 1000, MaxLag);
+		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
+		for (; _time >= step; _time -= step)
+			if (Game.AdvanceClock() is TimePassed.Month or TimePassed.Year) ShowStatus();
+	}
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		if (Map == null || _interface.HasDialog) return;
 
-		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) _interface.Select(-1);
+		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
+		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) _interface.Select(-1);
 		else if (@event.IsActionPressed("ui_cancel"))
 		{
 			if (_builder.Cancel()) return;
