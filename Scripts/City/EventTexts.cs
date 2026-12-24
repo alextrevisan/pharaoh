@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
+
+namespace pharaoh.Scripts.City;
+
+/// <summary>Writes the news of the events with the phrases of the original.</summary>
+public static class EventTexts
+{
+	private const int CityNames = 195, Ranks = 32, FirstGreeting = 11;
+	// These are counted one by one, and the others in loads of a hundred.
+	private static readonly int[] Whole = [EventItems.Deben, EventItems.Troops, 10, 24, 25, 26, 28, 30];
+
+	private static EventPhrases _phrases;
+	private static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
+
+	public static string TitleOf(EventNews news) => EventPhrases.Fill(Phrases[news.Title], ValuesOf(news.Facts));
+
+	public static string TextOf(EventNews news)
+	{
+		var values = ValuesOf(news.Facts);
+		values["reason_phrase"] = EventPhrases.Fill(Phrases[news.Reason], ValuesOf(news.ReasonFacts));
+		return EventPhrases.Fill(Phrases[news.Text], values);
+	}
+
+	public static int AmountOf(int item, int amount) => Whole.Contains(item) ? amount : amount * Commerce.Load;
+
+	private static Dictionary<string, string> ValuesOf(EventFacts facts) => new()
+	{
+		["greeting"]       = GameText.Get(Ranks, FirstGreeting, string.Empty),
+		["player_name"]    = FamilyHome.FamilyName ?? string.Empty,
+		["item"]           = CommerceReport.NameOf(Math.Max(0, facts.Item)),
+		["amount"]         = AmountOf(facts.Item, facts.Amount).ToString(),
+		["amount_granted"] = AmountOf(facts.Item, facts.Amount).ToString(),
+		["time_allotted"]  = facts.Months.ToString(),
+		["city_name"]      = facts.City < 0 ? string.Empty : GameText.Get(CityNames, facts.City, string.Empty),
+	};
+}

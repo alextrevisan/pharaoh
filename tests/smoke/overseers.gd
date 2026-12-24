@@ -51,6 +51,12 @@ func run() -> void:
 	check("but not below zero", find.call("Expected").text.begins_with("0%"))
 	check("overseers with no report have no tab", window.get_node("%Tabs/Workers").disabled)
 
+	window.get_node("%Tabs/Political").pressed.emit()
+	await settle()
+	var political: Control = window.get_node("%Report").get_child(-1)
+	check("the political overseer tells the standing", political.get_node("%Rating").text == "Kingdom Rating 50" and political.get_node("%Opinion").text != "")
+	check("nobody asks for anything yet", political.get_node("%None").visible and political.get_node("%Requests").get_child_count() == 0)
+
 	window.get_node("%Tabs/Ratings").pressed.emit()
 	await settle()
 	check("the ratings of a new city", find.call("Kingdom").get_node("Value").text == "50" and find.call("Culture").get_node("Value").text == "0")

@@ -52,8 +52,10 @@ namespace Pharaoh.Core.Simulation
             int change   = -1;
             if (finance.IsTributeMissing) change -= 3;
             else if (accounts.IncomeLastYear > accounts.SpentLastYear) change++;
-            _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, Most);
+            ChangeKingdom(change);
         }
+
+        public void ChangeKingdom(int change) => _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, Most);
 
         /// <summary>Lines of the section of texts about ratings, with what the overseer says of one of them.</summary>
         public int[] AdviceOn(Rating rating)

@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Godot;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 
@@ -14,8 +16,10 @@ namespace pharaoh.Scripts.City;
 public partial class MessageWindow : Control
 {
 	private const int FirstPicture = 294; // in Pharaoh_Unloaded
+	private const int AnswerTexts = 44;
 
 	private string _marked = string.Empty;
+	private bool _mustAnswer;
 
 	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
 
@@ -27,6 +31,31 @@ public partial class MessageWindow : Control
 		window.GetNode<Label>("%Title").Text = message?.Title ?? string.Empty;
 		window._marked = message?.Marked ?? string.Empty;
 		window.Write(window._marked);
+		parent.AddChild(window);
+		return window;
+	}
+
+	/// <summary>Shows the news of an event. Those that offer something only close with an answer.</summary>
+	public static MessageWindow OpenNews(Node parent, string title, string date, string text, GiftAnswer answers, Action<GiftAnswer> onAnswer)
+	{
+		var window = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
+		window.GetNode<Label>("%Title").Text = title;
+		window._marked = text;
+		window.ShowEvent(date, string.Empty);
+		window._mustAnswer = answers != GiftAnswer.None;
+		window.GetNode<CanvasItem>("%Close").Visible = !window._mustAnswer;
+		var choices = new[] { ("%Accept", GiftAnswer.Accept, 207), ("%Refuse", GiftAnswer.Refuse, 208), ("%Postpone", GiftAnswer.Postpone, 209) };
+		foreach (var (path, answer, line) in choices)
+		{
+			var button = window.GetNode<Button>(path);
+			button.Text     = GameText.Get(AnswerTexts, line, button.Text);
+			button.Visible  = answers.HasFlag(answer);
+			button.Pressed += () =>
+			{
+				window.QueueFree();
+				onAnswer(answer);
+			};
+		}
 		parent.AddChild(window);
 		return window;
 	}
@@ -47,6 +76,7 @@ public partial class MessageWindow : Control
 	{
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
 		GetViewport().SetInputAsHandled();
+		if (_mustAnswer) return;
 		QueueFree();
 	}
 

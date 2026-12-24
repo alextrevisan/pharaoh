@@ -46,6 +46,15 @@ namespace Pharaoh.Core.GameData
         public int QuotaOf(TradeCity city, int resource)  => ReadUInt16LittleEndian(_file[Quotas].AsSpan(OnRoute(city, resource)));
         public int TradedWith(TradeCity city, int resource) => ReadUInt16LittleEndian(_file[Traded].AsSpan(OnRoute(city, resource)));
 
+        internal void SetPrice(int resource, (int Buyer, int Seller) price)
+        {
+            WriteInt32LittleEndian(_file[PriceList].AsSpan(resource * 8), price.Buyer);
+            WriteInt32LittleEndian(_file[PriceList].AsSpan(resource * 8 + 4), price.Seller);
+        }
+
+        internal void SetQuota(TradeCity city, int resource, int loads) =>
+            WriteUInt16LittleEndian(_file[Quotas].AsSpan(OnRoute(city, resource)), (ushort)loads);
+
         internal void CountLoad(TradeCity city, int resource) =>
             WriteUInt16LittleEndian(_file[Traded].AsSpan(OnRoute(city, resource)), (ushort)(TradedWith(city, resource) + 1));
 
@@ -106,11 +115,16 @@ namespace Pharaoh.Core.GameData
         {
             if (!city.CanTrade || city.IsOpen) return false;
             payer.Pay(city.Cost);
-            city.IsOpen = true;
+            SetOpen(city, true);
+            return true;
+        }
+
+        internal void SetOpen(TradeCity city, bool value)
+        {
+            city.IsOpen = value;
             // The map of the kingdom has its own mark.
             int at = city.MapObject * ObjectSize + OpenAt;
-            if (at < _file[KingdomMap].Length) _file[KingdomMap][at] = 1;
-            return true;
+            if (at < _file[KingdomMap].Length) _file[KingdomMap][at] = value ? (byte)1 : (byte)0;
         }
 
         private static int OnRoute(TradeCity city, int resource) => (city.Route * Resources + resource) * 4;
@@ -131,7 +145,7 @@ namespace Pharaoh.Core.GameData
 
         public int Number    => number;
         public bool InUse    => Record[0] != 0;
-        public CityKind Kind => (CityKind)Record[2];
+        public CityKind Kind { get => (CityKind)Record[2]; internal set => Record[2] = (byte)value; }
         /// <summary>Line of the section of texts with the names of the cities.</summary>
         public int Name      => Record[3];
         public int Route     => Record[4];

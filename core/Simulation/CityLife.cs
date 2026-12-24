@@ -46,8 +46,10 @@ namespace Pharaoh.Core.Simulation
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Ratings _ratings;
+        private readonly Events _events;
 
-        public CityLife(SavedCity city, BuildingModels models, int? seed = null)
+        /// <summary>The table of reasons tells how the news of the events explain each other.</summary>
+        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null)
         {
             _city  = city;
             _map   = city.Map;
@@ -70,6 +72,9 @@ namespace Pharaoh.Core.Simulation
             _finance     = new Finance(_scene);
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
+            _events      = new Events(_scene, _storage, _ratings, reasons);
+            _events.Told  += news => Told?.Invoke(news);
+            _events.Ready += request => RequestReady?.Invoke(request);
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
             _mining.Delivered += () =>
@@ -99,6 +104,10 @@ namespace Pharaoh.Core.Simulation
         public event Action<Lesson>? Taught;
         /// <summary>A building was lost, of this type. The first ones come as lessons instead.</summary>
         public event Action<Disaster, int>? Struck;
+        /// <summary>The scenario had something happen, such as a request or a new trade route.</summary>
+        public event Action<EventNews>? Told;
+        /// <summary>A request that had to wait can be answered now.</summary>
+        public event Action<ScenarioEvent>? RequestReady;
         /// <summary>The goals of the mission were met. Happens once.</summary>
         public event Action? Won;
         private bool _isWon;
@@ -119,6 +128,7 @@ namespace Pharaoh.Core.Simulation
                     _ratings.TurnYear();
                 }
                 _ratings.TurnMonth();
+                _events.TurnMonth();
             }
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
@@ -244,6 +254,25 @@ namespace Pharaoh.Core.Simulation
             var makers  = _city.Buildings().Where(b => !b.IsHouse && BuildingCatalog.ResourceOf(b.Type) == resource).ToArray();
             int working = makers.Count(b => b.Workers > 0);
             return (working, makers.Length - working);
+        }
+
+        /// <summary>What Pharaoh and other cities ask for and still wait for.</summary>
+        public IReadOnlyList<ScenarioEvent> Requests => _events.Requests.ToArray();
+
+        public int StockFor(ScenarioEvent request) => _events.StockFor(request);
+        public bool CanAnswer(ScenarioEvent request) => _events.CanAnswer(request);
+        /// <summary>Sends what a request asks for. False if there is not enough of it.</summary>
+        public bool Answer(ScenarioEvent request) => Changing(() => _events.Answer(request.Number));
+        /// <summary>Answers the offer of a gift, by the number of its event. False if it no longer waits for that.</summary>
+        public bool Answer(int gift, GiftAnswer answer) => Changing(() => _events.Answer(gift, answer));
+
+        /// <summary>Tells what changes because of the player, and not of the time.</summary>
+        private bool Changing(Func<bool> action)
+        {
+            bool isDone = action();
+            if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
+            if (isDone) StatusChanged?.Invoke();
+            return isDone;
         }
 
         /// <summary>What there is to know about a cell.</summary>

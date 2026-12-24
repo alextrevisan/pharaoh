@@ -45,6 +45,13 @@ namespace Pharaoh.Core.GameData
         }
 
         /// <summary>A chunk of a standalone map, already decompressed, or null if the file cannot be read.</summary>
+        /// <summary>Version of a standalone map, which its header has after four letters. Zero if it cannot be read.</summary>
+        internal static int VersionOf(string path)
+        {
+            using var stream = Open(path);
+            return stream != null && Read(stream, 4, 4) is { } version ? BitConverter.ToInt32(version) : 0;
+        }
+
         internal static byte[]? ReadMapChunk(string path, int chunk)
         {
             using var stream = Open(path);

@@ -116,7 +116,7 @@ public partial class City : Node2D
 
 	private void SetUpLife()
 	{
-		_life    = new CityLife(Game, _models);
+		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)));
 		_construction.IsOccupied = _life.IsOccupied;
 		_interface.Report(Game, _life);
 		_life.Taught += lesson =>
@@ -125,6 +125,8 @@ public partial class City : Node2D
 			_interface.Teach(lesson);
 		};
 		_life.Struck += (disaster, type) => _interface.Tell(disaster, type, Game);
+		_life.Told   += _interface.Tell;
+		_life.RequestReady += _interface.TellReady;
 		_life.Won    += () => _interface.OpenVictory(Win);
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
@@ -46,8 +47,8 @@ public partial class CityInterface : Control
 		set => GetNode<Control>("%Paused").Visible = value;
 	}
 
-	/// <summary>A window is open over the city.</summary>
-	public bool HasDialog => _dialogs.GetChildCount() > 0;
+	/// <summary>A window is open over the city, or about to be.</summary>
+	public bool HasDialog => _dialogs.GetChildCount() > 0 || _news.Count > 0;
 
 	/// <summary>Part of the window that shows the city.</summary>
 	public Rect2 CityArea
@@ -61,6 +62,7 @@ public partial class CityInterface : Control
 	}
 
 	private Control _panel, _smallPanel, _dialogs;
+	private readonly Queue<Action> _news = new();
 	private CityLife _life;
 	private SavedCity _city;
 	private int _lastOverseer = Overseers.Treasury;
@@ -266,7 +268,26 @@ public partial class CityInterface : Control
 	{
 		if (HasDialog) return; // one at a time
 		var window = MessageWindow.Open(_dialogs, disaster == Disaster.Fire ? 111 : 112);
-		window.ShowEvent($"{GameText.Get(25, city.CurrentMonth, string.Empty)}  {ScenarioText.Year(city.CurrentYear)}", GameText.Get(28, type, string.Empty));
+		window.ShowEvent(DateOf(city), GameText.Get(28, type, string.Empty));
+	}
+
+	/// <summary>Tells what the scenario had happen. The news wait for one another.</summary>
+	public void Tell(EventNews news)
+	{
+		string date = DateOf(_city);
+		_news.Enqueue(() => MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers,
+			answer => _life.Answer(news.Event, answer)));
+	}
+
+	/// <summary>Tells that a request can be answered now.</summary>
+	public void TellReady(ScenarioEvent request) => Warn(
+		$"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)} {GameText.Get(52, request.Item == EventItems.Deben ? 44 : 43, string.Empty)}");
+
+	private static string DateOf(SavedCity city) => $"{GameText.Get(25, city.CurrentMonth, string.Empty)}  {ScenarioText.Year(city.CurrentYear)}";
+
+	public override void _Process(double delta)
+	{
+		if (_dialogs.GetChildCount() == 0 && _news.TryDequeue(out var open)) open();
 	}
 
 	public void OpenVictory(Action onProceed)

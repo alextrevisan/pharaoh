@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/477.png" id="icon"]
+
+[node name="RequestRow" type="Button"]
+custom_minimum_size = Vector2(550, 45)
+focus_mode = 0
+theme = ExtResource("theme")
+theme_type_variation = &"RowButton"
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 4.0
+offset_right = 27.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = ExtResource("icon")
+stretch_mode = 3
+
+[node name="Asked" type="Label" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 4.0
+offset_right = 300.0
+offset_bottom = 24.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Time" type="Label" parent="."]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 4.0
+offset_right = 548.0
+offset_bottom = 24.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Stock" type="Label" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 22.0
+offset_right = 300.0
+offset_bottom = 42.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Answer" type="Label" parent="."]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 22.0
+offset_right = 548.0
+offset_bottom = 42.0
+theme_type_variation = &"WhiteLabel"

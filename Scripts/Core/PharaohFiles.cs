@@ -12,6 +12,8 @@ public static class PharaohFiles
     public const string Campaigns = "campaign.txt";
     public const string Briefings = "Pharaoh_MM.txt";
     public const string Texts     = "Pharaoh_Text.txt";
+    public const string EventPhrases = "eventmsg.txt";
+    public const string EventReasons = "auto reason phrases.txt";
     public const string Scenarios = "mission1.pak";
 
     public const string MenuMusic = "Audio/Music/Setup.mp3";

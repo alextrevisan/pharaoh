@@ -62,6 +62,7 @@
 [ext_resource type="PackedScene" path="res://Ui/ratings_report.tscn" id="ratings"]
 [ext_resource type="PackedScene" path="res://Ui/treasury_report.tscn" id="treasury"]
 [ext_resource type="PackedScene" path="res://Ui/commerce_report.tscn" id="commerce"]
+[ext_resource type="PackedScene" path="res://Ui/political_report.tscn" id="political"]
 
 [sub_resource type="ButtonGroup" id="tabs"]
 
@@ -74,7 +75,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-Reports = Array[PackedScene]([null, null, null, ExtResource("ratings"), ExtResource("commerce"), null, null, null, null, null, ExtResource("treasury"), null, null])
+Reports = Array[PackedScene]([null, null, ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), null, null, null, null, null, ExtResource("treasury"), null, null])
 
 [node name="Screen" type="Control" parent="."]
 layout_mode = 1

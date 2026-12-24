@@ -1,0 +1,283 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+
+public class EventsTests
+{
+    private const int Size = 40, Barley = 14, Papyrus = 23, Neighbor = 1, Stranger = 2, YardRow = 11;
+    private const int Item = 4, Amount = 12, Year = 20, Route = 28, Completed = 36, Refused = 38, Trigger = 40, Months = 44, TooLate = 82, Subtype = 96;
+
+    private static readonly BuildingModels Models = BuildingModels.Parse("72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n");
+
+    private readonly SavedCity _city;
+    private readonly Storage _storage;
+    private readonly Events _events;
+    private readonly Building _yard;
+    private readonly List<EventNews> _news = [];
+
+    public EventsTests()
+    {
+        var file = SaveFile.Create();
+        BitConverter.TryWriteBytes(file[75], (short)-100);
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[37], -100);
+        City(file, Neighbor, CityKind.EgyptianTrading, isOpen: true);
+        City(file, Stranger, CityKind.Foreign, isOpen: false);
+        _city         = SavedCity.From(file)!;
+        _city.Kingdom = 50;
+        _city.Funds   = 1000;
+
+        var scene = new CityScene(_city, Models, new Random(1));
+        _storage = new Storage(scene);
+        _yard    = _city.NewBuilding()!.Value;
+        _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
+        _storage.Build(_yard);
+        var yard = _yard;
+        yard.Workers = 6;
+        _events = new Events(scene, _storage, new Ratings(scene, new Finance(scene)), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
+        _events.Told += _news.Add;
+    }
+
+    /// <summary>A line of the table of reasons, where the changes of standing in the kingdom are the 20th and 21st.</summary>
+    private static string Row(int cause, int link) => $"{cause},Cause - outcome,{{,{string.Concat(Enumerable.Repeat("3,", 19))}{link},{link},3,}},,\r\n";
+
+    private static void City(SaveFile file, int number, CityKind kind, bool isOpen)
+    {
+        var record = file[50].AsSpan(number * 106, 106);
+        (record[0], record[2], record[3], record[4], record[5]) = (1, (byte)kind, (byte)(30 + number), (byte)number, isOpen ? (byte)1 : (byte)0);
+        record[6 + Papyrus] = 1;
+        BitConverter.TryWriteBytes(file[114].AsSpan((number * Commerce.Resources + Papyrus) * 4), (ushort)25);
+    }
+
+    /// <summary>Adds an event of the first year. The values are the ones of the record that matter.</summary>
+    private ScenarioEvent Add(EventKind kind, int month, params (int At, int Value)[] values)
+    {
+        var added  = _city.Events.Add(-1)!.Value;
+        var record = _city.File[136].AsSpan(4 + added.Number * 124, 124);
+        (record[2], record[3]) = ((byte)kind, (byte)month);
+        foreach (int at in new[] { Item, Amount, Year, Route })
+            for (int i = 1; i < 4; i++) Set(record, at + i * 2, -1);
+        foreach (int at in new[] { Completed, Refused, TooLate, 84, 52 }) Set(record, at, -1);
+        record.Slice(106, 4).Fill(6);
+        foreach (var (at, value) in values)
+            if (at == Subtype) record[at] = (byte)value;
+            else
+            {
+                Set(record, at, value);
+                if (at is Item or Amount or Year or Route) Set(record, at + 2, value);
+            }
+        return added;
+
+        static void Set(Span<byte> record, int at, int value) => BitConverter.TryWriteBytes(record[at..], (short)value);
+    }
+
+    private void PassMonths(int months)
+    {
+        for (int i = 0; i < months; i++)
+        {
+            while (_city.AdvanceClock() is not (TimePassed.Month or TimePassed.Year)) { }
+            _events.TurnMonth();
+        }
+    }
+
+    private ScenarioEvent Request(params (int At, int Value)[] more) =>
+        Add(EventKind.Request, 2, [(Item, Barley), (Amount, 5), (Route, Neighbor), (Months, 8), .. more]);
+
+    [Fact]
+    public void EventsWaitForTheirMonth()
+    {
+        Add(EventKind.KingdomRises, 2, (Amount, 7));
+        PassMonths(1);
+        Assert.Empty(_news);
+        PassMonths(1);
+        Assert.Equal(57, _city.Kingdom);
+        Assert.Equal(("rating_change_title_I", "rating_change_no_reason_I_A"), (_news.Single().Title, _news.Single().Reason));
+        PassMonths(24);
+        Assert.Equal(57, _city.Kingdom); // only once
+    }
+
+    [Fact]
+    public void SomeEventsComeBack()
+    {
+        var each   = Add(EventKind.KingdomFalls, 2, (Amount, 3), (Trigger, (int)EventTrigger.Recurring));
+        var record = _city.File[136].AsSpan(4 + each.Number * 124);
+        foreach (var (at, value) in new[] { (22, -1), (24, 2), (26, 3) }) BitConverter.TryWriteBytes(record[at..], (short)value); // every two years
+        PassMonths(2);
+        Assert.Equal((47, 2), (_city.Kingdom, each.Year));
+        PassMonths(23);
+        Assert.Equal(47, _city.Kingdom);
+        PassMonths(1);
+        Assert.Equal((44, 4), (_city.Kingdom, each.Year));
+    }
+
+    [Fact]
+    public void ARequestIsAnsweredWithGoodsOfTheYards()
+    {
+        var reward  = Add(EventKind.KingdomRises, 0, (Amount, 9), (Trigger, (int)EventTrigger.OnlyByEvent));
+        var request = Request((Completed, reward.Number));
+        PassMonths(2);
+        Assert.Equal(new EventFacts(Barley, 5, 8, 30 + Neighbor), _news.Single().Facts);
+        Assert.Equal("general_request_initial_announcement_C", _news.Single().Text);
+        Assert.Equal(request.Number, _events.Requests.Single().Number);
+        Assert.False(_events.Answer(request.Number)); // there is none
+
+        int ready = 0;
+        _events.Ready += _ => ready++;
+        _storage.Add(_yard, Barley, 700);
+        PassMonths(2);
+        Assert.Equal(1, ready);
+        Assert.True(_events.Answer(request.Number));
+        Assert.Equal(200, _storage.StockOf(Barley));
+        Assert.Empty(_events.Requests);
+        Assert.False(_events.Answer(request.Number));
+
+        PassMonths(4); // it takes some time to get there
+        Assert.Equal(59, _city.Kingdom);
+        Assert.Equal(EventTrigger.OnlyByEvent, reward.Trigger); // it was a copy that happened
+        Assert.Equal("general_request_comply_reason_C_A", _news.Last().Reason);
+        Assert.Equal(Barley, _news.Last().ReasonFacts.Item);
+    }
+
+    [Fact]
+    public void PharaohMayAskForMoney()
+    {
+        var request = Add(EventKind.Request, 1, (Item, EventItems.Deben), (Amount, 600), (Months, 12), (86, 1));
+        PassMonths(1);
+        Assert.Equal("general_request_title_P", _news.Single().Title);
+        Assert.True(_events.Answer(request.Number));
+        Assert.Equal((400, 600), (_city.Funds, _city.Accounts.ThisYear(Entry.Requests)));
+    }
+
+    [Fact]
+    public void IgnoredRequestsHaveAPrice()
+    {
+        var anger   = Add(EventKind.KingdomFalls, 0, (Amount, 6), (Year, 2), (Trigger, (int)EventTrigger.OnlyByEvent));
+        var request = Request((Refused, anger.Number));
+        PassMonths(4);
+        Assert.Equal("general_request_reminder_C", _news.Last().Text);
+        PassMonths(6);
+        Assert.Equal("general_request_overdue_C", _news.Last().Text);
+        Assert.Equal(47, _city.Kingdom);
+        Assert.Single(_events.Requests); // it is late, but still counts
+        PassMonths(24);
+        Assert.Empty(_events.Requests);
+        Assert.Equal((EventState.Failed, 47), (request.State, _city.Kingdom));
+        PassMonths(2); // what comes next takes two months
+        Assert.Equal(41, _city.Kingdom);
+        Assert.Equal("general_request_refuse_reason_C_C", _news.Last().Reason);
+    }
+
+    [Fact]
+    public void LateAnswersHaveTheirOwnOutcome()
+    {
+        var late    = Add(EventKind.KingdomFalls, 0, (Amount, 1), (Trigger, (int)EventTrigger.OnlyByEvent));
+        var request = Request((TooLate, late.Number));
+        PassMonths(11);
+        _storage.Add(_yard, Barley, 500);
+        Assert.True(_events.Answer(request.Number));
+        PassMonths(4);
+        Assert.Equal(46, _city.Kingdom);
+        Assert.Equal("general_request_too_late_reason_C_B", _news.Last().Reason);
+    }
+
+    [Fact]
+    public void RoutesAppearAndGoAway()
+    {
+        Add(EventKind.CityStatus, 1, (Route, Stranger), (Subtype, (int)CityChange.NewRoute));
+        Add(EventKind.CityStatus, 2, (Route, Neighbor), (Subtype, (int)CityChange.LostRoute));
+        Add(EventKind.CityStatus, 3, (Route, Neighbor), (Subtype, (int)CityChange.NewRoute));
+        PassMonths(1);
+        Assert.Equal((CityKind.ForeignTrading, false), (Find(Stranger).Kind, Find(Stranger).IsOpen)); // the player still has to pay
+        PassMonths(1);
+        Assert.Equal((CityKind.Egyptian, false), (Find(Neighbor).Kind, Find(Neighbor).IsOpen));
+        PassMonths(1);
+        Assert.Equal((CityKind.EgyptianTrading, false), (Find(Neighbor).Kind, Find(Neighbor).IsOpen));
+        Assert.Equal(["route_opened_title", "route_closed_title", "route_opened_title"], _news.Select(each => each.Title));
+    }
+
+    private TradeCity Find(int route) => _city.Commerce.Cities.Single(city => city.Route == route);
+
+    [Fact]
+    public void DemandGoesByStepsInTheCityOfTheEvent()
+    {
+        Add(EventKind.DemandRises, 1, (Item, Papyrus), (Route, Neighbor));
+        Add(EventKind.DemandRises, 2, (Item, Papyrus), (Route, Neighbor)); // it is the most already
+        Add(EventKind.DemandFalls, 3, (Item, Papyrus), (Route, Stranger));
+        PassMonths(3);
+        Assert.Equal(40, _city.Commerce.QuotaOf(Find(Neighbor), Papyrus));
+        Assert.Equal(15, _city.Commerce.QuotaOf(Find(Stranger), Papyrus));
+        Assert.Single(_news); // nobody hears of a city with a closed route
+    }
+
+    [Fact]
+    public void PricesChange()
+    {
+        _city.Commerce.SetPrice(Papyrus, (100, 80));
+        Add(EventKind.PriceRises, 1, (Item, Papyrus), (Amount, 15));
+        Add(EventKind.PriceFalls, 2, (Item, Papyrus), (Amount, 200));
+        PassMonths(1);
+        Assert.Equal((115, 95), _city.Commerce.PriceOf(Papyrus));
+        PassMonths(1);
+        Assert.Equal((2, 0), _city.Commerce.PriceOf(Papyrus));
+    }
+
+    [Fact]
+    public void GiftsAreStored()
+    {
+        var gift = Add(EventKind.Gift, 1, (Item, Barley), (Amount, 10));
+        PassMonths(1);
+        Assert.Equal((GiftAnswer.Accept | GiftAnswer.Refuse, "gift_granted_C"), (_news.Single().Answers, _news.Single().Text));
+        Assert.True(_events.Answer(gift.Number, GiftAnswer.Accept));
+        Assert.Equal(1000, _storage.StockOf(Barley));
+        Assert.False(_events.Answer(gift.Number, GiftAnswer.Accept)); // only once
+    }
+
+    [Fact]
+    public void GiftsWithNoRoomComeAgainAndThenAreLost()
+    {
+        var anger = Add(EventKind.KingdomFalls, 0, (Amount, 5), (Trigger, (int)EventTrigger.OnlyByEvent));
+        Add(EventKind.Gift, 1, (Item, Barley), (Amount, 100), (TooLate, anger.Number)); // the yard takes 32
+        PassMonths(1);
+        Assert.Equal((GiftAnswer.None, "gift_insufficient_space_C"), (_news.Last().Answers, _news.Last().Text));
+        PassMonths(1);
+        Assert.Equal("gift_insufficient_space_C", _news.Last().Text);
+        PassMonths(1);
+        Assert.Equal(["gift_forfeited_C", "rating_change_initial_announcement_D"], _news.Skip(2).Select(each => each.Text));
+        Assert.Equal(45, _city.Kingdom);
+    }
+
+    [Fact]
+    public void ChainsWithNoEndDoNotHangTheGame()
+    {
+        var each   = Add(EventKind.KingdomRises, 1, (Amount, 0));
+        var loop   = Add(EventKind.KingdomRises, 0, (Amount, 0), (Trigger, (int)EventTrigger.OnlyByEvent));
+        foreach (int number in new[] { each.Number, loop.Number })
+            BitConverter.TryWriteBytes(_city.File[136].AsSpan(4 + number * 124 + Completed), (short)loop.Number);
+        PassMonths(30);
+        Assert.InRange(_city.Events.Count, 2, 150);
+        Assert.Equal(EventTrigger.OnlyByEvent, loop.Trigger);
+    }
+
+    [Fact]
+    public void OldFilesNumberMoneyAndTroopsDifferently()
+    {
+        var money  = Add(EventKind.Request, 1, (Item, 31));
+        var demand = Add(EventKind.DemandRises, 1, (Item, 31));
+        EventItems.Renumber(_city.File[136], version: 160);
+        Assert.Equal(31, money.Item);
+        EventItems.Renumber(_city.File[136], version: 149);
+        Assert.Equal((EventItems.Deben, 31), (money.Item, demand.Item));
+    }
+
+    [Fact]
+    public void PhrasesAreFilledIn()
+    {
+        var phrases = EventPhrases.Parse("; note\nPHRASE_route_title \t\"Open\"\nPHRASE_route_text  \"[greeting] [name],[reason] go to [city].\"\n");
+        Assert.Equal("Open", phrases["route_title"]);
+        Assert.Equal("", phrases["other"]);
+        Assert.Equal("O Kiya, now go to Nekhen.", EventPhrases.Fill(phrases["route_text"], new Dictionary<string, string>
+            { ["greeting"] = "O", ["name"] = "Kiya", ["reason"] = "now", ["city"] = "Nekhen" }));
+        Assert.Equal("O Kiya, go to Nekhen.", EventPhrases.Fill(phrases["route_text"], new Dictionary<string, string>
+            { ["greeting"] = "O", ["name"] = "Kiya", ["city"] = "Nekhen" }));
+    }
+}

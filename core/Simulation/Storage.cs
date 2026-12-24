@@ -63,6 +63,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What all the yards have of it.</summary>
         public int StockOf(int resource) => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace && b.Stored == resource).Sum(b => b.Goods);
 
+        /// <summary>How much more of it fits.</summary>
+        public int RoomFor(Building tower, int resource) =>
+            SpacesOf(tower).Where(space => space.Goods == 0 || space.Stored == resource).Sum(space => Capacity - space.Goods);
+
         public bool HasSpace(Building tower, int resource) => SpaceFor(tower, resource) != null;
 
         /// <summary>Returns how much of it fit.</summary>

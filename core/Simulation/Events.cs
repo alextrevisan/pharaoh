@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>What the player may answer to a gift.</summary>
+    [Flags]
+    public enum GiftAnswer { None = 0, Refuse = 1, Postpone = 2, Accept = 4 }
+
+    /// <summary>
+    /// News of an event: the names of its title, text and reason in the file of phrases, with what each one mentions. The
+    /// gifts also have what may be answered.
+    /// </summary>
+    public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers);
+
+    /// <summary>
+    /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
+    /// what the others trade and of the standing in the kingdom. Once a month.
+    /// </summary>
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, EventReasons? reasons)
+    {
+        private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
+        private const int LongestTravel = 4; // in months, of what is sent
+        private const int CheapestBuyer = 2;
+        private const int LongestChain = 8;
+        private const int Completed = 0, Refused = 1, TooLate = 2;
+        private const int GiftCause = 51, GiftEffect = 35, FirstRequestCause = 8, FirstRequestEffect = 2;
+        private const string Because = "A", ByTheWay = "B", Although = "C";
+
+        private static readonly int[] Quotas = [0, 15, 25, 40];
+        private static readonly string[] RequestNames = ["general_request", "", "", "great_festival", "project", "famine", "threat"];
+        // As in the table of reasons, which has the requests that may be answered with goods one after the other.
+        private static readonly RequestKind[] RequestOrder = [RequestKind.General, RequestKind.Festival, RequestKind.Project, RequestKind.Famine, RequestKind.Threat];
+
+        /// <summary>The name of the news of an event, what comes after "title" in it, and its places in the table of reasons.</summary>
+        private readonly record struct Phrase(string Name, string Side, int Cause, int Effect);
+
+        private readonly SavedCity _city = scene.City;
+        private int _chained;
+        private EventList List => _city.Events;
+
+        public event Action<EventNews>? Told;
+        /// <summary>There is enough to answer a request that could not be answered before.</summary>
+        public event Action<ScenarioEvent>? Ready;
+
+        /// <summary>The requests that wait for an answer.</summary>
+        public IEnumerable<ScenarioEvent> Requests =>
+            List.All.Where(each => each is { Kind: EventKind.Request, IsActive: true, State: <= EventState.Overdue } && !IsForTroops(each));
+
+        public void TurnMonth()
+        {
+            // What began before goes first, so what begins now has all its months.
+            int running = List.Count;
+            for (int i = 0; i < running; i++)
+            {
+                var each = List[i];
+                if (!each.IsActive) continue;
+                if (each.Kind == EventKind.Request && !IsForTroops(each)) Continue(each);
+                else if (each.Kind == EventKind.Gift) ContinueGift(each);
+            }
+            for (int i = 0; i < List.Count; i++) // the list grows meanwhile
+                if (IsTime(List[i])) Happen(List[i]);
+        }
+
+        private bool IsTime(ScenarioEvent each)
+        {
+            if (each.IsActive || each.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.RequestCopy or EventTrigger.Copy)) return false;
+            int late = Now - (each.Year * SavedCity.MonthsPerYear + each.Month);
+            return each.Trigger == EventTrigger.Once ? late == 0 : late >= 0;
+        }
+
+        /// <summary>Months since the scenario began.</summary>
+        private int Now
+        {
+            get
+            {
+                int start = _city.Scenario.StartYear, now = _city.CurrentYear;
+                int years = now - start - (start < 0 && now > 0 ? 1 : 0); // there is no year 0
+                return years * SavedCity.MonthsPerYear + _city.CurrentMonth;
+            }
+        }
+
+        private void Happen(ScenarioEvent each)
+        {
+            // Armies do not exist yet, so nobody attacks nor asks for troops.
+            if (each.Kind is EventKind.None or EventKind.Invasion or EventKind.Earthquake || IsForTroops(each)) return;
+
+            bool isOver = true;
+            switch (each.Kind)
+            {
+                case EventKind.Request:
+                    Ask(each);
+                    isOver = false;
+                    break;
+                case EventKind.Gift:
+                    each.IsActive = true;
+                    each.State    = (EventState)GiftState.New;
+                    Offer(each);
+                    isOver = false;
+                    break;
+                case EventKind.KingdomRises or EventKind.KingdomFalls:
+                    ratings.ChangeKingdom(each.Kind == EventKind.KingdomRises ? each.Amount : -each.Amount);
+                    Tell(each);
+                    break;
+                case EventKind.DemandRises or EventKind.DemandFalls:
+                    ChangeDemand(each);
+                    break;
+                case EventKind.PriceRises or EventKind.PriceFalls:
+                    ChangePrice(each);
+                    break;
+                case EventKind.CityStatus:
+                    ChangeCity(each);
+                    break;
+            }
+
+            if (each.Trigger == EventTrigger.Recurring)
+            {
+                int now = Now / SavedCity.MonthsPerYear;
+                each.RollYear(scene.Random);
+                each.Year = now + Math.Max(1, each.Year);
+            }
+            else each.Trigger = EventTrigger.Spent;
+            if (isOver) Follow(each, each.OnCompleted);
+        }
+
+        /// <summary>Has an event happen because of another, right away or some months later.</summary>
+        private void Follow(ScenarioEvent cause, int number)
+        {
+            if (!List.Has(number) || List[number].Trigger != EventTrigger.OnlyByEvent || List.Add(cause.Number) is not { } copy) return;
+            copy.CopyFrom(List[number]); // the original stays, to happen again
+            copy.Roll(scene.Random);
+            int when = Now + Math.Max(0, copy.Year);
+            (copy.Year, copy.Month) = (when / SavedCity.MonthsPerYear, when % SavedCity.MonthsPerYear);
+            copy.Trigger   = copy.Kind == EventKind.Request ? EventTrigger.RequestCopy : EventTrigger.Copy;
+            copy.State     = EventState.New;
+            copy.IsActive  = copy.IsOverdue = false;
+            copy.Parent    = cause.Number;
+            // Not only the turn of the month causes events, so those with no delay cannot wait for it. The limit is for chains with no end.
+            if (when > Now || _chained >= LongestChain) return;
+            _chained++;
+            Happen(copy);
+            _chained--;
+        }
+
+        // ---- Requests
+
+        private bool IsForTroops(ScenarioEvent request) => request.Kind == EventKind.Request
+            && (request.Item == EventItems.Troops || request.Request is RequestKind.CityUnderAttack or RequestKind.DistantBattle);
+
+        public bool CanAnswer(ScenarioEvent request) => StockFor(request) >= AmountOf(request);
+
+        /// <summary>What the city has of what is asked for: deben, or what is in the storage yards.</summary>
+        public int StockFor(ScenarioEvent request) => request.Item == EventItems.Deben ? _city.Funds : storage.StockOf(request.Item);
+
+        public static int AmountOf(ScenarioEvent request) => request.Item == EventItems.Deben ? request.Amount : request.Amount * Commerce.Load;
+
+        private void Ask(ScenarioEvent request)
+        {
+            request.IsActive     = true;
+            request.IsOverdue    = false;
+            request.State        = EventState.Asked;
+            request.WasToldReady = CanAnswer(request);
+            request.MonthsLeft   = request.Months;
+            Tell(request, "initial_announcement");
+        }
+
+        /// <summary>A month of a request passes.</summary>
+        private void Continue(ScenarioEvent request)
+        {
+            request.MonthsLeft = Math.Max(0, request.MonthsLeft - 1);
+            switch (request.State)
+            {
+                case EventState.Sent or EventState.SentLate when request.MonthsLeft == 0:
+                    bool isLate = request.State == EventState.SentLate;
+                    request.State    = EventState.Received;
+                    request.IsActive = false;
+                    Follow(request, isLate ? request.OnTooLate : request.OnCompleted);
+                    return;
+                case EventState.Sent or EventState.SentLate: return;
+                case EventState.Overdue when request.MonthsLeft == 0:
+                    request.State    = EventState.Failed;
+                    request.IsActive = false;
+                    Follow(request, request.OnRefused);
+                    return;
+                case EventState.New or EventState.Asked when request.MonthsLeft == ReminderMonths:
+                    Tell(request, "reminder");
+                    break;
+                case EventState.New or EventState.Asked when request.MonthsLeft == 0:
+                    request.MonthsLeft = OverdueMonths;
+                    request.State      = EventState.Overdue;
+                    request.IsOverdue  = true;
+                    ratings.ChangeKingdom(-OverduePenalty);
+                    Tell(request, "overdue");
+                    break;
+            }
+            if (request.WasToldReady || !CanAnswer(request)) return;
+            request.WasToldReady = true;
+            Ready?.Invoke(request);
+        }
+
+        /// <summary>Sends what a request asks for. False if there is not enough of it.</summary>
+        public bool Answer(int number)
+        {
+            if (Requests.All(each => each.Number != number) || !CanAnswer(List[number])) return false;
+            var request = List[number];
+            int amount  = AmountOf(request);
+            if (request.Item == EventItems.Deben)
+            {
+                _city.Funds -= amount;
+                _city.Accounts.Add(Entry.Requests, amount);
+            }
+            else
+                foreach (var yard in Yards().ToArray()) amount -= storage.Take(yard, request.Item, amount);
+            request.State      = request.IsOverdue ? EventState.SentLate : EventState.Sent;
+            request.MonthsLeft = scene.Random.Next(LongestTravel) + 1;
+            return true;
+        }
+
+        private IEnumerable<Building> Yards() => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard);
+
+        // ---- Gifts
+
+        private void ContinueGift(ScenarioEvent gift)
+        {
+            var state = (GiftState)gift.State;
+            if (state is GiftState.Offered or GiftState.OfferedAgain or GiftState.OfferedLast) // the game was saved before the answer
+            {
+                gift.State = (EventState)(state - 1);
+                Offer(gift);
+                return;
+            }
+            if (state is not (GiftState.OfferAgain or GiftState.OfferLast)) return;
+            gift.MonthsLeft = Math.Max(0, gift.MonthsLeft - 1);
+            if (gift.MonthsLeft == 0) Offer(gift);
+        }
+
+        /// <summary>Offers a gift. If less than half of it fits, it comes again next month, up to three times.</summary>
+        private void Offer(ScenarioEvent gift)
+        {
+            var  state   = (GiftState)gift.State;
+            bool isLast  = state == GiftState.OfferLast, isMoney = gift.Item == EventItems.Deben;
+            int  room    = isMoney ? gift.Amount : Store(gift.Item, gift.Amount * Commerce.Load, isTrial: true) / Commerce.Load;
+            if (room >= gift.Amount)
+            {
+                TellGift(gift, isMoney ? "cash_granted" : "granted", GiftAnswer.Accept | GiftAnswer.Refuse);
+                gift.State = (EventState)(state + 1);
+            }
+            else if (room >= gift.Amount / 2)
+            {
+                TellGift(gift, isLast ? "last_chance" : "partial_space", GiftAnswer.Accept | GiftAnswer.Postpone | GiftAnswer.Refuse);
+                gift.State = (EventState)(state + 1);
+            }
+            else if (isLast) Finish(gift, "forfeited", gift.OnTooLate);
+            else
+            {
+                TellGift(gift, "insufficient_space", GiftAnswer.None);
+                Postpone(gift, state == GiftState.New ? GiftState.OfferAgain : GiftState.OfferLast);
+            }
+        }
+
+        private static void Postpone(ScenarioEvent gift, GiftState state) => (gift.State, gift.MonthsLeft) = ((EventState)state, 1);
+
+        /// <summary>Answers an offer. False if the gift is not waiting for that.</summary>
+        public bool Answer(int number, GiftAnswer answer)
+        {
+            if (!List.Has(number) || List[number] is not { Kind: EventKind.Gift, IsActive: true } gift) return false;
+            var state = (GiftState)gift.State;
+            if (state is not (GiftState.Offered or GiftState.OfferedAgain or GiftState.OfferedLast)) return false;
+            switch (answer)
+            {
+                case GiftAnswer.Accept when gift.Item == EventItems.Deben:
+                    _city.Funds += gift.Amount;
+                    Finish(gift, "cash_accepted", gift.OnCompleted);
+                    return true;
+                case GiftAnswer.Accept:
+                    Store(gift.Item, gift.Amount * Commerce.Load, isTrial: false);
+                    Finish(gift, "accepted", gift.OnCompleted);
+                    return true;
+                case GiftAnswer.Refuse:
+                    Finish(gift, "refused", gift.OnRefused);
+                    return true;
+                case GiftAnswer.Postpone when state == GiftState.OfferedLast:
+                    Finish(gift, "forfeited", gift.OnTooLate);
+                    return true;
+                case GiftAnswer.Postpone:
+                    Postpone(gift, state == GiftState.Offered ? GiftState.OfferAgain : GiftState.OfferLast);
+                    TellGift(gift, "postponed", GiftAnswer.None);
+                    return true;
+                default: return false;
+            }
+        }
+
+        private void Finish(ScenarioEvent gift, string text, int next)
+        {
+            gift.State    = (EventState)GiftState.Done;
+            gift.IsActive = false;
+            TellGift(gift, text, GiftAnswer.None);
+            Follow(gift, next);
+        }
+
+        /// <summary>Puts goods in the granaries and storage yards that take them, or only tells how much would fit.</summary>
+        private int Store(int resource, int amount, bool isTrial)
+        {
+            int stored = 0;
+            foreach (var each in _city.Buildings().Where(b => b.Workers > 0 && _city.Accepts(b, resource)).ToArray())
+            {
+                var building = each;
+                int left     = amount - stored;
+                if (building.Type == BuildingCatalog.StorageYard)
+                    stored += isTrial ? Math.Min(left, storage.RoomFor(building, resource)) : storage.Add(building, resource, left);
+                else if (building.Type == BuildingCatalog.Granary && resource <= Building.FoodKinds)
+                {
+                    int fits = Math.Min(left, building.GranarySpace);
+                    stored += fits;
+                    if (isTrial || fits <= 0) continue;
+                    building.GranarySpace -= fits;
+                    building.AddToGranary(resource, fits);
+                }
+            }
+            return stored;
+        }
+
+        // ---- Trade
+
+        private TradeCity? CityOf(ScenarioEvent each) => each.Route <= 0 ? null
+            : _city.Commerce.Cities.Where(city => city.InUse && city.Kind != CityKind.Ours && city.Route == each.Route).Select(city => (TradeCity?)city).FirstOrDefault();
+
+        /// <summary>A city trades more or less of something in a year. Only those with an open route tell.</summary>
+        private void ChangeDemand(ScenarioEvent each)
+        {
+            if (CityOf(each) is not { } city || !city.Buys(each.Item) && !city.Sells(each.Item)) return;
+            int quota = _city.Commerce.QuotaOf(city, each.Item);
+            int next  = each.Kind == EventKind.DemandRises
+                ? Quotas.Where(step => step > quota).DefaultIfEmpty(quota).Min() : Quotas.Where(step => step < quota).DefaultIfEmpty(quota).Max();
+            if (next == quota) return;
+            _city.Commerce.SetQuota(city, each.Item, next);
+            if (city.IsOpen) Tell(each);
+        }
+
+        private void ChangePrice(ScenarioEvent each)
+        {
+            var (buyer, seller) = _city.Commerce.PriceOf(each.Item);
+            int change = each.Kind == EventKind.PriceRises ? each.Amount : -each.Amount;
+            if (change < 0 && seller <= 0) return;
+            _city.Commerce.SetPrice(each.Item, seller + change <= 0 ? (CheapestBuyer, 0) : (buyer + change, seller + change));
+            Tell(each);
+        }
+
+        private void ChangeCity(ScenarioEvent each)
+        {
+            if (CityOf(each) is not { } city) return;
+            CityKind? next = (each.Change, city.Kind) switch
+            {
+                (CityChange.NewRoute, CityKind.Pharaoh)  => CityKind.PharaohTrading,
+                (CityChange.NewRoute, CityKind.Egyptian) => CityKind.EgyptianTrading,
+                (CityChange.NewRoute, CityKind.Foreign)  => CityKind.ForeignTrading,
+                // The same scenarios give the route back later, as a new one.
+                (CityChange.LostRoute or CityChange.Siege, CityKind.PharaohTrading)  => CityKind.Pharaoh,
+                (CityChange.LostRoute or CityChange.Siege, CityKind.EgyptianTrading) => CityKind.Egyptian,
+                (CityChange.LostRoute or CityChange.Siege, CityKind.ForeignTrading)  => CityKind.Foreign,
+                (CityChange.Falls, CityKind.EgyptianTrading)    => CityKind.ForeignTrading,
+                (CityChange.Falls, CityKind.Egyptian)           => CityKind.Foreign,
+                (CityChange.Conquered, CityKind.ForeignTrading) => CityKind.EgyptianTrading,
+                (CityChange.Conquered, CityKind.Foreign)        => CityKind.Egyptian,
+                _ => null,
+            };
+            if (next is not { } kind) return;
+            city.Kind = kind;
+            if (!city.CanTrade) _city.Commerce.SetOpen(city, false);
+            Tell(each);
+        }
+
+        // ---- News
+
+        private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, each.MonthsLeft, CityOf(each)?.Name ?? -1);
+
+        private static string SideOf(ScenarioEvent each) => each.IsFromPharaoh ? "_P" : "_C";
+
+        private static Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
+        {
+            EventKind.Request      => RequestPhrase(each),
+            EventKind.Gift         => new Phrase("gift", SideOf(each), GiftCause, GiftEffect),
+            EventKind.KingdomRises => new Phrase("rating_change", "_I", 35, 19),
+            EventKind.KingdomFalls => new Phrase("rating_change", "_D", 36, 20),
+            EventKind.DemandRises  => new Phrase("demand_change", "_I", 37, 21),
+            EventKind.DemandFalls  => new Phrase("demand_change", "_D", 38, 22),
+            EventKind.PriceRises   => new Phrase("price_change", "_I", 39, 23),
+            EventKind.PriceFalls   => new Phrase("price_change", "_D", 40, 24),
+            EventKind.CityStatus   => each.Change switch
+            {
+                CityChange.Falls     => new Phrase("eg_city_falls", "", 23, 7),
+                CityChange.Conquered => new Phrase("foreign_city_conquered", "", 24, 8),
+                CityChange.NewRoute  => new Phrase("route_opened", "", 25, 9),
+                CityChange.LostRoute => new Phrase("route_closed", "", 26, 10),
+                _                    => new Phrase("siege", "", 27, 11),
+            },
+            _ => new Phrase("", "", -1, -1),
+        };
+
+        private static Phrase RequestPhrase(ScenarioEvent each)
+        {
+            int order = Math.Max(0, Array.IndexOf(RequestOrder, each.Request));
+            return new Phrase(RequestNames[(int)RequestOrder[order]], SideOf(each), FirstRequestCause + order * 3, FirstRequestEffect + order);
+        }
+
+        private void Tell(ScenarioEvent each, string text = "initial_announcement") => Tell(each, text, GiftAnswer.None);
+        private void TellGift(ScenarioEvent gift, string text, GiftAnswer answers) => Tell(gift, text, answers);
+
+        private void Tell(ScenarioEvent each, string text, GiftAnswer answers)
+        {
+            var phrase = PhraseOf(each);
+            var (reason, facts) = ReasonOf(each, phrase);
+            Told?.Invoke(new EventNews($"{phrase.Name}_title{phrase.Side}", $"{phrase.Name}_{text}{phrase.Side}", reason, FactsOf(each), facts, each.Number, answers));
+        }
+
+        /// <summary>Events say what led to them, if one of the others did. If not, they have a reason of their own.</summary>
+        private (string Phrase, EventFacts Facts) ReasonOf(ScenarioEvent each, Phrase phrase)
+        {
+            var own = ($"{phrase.Name}_no_reason{phrase.Side}_{Because}", FactsOf(each));
+            if (each.Trigger is not (EventTrigger.Copy or EventTrigger.RequestCopy or EventTrigger.Spent) || !List.Has(each.Parent)) return own;
+            var cause       = List[each.Parent];
+            var causePhrase = PhraseOf(cause);
+            if (causePhrase.Cause < 0) return own;
+
+            int outcome = OutcomeOf(cause, each);
+            int written = cause.ReasonFor(outcome);
+            int link    = written <= 2 ? written : reasons?.For(CauseRow(cause, causePhrase, outcome), phrase.Effect) ?? 0;
+            string? how = link switch { 0 => Because, 1 => ByTheWay, 2 => Although, _ => null };
+            if (how == null) return own;
+
+            string name = cause.Kind switch
+            {
+                EventKind.Request => outcome switch { Completed => "comply_", TooLate => "too_late_", _ => "refuse_" },
+                EventKind.Gift    => outcome switch { Completed => "accepted_", TooLate => "forfeited_", _ => "refused_" },
+                _                 => "",
+            };
+            return ($"{causePhrase.Name}_{name}reason{causePhrase.Side}_{how}", FactsOf(cause));
+        }
+
+        /// <summary>The table has a line for each outcome of requests and gifts, in different orders.</summary>
+        private static int CauseRow(ScenarioEvent cause, Phrase phrase, int outcome) => phrase.Cause + cause.Kind switch
+        {
+            EventKind.Request => outcome switch { Completed => 0, TooLate => 1, _ => 2 },
+            EventKind.Gift    => outcome switch { Refused => 0, TooLate => 1, _ => 2 },
+            _                 => 0,
+        };
+
+        private int OutcomeOf(ScenarioEvent cause, ScenarioEvent effect)
+        {
+            if (cause.Kind == EventKind.Request)
+                return cause.State == EventState.Failed ? Refused : cause.IsOverdue ? TooLate : Completed;
+            // A gift does not keep how it ended, but each ending leads to its own event.
+            if (cause.Kind != EventKind.Gift || Leads(cause.OnCompleted)) return Completed;
+            return Leads(cause.OnRefused) ? Refused : Leads(cause.OnTooLate) ? TooLate : Completed;
+
+            bool Leads(int number) => List.Has(number) && List[number].Kind == effect.Kind;
+        }
+    }
+}

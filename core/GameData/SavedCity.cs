@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
         private const int TotalDays = 38, TotalMonths = 39;
         private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
         private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
-        private const int ScenarioChunk = 75, Events = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
+        private const int ScenarioChunk = 75, EventsChunk = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
         // What the original has at the start of the second mission.
         private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
         private static readonly int[] LessonsOfSecondMission = [0, 1, 2, 3, 4, 5, 15, 16];
@@ -46,7 +46,7 @@ namespace Pharaoh.Core.GameData
         private static readonly (int Map, int Save)[] MapChunks =
         [
             (4, Images), (5, Edges), (6, TerrainChunk), (7, 13), (8, Random), (12, ViewColumn), (13, ViewRow),
-            (14, ScenarioChunk), (15, 135), (16, Events), (17, 141), (19, 143), (20, 144), (22, 53), (23, 170),
+            (14, ScenarioChunk), (15, 135), (16, EventsChunk), (17, 141), (19, 143), (20, 144), (22, 53), (23, 170),
         ];
 
         // Chunks that old versions lack: lists of 24-byte items that start with their number and -1.
@@ -205,6 +205,7 @@ namespace Pharaoh.Core.GameData
                 if (ScenarioFile.ReadMapChunk(mapPath, from) is not { } data || data.Length != file[to].Length) return null;
                 data.CopyTo(file[to], 0);
             }
+            EventItems.Renumber(file[EventsChunk], ScenarioFile.VersionOf(mapPath));
             if (From(file) is not { } city) return null;
 
             city.Funds      = city.Scenario.Funds;
@@ -215,6 +216,8 @@ namespace Pharaoh.Core.GameData
             city.Set(Year, 0, city.Scenario.StartYear);
             return city;
         }
+
+        internal EventList Events => new(File[EventsChunk]);
 
         internal Building Building(int id) => new(File[BuildingChunk], id);
 
@@ -497,7 +500,7 @@ namespace Pharaoh.Core.GameData
         {
             if (file[CityData].Length < Accounts.End
                 || new[] { Step, Day, Month, Year, ViewColumn, ViewRow }.Any(chunk => file[chunk].Length != 4)
-                || Scenario.Parse(file[ScenarioChunk], file[Events]) is not { } scenario) return null;
+                || Scenario.Parse(file[ScenarioChunk], file[EventsChunk]) is not { } scenario) return null;
 
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
                 file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0));
@@ -528,6 +531,7 @@ namespace Pharaoh.Core.GameData
                     for (int i = 0; i < file[chunk].Length / 24; i++) WriteItem(chunk, i, first + i);
             if (old[176].Length == 0)
                 for (int i = 0; i < file[176].Length / 24; i++) WriteItem(176, i, 56 + Math.Max(0, i - 3));
+            EventItems.Renumber(file[EventsChunk], old.Version);
             if (old[175].Length == 0) new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }.CopyTo(file[175], 0);
             return file;
 
