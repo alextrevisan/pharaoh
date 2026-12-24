@@ -25,6 +25,9 @@ namespace Pharaoh.Core.Simulation
 
         private const int MiddleOfMonth = 7;
 
+        // For each ten workers in a year.
+        private const int Wages = 30;
+
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
 
         private readonly SavedCity _city;
@@ -38,6 +41,8 @@ namespace Pharaoh.Core.Simulation
         private readonly Hunting _hunting;
         private readonly Food _food;
         private readonly Fires _fires;
+        private readonly Mining _mining;
+        private readonly Entertainment _entertainment;
 
         public CityLife(SavedCity city, BuildingModels models, int? seed = null)
         {
@@ -53,6 +58,14 @@ namespace Pharaoh.Core.Simulation
             _evolution   = new Evolution(_scene);
             _hunting     = new Hunting(_scene, walking);
             _food        = new Food(_scene, walking);
+            _mining      = new Mining(_scene, walking);
+            _entertainment = new Entertainment(_scene, walking);
+            _mining.Delivered += () =>
+            {
+                if (_city.GoldMined < Permissions.GoldToWorship) return;
+                Teach(Lesson.Gods);
+                Teach(Lesson.Entertainment);
+            };
             _fires.Ignited   += type => Tell(Disaster.Fire, Lesson.Fire, type);
             _fires.Collapsed += type => Tell(Disaster.Collapse, Lesson.Collapse, type);
             _food.Stored += stock =>
@@ -63,8 +76,9 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Cells whose image or terrain changed.</summary>
         public event Action<IReadOnlyCollection<(int X, int Y)>>? Changed;
-        public event Action? PopulationChanged;
-        /// <summary>The first mission gave a lesson, and allows new buildings.</summary>
+        /// <summary>There are more or fewer people or money.</summary>
+        public event Action? StatusChanged;
+        /// <summary>One of the first missions gave a lesson, and allows new buildings.</summary>
         public event Action<Lesson>? Taught;
         /// <summary>A building was lost, of this type. The first ones come as lessons instead.</summary>
         public event Action<Disaster, int>? Struck;
@@ -75,9 +89,12 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Advances one step of the clock and everything that depends on it.</summary>
         public TimePassed Advance()
         {
-            int people = _city.Population;
+            int people = _city.Population, funds = _city.Funds;
             var passed = _city.AdvanceClock();
-            if (passed is TimePassed.Month or TimePassed.Year) _city.ArrivalsThisMonth = 0;
+            if (passed is TimePassed.Month or TimePassed.Year)             {
+                _city.ArrivalsThisMonth = 0;
+                _city.Funds -= _city.Employed * Wages / 10 / SavedCity.MonthsPerYear;
+            }
 
             if (_city.CurrentStep == 0 && _city.CurrentDay is 0 or MiddleOfMonth) _food.Eat();
 
@@ -85,12 +102,14 @@ namespace Pharaoh.Core.Simulation
                 switch (figure.Type)
                 {
                     case Hunting.Hunter: _hunting.Move(figure); break;
-                    case Food.DeliveryMan: _food.MoveDeliveryMan(figure); break;
+                    case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
+                    case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
+                    case Entertainment.Juggler when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
                 }
 
@@ -101,8 +120,14 @@ namespace Pharaoh.Core.Simulation
                 case HouseStep:  _immigration.UpdateHouses(); break;
                 case WorkStep:   _labor.ShareWorkers(); break;
                 case WaterStep:  _services.ReachWells(); break;
-                case SendStep:   SendWalkers(); break;
-                case DecayStep:  _services.Decay(); break;
+                case SendStep:
+                    _mining.Work();
+                    SendWalkers();
+                    break;
+                case DecayStep:
+                    _services.Decay();
+                    _entertainment.Update();
+                    break;
                 case DesirabilityStep: _desirability.Update(); break;
                 case EvolutionStep: _evolution.Update(); break;
                 case MergeStep:
@@ -113,7 +138,7 @@ namespace Pharaoh.Core.Simulation
             }
 
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
-            if (_city.Population != people) PopulationChanged?.Invoke();
+            if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
             if (!_isWon && Victory.IsWon(_city))
             {
@@ -125,13 +150,13 @@ namespace Pharaoh.Core.Simulation
 
         private void Tell(Disaster disaster, Lesson lesson, int type)
         {
-            if (_city.Permissions.IsFirstMission && !_city.Permissions.WasGiven(lesson)) Teach(lesson);
+            if (_city.Permissions.WillGive(lesson)) Teach(lesson);
             else Struck?.Invoke(disaster, type);
         }
 
         private void Teach(Lesson lesson)
         {
-            if (!_city.Permissions.IsFirstMission || _city.Permissions.WasGiven(lesson)) return;
+            if (!_city.Permissions.WillGive(lesson)) return;
             _city.Permissions.Give(lesson);
             Taught?.Invoke(lesson);
         }
@@ -141,7 +166,7 @@ namespace Pharaoh.Core.Simulation
             where !figure.IsHidden && figure.Image > FirstSprite
             select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
+                figure.Type == Carts.Man && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
@@ -164,12 +189,18 @@ namespace Pharaoh.Core.Simulation
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
                     Create(kind, x, y);
             }
-            if (_city.Population != before) PopulationChanged?.Invoke();
+            if (_city.Population != before) StatusChanged?.Invoke();
         }
 
         private void Create(BuildingKind kind, int x, int y)
         {
             if (_city.NewBuilding() is not { } building) return;
+            if (kind.Type == BuildingCatalog.Booth)
+            {
+                building.Create(kind.Type, x, y, 1, _map);
+                foreach (var (column, row) in Construction.SquareOf(x, y)) _city.SetBuildingAt(column, row, building.Id);
+                return;
+            }
             building.Create(kind.Type, x, y, kind.Size, _map);
             for (int row = 0; row < kind.Size; row++)
                 for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
@@ -196,6 +227,7 @@ namespace Pharaoh.Core.Simulation
                 _services.Send(building);
                 _hunting.Send(building);
                 _food.Send(building);
+                _entertainment.Send(building);
             }
         }
     }

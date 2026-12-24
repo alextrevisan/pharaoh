@@ -57,6 +57,7 @@ public partial class SaveManager : Node
     // Records a won mission in the family progress and among the greatest families.
     public static void RecordVictory(string family, MissionResult result)
     {
+        if (result.Mission < 0) return; // only the missions of the campaign count
         var progress = ReadProgress(family);
         if (progress.Length != PlayerDat.FileSize) progress = PlayerDat.CreateEmpty();
         PlayerDat.Complete(progress, result, family);

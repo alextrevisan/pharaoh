@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearTrees, NearMarsh }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -26,11 +26,28 @@ namespace Pharaoh.Core.GameData
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
         public const int HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
-            WaterSupply = 180;
+            WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55;
+
+        /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
+        public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
+
+        private const int FirstPalace = 187, LastPalace = 189;
+
+        public static bool IsPalace(int type) => type is >= FirstPalace and <= LastPalace;
+
+        /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
+        public static int? GodOf(int type) => type switch
+        {
+            >= FirstTemple and < FirstTemple + Gods => type - FirstTemple,
+            >= FirstShrine and < FirstShrine + Gods => type - FirstShrine,
+            _                                       => null,
+        };
 
         private static readonly BuildingKind[] Kinds =
         [
-            General(36, 2, 1071, Sector.Entertainment), General(34, 3, 1070, Sector.Entertainment),
+            // The stage of the booth. The rest of its square is over the roads of a crossing.
+            General(Booth, 2, 1094, Sector.Entertainment, Site.Crossing),
+            General(JugglerSchool, 2, 1071, Sector.Entertainment), General(34, 3, 1070, Sector.Entertainment),
             General(35, 4, 1069, Sector.Entertainment), General(32, 4, 1100, Sector.Entertainment),
             General(41, 1, 2301), General(42, 2, 2305), General(43, 3, 2317),
             General(46, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),
@@ -44,11 +61,12 @@ namespace Pharaoh.Core.GameData
             General(HuntingLodge, 2, 1050, Sector.Food), General(194, 3, 2200, Sector.Food),
             General(199, 2, 2177, Sector.Food),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
-            General(55, 1, 1221, Sector.Infrastructure),
+            General(Police, 1, 1221, Sector.Infrastructure),
             General(86, 2, 1159, Sector.Government), General(184, 3, 1173, Sector.Government),
-            General(187, 4, 793, Sector.Government), General(189, 6, 807, Sector.Government), General(79, 5, 1146),
+            General(FirstPalace, 4, 793, Sector.Government, Site.Groundwater),
+            General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),
             General(108, 2, 842, Sector.Industry, Site.NearTrees), General(109, 2, 989, Sector.Industry, Site.NearWater),
-            General(195, 2, 2221, Sector.Industry, Site.NearMarsh), General(161, 2, 926, Sector.Industry, Site.NearRock),
+            General(195, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(162, 2, 927, Sector.Industry, Site.NearRock), General(217, 2, 930, Sector.Industry, Site.NearRock),
             General(216, 2, 925, Sector.Industry, Site.NearRock),
             General(110, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),

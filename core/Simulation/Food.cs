@@ -11,15 +11,12 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Food(CityScene scene, Walking walking)
     {
-        public const int DeliveryMan = 4, Trader = 26, Buyer = 39;
+        public const int Trader = 26, Buyer = 39;
 
         private const FigureAction Delivering = (FigureAction)10, BackFromDelivery = (FigureAction)15;
         private const FigureAction ToGranary = (FigureAction)8, ToBazaar = (FigureAction)9;
-        private const int DeliveryImage = 3235, TraderImage = 1776, BuyerImage = 1672;
-        private const int Carts = 5459, ImagesPerCart = 8; // empty, and then one for each resource
-        // One for each direction, as in the saved games.
-        private static readonly (sbyte X, sbyte Y)[] CartOffsets = [(13, -7), (18, -1), (12, 7), (0, 11), (-13, 6), (-18, -1), (-13, -7), (0, -12)];
-        private const int Load = 100, MostBought = 800, FullBazaar = 2000;
+        private const int TraderImage = 1776, BuyerImage = 1672;
+        private const int Load = Carts.Load, MostBought = 800, FullBazaar = 2000;
         private const int TraderLength = 384, Reach = 2;
         private const int FullAccess = 50, StockPerPerson = 4;
 
@@ -37,7 +34,7 @@ namespace Pharaoh.Core.Simulation
         private void SendDelivery(Building building)
         {
             var granary = ClosestGranary(building, granary => granary is { GranarySpace: >= Load, Workers: > 0 });
-            if (granary is not { } to || Start(DeliveryMan, building, to.Road, Delivering, DeliveryImage) is not { } man) return;
+            if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
             building.Goods -= Load;
             building.Walker = man.Id;
             man.Target      = to.Id;
@@ -75,10 +72,8 @@ namespace Pharaoh.Core.Simulation
             }
             if (walking.Walk(man))
             {
-                Walking.Animate(man, DeliveryImage);
-                int side = man.Direction % ImagesPerCart;
-                man.CartImage  = Carts + ImagesPerCart * CartsPerResource(man.Resource) + side;
-                man.CartOffset = CartOffsets[side];
+                Walking.Animate(man, Carts.ManImage);
+                Carts.Show(man);
                 return;
             }
             if (man.Action == Delivering)
@@ -95,9 +90,6 @@ namespace Pharaoh.Core.Simulation
             home.Goods += man.Amount;
             _city.DeleteFigure(man);
         }
-
-        // Each resource has three sizes of cart, except for the empty one.
-        private static int CartsPerResource(int resource) => resource == 0 ? 0 : resource * 3 - 2;
 
         private void Unload(Figure man)
         {

@@ -5,11 +5,32 @@ public class PermissionsTests
 {
     private const int Education = 8, Storage = 5, Health = 9, Municipal = 10;
 
-    private static Permissions With(byte[] lessons, params int[] flags)
+    private static Permissions With(byte[] lessons, params int[] flags) => new(Scenario(flags), lessons);
+
+    // Only Bast is known.
+    private static byte[] Scenario(int[] flags)
     {
         var scenario = new byte[1592];
         foreach (int flag in flags) scenario[1032 + flag * 2] = 1;
-        return new Permissions(scenario, lessons);
+        scenario[18] = 1;
+        return scenario;
+    }
+
+    [Fact]
+    public void SecondMissionOpensTemplesAndBoothsWithItsLessons()
+    {
+        const int temple = 64, templeToOsiris = 60, shrine = 144;
+        var permissions = new Permissions(Scenario([2, 7]), new byte[26], mission: 1);
+        Assert.True(permissions.Allows(BuildingCatalog.GoldMine));
+        Assert.False(permissions.Allows(temple));
+        Assert.False(permissions.Allows(BuildingCatalog.Booth));
+
+        permissions.Give(Lesson.Gods);
+        Assert.True(permissions.Allows(temple) && permissions.Allows(shrine));
+        Assert.False(permissions.Allows(templeToOsiris));
+        Assert.False(permissions.Allows(BuildingCatalog.Booth));
+        permissions.Give(Lesson.Entertainment);
+        Assert.True(permissions.Allows(BuildingCatalog.Booth) && permissions.Allows(BuildingCatalog.JugglerSchool));
     }
 
     [Fact]

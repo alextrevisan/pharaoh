@@ -9,6 +9,7 @@ namespace pharaoh.Scripts.View;
 public partial class MissionResults : Control
 {
 	private const int Texts = 148, Praise = 147, Levels = 153;
+	private const int PraiseWithoutMission = 37;
 
 	/// <summary>Set by the city before opening this screen.</summary>
 	public static MissionResult Result { get; set; }
@@ -19,7 +20,7 @@ public partial class MissionResults : Control
 		GetNode<Label>("%Next").Text  = GameText.Get(13, 1, "Right-click to continue");
 		if (Result == null) return; // scene opened directly from the editor
 
-		GetNode<Label>("%Praise").Text  = GameText.Get(Praise, Result.Mission, string.Empty);
+		GetNode<Label>("%Praise").Text  = GameText.Get(Praise, Result.Mission < 0 ? PraiseWithoutMission : Result.Mission, string.Empty);
 		GetNode<Label>("%Ratings").Text = string.Join("\n",
 			Line(0, "Final Culture rating", 0), Line(1, "Final Prosperity rating", 0), Line(3, "Final Kingdom Rating", Result.Kingdom),
 			Line(5, "Final city funds", Result.Funds), Line(4, "Final population", Result.Population));
@@ -36,7 +37,7 @@ public partial class MissionResults : Control
 	{
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
 		int next = (Result?.Mission ?? 0) + 1;
-		if (MissionData.GetScenario(next) == null)
+		if (next == 0 || MissionData.GetScenario(next) == null)
 		{
 			GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 			return;

@@ -6,7 +6,7 @@ namespace Pharaoh.Core.GameData
     /// <summary>What the tutorial missions suggest doing, as lines of the text section about victory.</summary>
     public static class Hints
     {
-        private const int Firehouses = 17, Architects = 18, Granary = 19, Bazaar = 20;
+        private const int Firehouses = 17, Architects = 18, Granary = 19, Bazaar = 20, Booths = 22, Temples = 23;
 
         // The first hint of each tutorial mission. The other missions have none.
         private static readonly int[] Firsts = [21, 24, 28, 33, 31];
@@ -17,6 +17,8 @@ namespace Pharaoh.Core.GameData
         public static int? For(SavedCity city)
         {
             var lessons = city.Permissions;
+            if (lessons.IsSecondMission)
+                return lessons.WasGiven(Lesson.Entertainment) ? Booths : lessons.WasGiven(Lesson.Gods) ? Temples : First(1);
             if (city.Scenario.OpenPlay || !lessons.IsFirstMission) return First(city.File.Mission);
             if (lessons.WasGiven(Lesson.Collapse) && !Has(BuildingCatalog.Architect)) return Architects;
             if (lessons.WasGiven(Lesson.Water)) return Bazaar;

@@ -7,7 +7,7 @@ public class SaveFileTests
     private static byte[] Sample(int count = 9)
     {
         var file = new MemoryStream();
-        file.Write([5, 0, 0, 0]);
+        file.Write([5, 0, 4, 5]);
         file.Write(BitConverter.GetBytes(160));
         file.Write(BitConverter.GetBytes(count));
         var table = new byte[300 * 20];
@@ -37,11 +37,14 @@ public class SaveFileTests
         Assert.Empty(save[9]);
 
         save[7][0]   = 77;
+        save.Mission = SaveFile.NoMission;
+        Assert.Equal(SaveFile.NoMission, save.Mission);
         save.Mission = 6;
         var written = new MemoryStream();
         save.Write(written);
         var again = SaveFile.Read(written)!;
         Assert.Equal((6, 77, 7), (again.Mission, again[7][0], again[8][2]));
+        Assert.Equal([6, 0, 5, 6], written.ToArray()[..4]); // where the original looks for it
     }
 
     [Fact]

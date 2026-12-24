@@ -11,7 +11,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Type of the first house level, which is also that of the empty plot.</summary>
         public const int FirstHouse = 10, LastHouse = 29;
 
-        private const int FirstService = 108, LastService = 125;
+        private const int FirstService = 108, LastService = 125, FirstGod = 121;
+        /// <summary>The resource of the gold mines.</summary>
+        public const int Gold = 21;
+        private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
         /// <summary>The first resources are the foods, from 1.</summary>
@@ -60,6 +63,11 @@ namespace Pharaoh.Core.Simulation
         public int Goods           { get => Get(60); set => Set(60, value); }
         /// <summary>The resource it makes, or zero.</summary>
         public int Output          { get => Record[67]; set => Record[67] = (byte)value; }
+        /// <summary>What a workplace has done of the next load, up to 200.</summary>
+        public int Progress        { get => Get(84); set => Set(84, value); }
+        /// <summary>Of a booth: how many shows there are and for how many days more.</summary>
+        public byte Shows          { set => Record[166] = value; }
+        public byte DaysOfShow     { get => Record[167]; set => Record[167] = value; }
         public int Hunters         { get => Get(166); set => Set(166, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
@@ -78,10 +86,17 @@ namespace Pharaoh.Core.Simulation
         public byte BazaarAccess   { get => Record[78]; set => Record[78] = value; }
         public byte Dentist        => Record[117];
         public byte Water          { get => Record[119]; set => Record[119] = value; }
-        public byte Entertainment  => Record[128];
+        public byte Jugglers       { get => Record[108]; set => Record[108] = value; }
+        public byte Musicians      => Record[109];
+        public byte Dancers        => Record[111];
+        public byte Entertainment  { get => Record[128]; set => Record[128] = value; }
         public byte Education      => Record[129];
         public byte Health         => Record[130];
-        public byte Gods           => Record[131];
+        /// <summary>How many gods the house can worship.</summary>
+        public byte Gods           { get => Record[131]; private set => Record[131] = value; }
+
+        /// <summary>A priest of the god, from 0, passed by.</summary>
+        public void Worship(int god, byte service) => Record[FirstGod + god] = service;
         public byte DaysDevolving  { get => Record[132]; set => Record[132] = value; }
         public int Pottery         => Get(100);
         public int Beer            => Get(102);
@@ -117,6 +132,10 @@ namespace Pharaoh.Core.Simulation
             if (BazaarAccess > 0) BazaarAccess--;
             foreach (ref byte service in Record[FirstService..(LastService + 1)])
                 if (service > 0) service--;
+            byte gods = 0;
+            foreach (byte god in Record.Slice(FirstGod, BuildingCatalog.Gods))
+                if (god > 0) gods++;
+            Gods = gods;
         }
 
         public bool IsHouse => InUse && Type is >= FirstHouse and <= LastHouse;
@@ -143,6 +162,8 @@ namespace Pharaoh.Core.Simulation
             }
             else Set(194, 50);
             if (type == HuntingLodge) Output = GameMeat;
+            if (type == BuildingCatalog.GoldMine) Output = Gold;
+            if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;

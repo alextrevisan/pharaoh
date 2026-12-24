@@ -161,7 +161,7 @@ public partial class CityBuilder : Node2D
 		var image = _tool is { } tool ? Construction.GhostOf(tool) : null;
 		bool shown = _at != null && image != null;
 		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
-		var free   = cells.Select(cell => _construction.IsFree(_tool.Value, cell.X, cell.Y)).ToArray();
+		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
 		bool fits  = shown && free.All(cell => cell);
 		_ghost.Visible   = fits;
 		_blocked.Visible = shown && !fits && cells.Length == 1;

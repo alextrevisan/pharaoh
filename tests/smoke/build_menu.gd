@@ -57,6 +57,10 @@ func run() -> void:
 	city.get_node("%Camera").notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
 	root.get_node("SettingsManager").GameSpeed = 10
 
+	check("the mission starts with its message", ui.get_node("%Dialogs/MessageWindow/%Title").text == "Housing and Roads")
+	ui.get_node("%Dialogs/MessageWindow/%Close").pressed.emit()
+	await settle()
+
 	var menu: Control = ui.get_node("%BuildMenu")
 	check("the first mission starts with almost everything closed", ui.get_node("%Categories/Storage").disabled
 		and ui.get_node("%SmallCategories/Municipal").disabled and not ui.get_node("%Categories/Health").disabled)

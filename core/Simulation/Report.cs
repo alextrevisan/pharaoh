@@ -33,8 +33,9 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [161] = 162, [199] = 179, [194] = 117,
+            [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [199] = 179, [194] = 117,
         };
+        private const int GoldMines = 162;
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
 
         // Below this many houses found, workers are hard to get.
@@ -94,6 +95,8 @@ namespace Pharaoh.Core.Simulation
             int staff = building.Workers * 100 / needed;
             if (Rounds.Contains(building.Type)) lines.Add(new ReportLine(new GameTextLine(section, building.Walker != 0 ? 2 : RoundsLine(staff))));
             else if (building.Type == BuildingCatalog.WaterSupply) lines.Add(new ReportLine(new GameTextLine(section, RoundsLine(staff) - 2)));
+            else if (building.Type == BuildingCatalog.GoldMine)
+                lines.Add(new ReportLine(new GameTextLine(section, 2), $"{building.Progress / 2}%", new GameTextLine(section, 3)));
             else if (building.Type == BuildingCatalog.HuntingLodge)
             {
                 lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 5 : RoundsLine(staff) + 2)));

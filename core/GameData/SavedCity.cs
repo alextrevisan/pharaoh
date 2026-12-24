@@ -22,10 +22,14 @@ namespace Pharaoh.Core.GameData
         private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
         private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
         private const int ScenarioChunk = 75, Events = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
+        // What the original has at the start of the second mission.
+        private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
+        // The message that opens each of these missions was shown.
+        private const int FirstMessage = 14, SecondMessage = 16;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, FundsCopyAt = 30356, PopulationAt = 18940;
-        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960;
+        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // How many people there are of each age.
@@ -51,7 +55,8 @@ namespace Pharaoh.Core.GameData
         {
             (File, Map, Scenario) = (file, map, scenario);
             // Old versions do not have the lessons.
-            Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount]);
+            Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
+                file.Mission);
         }
 
         public int Funds
@@ -68,6 +73,13 @@ namespace Pharaoh.Core.GameData
         {
             get => Get(CityData, PopulationAt);
             set => Set(CityData, PopulationAt, value);
+        }
+
+        /// <summary>All the gold taken to the palace so far.</summary>
+        public int GoldMined
+        {
+            get => Get(CityData, GoldMinedAt);
+            internal set => Set(CityData, GoldMinedAt, value);
         }
 
         public int ArrivalsThisMonth
@@ -116,6 +128,14 @@ namespace Pharaoh.Core.GameData
             {
                 Array.Clear(file[Lessons]);
                 Array.Clear(file[LessonDetails]);
+                file[Lessons][FirstMessage] = 1;
+            }
+            else if (city.Permissions.IsSecondMission)
+            {
+                Array.Clear(file[Lessons]);
+                Array.Clear(file[LessonDetails]);
+                foreach (int given in LessonsOfFirstMission) file[Lessons][given] = 1;
+                file[Lessons][SecondMessage] = 1;
             }
             return city;
         }
@@ -127,6 +147,7 @@ namespace Pharaoh.Core.GameData
         public static SavedCity? StartMap(string mapPath, string campaignPath)
         {
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
+            file.Mission = SaveFile.NoMission;
             Array.Clear(file[FigureChunk]);
             Array.Clear(file[BuildingChunk]);
             foreach (var (from, to) in MapChunks)

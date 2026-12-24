@@ -14,6 +14,109 @@ public class CityLifeTests
         + "House 2 - Large Hut,{,-12,-5,0,1,0,0,0,0,0,0,0,0,0,0,0,27,25,10,7,1,40,30,3.5,,}\n"
         + "House 3 - Small Shanty,{,-7,0,0,1,0,0,1,0,0,0,1,0,0,0,0,24,22,15,9,1,40,20,4.5,,}\n");
 
+    private static readonly BuildingModels CityModels = BuildingModels.Parse(
+        "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
+        + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
+        + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
+
+    /// <summary>A city with people to work, and roads on column 20 besides row 10.</summary>
+    private static (SavedCity City, CityLife Life, Construction Construction) Village()
+    {
+        var file = SaveFile.Create();
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[75].AsSpan(910), (short)10);
+        BitConverter.TryWriteBytes(file[37], -100);
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int cell = (y + Border) * CityMap.GridSize + x + Border;
+                bool isOre = (x, y) == (4, 7), isRoad = y == 10 || x == 20;
+                BitConverter.TryWriteBytes(file[7].AsSpan(cell * 4), 14253 + (isOre ? 563 : isRoad ? 1022 : 321));
+                file[8][cell] = CityMap.SingleCell;
+                BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4),
+                    (int)(isOre ? Terrain.Rock : isRoad ? Terrain.Road : Terrain.Groundwater));
+            }
+        var city = SavedCity.From(file)!;
+        city.Funds = 5000;
+        var life         = new CityLife(city, CityModels, seed: 1);
+        var construction = new Construction(city.Map, CityModels, city);
+        construction.Settled += life.OnBuilt;
+        life.Changed         += construction.Forget;
+        construction.Preview(BuildTool.House, (8, 11), (19, 12));
+        construction.Commit();
+        for (int i = 0; i < 20 * SavedCity.StepsPerDay; i++) life.Advance();
+        return (city, life, construction);
+    }
+
+    private static BuildResult Place(Construction construction, int type, int x, int y)
+    {
+        construction.Preview(Tool(type), (x, y), (x, y));
+        return construction.Commit();
+    }
+
+    [Fact]
+    public void GoldMineFeedsTheTreasury()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.GoldMine, 12, 8));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.GoldMine, 5, 8));
+        for (int i = 0; i < 60 * SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.Equal(0, city.GoldMined); // there is nowhere to take it
+
+        Assert.Equal(BuildResult.Done, Place(construction, 187, 10, 6));
+        int funds = city.Funds;
+        for (int i = 0; i < 16 * 8 * SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.True(city.GoldMined >= 200, $"only {city.GoldMined}");
+        Assert.InRange(city.Funds, funds + city.GoldMined - 8 * 20, funds + city.GoldMined - 8);
+    }
+
+    [Fact]
+    public void BoothGoesOverACrossingAndGivesTheRoadsBack()
+    {
+        var (city, _, construction) = Village();
+        Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.Booth, 25, 10));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Booth, 20, 10));
+        int id = city.BuildingAt(20, 10);
+        Assert.True(id != 0 && city.BuildingAt(21, 11) == id && city.BuildingAt(21, 10) == id && city.BuildingAt(20, 11) == id);
+        Assert.True((city.Map.TerrainAt(20, 10) & Terrain.Road) != 0);
+
+        construction.Preview(BuildTool.Clear, (20, 10), (20, 10));
+        construction.Commit();
+        Assert.Equal(0, city.BuildingAt(21, 11));
+        Assert.Equal(Terrain.Road, city.Map.TerrainAt(20, 10));
+        Assert.Equal(Terrain.Road, city.Map.TerrainAt(21, 10));
+        Assert.Equal(Terrain.Groundwater, city.Map.TerrainAt(21, 11));
+    }
+
+    [Fact]
+    public void JugglersAndPriestsServeTheHouses()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Booth, 20, 10));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.JugglerSchool, 16, 8));
+        Assert.Equal(BuildResult.Done, Place(construction, 64, 11, 7));
+        for (int i = 0; i < 60 * SavedCity.StepsPerDay; i++) life.Advance();
+        var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
+        Assert.Contains(houses, house => house.Gods == 1);
+        Assert.Contains(houses, house => house.Entertainment >= 10);
+    }
+
+    [Fact]
+    public void RubbleCanBeCleared()
+    {
+        Build(Tool(BuildingCatalog.Granary), (12, 6), (12, 6));
+        var granary = Only(BuildingCatalog.Granary);
+        granary.DamageRisk = 1001;
+        for (int i = 0; i < 2 && _city.Buildings().Any(); i++)
+        {
+            granary.FireRisk = 0;
+            Days(1);
+        }
+        Assert.Equal(Terrain.Rubble, _city.Map.TerrainAt(12, 6) & Terrain.Rubble);
+        Build(BuildTool.Clear, (12, 6), (15, 9));
+        Assert.True(_construction.IsFree(12, 6));
+    }
+
     private readonly SavedCity _city;
     private readonly CityLife _life;
     private readonly Construction _construction;

@@ -31,7 +31,20 @@ namespace Pharaoh.Core.Simulation
             for (int y = building.Y; y < building.Y + building.Size; y++)
                 for (int x = building.X; x < building.X + building.Size; x++)
                     if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
+            if (building.Type == BuildingCatalog.Booth) FreeCrossing(building);
             building.Delete();
+        }
+
+        /// <summary>The roads under a booth are roads again.</summary>
+        private void FreeCrossing(Building booth)
+        {
+            foreach (var at in Construction.SquareOf(booth.X, booth.Y).Where(at => Map.Contains(at.X, at.Y)))
+            {
+                if (City.BuildingAt(at.X, at.Y) == booth.Id) City.SetBuildingAt(at.X, at.Y, 0);
+                var cell = Map.CellAt(at.X, at.Y);
+                if ((cell.Terrain & (Terrain.Road | Terrain.Building)) != (Terrain.Road | Terrain.Building)) continue;
+                SetCell(at, new CityCell(Map.NumberOf(Construction.RoadFor(Map, at)), CityMap.SingleCell, cell.Terrain & ~Terrain.Building));
+            }
         }
 
         /// <summary>The buildings that have a cell within reach of a square.</summary>

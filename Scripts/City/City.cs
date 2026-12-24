@@ -45,6 +45,7 @@ public partial class City : Node2D
 		SetUpConstruction();
 		SetUpLife();
 		ShowStatus();
+		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
 		_interface.NewGame        += Leave;
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
@@ -103,6 +104,8 @@ public partial class City : Node2D
 			Site.Groundwater => (74, "This structure needs groundwater. Build on a grassy area."),
 			Site.NearWater   => (19, "Build Clay Pits close to water"),
 			Site.NearRock    => (20, "Build this next to rocky areas"),
+			Site.NearOre     => (20, "Build this next to rocky areas"),
+			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
 			_                => (56, "Build Reed Gatherers near marshland."),
 		};
@@ -125,7 +128,7 @@ public partial class City : Node2D
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_construction.Settled += _life.OnBuilt;
-		_life.PopulationChanged += ShowStatus;
+		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
 		{
 			_construction.Forget(cells);

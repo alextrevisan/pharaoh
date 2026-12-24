@@ -238,9 +238,18 @@ public partial class CityInterface : Control
 		panel.Open(report);
 	}
 
-	/// <summary>Explains what the first mission has just allowed.</summary>
+	/// <summary>Explains what is new in one of the first missions, when it starts.</summary>
+	public void Introduce(int mission)
+	{
+		const int first = 249, second = 241, last = 8;
+		if (mission is >= 0 and <= last) MessageWindow.Open(_dialogs, mission == 0 ? first : second + mission - 1);
+	}
+
+	/// <summary>Explains what the mission has just allowed.</summary>
 	public void Teach(Lesson lesson) => MessageWindow.Open(_dialogs, lesson switch
 	{
+		Lesson.Gods  => 258,
+		Lesson.Entertainment => 240,
 		Lesson.Fire  => 252,
 		Lesson.Food  => 239,
 		Lesson.Water => 255,

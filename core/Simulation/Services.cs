@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// Those who leave their building to wander the streets and serve the houses they pass: water carriers, fire
-    /// marshals and architects.
+    /// marshals, architects, priests and jugglers.
     /// </summary>
     internal class Services(CityScene scene, Walking walking, Fires fires)
     {
@@ -25,13 +25,16 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, house => house.Water = FullService),
             new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
             new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, building => building.DamageRisk = 0),
+            new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => house.Jugglers = FullService),
+            .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
+                FigureAction.Roaming, 10695, 384, house => house.Worship(god, FullService))),
         ];
         private static readonly Dictionary<int, Round> ByBuilding = Rounds.ToDictionary(round => round.Building);
-        private static readonly Dictionary<int, Round> ByFigure = Rounds.ToDictionary(round => round.Figure);
+        private static readonly HashSet<int> Figures = Rounds.Select(round => round.Figure).ToHashSet();
 
         private readonly SavedCity _city = scene.City;
 
-        public static bool Has(int figure) => ByFigure.ContainsKey(figure);
+        public static bool Has(int figure) => Figures.Contains(figure);
 
         /// <summary>Days between one walker and the next, by the percentage of workers. Null if nobody leaves.</summary>
         public static int? DaysBetween(int staff) => staff switch
@@ -47,6 +50,7 @@ namespace Pharaoh.Core.Simulation
         public void Send(Building building)
         {
             if (!ByBuilding.TryGetValue(building.Type, out var round) || building.Walker != 0) return;
+            if (building is { Type: BuildingCatalog.Booth, DaysOfShow: 0 }) return;
             int needed = scene.Models[building.Type].Employees;
             if (needed == 0 || DaysBetween(building.Workers * 100 / needed) is not { } days) return;
             if (++building.DaysSinceWalker <= days) return;
@@ -59,9 +63,8 @@ namespace Pharaoh.Core.Simulation
 
         public void Move(Figure figure)
         {
-            var round    = ByFigure[figure.Type];
             var building = _city.Building(figure.Building);
-            if (!building.InUse || building.Walker != figure.Id)
+            if (!building.InUse || building.Walker != figure.Id || !ByBuilding.TryGetValue(building.Type, out var round))
             {
                 _city.DeleteFigure(figure);
                 return;

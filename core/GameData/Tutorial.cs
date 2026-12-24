@@ -1,7 +1,10 @@
 namespace Pharaoh.Core.GameData
 {
-    /// <summary>What the first mission teaches step by step. Each lesson unlocks buildings.</summary>
-    public enum Lesson { Fire, Food, Water, Collapse }
+    /// <summary>
+    /// What the first two missions teach step by step. Each lesson unlocks buildings. Gods and entertainment are of the
+    /// second one.
+    /// </summary>
+    public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment }
 
     /// <summary>Which buildings the city may have, by its scenario and by the lessons already given.</summary>
     public sealed class Permissions
@@ -13,10 +16,18 @@ namespace Pharaoh.Core.GameData
         internal const int PeopleToFeed = 150;
         /// <summary>Food in a granary for the lesson about water.</summary>
         internal const int FoodToDrink = 400;
+        /// <summary>Gold taken to the palace for the lessons about gods and entertainment.</summary>
+        internal const int GoldToWorship = 500;
+
+        // In the scenario, what each god is to the city. Zero for the unknown ones.
+        private const int GodsAt = 10;
 
         private readonly byte[] _scenario, _lessons;
 
-        internal Permissions(byte[] scenario, byte[] lessons) => (_scenario, _lessons) = (scenario, lessons);
+        internal Permissions(byte[] scenario, byte[] lessons, int mission = 0) =>
+            (_scenario, _lessons, IsSecondMission) = (scenario, lessons, mission == 1);
+
+        public bool IsSecondMission { get; }
 
         /// <summary>The first mission allows nothing by itself: everything comes with the lessons.</summary>
         public bool IsFirstMission
@@ -32,7 +43,16 @@ namespace Pharaoh.Core.GameData
         public bool WasGiven(Lesson lesson) => _lessons[(int)lesson] != 0;
         internal void Give(Lesson lesson) => _lessons[(int)lesson] = 1;
 
+        /// <summary>Whether the lesson is one that this mission has yet to give.</summary>
+        internal bool WillGive(Lesson lesson) => !WasGiven(lesson)
+            && (lesson is Lesson.Gods or Lesson.Entertainment ? IsSecondMission : IsFirstMission);
+
+        /// <summary>From 0: Osiris, Ra, Ptah, Seth and Bast.</summary>
+        private bool Knows(int god) => _scenario[GodsAt + god * 2] != 0;
+
         public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
+            : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
+            : IsSecondMission && WasGiven(Lesson.Entertainment) && type is BuildingCatalog.Booth or BuildingCatalog.JugglerSchool ? true
             : FlagOf(type) is { } flag && (flag == 0 || Has(flag));
 
         private bool Has(int flag) => FlagsAt + flag * 2 < _scenario.Length && _scenario[FlagsAt + flag * 2] != 0;
@@ -49,12 +69,13 @@ namespace Pharaoh.Core.GameData
         // Zero for what every city has, and null for what is not known yet.
         private static int? FlagOf(int type) => type switch
         {
-            BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.HuntingLodge => 0,
-            161                         => 2,
+            BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.HuntingLodge
+                or BuildingCatalog.Police => 0,
+            BuildingCatalog.GoldMine                         => 2,
             199                         => 6,
             BuildingCatalog.Granary     => 7,
             BuildingCatalog.Bazaar      => 8,
-            36                          => 11,
+            BuildingCatalog.Booth or BuildingCatalog.JugglerSchool => 11,
             34                          => 12,
             35                          => 13,
             32                          => 14,

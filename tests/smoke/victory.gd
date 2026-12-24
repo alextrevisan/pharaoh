@@ -29,6 +29,10 @@ func run() -> void:
 	var ui: Control = current_scene.get_node("%Interface")
 	check("the hint of the mission is over the city", ui.get_node("%Hint").visible and ui.get_node("%Hint").text.begins_with("Mine some gold"))
 
+	check("the second mission starts with its message", ui.get_node("%Dialogs/MessageWindow/%Title").text == "Gold and Crime")
+	check("gold mines come with it, and temples later", not ui.get_node("%Categories/Industry").disabled and ui.get_node("%Categories/Religion").disabled)
+	await right_click()
+
 	ui.Teach(0)
 	var window: Control = ui.get_node("%Dialogs/MessageWindow")
 	var text: String = window.get_node("%Text").get_parsed_text()

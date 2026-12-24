@@ -21,6 +21,11 @@ namespace Pharaoh.Core.GameData
 
         private const int CurrentVersion = 160;
 
+        /// <summary>The mission of the maps that are not in the campaign.</summary>
+        public const int NoMission = -1;
+        private const int MissionBefore = 2, MissionAt = 3;
+        private const byte None = 0xff;
+
         // Chunks of the current version, in order: item size x items, and "c" on the compressed ones.
         private const string CurrentTable =
             "1x1 1x1 1x1 1x1 4x1 4x1 20x300 c4x51984 c1x51984 c2x51984 c4x51984 c1x51984 c2x51984 c1x51984 c1x51984 1x51984 "
@@ -52,7 +57,7 @@ namespace Pharaoh.Core.GameData
                 save.SetEntry(i, 12, size[1]);
                 if (i >= FirstChunk) save._chunks[i] = new byte[size[0] * size[1]];
             }
-            save._start[2] = save._start[3] = 0xff; // as the original writes it
+            save.Mission = NoMission;
             BitConverter.TryWriteBytes(save._start.AsSpan(4), CurrentVersion);
             BitConverter.TryWriteBytes(save._start.AsSpan(8), entries.Length);
             return save;
@@ -73,8 +78,18 @@ namespace Pharaoh.Core.GameData
             for (int i = 0; i < count; i++) Array.Copy(items, i * itemSize, this[chunk], i * size, copied);
         }
 
-        /// <summary>Campaign mission the game belongs to.</summary>
-        public int Mission { get => _start[0]; set => _start[0] = (byte)value; }
+        /// <summary>Campaign mission the game belongs to, or <see cref="NoMission"/>.</summary>
+        public int Mission
+        {
+            get => _start[MissionAt] == None ? NoMission : _start[MissionAt];
+            set
+            {
+                bool any = value >= 0;
+                _start[0]             = (byte)(any ? value : 0);
+                _start[MissionBefore] = (byte)(value > 0 ? value - 1 : None);
+                _start[MissionAt]     = (byte)(any ? value : None);
+            }
+        }
 
         public int Version => BitConverter.ToInt32(_start, 4);
 
