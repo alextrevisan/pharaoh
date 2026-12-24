@@ -1,5 +1,5 @@
 using Godot;
-using pharaoh.Scripts.Core.Data;
+using Pharaoh.Core.GameData;
 
 namespace pharaoh.Scripts.Core;
 
@@ -44,10 +44,10 @@ public partial class SaveManager : Node
     }
 
     // Creates the save folder and zeroed .dat for a new family.
-    // Returns false if the family already exists.
+    // Returns false if the name is invalid or the family already exists.
     public bool AddFamily(string name)
     {
-        if (FamilyExists(name))
+        if (!FamilyName.IsValid(name) || FamilyExists(name))
             return false;
 
         DirAccess.MakeDirRecursiveAbsolute(FolderPath(name));

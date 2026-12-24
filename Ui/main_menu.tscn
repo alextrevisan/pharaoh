@@ -80,18 +80,21 @@ text = "Options"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+disabled = true
 text = "Activision Website"
 
 [node name="MissionEditor" type="Button" parent="CenterContainer/VBoxContainer" unique_id=100262024]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+disabled = true
 text = "Mission Editor"
 
 [node name="GreatestFamilies" type="Button" parent="CenterContainer/VBoxContainer" unique_id=399879203]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+disabled = true
 text = "Greatest Families"
 
 [node name="Quit" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1241132484]

@@ -60,6 +60,7 @@ public partial class MainMenu : Control
 			btn.AddThemeStyleboxOverride("normal",  normal);
 			btn.AddThemeStyleboxOverride("pressed", pressed);
 			btn.AddThemeStyleboxOverride("hover",   hover);
+			btn.AddThemeStyleboxOverride("disabled", normal);
 		}
 	}
 }

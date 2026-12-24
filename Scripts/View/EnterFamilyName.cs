@@ -2,6 +2,7 @@ using Godot;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
 using Pharaoh.Scripts.Core;
+using Pharaoh.Core.GameData;
 
 namespace pharaoh.Scripts.View;
 
@@ -13,7 +14,7 @@ public partial class EnterFamilyName : Control
 
     private LineEdit _nameInput;
 
-    private bool EgyptianNamePickerIsOpen = false;
+    private EgyptianNamePicker _picker;
 
     public override void _Ready()
     {
@@ -57,25 +58,30 @@ public partial class EnterFamilyName : Control
 
     private void OnChooseEgyptianNamePressed()
     {
-        var picker = NamePickerScene.Instantiate<EgyptianNamePicker>();
-        picker.Connect("NameSelected",
+        _picker = NamePickerScene.Instantiate<EgyptianNamePicker>();
+        _picker.Connect("NameSelected",
             Callable.From<string>(name => {
                 _nameInput.Text = name;
             }));
-        EgyptianNamePickerIsOpen = true;
-        AddChild(picker);
+        AddChild(_picker);
     }
 
     private void OnContinuePressed()
     {
         var familyName = _nameInput.Text.Trim();
-        if (string.IsNullOrEmpty(familyName))
+        if (!FamilyName.IsValid(familyName))
         {
             _nameInput.GrabFocus();
             return;
         }
 
-        SaveManager.Instance.AddFamily(familyName);
+        if (!SaveManager.Instance.AddFamily(familyName))
+        {
+            GetNode<Label>("%Title").Text = "This name is already being used.  Choose another name.";
+            _nameInput.GrabFocus();
+            return;
+        }
+
         FamilyHome.FamilyName = familyName;
         GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
     }
@@ -84,9 +90,8 @@ public partial class EnterFamilyName : Control
 	{
 		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
 		{
-            if (EgyptianNamePickerIsOpen)
+            if (IsInstanceValid(_picker))
             {
-                EgyptianNamePickerIsOpen = false;
                 return;
             }
 			GetTree().ChangeSceneToFile("res://Ui/family_registry.tscn");
