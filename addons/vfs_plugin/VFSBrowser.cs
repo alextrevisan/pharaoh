@@ -6,6 +6,7 @@ using Godot;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.Vfs;
+using pharaoh.Scripts.Core;
 
 namespace Pharaoh.VFS;
 
@@ -16,7 +17,6 @@ namespace Pharaoh.VFS;
 [Tool]
 public partial class VFSBrowser : HSplitContainer
 {
-	private const string DataDir = "res://Data";
 	private const int ThumbnailSize = 64;
 	private const int ThumbnailsPerFrame = 24;
 
@@ -26,6 +26,12 @@ public partial class VFSBrowser : HSplitContainer
 
 	public override void _Ready()
 	{
+		if (GameFolder.Root == null)
+		{
+			AddFolderButton();
+			return;
+		}
+
 		_tree = new Tree { HideRoot = true, CustomMinimumSize = new Vector2(220, 180) };
 		_tree.ItemSelected += OnTreeItemSelected;
 		_tree.ItemCollapsed += OnTreeItemToggled;
@@ -58,10 +64,31 @@ public partial class VFSBrowser : HSplitContainer
 		}
 	}
 
+	private void AddFolderButton()
+	{
+		var dialog = new FileDialog
+		{
+			Title = "Pharaoh install folder",
+			FileMode = FileDialog.FileModeEnum.OpenDir,
+			Access = FileDialog.AccessEnum.Filesystem,
+			UseNativeDialog = true,
+		};
+		var button = new Button { Text = "Choose the Pharaoh folder (saves and restarts the editor)" };
+		button.Pressed += () => dialog.PopupCentered(new Vector2I(800, 560));
+		dialog.DirSelected += directory =>
+		{
+			// Restarts because the open scenes have already loaded placeholder textures instead of the images.
+			if (GameFolder.TrySet(directory)) EditorInterface.Singleton.RestartEditor(true);
+			else button.Text = "Pharaoh is not in this folder. Choose another";
+		};
+		AddChild(button);
+		AddChild(dialog);
+	}
+
 	private void PopulateArchives()
 	{
 		var root = _tree.CreateItem();
-		foreach (string file in GameFiles.List(ProjectSettings.GlobalizePath(DataDir), ".sg3"))
+		foreach (string file in GameFiles.List(GameFolder.Resolve("Data"), ".sg3"))
 		{
 			var item = _tree.CreateItem(root);
 			item.SetText(0, Path.GetFileName(file));
@@ -71,9 +98,6 @@ public partial class VFSBrowser : HSplitContainer
 			_tree.CreateItem(item);
 			item.Collapsed = true;
 		}
-
-		if (root.GetChildCount() == 0)
-			_tree.CreateItem(root).SetText(0, $"No .sg3 in {DataDir}");
 	}
 
 	private void OnTreeItemToggled(TreeItem item)

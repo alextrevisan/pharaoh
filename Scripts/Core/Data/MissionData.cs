@@ -6,9 +6,9 @@ public record CampaignDef(int Id, string Name, string Subtitle, string Descripti
 public record MissionDef(int Id, string Name, string Subtitle, string Year, string Description);
 
 /// <summary>
-/// Loads mission and campaign data at runtime from the original game text files:
-///   res://campaign.txt      — mission names and campaign structure
-///   res://Pharaoh_MM.txt    — mission briefing texts (title, subtitle, description)
+/// Loads mission and campaign data at runtime from the text files in the game folder:
+///   campaign.txt      — mission names and campaign structure
+///   Pharaoh_MM.txt    — mission briefing texts (title, subtitle, description)
 /// No game content is stored in source code.
 /// </summary>
 public static class MissionData
@@ -23,7 +23,7 @@ public static class MissionData
     // Text shown in the right panel when a mission has never been played.
     // Source: Pharaoh_Text.txt section *305, line 0.
     public static string NeverPlayedText =>
-        CampaignParser.ReadTextSection("res://Pharaoh_Text.txt", 305) is { Length: > 0 } lines
+        CampaignParser.ReadTextSection(PharaohFiles.Texts, 305) is { Length: > 0 } lines
             ? lines[0]
             : string.Empty;
 
@@ -47,9 +47,9 @@ public static class MissionData
 
     private static (MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra) Load()
     {
-        var briefings         = CampaignParser.ParseMmFile("res://Pharaoh_MM.txt");
-        var (names, sections) = CampaignParser.ParseCampaignFile("res://campaign.txt");
-        var campaignTexts     = CampaignParser.ParseCampaignDescriptions("res://Pharaoh_Text.txt");
+        var briefings         = CampaignParser.ParseMmFile(PharaohFiles.Briefings);
+        var (names, sections) = CampaignParser.ParseCampaignFile(PharaohFiles.Campaigns);
+        var campaignTexts     = CampaignParser.ParseCampaignDescriptions(PharaohFiles.Texts);
 
         var missions = CampaignParser.BuildMissions(names, sections, briefings, MissionYears);
 

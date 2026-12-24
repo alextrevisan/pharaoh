@@ -1,12 +1,12 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
-using Godot;
 
 namespace pharaoh.Scripts.Core.Data;
 
 /// <summary>
 /// Parses campaign.txt and Pharaoh_MM.txt from the original game files.
-/// Both files are expected at res:// (project root).
+/// Paths are relative to the game folder (see GameFolder).
 /// </summary>
 public static class CampaignParser
 {
@@ -320,10 +320,9 @@ public static class CampaignParser
 
     private static string[] ReadLinesLatin1(string path)
     {
-        if (!FileAccess.FileExists(path)) return [];
-        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        byte[] buffer = file.GetBuffer((long)file.GetLength());
-        string content = Encoding.GetEncoding("iso-8859-1").GetString(buffer);
+        string file = GameFolder.Resolve(path);
+        if (file == null) return [];
+        string content = File.ReadAllText(file, Encoding.Latin1);
         return content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
     }
 

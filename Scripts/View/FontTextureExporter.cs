@@ -107,10 +107,10 @@ public partial class FontTextureExporter : Control
 	{
 		try
 		{
-			string sgPath = ProjectSettings.GlobalizePath(PharaohFiles.Fonts);
-			string pixelPath = sgPath.Replace(".sg3", ".555");
+			string sgPath = GameFolder.Resolve(PharaohFiles.Fonts);
+			string pixelPath = GameFolder.Resolve(PharaohFiles.Fonts.Replace(".sg3", ".555"));
 
-			if (!File.Exists(sgPath) || !File.Exists(pixelPath))
+			if (sgPath == null || pixelPath == null)
 			{
 				GD.PrintErr("Font files not found");
 				return null;

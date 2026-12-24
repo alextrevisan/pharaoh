@@ -1,11 +1,15 @@
 namespace pharaoh.Scripts.Core;
 
 /// <summary>
-/// Godot resource paths for all Pharaoh data files (.sg3 / .555 pairs).
+/// Original Pharaoh files, relative to the install folder (see <see cref="GameFolder"/>).
 /// </summary>
 public static class PharaohFiles
 {
-    public const string General  = "res://Data/Pharaoh_General.sg3";
-    public const string Unloaded = "res://Data/Pharaoh_Unloaded.sg3";
-    public const string Fonts    = "res://Data/Pharaoh_Fonts.sg3";
+    public const string General  = "Data/Pharaoh_General.sg3";
+    public const string Unloaded = "Data/Pharaoh_Unloaded.sg3";
+    public const string Fonts    = "Data/Pharaoh_Fonts.sg3";
+
+    public const string Campaigns = "campaign.txt";
+    public const string Briefings = "Pharaoh_MM.txt";
+    public const string Texts     = "Pharaoh_Text.txt";
 }

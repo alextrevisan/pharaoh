@@ -4,6 +4,7 @@ using System.IO;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.Vfs;
+using pharaoh.Scripts.Core;
 
 namespace Pharaoh.Scripts.Core
 {
@@ -27,7 +28,7 @@ namespace Pharaoh.Scripts.Core
 		/// Load an image from SG3/555 files and return as ImageTexture.
 		/// Automatically handles external bitmap references.
 		/// </summary>
-		/// <param name="sgPath">Path to the .sg3 file (e.g., "res://Data/Expansion.sg3")</param>
+		/// <param name="sgPath">Path inside the game folder (e.g., "Data/Expansion.sg3")</param>
 		/// <param name="imageIndex">Index of the image to load</param>
 		/// <returns>ImageTexture or null if failed</returns>
 		public static ImageTexture LoadImage(string sgPath, int imageIndex)
@@ -50,16 +51,15 @@ namespace Pharaoh.Scripts.Core
 				return null;
 			}
 
-			string sgFile = GameFiles.FindIgnoreCase(ProjectSettings.GlobalizePath("res://Data"), path.Archive + ".sg3");
-			if (sgFile == null)
+			string sgPath = $"Data/{path.Archive}.sg3";
+			if (GameFolder.Resolve(sgPath) == null)
 			{
-				GD.PushWarning($"SGImageLoader: {path.Archive}.sg3 not found in res://Data ({address})");
+				GD.PushWarning($"SGImageLoader: {sgPath} not found in the game folder ({address})");
 				return null;
 			}
 
 			lock (_sgFileCache)
 			{
-				string sgPath = "res://Data/" + Path.GetFileName(sgFile);
 				var texture = LoadImageLocked(sgPath, path.Index);
 				if (texture == null || path.Folder == null) return texture;
 
@@ -79,10 +79,10 @@ namespace Pharaoh.Scripts.Core
 				// Load the SGFile
 				if (!_sgFileCache.TryGetValue(sgPath, out var sg))
 				{
-					string globalSgPath = ProjectSettings.GlobalizePath(sgPath);
-					if (!File.Exists(globalSgPath))
+					string globalSgPath = GameFolder.Resolve(sgPath);
+					if (globalSgPath == null)
 					{
-						GD.PrintErr($"SGImageLoader: SG3 not found: {globalSgPath}");
+						GD.PrintErr($"SGImageLoader: SG3 not found: {sgPath}");
 						return null;
 					}
 					sg = SGFile.FromPath(globalSgPath);
@@ -189,10 +189,10 @@ namespace Pharaoh.Scripts.Core
 			
 			try
 			{
-				string globalSgPath = ProjectSettings.GlobalizePath(sgPath);
-				if (!File.Exists(globalSgPath))
+				string globalSgPath = GameFolder.Resolve(sgPath);
+				if (globalSgPath == null)
 				{
-					GD.PrintErr($"SGImageLoader: SG3 not found: {globalSgPath}");
+					GD.PrintErr($"SGImageLoader: SG3 not found: {sgPath}");
 					return result;
 				}
 
@@ -249,10 +249,10 @@ namespace Pharaoh.Scripts.Core
 			
 			if (!_bufferCache.TryGetValue(pixelPath, out var buffer))
 			{
-				string globalPixelPath = ProjectSettings.GlobalizePath(pixelPath);
-				if (!File.Exists(globalPixelPath))
+				string globalPixelPath = GameFolder.Resolve(pixelPath);
+				if (globalPixelPath == null)
 				{
-					GD.PrintErr($"SGImageLoader: 555 not found: {globalPixelPath}");
+					GD.PrintErr($"SGImageLoader: 555 not found: {pixelPath}");
 					return null;
 				}
 				buffer = new DataBuffer(File.ReadAllBytes(globalPixelPath));
@@ -263,7 +263,7 @@ namespace Pharaoh.Scripts.Core
 
 		private static DataBuffer LoadExternalBuffer(string sgPath, string bitmapFilename)
 		{
-			string baseDir = Path.GetDirectoryName(ProjectSettings.GlobalizePath(sgPath));
+			string baseDir = Path.GetDirectoryName(GameFolder.Resolve(sgPath));
 			return LoadExternalBufferFromDir(baseDir, bitmapFilename);
 		}
 
@@ -290,20 +290,6 @@ namespace Pharaoh.Scripts.Core
 					buffer = new DataBuffer(File.ReadAllBytes(extern555Path));
 					_bufferCache[cacheKey] = buffer;
 				}
-				return buffer;
-			}
-
-			// Fallback: try Pharaoh/Data
-			string fallbackPath = GameFiles.FindIgnoreCase(ProjectSettings.GlobalizePath("res://Data"), externFilename);
-			if (fallbackPath != null)
-			{
-				string cacheKey = fallbackPath;
-				if (!_bufferCache.TryGetValue(cacheKey, out var buffer))
-				{
-					buffer = new DataBuffer(File.ReadAllBytes(fallbackPath));
-					_bufferCache[cacheKey] = buffer;
-				}
-				GD.Print($"SGImageLoader: Using fallback {externFilename}");
 				return buffer;
 			}
 

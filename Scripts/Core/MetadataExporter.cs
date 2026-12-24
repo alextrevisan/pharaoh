@@ -5,6 +5,7 @@ using System.Text.Json;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Godot;
+using pharaoh.Scripts.Core;
 
 namespace Pharaoh.Scripts.Core
 {
@@ -53,11 +54,11 @@ namespace Pharaoh.Scripts.Core
 					relativeSgPath = relativeSgPath.Substring(8);
 				}
 
-				string fullSgPath = ProjectSettings.GlobalizePath("res://" + relativeSgPath);
+				string fullSgPath = GameFolder.Resolve(relativeSgPath);
 
-				if (!File.Exists(fullSgPath))
+				if (fullSgPath == null)
 				{
-					GD.Print($"File not found: {fullSgPath}");
+					GD.Print($"File not found: {relativeSgPath}");
 					continue;
 				}
 

@@ -54,16 +54,13 @@ public partial class FontManager : Node
 		LoadFonts();
 	}
 
-	private void LoadFonts()
+	/// <summary>Builds the fonts from the game folder. With no folder chosen, does nothing.</summary>
+	public void LoadFonts()
 	{
-		string sgPath = ProjectSettings.GlobalizePath(PharaohFiles.Fonts);
-		string pixelPath = sgPath.Replace(".sg3", ".555");
+		if (GameFolder.Root == null) return;
 
-		if (!File.Exists(sgPath))
-		{
-			GD.PrintErr("Font metadata not found: " + sgPath);
-			return;
-		}
+		string sgPath = GameFolder.Resolve(PharaohFiles.Fonts);
+		string pixelPath = GameFolder.Resolve(PharaohFiles.Fonts.Replace(".sg3", ".555"));
 
 		try
 		{

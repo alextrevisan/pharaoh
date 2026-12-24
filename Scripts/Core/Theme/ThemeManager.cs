@@ -15,6 +15,13 @@ public partial class ThemeManager : Node
 	public override void _Ready()
 	{
 		Instance = this;
+		Apply();
+	}
+
+	/// <summary>Builds the theme from the game folder. With no folder chosen, keeps the default theme.</summary>
+	public void Apply()
+	{
+		if (GameFolder.Root == null) return;
 
 		var theme = new Godot.Theme();
 
