@@ -44,8 +44,11 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        public bool CanStore(Building tower, int resource) =>
-            tower.Workers > 0 && _city.Accepts(tower, resource) && SpaceFor(tower, resource) != null;
+        /// <summary>The building is a store: a storage yard or a granary, which only takes food.</summary>
+        public static bool Has(Building building) => building.Type is BuildingCatalog.StorageYard or BuildingCatalog.Granary;
+
+        public bool CanStore(Building store, int resource) =>
+            store.Workers > 0 && _city.Accepts(store, resource) && RoomFor(store, resource) > 0;
 
         private Building? SpaceFor(Building tower, int resource)
         {
@@ -58,37 +61,58 @@ namespace Pharaoh.Core.Simulation
             return empty;
         }
 
-        public int StockOf(Building tower, int resource) => SpacesOf(tower).Where(s => s.Stored == resource).Sum(s => s.Goods);
+        public int StockOf(Building store, int resource) => store.Type == BuildingCatalog.Granary
+            ? resource <= Building.FoodKinds ? store.GranaryStock(resource) : 0
+            : SpacesOf(store).Where(s => s.Stored == resource).Sum(s => s.Goods);
 
         /// <summary>What all the yards have of it.</summary>
         public int StockOf(int resource) => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace && b.Stored == resource).Sum(b => b.Goods);
 
-        /// <summary>How much more of it fits.</summary>
-        public int RoomFor(Building tower, int resource) =>
-            SpacesOf(tower).Where(space => space.Goods == 0 || space.Stored == resource).Sum(space => Capacity - space.Goods);
-
-        public bool HasSpace(Building tower, int resource) => SpaceFor(tower, resource) != null;
+        /// <summary>How much more of it fits, within what the special orders let in.</summary>
+        public int RoomFor(Building store, int resource)
+        {
+            int free = store.Type == BuildingCatalog.Granary ? resource <= Building.FoodKinds ? store.GranarySpace : 0
+                : SpacesOf(store).Where(space => space.Goods == 0 || space.Stored == resource).Sum(space => Capacity - space.Goods);
+            return _city.OrdersOf(store) is { } orders ? Math.Clamp(orders.LimitOf(resource) - StockOf(store, resource), 0, free) : free;
+        }
 
         /// <summary>Returns how much of it fit.</summary>
-        public int Add(Building tower, int resource, int amount)
+        public int Add(Building store, int resource, int amount)
         {
-            int left = amount;
-            while (left > 0 && SpaceFor(tower, resource) is { } space)
+            int fits = Math.Min(amount, RoomFor(store, resource)), left = fits;
+            if (store.Type == BuildingCatalog.Granary)
             {
-                int fits = Math.Min(left, Capacity - space.Goods);
+                if (fits > 0) ChangeGranary(store, resource, fits);
+                return fits;
+            }
+            while (left > 0 && SpaceFor(store, resource) is { } space)
+            {
+                int put = Math.Min(left, Capacity - space.Goods);
                 space.Stored = resource;
-                space.Goods += fits;
-                left        -= fits;
+                space.Goods += put;
+                left        -= put;
                 Show(space);
             }
-            return amount - left;
+            return fits - left;
+        }
+
+        private static void ChangeGranary(Building granary, int food, int amount)
+        {
+            granary.AddToGranary(food, amount);
+            granary.GranarySpace -= amount;
         }
 
         /// <summary>Returns how much of it there was.</summary>
-        public int Take(Building tower, int resource, int amount)
+        public int Take(Building store, int resource, int amount)
         {
             int left = amount;
-            foreach (var each in SpacesOf(tower).Where(s => s.Stored == resource && s.Goods > 0).ToArray())
+            if (store.Type == BuildingCatalog.Granary)
+            {
+                int taken = Math.Min(amount, StockOf(store, resource));
+                if (taken > 0) ChangeGranary(store, resource, -taken);
+                return taken;
+            }
+            foreach (var each in SpacesOf(store).Where(s => s.Stored == resource && s.Goods > 0).ToArray())
             {
                 var space = each;
                 int taken = Math.Min(left, space.Goods);

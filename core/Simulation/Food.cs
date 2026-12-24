@@ -40,7 +40,7 @@ namespace Pharaoh.Core.Simulation
 
         private void SendDelivery(Building building)
         {
-            var granary = ClosestGranary(building, granary => granary is { GranarySpace: >= Load, Workers: > 0 } && _city.Accepts(granary, building.Output));
+            var granary = ClosestGranary(building, granary => storage.CanStore(granary, building.Output) && storage.RoomFor(granary, building.Output) >= Load);
             if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
             building.Goods -= Load;
             building.Walker = man.Id;
@@ -103,9 +103,8 @@ namespace Pharaoh.Core.Simulation
         private void Unload(Figure man)
         {
             var granary = _city.Building(man.Target);
-            if (granary is not { InUse: true, Type: BuildingCatalog.Granary } || granary.GranarySpace < man.Amount) return;
-            granary.GranarySpace -= man.Amount;
-            granary.AddToGranary(man.Resource, man.Amount);
+            if (granary is not { InUse: true, Type: BuildingCatalog.Granary } || storage.RoomFor(granary, man.Resource) < man.Amount) return;
+            storage.Add(granary, man.Resource, man.Amount);
             man.Resource = 0;
             man.Amount   = 0;
             Stored?.Invoke(GranaryCapacity - granary.GranarySpace);
@@ -131,7 +130,7 @@ namespace Pharaoh.Core.Simulation
             var goods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) < EnoughFood);
             goods = goods.Concat(Goods.Where(good => bazaar.BazaarStock(good.Resource) < LowStock && IsWanted(good.Needed)).Select(good => good.Resource));
             // First what is missing, then what is about to be, and then more food.
-            foreach (int resource in goods.OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
+            foreach (int resource in goods.Where(r => _city.Accepts(bazaar, r)).OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
             {
                 if (ClosestWith(bazaar, resource) is not { } source) continue;
                 if (Start(Buyer, bazaar, source.Road, ToGranary, BuyerImage) is not { } buyer) return;
@@ -180,10 +179,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (granary.Type != BuildingCatalog.Granary) return;
-            int taken = Math.Min(granary.GranaryStock(resource), MostBought) / Load * Load;
-            granary.AddToGranary(resource, -taken);
-            granary.GranarySpace += taken;
-            buyer.Bought = taken;
+            buyer.Bought = storage.Take(granary, resource, Math.Min(granary.GranaryStock(resource), MostBought) / Load * Load);
         }
 
         public void MoveTrader(Figure trader)

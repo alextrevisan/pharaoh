@@ -30,6 +30,28 @@ func open(mission: int) -> Control:
 	s = await settle()
 	return s.get_node("%Interface")
 
+func press(at: Vector2, button: MouseButton) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+
+## Tries the chosen building over the city until one is paid. Returns where on the screen.
+func place(ui: Control) -> Vector2:
+	var before: String = ui.get_node("%Funds").text
+	for y in range(120, 700, 60):
+		for x in range(60, 780, 60):
+			press(Vector2(x, y), MOUSE_BUTTON_LEFT)
+			if ui.get_node("%Funds").text != before: return Vector2(x, y)
+	return Vector2.ZERO
+
 func run() -> void:
 	change_scene_to_file("res://Ui/enter_family_name.tscn")
 	var s := await settle()
@@ -106,6 +128,38 @@ func run() -> void:
 	dialogs.get_child(0).get_node("%Close").pressed.emit()
 	await settle()
 	check("which closes", not ui.HasDialog)
+
+	ui.get_node("%Categories/Storage").pressed.emit()
+	for item in ui.get_node("%BuildMenu").get_children():
+		if item.get_node("Name").text == "Storage Yard": item.pressed.emit()
+	var yard := await place(ui)
+	check("a storage yard is built", yard != Vector2.ZERO)
+	ui.Select(-1)
+	ui.Paused = true
+	for news in dialogs.get_children(): news.free() # the city may have something to tell
+	press(yard, MOUSE_BUTTON_RIGHT)
+	await settle()
+	var panel: Control = dialogs.get_child(0)
+	check("it takes special orders", panel.get_node("%Orders").visible)
+	panel.get_node("%Orders").pressed.emit()
+	await settle()
+	var orders: Control = dialogs.get_child(1)
+	var row: Control = orders.get_node("%List/Row12")
+	var text := func(): return row.get_node("Order/Text").text
+	check("they replace the panel, with all accepted", not panel.visible and text.call() == "Accept all")
+	row.get_node("Lower").pressed.emit()
+	check("the arrows change how much", text.call() == "Fill up to 3/4 of Yard")
+	row.get_node("Order").pressed.emit()
+	check("a click goes to get it", text.call() == "Get up to 3/4 of Yard")
+	row.get_node("Order").pressed.emit()
+	check("and then to get rid of it", text.call() == "Empty" and not row.get_node("Lower").visible)
+	orders.get_node("%RefuseAll").pressed.emit()
+	check("or nothing is accepted", text.call() == "Don't Accept")
+	orders.get_node("%Close").pressed.emit()
+	await settle()
+	check("the panel comes back", dialogs.get_child_count() == 1 and panel.visible)
+	panel.get_node("%Close").pressed.emit()
+	await settle()
 
 	ui = await open(0)
 	ui.get_node("%WorldMap").pressed.emit()

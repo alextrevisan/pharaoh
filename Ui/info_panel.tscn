@@ -210,6 +210,22 @@ layout_mode = 2
 size_flags_vertical = 10
 alignment = 2
 
+[node name="Space" type="Control" parent="Panel/Rows/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Orders" type="Button" parent="Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(271, 20)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+
+[node name="Gap" type="Control" parent="Panel/Rows/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="Close" type="TextureButton" parent="Panel/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private IEnumerable<int> Wares(Figure leader, TradeCity city, Building yard) => Enumerable.Range(1, Commerce.Resources - 1)
-            .Where(resource => MaySell(leader, city, resource) && _city.Accepts(yard, resource) && storage.HasSpace(yard, resource));
+            .Where(resource => MaySell(leader, city, resource) && _city.Accepts(yard, resource) && storage.RoomFor(yard, resource) > 0);
 
         private bool MayBuy(Figure leader, TradeCity city, int resource) =>
             _city.TraderLoads(leader.Trader).Bought < Capacity && city.Buys(resource) && !_commerce.IsStockpiled(resource)

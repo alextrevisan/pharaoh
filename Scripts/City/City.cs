@@ -214,7 +214,8 @@ public partial class City : Node2D
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (_interface.Category >= 0) _interface.Select(-1);
-			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y)) _interface.Inform(_life.ReportOn(cell.X, cell.Y), Views());
+			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
+				_interface.Inform(_life.ReportOn(cell.X, cell.Y), Views(), _life.InstructionsAt(cell.X, cell.Y));
 		}
 		else if (@event.IsActionPressed("ui_cancel"))
 		{

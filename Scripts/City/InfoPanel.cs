@@ -37,6 +37,26 @@ public partial class InfoPanel : Control
 
 	private const int LandInset = 160;
 
+	/// <summary>Offers the special orders of the building. This panel waits while the player gives them.</summary>
+	public void OfferOrders(GameTextLine text, Action<Action> open)
+	{
+		var button = GetNode<Button>("%Orders");
+		button.Text       = Text(text);
+		button.Visible    = true;
+		button.Pressed   += () =>
+		{
+			Wait(true);
+			open(() => Wait(false));
+		};
+	}
+
+	private void Wait(bool isWaiting)
+	{
+		if (!IsInstanceValid(this)) return;
+		Visible = !isWaiting;
+		SetProcessInput(!isWaiting);
+	}
+
 	private void Fill(string path, IEnumerable<ReportLine> lines)
 	{
 		var list = GetNode<Control>(path);

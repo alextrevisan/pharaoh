@@ -304,20 +304,11 @@ namespace Pharaoh.Core.Simulation
         private int Store(int resource, int amount, bool isTrial)
         {
             int stored = 0;
-            foreach (var each in _city.Buildings().Where(b => b.Workers > 0 && _city.Accepts(b, resource)).ToArray())
+            foreach (var each in _city.Buildings().Where(b => Storage.Has(b) && storage.CanStore(b, resource)).ToArray())
             {
                 var building = each;
                 int left     = amount - stored;
-                if (building.Type == BuildingCatalog.StorageYard)
-                    stored += isTrial ? Math.Min(left, storage.RoomFor(building, resource)) : storage.Add(building, resource, left);
-                else if (building.Type == BuildingCatalog.Granary && resource <= Building.FoodKinds)
-                {
-                    int fits = Math.Min(left, building.GranarySpace);
-                    stored += fits;
-                    if (isTrial || fits <= 0) continue;
-                    building.GranarySpace -= fits;
-                    building.AddToGranary(resource, fits);
-                }
+                stored += isTrial ? Math.Min(left, storage.RoomFor(building, resource)) : storage.Add(building, resource, left);
             }
             return stored;
         }

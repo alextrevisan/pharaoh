@@ -15,7 +15,8 @@ public class CityLifeTests
         + "House 3 - Small Shanty,{,-7,0,0,1,0,0,1,0,0,0,1,0,0,0,0,24,22,15,9,1,40,20,4.5,,}\n");
 
     private static readonly BuildingModels CityModels = BuildingModels.Parse(
-        "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
+        "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
+        + "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
         + "195,Reed Gatherer,{,50,-2,1,1,2,8,10,0,0,0,}\n203,Papyrus Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n"
@@ -733,6 +734,122 @@ public class CityLifeTests
         var yard = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
         Assert.True(city.Accepts(yard, bricks));
         Assert.False(city.Accepts(yard, papyrus));
+    }
+
+    /// <summary>The village with two storage yards by the road, that take everything.</summary>
+    private static (SavedCity City, CityLife Life, Storage Storage, Building First, Building Second) Yards()
+    {
+        var (city, life, construction) = Village();
+        for (int resource = 1; resource < StorageOrders.Resources; resource++) MakeKnown(city, resource);
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 18));
+        Pass(life, 20); // someone has to come to work
+        var yards = city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray();
+        return (city, life, new Storage(new CityScene(city, CityModels, new Random(1))), yards[0], yards[1]);
+    }
+
+    private static void MakeKnown(SavedCity city, int resource) =>
+        (city.File[50][0], city.File[50][2], city.File[50][42 + resource]) = (1, (byte)CityKind.EgyptianTrading, 1);
+
+    [Fact]
+    public void OrdersLimitWhatAYardTakes()
+    {
+        const int bricks = 12;
+        var (city, _, storage, yard, _) = Yards();
+        var orders = city.OrdersOf(yard)!;
+        Assert.Equal((StorageOrder.Accept, 3200, 3200), (orders[bricks], orders.LimitOf(bricks), storage.RoomFor(yard, bricks)));
+
+        for (int i = 0; i < 5; i++) orders.ChangeLimit(bricks, -1);
+        Assert.Equal(800, orders.LimitOf(bricks));
+        Assert.Equal(800, storage.Add(yard, bricks, 1000));
+        Assert.False(storage.CanStore(yard, bricks));
+        orders.ChangeLimit(bricks, 1);
+        Assert.Equal((true, 800), (storage.CanStore(yard, bricks), storage.RoomFor(yard, bricks)));
+
+        orders.RefuseAll();
+        Assert.False(storage.CanStore(yard, bricks));
+        Assert.Equal(800, storage.StockOf(yard, bricks)); // what is there stays
+    }
+
+    [Fact]
+    public void ClicksGoThroughTheOrders()
+    {
+        const int bricks = 12;
+        var (city, _, _, yard, _) = Yards();
+        var orders = city.OrdersOf(yard)!;
+        var seen = new List<StorageOrder>();
+        for (int i = 0; i < 4; i++)
+        {
+            orders.Advance(bricks, isBazaar: false);
+            seen.Add(orders[bricks]);
+        }
+        Assert.Equal([StorageOrder.Get, StorageOrder.Empty, StorageOrder.Refuse, StorageOrder.Accept], seen);
+        orders.Advance(bricks, isBazaar: true);
+        Assert.Equal(StorageOrder.Refuse, orders[bricks]);
+        orders.Advance(bricks, isBazaar: true);
+        Assert.Equal(StorageOrder.Accept, orders[bricks]);
+    }
+
+    [Theory]
+    [InlineData(StorageOrder.Empty, StorageOrder.Accept)]
+    [InlineData(StorageOrder.Accept, StorageOrder.Get)]
+    public void OrdersMoveGoodsBetweenYards(StorageOrder first, StorageOrder second)
+    {
+        const int bricks = 12;
+        var (city, life, storage, from, to) = Yards();
+        storage.Add(from, bricks, 700);
+        (city.OrdersOf(from)![bricks], city.OrdersOf(to)![bricks]) = (first, second);
+        for (int day = 0; day < 16 * 12 && storage.StockOf(to, bricks) < 700; day++)
+        {
+            Pass(life, 1);
+            foreach (var each in city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0); // there are no marshals here
+            }
+        }
+        Assert.Equal((0, 700), (storage.StockOf(from, bricks), storage.StockOf(to, bricks)));
+    }
+
+    [Fact]
+    public void GranariesAndBazaarsFollowTheirOrders()
+    {
+        const int figs = 6, pottery = 13;
+        var (city, life, construction) = Village();
+        MakeKnown(city, figs);
+        MakeKnown(city, pottery);
+        var kinds = new[] { BuildingCatalog.Granary, BuildingCatalog.Bazaar };
+        Assert.Equal(BuildResult.Done, Place(construction, kinds[0], 21, 12));
+        Assert.Equal(BuildResult.Done, Place(construction, kinds[1], 21, 18));
+        var (granary, bazaar) = (city.Buildings().Single(b => b.Type == kinds[0]), city.Buildings().Single(b => b.Type == kinds[1]));
+        Assert.DoesNotContain(pottery, life.InstructionsAt(granary.X, granary.Y)!.Resources);
+        Assert.Subset(life.InstructionsAt(bazaar.X, bazaar.Y)!.Resources.ToHashSet(), new HashSet<int> { figs, pottery });
+        Assert.Null(life.InstructionsAt(8, 11)); // a house
+
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        for (int i = 0; i < 3; i++) city.OrdersOf(granary)!.ChangeLimit(figs, -1);
+        Assert.Equal((800, 0), (storage.Add(granary, figs, 2000), storage.Add(granary, pottery, 100)));
+        Assert.Equal((800, 2400), (granary.GranaryStock(figs), granary.GranarySpace));
+
+        city.OrdersOf(bazaar)![figs] = StorageOrder.Refuse;
+        SafeDays(60);
+        Assert.Equal((800, 0), (granary.GranaryStock(figs), bazaar.BazaarStock(figs)));
+        city.OrdersOf(bazaar)![figs] = StorageOrder.Accept;
+        SafeDays(60);
+        Assert.True(granary.GranaryStock(figs) < 800);
+
+        void SafeDays(int days)
+        {
+            for (int day = 0; day < days; day++)
+            {
+                Pass(life, 1);
+                foreach (var each in city.Buildings())
+                {
+                    var building = each;
+                    (building.FireRisk, building.DamageRisk) = (0, 0); // there are no marshals here
+                }
+            }
+        }
     }
 
     [Fact]

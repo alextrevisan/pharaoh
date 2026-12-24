@@ -306,6 +306,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
 
+        /// <summary>The special orders of the building in the cell, or null if it takes none.</summary>
+        public Instructions? InstructionsAt(int x, int y)
+        {
+            var building = _city.Building(_city.BuildingAt(x, y));
+            if (building.Type == BuildingCatalog.StorageSpace)
+                building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
+            return Instructions.For(_city, building, Goods);
+        }
+
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
 

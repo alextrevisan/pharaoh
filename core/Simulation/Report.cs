@@ -33,6 +33,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The stocks come with the name of each resource.</summary>
         public bool NamesStocks { get; init; }
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
+        /// <summary>The text of the button for the special orders, if the building takes any.</summary>
+        public GameTextLine? Orders { get; init; }
         /// <summary>If there is someone, they take the place of the title and the inset.</summary>
         public IReadOnlyList<PersonReport> People { get; init; } = [];
     }
@@ -62,10 +64,12 @@ namespace Pharaoh.Core.Simulation
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
             FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, VaultsHold = 2, TaxRateOf = 1;
+        // The button for the special orders.
+        private static readonly Dictionary<int, int> OrderLines = new() { [BuildingCatalog.StorageYard] = 2, [BuildingCatalog.Granary] = 5, [BuildingCatalog.Bazaar] = 6 };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
         // Schools say how many artists they train, and the health offices only whether they work.
         private static readonly int[] Schools = [34, 35, BuildingCatalog.JugglerSchool], Offices = [BuildingCatalog.Physician, BuildingCatalog.Apothecary, 47, 49];
-        private static readonly int[] Goods = [Building.Pottery, Luxuries, Linen, Building.Beer];
+        internal static readonly int[] Goods = [Building.Pottery, Luxuries, Linen, Building.Beer];
         private const int Luxuries = 19, Linen = 17;
 
         // Below this many houses found, workers are hard to get.
@@ -87,7 +91,9 @@ namespace Pharaoh.Core.Simulation
             var report = needed == 0
                 ? new Report(title, section > 0 ? [Line(section, 1)] : [], [])
                 : new Report(title, [], [Staff(building, needed)]);
-            return needed == 0 ? report : AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
+            if (needed == 0) return report;
+            report = AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
+            return building.Orders == 0 || !OrderLines.TryGetValue(building.Type, out int line) ? report : report with { Orders = new GameTextLine(section, line) };
         }
 
         private static ReportLine Line(int section, int line) => new(new GameTextLine(section, line));
@@ -183,7 +189,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     Text   = [new ReportLine(new GameTextLine(section, 2), Food.GranaryCapacity - building.GranarySpace, new GameTextLine(Units, 17)),
                               new ReportLine(new GameTextLine(section, 3), building.GranarySpace, new GameTextLine(Units, 17))],
-                    Stocks = [Stock(foods, building.GranaryStock)], NamesStocks = true,
+                    Stocks = [Stock(foods, building.GranaryStock)], NamesStocks = true, Inset = [.. inset, AboutMan(scene, building)],
                 };
             if (type == BuildingCatalog.Bazaar)
             {
@@ -268,16 +274,24 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutYard(CityScene scene, Building yard, Report report)
         {
-            const int isFull = 13, isGettingFull = 14, isReady = 15, isTaking = 16, isReturning = 17, perRow = 3;
+            const int isFull = 13, isGettingFull = 14, perRow = 3;
             int section = Sections[yard.Type];
             var spaces  = new Storage(scene).SpacesOf(yard).ToArray();
             var stocks  = spaces.Where(s => s.Goods > 0).GroupBy(s => s.Stored).OrderBy(s => s.Key).Select(s => (s.Key, s.Sum(space => space.Goods))).ToArray();
-            int man     = yard.Walker == 0 ? isReady : scene.City.Figure(yard.Walker).Amount > 0 ? isTaking : isReturning;
-            var text    = new List<ReportLine>();
+            var (text, below) = (new List<ReportLine>(), new List<ReportLine>());
             if (stocks.Length == 0) text.Add(Line(section, EmptyYard));
-            else if (spaces.All(s => s.Goods >= Storage.Capacity)) text.Add(Line(section, isFull));
-            else if (spaces.All(s => s.Goods > 0)) text.Add(Line(section, isGettingFull));
-            return report with { Text = text, Inset = [.. report.Inset, Line(section, man)], Stocks = stocks.Chunk(perRow).ToArray(), NamesStocks = true };
+            else if (spaces.All(s => s.Goods >= Storage.Capacity)) below.Add(Line(section, isFull));
+            else if (spaces.All(s => s.Goods > 0)) below.Add(Line(section, isGettingFull));
+            return report with { Text = text, Below = below, Inset = [.. report.Inset, AboutMan(scene, yard)], Stocks = stocks.Chunk(perRow).ToArray(), NamesStocks = true };
+        }
+
+        /// <summary>What the man of a storage yard or granary is up to.</summary>
+        private static ReportLine AboutMan(CityScene scene, Building store)
+        {
+            const int isReady = 15, isTaking = 16, isReturning = 17, isGetting = 33;
+            int line = store.Walker == 0 ? isReady : Industry.IsGetting(scene.City.Figure(store.Walker)) ? isGetting
+                : scene.City.Figure(store.Walker).Amount > 0 ? isTaking : isReturning;
+            return Line(Sections[BuildingCatalog.StorageYard], line);
         }
 
         private static int? Trouble(Building building) => building switch

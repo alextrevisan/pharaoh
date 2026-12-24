@@ -32,7 +32,7 @@ namespace Pharaoh.Core.GameData
         private const int FourthMission = 3, FifthMission = 4;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
-        private const int StorageOrders = 113, EmpireCities = 142, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
+        private const int StorageOrdersChunk = 113, EmpireCities = 142;
         private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
@@ -294,34 +294,29 @@ namespace Pharaoh.Core.GameData
         internal byte ReedsAt(int x, int y) => File[ReedGrowth][Map.GridCell(x, y)];
         internal void SetReeds(int x, int y, byte value) => File[ReedGrowth][Map.GridCell(x, y)] = value;
 
+        /// <summary>The special orders of a building, or null if it has none.</summary>
+        internal StorageOrders? OrdersOf(Building building) =>
+            building.Orders == 0 ? null : new StorageOrders(File[StorageOrdersChunk], building.Orders);
+
         /// <summary>Gives a building its storage orders: it takes only these resources.</summary>
         internal void AddOrders(Building building, IReadOnlyCollection<int>? accepted)
         {
-            const int firstResource = 10, resources = 36, firstLimit = 52;
-            var all = File[StorageOrders];
-            for (int number = 1; number < OrdersCount && (number + 1) * OrdersSize <= all.Length; number++)
+            var all = File[StorageOrdersChunk];
+            for (int number = 1; number < StorageOrders.Count && (number + 1) * StorageOrders.Size <= all.Length; number++)
             {
-                var orders = all.AsSpan(number * OrdersSize, OrdersSize);
-                if (orders[8] != 0) continue;
-                orders.Clear();
-                BinaryPrimitives.WriteInt32LittleEndian(orders[4..], building.Id);
-                orders[8]       = 1;
+                var orders = new StorageOrders(all, number);
+                if (orders.InUse) continue;
+                orders.Create(building.Id, accepted);
                 building.Orders = (byte)number;
-                if (accepted == null) return;
-                for (int resource = 0; resource < resources; resource++) orders[firstResource + resource] = accepted.Contains(resource) ? (byte)0 : (byte)1;
-                for (int at = firstLimit; at < OrdersSize; at += 2) BinaryPrimitives.WriteInt16LittleEndian(orders[at..], MostStored);
                 return;
             }
         }
 
-        internal void RemoveOrders(Building building)
-        {
-            if (building.Orders != 0) File[StorageOrders].AsSpan(building.Orders * OrdersSize, OrdersSize).Clear();
-        }
+        internal void RemoveOrders(Building building) => OrdersOf(building)?.Clear();
 
         /// <summary>The orders of the building let the resource in. Without orders, everything does.</summary>
         internal bool Accepts(Building building, int resource) =>
-            building.Orders == 0 || File[StorageOrders][building.Orders * OrdersSize + 10 + resource] == 0;
+            OrdersOf(building) is not { } orders || orders[resource] is StorageOrder.Accept or StorageOrder.Get;
 
         internal Figure Figure(int id) => new(File[FigureChunk], id);
 
