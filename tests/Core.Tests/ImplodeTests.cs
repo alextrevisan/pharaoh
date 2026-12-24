@@ -22,4 +22,16 @@ public class ImplodeTests
         Assert.Null(Implode.Decompress([], 13));
         Assert.Null(Implode.Decompress([9, 4, 0], 13));
     }
+
+    [Fact]
+    public void Compress_IsReadBackAndShrinksGrids()
+    {
+        var random = new Random(1);
+        var noise  = new byte[5000];
+        random.NextBytes(noise);
+        var grid = Enumerable.Range(0, 60000).Select(i => (byte)(i / 700 % 5 == 0 ? i % 7 : 0)).ToArray();
+        foreach (var data in new[] { [], [7], [1, 2], "AIAIAIAIAIAIA"u8.ToArray(), noise, grid, new byte[100000] })
+            Assert.Equal(data, Implode.Decompress(Implode.Compress(data), data.Length));
+        Assert.True(Implode.Compress(grid).Length < 3000);
+    }
 }

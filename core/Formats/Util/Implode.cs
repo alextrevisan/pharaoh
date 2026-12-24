@@ -4,7 +4,7 @@ using System.IO;
 namespace Pharaoh.Core.Formats.Util
 {
     /// <summary>
-    /// Decompression of the PKWARE "implode" format (Data Compression Library), used in the map grids.
+    /// The PKWARE "implode" format (Data Compression Library), used in the map grids.
     /// The data alternates single bytes and copies of a stretch already decompressed, with fixed Huffman codes.
     /// </summary>
     public static class Implode
@@ -64,6 +64,78 @@ namespace Pharaoh.Core.Formats.Util
             }
         }
 
+        private const int WindowBits = 6; // copies reach 4096 bytes back
+        private const int MaxCopy    = 518;
+        private const int MaxTries   = 32;
+
+        public static byte[] Compress(byte[] data)
+        {
+            var bits = new BitWriter();
+            bits.Write(0, 8);
+            bits.Write(WindowBits, 8);
+
+            // For every 3 consecutive bytes, where they last appeared, and before that, and before...
+            var last     = new System.Collections.Generic.Dictionary<int, int>();
+            var previous = new int[data.Length];
+            void Remember(int at)
+            {
+                if (at + 2 >= data.Length) return;
+                int key = data[at] | data[at + 1] << 8 | data[at + 2] << 16;
+                previous[at] = last.TryGetValue(key, out int before) ? before : -1;
+                last[key] = at;
+            }
+
+            for (int at = 0; at < data.Length;)
+            {
+                int length = 0, distance = 0;
+                if (at + 2 < data.Length && last.TryGetValue(data[at] | data[at + 1] << 8 | data[at + 2] << 16, out int from))
+                    for (int tries = 0; tries < MaxTries && from >= 0 && at - from <= 64 << WindowBits; tries++, from = previous[from])
+                    {
+                        int same = 3;
+                        while (same < MaxCopy && at + same < data.Length && data[from + same] == data[at + same]) same++;
+                        if (same > length) (length, distance) = (same, at - from);
+                    }
+
+                if (length == 0)
+                {
+                    bits.Write(0, 1);
+                    bits.Write(data[at], 8);
+                    Remember(at++);
+                    continue;
+                }
+                WriteLength(bits, length);
+                Distances.Write(bits, (distance - 1) >> WindowBits);
+                bits.Write((distance - 1) & ((1 << WindowBits) - 1), WindowBits);
+                for (int end = at + length; at < end; at++) Remember(at);
+            }
+            WriteLength(bits, EndLength);
+            return bits.ToArray();
+        }
+
+        private static void WriteLength(BitWriter bits, int length)
+        {
+            int symbol = 0;
+            while (length < LengthBase[symbol] || length >= LengthBase[symbol] + (1 << LengthExtra[symbol])) symbol++;
+            bits.Write(1, 1);
+            Lengths.Write(bits, symbol);
+            bits.Write(length - LengthBase[symbol], LengthExtra[symbol]);
+        }
+
+        private class BitWriter
+        {
+            private readonly System.Collections.Generic.List<byte> _data = [];
+            private int _buffer;
+            private int _count;
+
+            public void Write(int value, int count)
+            {
+                _buffer |= value << _count;
+                for (_count += count; _count >= 8; _count -= 8, _buffer >>= 8) _data.Add((byte)_buffer);
+            }
+
+            public byte[] ToArray() => _count == 0 ? _data.ToArray() : [.. _data, (byte)_buffer];
+        }
+
         private class BitReader(byte[] data)
         {
             private int _at;
@@ -106,6 +178,17 @@ namespace Pharaoh.Core.Formats.Util
                             _symbols[next++] = symbol;
                             _counts[bits]++;
                         }
+            }
+
+            public void Write(BitWriter bits, int symbol)
+            {
+                int place = Array.IndexOf(_symbols, symbol), first = 0, length = 1;
+                for (; place >= _counts[length]; length++)
+                {
+                    place -= _counts[length];
+                    first  = (first + _counts[length]) << 1;
+                }
+                for (int bit = length - 1; bit >= 0; bit--) bits.Write((first + place) >> bit & 1 ^ 1, 1);
             }
 
             public int Read(BitReader bits)
