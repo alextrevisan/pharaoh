@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/City/CityInterface.cs" id="script"]
 [ext_resource type="Script" path="res://Scripts/City/MinimapView.cs" id="minimap"]
+[ext_resource type="Script" path="res://Scripts/City/CityMenu.cs" id="menu"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2579.png" id="i2579"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2585.png" id="i2585"]
@@ -202,15 +203,19 @@ prefer_global_menu = false
 
 [node name="File" type="PopupMenu" parent="Menus"]
 unique_name_in_owner = true
+script = ExtResource("menu")
 
 [node name="Options" type="PopupMenu" parent="Menus"]
 unique_name_in_owner = true
+script = ExtResource("menu")
 
 [node name="Help" type="PopupMenu" parent="Menus"]
 unique_name_in_owner = true
+script = ExtResource("menu")
 
 [node name="Overseers" type="PopupMenu" parent="Menus"]
 unique_name_in_owner = true
+script = ExtResource("menu")
 
 [node name="Funds" type="Label" parent="."]
 unique_name_in_owner = true

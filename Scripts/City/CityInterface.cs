@@ -113,15 +113,15 @@ public partial class CityInterface : Control
 	private void SetUpMenus()
 	{
 		// Text section and items, in the order they appear.
-		SetUpMenu("%File", 1, "File",
+		SetUpMenu("%File", 1, "File", 51, "Load, save, new game and exit",
 			(1, "New game", () => NewGame?.Invoke()), (2, "Replay mission", () => Replay?.Invoke()),
 			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", NotAvailable),
 			(6, "Delete game", NotAvailable), (5, "Exit game", AskToQuit));
-		SetUpMenu("%Options", 2, "Options",
+		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
 			(3, "Speed settings", NotAvailable), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
 			(6, "Difficulty", NotAvailable), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
-		SetUpMenu("%Help", 3, "Help",
+		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
 			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),
 			(7, "About", NotAvailable));
 		string[] overseers =
@@ -131,15 +131,17 @@ public partial class CityInterface : Control
 			"Overseer of Diversions", "Overseer of the Temples", "Overseer of the Treasury", "Chief Overseer",
 			"Overseer of Monuments",
 		];
-		SetUpMenu("%Overseers", 4, "Overseers",
+		SetUpMenu("%Overseers", 4, "Overseers", 54, "Go directly to specific overseer reports",
 			overseers.Select((name, i) => (i + 1, name, (Action)NotAvailable)).ToArray());
 	}
 
-	private void SetUpMenu(string path, int section, string title, params (int Text, string Fallback, Action Run)[] items)
+	private void SetUpMenu(string path, int section, string title, int tip, string tipFallback,
+		params (int Text, string Fallback, Action Run)[] items)
 	{
 		var menu = GetNode<PopupMenu>(path);
 		var bar  = GetNode<MenuBar>("%Menus");
 		bar.SetMenuTitle(menu.GetIndex(), GameText.Get(section, 0, title));
+		bar.SetMenuTooltip(menu.GetIndex(), GameText.Get(Tips, tip, tipFallback));
 		foreach (var item in items) menu.AddItem(GameText.Get(section, item.Text, item.Fallback));
 		menu.IndexPressed += index => items[index].Run();
 	}
