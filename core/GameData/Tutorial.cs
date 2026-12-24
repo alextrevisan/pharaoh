@@ -1,0 +1,77 @@
+namespace Pharaoh.Core.GameData
+{
+    /// <summary>What the first mission teaches step by step. Each lesson unlocks buildings.</summary>
+    public enum Lesson { Fire, Food, Water, Collapse }
+
+    /// <summary>Which buildings the city may have, by its scenario and by the lessons already given.</summary>
+    public sealed class Permissions
+    {
+        // The scenario has one flag per line of this list.
+        private const int FlagsAt = 1032, FlagCount = 46;
+
+        /// <summary>Residents for the lesson about food.</summary>
+        internal const int PeopleToFeed = 150;
+
+        private readonly byte[] _scenario, _lessons;
+
+        internal Permissions(byte[] scenario, byte[] lessons) => (_scenario, _lessons) = (scenario, lessons);
+
+        /// <summary>The first mission allows nothing by itself: everything comes with the lessons.</summary>
+        public bool IsFirstMission
+        {
+            get
+            {
+                for (int flag = 1; flag < FlagCount; flag++)
+                    if (Has(flag)) return false;
+                return true;
+            }
+        }
+
+        public bool WasGiven(Lesson lesson) => _lessons[(int)lesson] != 0;
+        internal void Give(Lesson lesson) => _lessons[(int)lesson] = 1;
+
+        public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
+            : FlagOf(type) is { } flag && (flag == 0 || Has(flag));
+
+        private bool Has(int flag) => FlagsAt + flag * 2 < _scenario.Length && _scenario[FlagsAt + flag * 2] != 0;
+
+        private static Lesson? LessonOf(int type) => type switch
+        {
+            BuildingCatalog.Firehouse   => Lesson.Fire,
+            BuildingCatalog.HuntingLodge or BuildingCatalog.Granary or BuildingCatalog.Bazaar => Lesson.Food,
+            BuildingCatalog.WaterSupply => Lesson.Water,
+            BuildingCatalog.Architect   => Lesson.Collapse,
+            _                           => null,
+        };
+
+        // Zero for what every city has, and null for what is not known yet.
+        private static int? FlagOf(int type) => type switch
+        {
+            BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.HuntingLodge => 0,
+            161                         => 2,
+            199                         => 6,
+            BuildingCatalog.Granary     => 7,
+            BuildingCatalog.Bazaar      => 8,
+            36                          => 11,
+            34                          => 12,
+            35                          => 13,
+            32                          => 14,
+            51                          => 16,
+            53                          => 17,
+            BuildingCatalog.WaterSupply => 18,
+            49                          => 19,
+            46                          => 20,
+            206                         => 21,
+            47                          => 22,
+            86                          => 23,
+            184                         => 24,
+            187                         => 25,
+            41 or 42 or 43              => 32,
+            95                          => 36,
+            94                          => 40,
+            112                         => 41,
+            205                         => 42,
+            _                           => null,
+        };
+    }
+}

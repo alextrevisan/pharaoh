@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>Moves figures one step at a time: along a path, in a straight line or wandering on the roads.</summary>
+    internal class Walking(CityScene scene)
+    {
+        private const int Frames = 12;
+        private const int RoamReach = 8, RoadSearch = 6;
+
+        private readonly SavedCity _city = scene.City;
+        private readonly CityMap _map = scene.Map;
+
+        /// <summary>Starts a figure standing in a cell.</summary>
+        public Figure? Appear(int type, (int X, int Y) at, FigureAction action)
+        {
+            if (_city.NewFigure() is not { } figure) return null;
+            figure.Type     = type;
+            figure.Previous = figure.Source = figure.Destination = at;
+            _city.MoveFigure(figure, at);
+            figure.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
+            figure.Action   = action;
+            figure.Progress = Figure.CellLength;
+            return figure;
+        }
+
+        /// <summary>Next image of a walk of 12 frames in 8 directions.</summary>
+        public static void Animate(Figure figure, int firstImage)
+        {
+            figure.Frame = (byte)((figure.Frame + 1) % Frames);
+            figure.Image = firstImage + figure.Direction + Paths.Directions.Length * figure.Frame;
+        }
+
+        /// <summary>Traces the way there. False, staying put, if there is none.</summary>
+        public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false)
+        {
+            figure.Destination = to;
+            if (Paths.Find(_map, figure.At, to, onRoads) is not { } path || !_city.SetRoute(figure, path)) return false;
+            figure.Progress = Figure.CellLength;
+            return true;
+        }
+
+        /// <summary>Walks along the traced path. False when it ends.</summary>
+        public bool Walk(Figure figure)
+        {
+            if (figure.Progress >= Figure.CellLength - 1)
+            {
+                if (figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return false;
+                Turn(figure, _city.RouteDirection(figure));
+            }
+            else figure.Progress++;
+            Step(figure);
+            return true;
+        }
+
+        /// <summary>
+        /// Where a walker of this building heads first: the road closest to a point some cells away, on a side that
+        /// changes every time. From there on it wanders.
+        /// </summary>
+        public void StartRoaming(Figure figure, Building building, int length)
+        {
+            figure.Building   = building.Id;
+            figure.RoamLength = 0;
+            figure.LongestRoam = length;
+            figure.TurnSide   = 2;
+
+            var side = Paths.Directions[building.RoamDirection & 6];
+            building.RoamDirection = (building.RoamDirection + 2) & 6;
+            var toward = _map.ClosestInside(building.X + side.X * RoamReach, building.Y + side.Y * RoamReach);
+            bool found = Paths.ClosestRoad(_map, toward.X, toward.Y, 1, RoadSearch) is { } road && Head(figure, road, onRoads: true);
+            figure.IsWandering     = !found;
+            figure.StepsBeforeTurn = found ? (sbyte)-1 : (sbyte)100;
+        }
+
+        /// <summary>
+        /// Advances a wanderer. False when it has walked enough, or when it has nowhere to go. As in the original, at a
+        /// crossing the way depends on the random number of the cell and on how many cells it has walked.
+        /// </summary>
+        public bool Roam(Figure figure)
+        {
+            if (++figure.RoamLength >= figure.LongestRoam) return false;
+            if (!figure.IsWandering)
+            {
+                if (Walk(figure)) return true;
+                _city.ClearRoute(figure);
+                figure.IsWandering     = true;
+                figure.RoamLength      = 0;
+                figure.StepsBeforeTurn = 100;
+            }
+
+            if (figure.Progress < Figure.CellLength - 1) figure.Progress++;
+            else if (ChooseWay(figure) is { } direction) Turn(figure, direction);
+            else return false;
+            Step(figure);
+            return true;
+        }
+
+        /// <summary>The figure is in the middle of a cell, about to choose where to go.</summary>
+        public static bool IsAtCrossing(Figure figure) => figure.Progress >= Figure.CellLength - 1;
+
+        private byte? ChooseWay(Figure figure)
+        {
+            var (x, y) = figure.At;
+            var roads  = Paths.Directions.Select(side => IsRoad(x + side.X, y + side.Y)).ToArray();
+            int around = roads.Count(road => road);
+            for (int corner = 1; corner < roads.Length; corner += 2) roads[corner] = false;
+            int sides  = roads.Count(road => road);
+            int back   = (figure.Direction + 4) & 7;
+            bool vertical = back is 0 or 4;
+
+            // On wide roads, goes straight instead of zigzagging.
+            if (sides == 3 && around >= 5)
+            {
+                sides = 2;
+                int along = vertical ? 0 : 2;
+                int drop  = roads[along] && roads[along + 4] ? 2 - along : along;
+                roads[drop] = roads[drop + 4] = false;
+            }
+            else if (sides == 4 && around >= 8)
+            {
+                sides = 2;
+                int drop = vertical ? 2 : 0;
+                roads[drop] = roads[drop + 4] = false;
+            }
+
+            figure.CellsRoamed++;
+            int way = figure.Direction & 6;
+            if (sides == 0) return null;
+            if (sides == 1) return (byte)Array.IndexOf(roads, true);
+            if (sides == 2)
+            {
+                if (roads[way] && figure.Direction == way) return (byte)way;
+                figure.StepsBeforeTurn = -1;
+                int turn = Enumerable.Range(0, 4).Select(side => side * 2).FirstOrDefault(side => roads[side] && side != back, -1);
+                return turn < 0 ? null : (byte)turn;
+            }
+
+            way = (figure.CellsRoamed + _map.RandomAt(x, y)) & 6;
+            if (roads[way] && way != back) return (byte)way;
+            if (--figure.StepsBeforeTurn <= 0)
+            {
+                figure.StepsBeforeTurn = 5;
+                figure.TurnSide        = (sbyte)-figure.TurnSide;
+            }
+            for (int i = 0; i < 4 && (!roads[way] || way == back); i++) way = (way + figure.TurnSide) & 6;
+            return (byte)way;
+        }
+
+        private bool IsRoad(int x, int y) => _map.Contains(x, y) && (_map.TerrainAt(x, y) & Terrain.Road) != 0;
+
+        private static void Turn(Figure figure, byte direction)
+        {
+            figure.Direction = direction;
+            figure.RouteStep++;
+            figure.Progress = 0;
+        }
+
+        private void Step(Figure figure)
+        {
+            var side = Paths.Directions[figure.Direction % Paths.Directions.Length];
+            figure.Fine = (figure.Fine.X + side.X, figure.Fine.Y + side.Y);
+            // Counts as being in the next cell from halfway there.
+            if (figure.Progress != (Figure.CellLength + 1) / 2) return;
+            figure.Previous = figure.At;
+            _city.MoveFigure(figure, (figure.At.X + side.X, figure.At.Y + side.Y));
+        }
+
+        /// <summary>Sets a straight line to the corner of a cell, whatever is in between.</summary>
+        public static void Aim(Figure figure, (int X, int Y) to)
+        {
+            figure.Progress    = Figure.CellLength;
+            figure.Destination = to;
+            figure.FineTarget  = (to.X * Figure.CellLength, to.Y * Figure.CellLength);
+            figure.FineLeft    = LeftOf(figure);
+            figure.FineError   = 0;
+            figure.Direction   = Toward(figure.FineTarget.X - figure.Fine.X, figure.FineTarget.Y - figure.Fine.Y, figure.Direction);
+        }
+
+        /// <summary>Walks in a straight line to the cell, ignoring the terrain. False on arrival.</summary>
+        public bool Approach(Figure figure)
+        {
+            var (left, at) = (figure.FineLeft, figure.Fine);
+            if (left is { X: <= 0, Y: <= 0 }) return false;
+
+            var side  = (X: Math.Sign(figure.FineTarget.X - at.X), Y: Math.Sign(figure.FineTarget.Y - at.Y));
+            int most  = Math.Max(left.X, left.Y);
+            bool alongX = left.X >= left.Y;
+            figure.FineError += alongX ? left.Y : left.X;
+            bool both = figure.FineError >= most;
+            if (both) figure.FineError -= most;
+            if (!alongX && !both) side.X = 0;
+            if (alongX && !both) side.Y = 0;
+
+            figure.Fine     = (at.X + side.X, at.Y + side.Y);
+            figure.FineLeft = LeftOf(figure);
+            var cell = (figure.Fine.X / Figure.CellLength, figure.Fine.Y / Figure.CellLength);
+            if (cell != figure.At) _city.MoveFigure(figure, cell);
+            return true;
+        }
+
+        private static (int X, int Y) LeftOf(Figure figure) =>
+            (Math.Abs(figure.FineTarget.X - figure.Fine.X), Math.Abs(figure.FineTarget.Y - figure.Fine.Y));
+
+        /// <summary>The direction closest to the line. A figure at rest keeps the current one.</summary>
+        private static byte Toward(int x, int y, byte current)
+        {
+            var side = (Math.Abs(y) > 2 * Math.Abs(x) ? 0 : Math.Sign(x), Math.Abs(x) > 2 * Math.Abs(y) ? 0 : Math.Sign(y));
+            int direction = Array.IndexOf(Paths.Directions, side);
+            return direction < 0 ? current : (byte)direction;
+        }
+    }
+}

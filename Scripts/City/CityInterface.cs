@@ -18,12 +18,15 @@ public partial class CityInterface : Control
 	private const int BarHeight = 30;
 
 	private const float WarningSeconds = 8;
+	private const float MenuGap = 14;
 
 	public event Action NewGame;
 	public event Action Replay;
 	public event Action Undo;
 	/// <summary><see cref="Category"/> changed.</summary>
 	public event Action CategoryChanged;
+	/// <summary>Chose a building, by type.</summary>
+	public event Action<int> BuildingPicked;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
 
@@ -57,6 +60,9 @@ public partial class CityInterface : Control
 	}
 
 	private Control _panel, _smallPanel, _dialogs;
+	private BuildMenu _buildMenu;
+	private Func<int, bool> _isAllowed = _ => false;
+	private Func<int, int> _priceOf = _ => 0;
 	private TextureButton[][] _categories;
 
 	public override void _Ready()
@@ -65,6 +71,9 @@ public partial class CityInterface : Control
 		_panel      = GetNode<Control>("%Panel");
 		_smallPanel = GetNode<Control>("%SmallPanel");
 		_dialogs    = GetNode<Control>("%Dialogs");
+
+		_buildMenu  = GetNode<BuildMenu>("%BuildMenu");
+		_buildMenu.Picked += type => BuildingPicked?.Invoke(type);
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
@@ -135,7 +144,17 @@ public partial class CityInterface : Control
 			for (int i = 0; i < panel.Length; i++) panel[i].SetPressedNoSignal(i == category);
 		// Without a category, the last picture stays.
 		if (category >= 0 && category < Pictures.Length) GetNode<TextureRect>("%Picture").Texture = Pictures[category];
+		if (category > BuildingMenu.ClearLand) _buildMenu.Open(BuildingMenu.For(category, _isAllowed), _priceOf);
+		else _buildMenu.Close();
 		CategoryChanged?.Invoke();
+	}
+
+	/// <summary>Tells which buildings the city may have now, and what they cost.</summary>
+	public void Offer(Func<int, bool> isAllowed, Func<int, int> priceOf)
+	{
+		(_isAllowed, _priceOf) = (isAllowed, priceOf);
+		foreach (var panel in _categories)
+			for (int i = 0; i < panel.Length; i++) panel[i].Disabled = !BuildingMenu.IsOpen(i, isAllowed);
 	}
 
 	private void SetUpCategories()
@@ -197,7 +216,16 @@ public partial class CityInterface : Control
 	{
 		_panel.Visible      = full;
 		_smallPanel.Visible = !full;
+		PlaceBuildMenu();
 		AreaChanged?.Invoke();
+	}
+
+	/// <summary>The menu stays beside whichever panel is open.</summary>
+	private void PlaceBuildMenu()
+	{
+		float width = _buildMenu.OffsetRight - _buildMenu.OffsetLeft;
+		_buildMenu.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft - MenuGap;
+		_buildMenu.OffsetLeft  = _buildMenu.OffsetRight - width;
 	}
 
 	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),

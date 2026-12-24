@@ -26,6 +26,7 @@ public partial class City : Node2D
 	private CityInterface _interface;
 	private CityBuilder _builder;
 	private Construction _construction;
+	private BuildingModels _models;
 	private CityLife _life;
 	private CityFigures _figures;
 
@@ -61,8 +62,8 @@ public partial class City : Node2D
 
 	private void SetUpConstruction()
 	{
-		string costs = GameFolder.ReadText(BuildingCosts.FileFor(SettingsManager.Instance.Difficulty));
-		_construction = new Construction(Map, BuildingCosts.Parse(costs), Game);
+		_models = BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(SettingsManager.Instance.Difficulty)));
+		_construction = new Construction(Map, _models, Game);
 		_construction.Changed += Redraw;
 
 		_builder = GetNode<CityBuilder>("%Builder");
@@ -72,17 +73,20 @@ public partial class City : Node2D
 		{
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
+			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));
+			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind?.Site);
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			ShowMoney();
 		};
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
-			0 => BuildTool.House,
-			1 => BuildTool.Road,
-			2 => BuildTool.Clear,
-			_ => null,
+			BuildingMenu.Housing   => BuildTool.House,
+			BuildingMenu.Roads     => BuildTool.Road,
+			BuildingMenu.ClearLand => BuildTool.Clear,
+			_                      => null,
 		};
+		_interface.BuildingPicked += type => _builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
 		_interface.Undo += () =>
 		{
 			_builder.Cancel();
@@ -91,9 +95,27 @@ public partial class City : Node2D
 		};
 	}
 
+	private void WarnAboutSite(Site? site)
+	{
+		var (line, fallback) = site switch
+		{
+			Site.Groundwater => (74, "This structure needs groundwater. Build on a grassy area."),
+			Site.NearWater   => (19, "Build Clay Pits close to water"),
+			Site.NearRock    => (20, "Build this next to rocky areas"),
+			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
+			_                => (56, "Build Reed Gatherers near marshland."),
+		};
+		_interface.Warn(GameText.Get(Warnings, line, fallback));
+	}
+
+	private void Offer() => _interface.Offer(Game.Permissions.Allows, type => _models[type].Cost);
+
 	private void SetUpLife()
 	{
-		_life    = new CityLife(Game);
+		_life    = new CityLife(Game, _models);
+		_construction.IsOccupied = _life.IsOccupied;
+		_life.Taught += _ => Offer();
+		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_construction.Settled += _life.OnBuilt;
 		_life.PopulationChanged += ShowStatus;

@@ -1,0 +1,83 @@
+extends SceneTree
+# Building menus: what the mission allows, prices, and putting a building on the map.
+
+var failures := 0
+var city: Node
+var terrain: TileMapLayer
+var ui: Control
+
+func check(name: String, ok: bool) -> void:
+	print("%s %s" % ["ok  " if ok else "FAIL", name])
+	if not ok: failures += 1
+
+func settle() -> Node:
+	for i in 4: await process_frame
+	return current_scene
+
+func click(cell: Vector2i) -> void:
+	var at := root.canvas_transform * terrain.map_to_local(cell)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+
+func tile(cell: Vector2i) -> Vector2i: return terrain.get_cell_atlas_coords(cell)
+func funds() -> int: return int(ui.get_node("%Funds").text.split(" ", false)[-1])
+
+func _initialize() -> void: run.call_deferred()
+
+func run() -> void:
+	change_scene_to_file("res://Ui/enter_family_name.tscn")
+	var s := await settle()
+	s.get_node("%FamilyNameInput").text = "Kiya"
+	s.get_node("%ContinueButton").pressed.emit()
+	await settle()
+
+	change_scene_to_file("res://Ui/mission_briefing.tscn") # of the first mission
+	s = await settle()
+	s.get_node("%Continue").pressed.emit()
+	city = await settle()
+	terrain = city.get_node("%Terrain")
+	ui = city.get_node("%Interface")
+	city.get_node("%Camera").notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	root.get_node("SettingsManager").GameSpeed = 10
+
+	var menu: Control = ui.get_node("%BuildMenu")
+	check("the first mission starts with almost everything closed", ui.get_node("%Categories/Storage").disabled
+		and ui.get_node("%SmallCategories/Municipal").disabled and not ui.get_node("%Categories/Health").disabled)
+	ui.get_node("%Categories/Health").pressed.emit()
+	check("only the well is offered, with its price", menu.visible and menu.get_child_count() == 1
+		and menu.get_child(0).get_node("Name").text == "Well" and menu.get_child(0).get_node("Price").text == "5Db")
+	menu.get_child(0).pressed.emit()
+	check("choosing closes the menu", not menu.visible)
+
+	var start := funds()
+	var dry := Vector2i(41, 56)
+	var ground := tile(dry)
+	click(dry)
+	check("a well needs groundwater", tile(dry) == ground and funds() == start and ui.get_node("%Warnings").get_child_count() == 1)
+	var grass := Vector2i(33, 45)
+	ground = tile(grass)
+	click(grass)
+	check("on the grass it is built and paid", tile(grass) != ground and funds() == start - 5)
+	var well := tile(grass)
+	click(grass)
+	check("the place is taken", tile(grass) == well and funds() == start - 5)
+	ui.get_node("%Undo").pressed.emit()
+	check("undo takes it back", tile(grass) == ground and funds() == start)
+
+	ui.get_node("%Categories/Health").pressed.emit()
+	ui.get_node("%Categories/Roads").pressed.emit()
+	check("another category closes the menu", not menu.visible)
+
+	root.get_node("SettingsManager").GameSpeed = 10
+	city.get_node("%Click").stop()
+	await create_timer(0.3).timeout
+	quit(1 if failures else 0)

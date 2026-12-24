@@ -6,6 +6,10 @@ public class CityLifeTests
 {
     private const int Size = 40, Border = (CityMap.GridSize - Size) / 2;
 
+    private static readonly BuildingModels Models = BuildingModels.Parse(
+        "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
+        + "167,Firehouse,{,30,-2,1,1,2,6,2,0,0,100,}\n81,Engineers' Post,{,30,0,0,0,0,5,0,2,0,50,}\n");
+
     private readonly SavedCity _city;
     private readonly CityLife _life;
     private readonly Construction _construction;
@@ -27,8 +31,8 @@ public class CityLifeTests
             }
         _city         = SavedCity.From(file)!;
         _city.Funds   = 1000;
-        _life         = new CityLife(_city, seed: 1);
-        _construction = new Construction(_city.Map, new BuildingCosts(), _city);
+        _life         = new CityLife(_city, Models, seed: 1);
+        _construction = new Construction(_city.Map, Models, _city);
         _construction.Settled += _life.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
@@ -61,6 +65,58 @@ public class CityLifeTests
         Assert.Equal(5, _city.Population);
         Assert.Empty(_life.VisibleFigures());
         Assert.True(HouseImages.Contains(_city.Map.ImageAt(12, 9)));
+    }
+
+    private static BuildTool Tool(int type) => BuildTool.For(BuildingCatalog.Find(type)!);
+    private Building Only(int type) => _city.Buildings().Single(building => building.Type == type);
+
+    [Fact]
+    public void RecruiterFindsHousesAndTheFirehouseGetsWorkers()
+    {
+        Build(BuildTool.House, (12, 9), (19, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
+        Assert.Equal((10, 9, 1), (Only(167).X, Only(167).Y, (int)Only(167).Size));
+
+        Days(1);
+        Assert.Equal((10, 10), Only(167).Road);
+        Assert.Single(_life.VisibleFigures());
+        Days(5);
+        var firehouse = Only(167);
+        Assert.InRange(firehouse.HousesFound, 5, 300);
+        Assert.Equal((6, Sector.Infrastructure, 10000), (firehouse.Workers, firehouse.Sector, firehouse.ShareOfHouses));
+        Assert.Equal(6, _city.Employed);
+        Assert.InRange(_city.Workforce, 6, 40);
+
+        Days(40);
+        Assert.InRange(Only(167).HousesFound, 60, 300);
+    }
+
+    [Fact]
+    public void WorkersAreSharedWhenThereAreFew()
+    {
+        Build(BuildTool.House, (12, 9), (15, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
+        Build(Tool(BuildingCatalog.Bazaar), (4, 11), (4, 11));
+        Days(20);
+        Assert.InRange(_city.Workforce, 1, 16);
+        Assert.Equal(_city.Workforce, Only(71).Workers + Only(70).Workers);
+        Assert.Equal(_city.Workforce, _city.Employed);
+    }
+
+    [Fact]
+    public void ClearedBuildingLeavesNothingBehind()
+    {
+        Build(BuildTool.House, (12, 9), (12, 9));
+        Days(10);
+        Build(Tool(BuildingCatalog.Bazaar), (6, 8), (6, 8));
+        Days(2);
+        Build(BuildTool.Clear, (7, 9), (7, 9));
+        Days(1);
+        Assert.Equal(1, Houses);
+        Assert.Equal(0, _city.BuildingAt(6, 8));
+        Assert.Empty(_life.VisibleFigures());
     }
 
     [Fact]
@@ -168,7 +224,7 @@ public class CityLifeTests
         {
             _city.Save(path);
             var city = SavedCity.Load(path)!;
-            var life = new CityLife(city, seed: 1);
+            var life = new CityLife(city, Models, seed: 1);
             Assert.Equal(_life.VisibleFigures().Single(), life.VisibleFigures().Single());
             for (int i = 0; i < 12 * SavedCity.StepsPerDay; i++) life.Advance();
             Assert.Equal(5, city.Population);

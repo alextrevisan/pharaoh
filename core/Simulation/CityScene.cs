@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>What the parts of the simulation share: the city, chance and the cells to redraw.</summary>
+    internal class CityScene(SavedCity city, BuildingModels models, Random random)
+    {
+        private readonly HashSet<(int X, int Y)> _touched = new();
+
+        public SavedCity City { get; } = city;
+        public CityMap Map { get; } = city.Map;
+        public BuildingModels Models { get; } = models;
+        public Random Random { get; } = random;
+
+        /// <summary>Deletes the building and its link to the map. The terrain is up to the caller.</summary>
+        public void Remove(Building building)
+        {
+            if (building.IsHouse) City.RemovePeople(building.Population, Random);
+            for (int y = building.Y; y < building.Y + building.Size; y++)
+                for (int x = building.X; x < building.X + building.Size; x++)
+                    if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
+            building.Delete();
+        }
+
+        /// <summary>Changes a cell, to be redrawn.</summary>
+        public void SetCell((int X, int Y) at, CityCell cell)
+        {
+            Map.SetCell(at.X, at.Y, cell);
+            _touched.Add(at);
+        }
+
+        /// <summary>Draws the building with this image.</summary>
+        public void Show(Building building, GameImage image)
+        {
+            for (int y = 0; y < building.Size; y++)
+                for (int x = 0; x < building.Size; x++)
+                {
+                    var at = (X: building.X + x, Y: building.Y + y);
+                    SetCell(at, new CityCell(Map.NumberOf(image), CityMap.EdgeOf(x, y, building.Size), Map.TerrainAt(at.X, at.Y)));
+                }
+        }
+
+        /// <summary>The cells changed since the last time.</summary>
+        public (int X, int Y)[] TakeTouched()
+        {
+            if (_touched.Count == 0) return [];
+            var cells = _touched.ToArray();
+            _touched.Clear();
+            return cells;
+        }
+    }
+}

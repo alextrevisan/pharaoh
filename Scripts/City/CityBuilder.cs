@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
@@ -11,12 +12,14 @@ namespace pharaoh.Scripts.City;
 /// </summary>
 public partial class CityBuilder : Node2D
 {
+	private const float CellHeight = 30;
 	private static readonly Vector2 CostOffset = new(32, -18); // from the middle of the cell, measured in the original
 
 	private CityTerrain _terrain;
 	private Construction _construction;
 	private Sprite2D _ghost;
-	private Polygon2D _blocked;
+	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
+	private Node2D _cells;
 	private Label _cost;
 
 	private BuildTool? _tool;
@@ -48,6 +51,8 @@ public partial class CityBuilder : Node2D
 	{
 		_ghost   = GetNode<Sprite2D>("%Ghost");
 		_blocked = GetNode<Polygon2D>("%Blocked");
+		_free    = GetNode<Polygon2D>("%Free");
+		_cells   = GetNode<Node2D>("%Cells");
 		_cost    = GetNode<Label>("%Cost");
 	}
 
@@ -137,19 +142,43 @@ public partial class CityBuilder : Node2D
 		Refresh();
 	}
 
+	/// <summary>Where the building does not fit, shows which of its cells are free.</summary>
+	private void ShowCells((int X, int Y)[] cells, bool[] free)
+	{
+		foreach (var old in _cells.GetChildren()) old.Free();
+		for (int i = 0; i < cells.Length; i++)
+		{
+			var cell = (Polygon2D)(free[i] ? _free : _blocked).Duplicate();
+			cell.UniqueNameInOwner = false;
+			cell.Visible  = true;
+			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - _terrain.MapToLocal(new Vector2I(cells[0].X, cells[0].Y));
+			_cells.AddChild(cell);
+		}
+	}
+
 	private void Refresh()
 	{
 		var image = _tool is { } tool ? Construction.GhostOf(tool) : null;
 		bool shown = _at != null && image != null;
-		bool free  = shown && _construction.IsFree(_at.Value.X, _at.Value.Y);
-		_ghost.Visible   = shown && free;
-		_blocked.Visible = shown && !free;
+		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
+		var free   = cells.Select(cell => _construction.IsFree(_tool.Value, cell.X, cell.Y)).ToArray();
+		bool fits  = shown && free.All(cell => cell);
+		_ghost.Visible   = fits;
+		_blocked.Visible = shown && !fits && cells.Length == 1;
+		ShowCells(shown && !fits && cells.Length > 1 ? cells : [], free);
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
 		if (_at is not { } at) return;
 
 		Position = _terrain.MapToLocal(at);
 		if (image is { } picture)
+		{
 			_ghost.Texture = GD.Load<Texture2D>($"vfs://{picture.Archive}.sg3/{picture.Index}.png");
+			// The base of the picture covers the whole building, whose north corner is under the mouse.
+			var size = _ghost.Texture.GetSize();
+			_ghost.Offset = cells.Length > 1
+				? new Vector2(0, Mathf.Sqrt(cells.Length) * CellHeight - CellHeight / 2 - size.Y / 2)
+				: Vector2.Zero;
+		}
 		_cost.Text     = _construction?.Cost.ToString();
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;
 	}

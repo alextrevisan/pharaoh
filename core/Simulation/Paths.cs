@@ -14,18 +14,18 @@ namespace Pharaoh.Core.Simulation
         public static readonly (int X, int Y)[] Directions =
             [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
-        public static bool CanWalk(CityMap map, int x, int y)
+        public static bool CanWalk(CityMap map, int x, int y, bool onRoads = false)
         {
             if (!map.Contains(x, y)) return false;
             var terrain = map.TerrainAt(x, y);
-            return (terrain & Terrain.Road) != 0 || (terrain & Obstacles) == 0;
+            return (terrain & Terrain.Road) != 0 || !onRoads && (terrain & Obstacles) == 0;
         }
 
         /// <summary>
         /// Distance from each cell to <paramref name="from"/>, which counts as 1, walking only sideways. Zero where it
         /// cannot be reached.
         /// </summary>
-        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from)
+        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false)
         {
             var distances = new int[map.Size, map.Size];
             if (!map.Contains(from.X, from.Y)) return distances;
@@ -36,7 +36,7 @@ namespace Pharaoh.Core.Simulation
                 for (int side = 0; side < Directions.Length; side += 2)
                 {
                     var (x, y) = (at.X + Directions[side].X, at.Y + Directions[side].Y);
-                    if (!CanWalk(map, x, y) || distances[x, y] != 0) continue;
+                    if (!CanWalk(map, x, y, onRoads) || distances[x, y] != 0) continue;
                     distances[x, y] = distances[at.X, at.Y] + 1;
                     queue.Enqueue((x, y));
                 }
@@ -48,9 +48,9 @@ namespace Pharaoh.Core.Simulation
         /// retraced from the end to the start, always through the neighbor closest to the start, so it goes straight
         /// before cutting diagonally.
         /// </summary>
-        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to)
+        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, bool onRoads = false)
         {
-            var distances = DistancesFrom(map, from);
+            var distances = DistancesFrom(map, from, onRoads);
             if (!map.Contains(to.X, to.Y) || distances[to.X, to.Y] == 0) return null;
 
             var path = new List<byte>();
@@ -68,10 +68,25 @@ namespace Pharaoh.Core.Simulation
             return path.ToArray();
         }
 
-        /// <summary>The road closest to a building, or null if there is none within reach.</summary>
-        public static (int X, int Y)? RoadNear(CityMap map, int x, int y, int size)
+        /// <summary>The first road touching a side of the building, clockwise from its north corner, or null.</summary>
+        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size)
         {
-            for (int reach = 1; reach <= Construction.RoadReach; reach++)
+            var ring = Enumerable.Range(0, size).Select(i => (X: x + i, Y: y - 1))
+                .Concat(Enumerable.Range(0, size).Select(i => (x + size, y + i)))
+                .Concat(Enumerable.Range(0, size).Select(i => (x + size - 1 - i, y + size)))
+                .Concat(Enumerable.Range(0, size).Select(i => (x - 1, y + size - 1 - i)));
+            foreach ((int X, int Y) at in ring)
+                if (CanWalk(map, at.X, at.Y, onRoads: true)) return at;
+            return null;
+        }
+
+        /// <summary>The road closest to a house, or null if there is none within reach.</summary>
+        public static (int X, int Y)? RoadNear(CityMap map, int x, int y, int size) =>
+            ClosestRoad(map, x, y, size, Construction.RoadReach);
+
+        public static (int X, int Y)? ClosestRoad(CityMap map, int x, int y, int size, int most)
+        {
+            for (int reach = 1; reach <= most; reach++)
                 for (int row = y - reach; row < y + size + reach; row++)
                     for (int column = x - reach; column < x + size + reach; column++)
                         if (map.Contains(column, row) && (map.TerrainAt(column, row) & Terrain.Road) != 0) return (column, row);

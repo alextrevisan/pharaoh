@@ -3,13 +3,14 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
 {
-    internal enum FigureAction : byte { Waiting = 8, Arriving = 9, Entering = 10 }
+    /// <summary>What a figure is doing. The numbers mean different things for each type.</summary>
+    internal enum FigureAction : byte { Roaming = 1, Returning = 2, Waiting = 8, Arriving = 9, Entering = 10 }
 
     /// <summary>A person or animal on the map, read and written directly in its saved game record.</summary>
     internal readonly struct Figure(byte[] records, int id)
     {
         public const int RecordSize = 388;
-        public const int Immigrant  = 1;
+        public const int Immigrant = 1, Recruiter = 5;
 
         /// <summary>One map cell, in the fine measure used for walking.</summary>
         public const int CellLength = 15;
@@ -40,12 +41,21 @@ namespace Pharaoh.Core.Simulation
         public int Route      { get => Get(58); set => Set(58, value); }
         public int RouteStep  { get => Get(60); set => Set(60, value); }
         public int RouteLength { get => Get(62); set => Set(62, value); }
+        public int LongestRoam { get => Get(66); set => Set(66, value); }
+        public int RoamLength  { get => Get(68); set => Set(68, value); }
+        /// <summary>Has already been to the first road it headed to, and now turns wherever it may.</summary>
+        public bool IsWandering { get => Record[70] != 0; set => Record[70] = value ? (byte)1 : (byte)0; }
+        public byte CellsRoamed { get => Record[71]; set => Record[71] = value; }
+        public sbyte TurnSide   { get => (sbyte)Record[72]; set => Record[72] = (byte)value; }
+        public sbyte StepsBeforeTurn { get => (sbyte)Record[73]; set => Record[73] = (byte)value; }
         /// <summary>Position in the fine measure.</summary>
         public (int X, int Y) Fine        { get => GetPair(74); set => SetPair(74, value); }
         public (int X, int Y) FineTarget  { get => GetPair(78); set => SetPair(78, value); }
         /// <summary>What is left to reach <see cref="FineTarget"/>, and the accumulated error of the line to it.</summary>
         public (int X, int Y) FineLeft    { get => GetPair(82); set => SetPair(82, value); }
         public int FineError  { get => Get(86); set => Set(86, value); }
+        /// <summary>The building it works for.</summary>
+        public int Building   { get => Get(90); set => Set(90, value); }
         public int Home       { get => Get(92); set => Set(92, value); }
         public byte People    { get => Record[100]; set => Record[100] = value; }
         public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }

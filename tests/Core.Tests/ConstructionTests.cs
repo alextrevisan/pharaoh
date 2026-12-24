@@ -7,7 +7,8 @@ public class ConstructionTests
     private const int Sand  = 14453 + 121; // 321 in Pharaoh_Terrain
     private const int Shift = 14253;       // from the index in Pharaoh_Terrain to the number
 
-    private static readonly BuildingCosts Costs = new();
+    private static readonly BuildingModels Models = new();
+    private static readonly (int Clear, int Road, int House) Costs = (2, 4, 10);
 
     private class Purse : ITreasury { public int Funds { get; set; } }
     private Purse _purse = new();
@@ -30,7 +31,7 @@ public class ConstructionTests
             for (int x = 0; x < Size; x++) Set(x, y, Sand, 0x40, 0);
         foreach (var c in cells) Set(c.X, c.Y, c.Image, c.Edge, c.Terrain);
         var map = CityMap.Create(Size, 1, images, edges, terrain, new byte[CityMap.GridCells])!;
-        return (map, new Construction(map, Costs, _purse = new Purse { Funds = funds }));
+        return (map, new Construction(map, Models, _purse = new Purse { Funds = funds }));
     }
 
     private static int Image(CityMap map, int x, int y) => map.ImageAt(x, y)!.Value.Index;
@@ -173,8 +174,67 @@ public class ConstructionTests
     public void ReadsCostsFromTheModel()
     {
         const string text = "5,Unit without data\r\n5,Road,{,1,0,},,\r\n9,Dig,{, 3 ,0,},\r\n10,House 1,{,x,0,},\r\n5,House,{,99,},\r\n";
-        Assert.Equal(new BuildingCosts(Clear: 3, Road: 1, House: 10), BuildingCosts.Parse(text));
-        Assert.Equal(new BuildingCosts(), BuildingCosts.Parse(string.Empty));
-        Assert.Equal(("Pharaoh_Model_VeryEasy.txt", "Pharaoh_Model_Impossible.txt"), (BuildingCosts.FileFor(0), BuildingCosts.FileFor(9)));
+        var models = BuildingModels.Parse(text);
+        Assert.Equal((3, 1, 10), (models.ClearCost, models.RoadCost, models.HouseCost));
+        Assert.Equal((2, 4, 10), (BuildingModels.Parse(string.Empty).ClearCost, new BuildingModels().RoadCost, new BuildingModels().HouseCost));
+        Assert.Equal(("Pharaoh_Model_VeryEasy.txt", "Pharaoh_Model_Impossible.txt"), (BuildingModels.FileFor(0), BuildingModels.FileFor(9)));
+    }
+
+    [Fact]
+    public void ReadsWorkersAndRisksFromTheModel()
+    {
+        var models = BuildingModels.Parse("71,Granary,{,250,-8,1,2,4,12,20,5,0,0,},\r\n");
+        Assert.Equal(new BuildingModel(250, Employees: 12, FireRisk: 20, DamageRisk: 5), models[71]);
+        Assert.Equal(default, models[72]);
+    }
+
+    private static BuildTool Tool(int type) => BuildTool.For(BuildingCatalog.Find(type)!);
+
+    [Fact]
+    public void BuildingTakesItsWholeSquare()
+    {
+        var (map, city) = City();
+        city.Preview(Tool(BuildingCatalog.Bazaar), (1, 1), (3, 4));
+        Assert.Equal(BuildResult.NoRoad, city.Commit());
+
+        Assert.All(new[] { (3, 4), (4, 4), (3, 5), (4, 5) }, at =>
+        {
+            Assert.Equal(816, Image(map, at.Item1, at.Item2));
+            Assert.Equal(Terrain.Building, map.TerrainAt(at.Item1, at.Item2));
+        });
+        Assert.Equal((true, false), (map.IsDrawn(3, 5), map.IsDrawn(4, 5)));
+        Assert.Equal(0, (int)map.TerrainAt(1, 1));
+
+        city.Preview(Tool(BuildingCatalog.Bazaar), (4, 5), (4, 5));
+        Assert.Equal(BuildResult.Blocked, city.Commit());
+
+        city.Preview(BuildTool.Clear, (4, 4), (4, 4));
+        Assert.Equal(4 * Costs.Clear, city.Cost);
+        city.Commit();
+        Assert.Equal(0, (int)map.TerrainAt(3, 5));
+    }
+
+    [Fact]
+    public void BuildingBesideTheRoadIsConnected()
+    {
+        var (_, city) = City();
+        city.Preview(BuildTool.Road, (2, 6), (6, 6));
+        city.Commit();
+        city.Preview(Tool(BuildingCatalog.Granary), (2, 2), (2, 2));
+        Assert.Equal(BuildResult.Done, city.Commit());
+    }
+
+    [Fact]
+    public void WellNeedsGroundwaterAndNobodyInTheWay()
+    {
+        var (_, city) = City(1000, (5, 5, Sand, 0x40, (uint)Terrain.Groundwater));
+        city.Preview(Tool(BuildingCatalog.Well), (4, 5), (4, 5));
+        Assert.Equal(BuildResult.WrongSite, city.Commit());
+        city.IsOccupied = (x, y) => (x, y) == (5, 5);
+        city.Preview(Tool(BuildingCatalog.Well), (5, 5), (5, 5));
+        Assert.Equal(BuildResult.Blocked, city.Commit());
+        city.IsOccupied = null;
+        city.Preview(Tool(BuildingCatalog.Well), (5, 5), (5, 5));
+        Assert.Equal(BuildResult.Done, city.Commit());
     }
 }

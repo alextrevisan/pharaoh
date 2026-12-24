@@ -21,11 +21,13 @@ namespace Pharaoh.Core.GameData
         private const int TotalDays = 38, TotalMonths = 39;
         private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
         private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
-        private const int ScenarioChunk = 75, Events = 136;
+        private const int ScenarioChunk = 75, Events = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, FundsCopyAt = 30356, PopulationAt = 18940;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960;
+        // Each sector: workers needed and employed, houses found, buildings and priority.
+        private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // How many people there are of each age.
         private const int AgesAt = 28572, Ages = 100, OldestArrival = 50;
 
@@ -43,7 +45,14 @@ namespace Pharaoh.Core.GameData
         public CityMap Map { get; }
         public Scenario Scenario { get; }
 
-        private SavedCity(SaveFile file, CityMap map, Scenario scenario) => (File, Map, Scenario) = (file, map, scenario);
+        public Permissions Permissions { get; }
+
+        private SavedCity(SaveFile file, CityMap map, Scenario scenario)
+        {
+            (File, Map, Scenario) = (file, map, scenario);
+            // Old versions do not have the lessons.
+            Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount]);
+        }
 
         public int Funds
         {
@@ -101,7 +110,14 @@ namespace Pharaoh.Core.GameData
         {
             if (ReadMission(campaignPath, mission) is not { } file) return null;
             file.Mission = mission;
-            return From(file);
+            if (From(file) is not { } city) return null;
+
+            if (city.Permissions.IsFirstMission) // the file comes with every lesson already given
+            {
+                Array.Clear(file[Lessons]);
+                Array.Clear(file[LessonDetails]);
+            }
+            return city;
         }
 
         /// <summary>
@@ -122,6 +138,7 @@ namespace Pharaoh.Core.GameData
 
             city.Funds      = city.Scenario.Funds;
             city.Population = 0;
+            Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
             foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
             city.Set(Year, 0, city.Scenario.StartYear);
             return city;
@@ -274,6 +291,36 @@ namespace Pharaoh.Core.GameData
                 ChangeAge(present[random.Next(present.Length)], -1);
             }
         }
+
+        internal int PeopleAged(int youngest, int oldest) =>
+            Enumerable.Range(youngest, oldest - youngest + 1).Sum(PeopleAged);
+
+        /// <summary>From 1, served first, to 9; 0 if the player did not choose.</summary>
+        internal int PriorityOf(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 16);
+
+        internal void SetSector(Sector sector, int needed, int employed, int houses, int buildings)
+        {
+            int at = SectorsAt + (int)sector * SectorSize;
+            foreach (int value in new[] { needed, employed, houses, buildings })
+            {
+                Set(CityData, at, value);
+                at += 4;
+            }
+        }
+
+        internal void SetWorkforce(int workforce, int employed)
+        {
+            int unemployed = workforce - employed, share = workforce > 0 ? unemployed * 100 / workforce : 0;
+            Set(CityData, WorkforceAt, workforce);
+            Set(CityData, WorkforceAt + 4, workforce);
+            Set(CityData, EmployedAt, employed);
+            Set(CityData, EmployedAt + 4, unemployed);
+            Set(CityData, EmployedAt + 8, share);
+            Set(CityData, EmployedAt + 12, share);
+        }
+
+        public int Workforce => Get(CityData, WorkforceAt);
+        public int Employed  => Get(CityData, EmployedAt);
 
         private int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
 

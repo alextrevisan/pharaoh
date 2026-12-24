@@ -3,7 +3,33 @@
 [ext_resource type="Script" path="res://Scripts/City/CityInterface.cs" id="script"]
 [ext_resource type="Script" path="res://Scripts/City/MinimapView.cs" id="minimap"]
 [ext_resource type="Script" path="res://Scripts/City/CityMenu.cs" id="menu"]
+[ext_resource type="Script" path="res://Scripts/City/BuildMenu.cs" id="build_menu"]
+[ext_resource type="PackedScene" path="res://Ui/build_menu_item.tscn" id="build_menu_item"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2442.png" id="i2442"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2446.png" id="i2446"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2450.png" id="i2450"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2454.png" id="i2454"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2458.png" id="i2458"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2462.png" id="i2462"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2466.png" id="i2466"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2470.png" id="i2470"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2474.png" id="i2474"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2478.png" id="i2478"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2482.png" id="i2482"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2486.png" id="i2486"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2532.png" id="i2532"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2536.png" id="i2536"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2540.png" id="i2540"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2544.png" id="i2544"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2548.png" id="i2548"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2552.png" id="i2552"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2556.png" id="i2556"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2560.png" id="i2560"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2564.png" id="i2564"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2568.png" id="i2568"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2572.png" id="i2572"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2576.png" id="i2576"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2579.png" id="i2579"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2585.png" id="i2585"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2511.png" id="i2511"]
@@ -424,6 +450,7 @@ offset_bottom = 299.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2439")
+texture_disabled = ExtResource("i2442")
 texture_pressed = ExtResource("i2441")
 texture_hover = ExtResource("i2440")
 
@@ -436,6 +463,7 @@ offset_bottom = 350.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2443")
+texture_disabled = ExtResource("i2446")
 texture_pressed = ExtResource("i2445")
 texture_hover = ExtResource("i2444")
 
@@ -448,6 +476,7 @@ offset_bottom = 400.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2447")
+texture_disabled = ExtResource("i2450")
 texture_pressed = ExtResource("i2449")
 texture_hover = ExtResource("i2448")
 
@@ -460,6 +489,7 @@ offset_bottom = 299.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2451")
+texture_disabled = ExtResource("i2454")
 texture_pressed = ExtResource("i2453")
 texture_hover = ExtResource("i2452")
 
@@ -472,6 +502,7 @@ offset_bottom = 350.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2455")
+texture_disabled = ExtResource("i2458")
 texture_pressed = ExtResource("i2457")
 texture_hover = ExtResource("i2456")
 
@@ -484,6 +515,7 @@ offset_bottom = 400.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2459")
+texture_disabled = ExtResource("i2462")
 texture_pressed = ExtResource("i2461")
 texture_hover = ExtResource("i2460")
 
@@ -496,6 +528,7 @@ offset_bottom = 299.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2463")
+texture_disabled = ExtResource("i2466")
 texture_pressed = ExtResource("i2465")
 texture_hover = ExtResource("i2464")
 
@@ -508,6 +541,7 @@ offset_bottom = 350.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2467")
+texture_disabled = ExtResource("i2470")
 texture_pressed = ExtResource("i2469")
 texture_hover = ExtResource("i2468")
 
@@ -520,6 +554,7 @@ offset_bottom = 400.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2471")
+texture_disabled = ExtResource("i2474")
 texture_pressed = ExtResource("i2473")
 texture_hover = ExtResource("i2472")
 
@@ -532,6 +567,7 @@ offset_bottom = 299.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2475")
+texture_disabled = ExtResource("i2478")
 texture_pressed = ExtResource("i2477")
 texture_hover = ExtResource("i2476")
 
@@ -544,6 +580,7 @@ offset_bottom = 350.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2479")
+texture_disabled = ExtResource("i2482")
 texture_pressed = ExtResource("i2481")
 texture_hover = ExtResource("i2480")
 
@@ -556,6 +593,7 @@ offset_bottom = 400.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2483")
+texture_disabled = ExtResource("i2486")
 texture_pressed = ExtResource("i2485")
 texture_hover = ExtResource("i2484")
 
@@ -701,6 +739,7 @@ offset_bottom = 56.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2529")
+texture_disabled = ExtResource("i2532")
 texture_pressed = ExtResource("i2531")
 texture_hover = ExtResource("i2530")
 
@@ -713,6 +752,7 @@ offset_bottom = 91.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2533")
+texture_disabled = ExtResource("i2536")
 texture_pressed = ExtResource("i2535")
 texture_hover = ExtResource("i2534")
 
@@ -725,6 +765,7 @@ offset_bottom = 128.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2537")
+texture_disabled = ExtResource("i2540")
 texture_pressed = ExtResource("i2539")
 texture_hover = ExtResource("i2538")
 
@@ -737,6 +778,7 @@ offset_bottom = 162.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2541")
+texture_disabled = ExtResource("i2544")
 texture_pressed = ExtResource("i2543")
 texture_hover = ExtResource("i2542")
 
@@ -749,6 +791,7 @@ offset_bottom = 197.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2545")
+texture_disabled = ExtResource("i2548")
 texture_pressed = ExtResource("i2547")
 texture_hover = ExtResource("i2546")
 
@@ -761,6 +804,7 @@ offset_bottom = 232.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2549")
+texture_disabled = ExtResource("i2552")
 texture_pressed = ExtResource("i2551")
 texture_hover = ExtResource("i2550")
 
@@ -773,6 +817,7 @@ offset_bottom = 265.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2553")
+texture_disabled = ExtResource("i2556")
 texture_pressed = ExtResource("i2555")
 texture_hover = ExtResource("i2554")
 
@@ -785,6 +830,7 @@ offset_bottom = 301.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2557")
+texture_disabled = ExtResource("i2560")
 texture_pressed = ExtResource("i2559")
 texture_hover = ExtResource("i2558")
 
@@ -797,6 +843,7 @@ offset_bottom = 336.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2561")
+texture_disabled = ExtResource("i2564")
 texture_pressed = ExtResource("i2563")
 texture_hover = ExtResource("i2562")
 
@@ -809,6 +856,7 @@ offset_bottom = 373.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2565")
+texture_disabled = ExtResource("i2568")
 texture_pressed = ExtResource("i2567")
 texture_hover = ExtResource("i2566")
 
@@ -821,6 +869,7 @@ offset_bottom = 405.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2569")
+texture_disabled = ExtResource("i2572")
 texture_pressed = ExtResource("i2571")
 texture_hover = ExtResource("i2570")
 
@@ -833,6 +882,7 @@ offset_bottom = 445.0
 focus_mode = 0
 toggle_mode = true
 texture_normal = ExtResource("i2573")
+texture_disabled = ExtResource("i2576")
 texture_pressed = ExtResource("i2575")
 texture_hover = ExtResource("i2574")
 
@@ -868,6 +918,23 @@ offset_top = 34.0
 offset_right = -186.0
 mouse_filter = 2
 theme_override_constants/separation = 6
+
+[node name="BuildMenu" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -503.0
+offset_top = 60.0
+offset_right = -167.0
+offset_bottom = 460.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+script = ExtResource("build_menu")
+Item = ExtResource("build_menu_item")
 
 [node name="Dialogs" type="Control" parent="."]
 unique_name_in_owner = true

@@ -84,14 +84,21 @@ func run() -> void:
 	check("and disappears over the panel", not ghost.visible)
 
 	var empty := tile(o + Vector2i(2, 0))
+	# The sound plays in another thread and is short: `playing` may miss it, but its end is always announced.
+	var clicks := [0]
+	city.get_node("%Click").finished.connect(func(): clicks[0] += 1)
 	hold(o, o + Vector2i(4, 0))
-	check("the click sounds when the map is pressed", city.get_node("%Click").playing)
 	check("dragging shows the price, without charging", cost.visible and cost.text == "20" and funds() == start and tile(o + Vector2i(2, 0)) != empty)
 	press(MOUSE_BUTTON_RIGHT, true, on_screen(o))
 	press(MOUSE_BUTTON_RIGHT, false, on_screen(o))
 	check("the right button gives up and keeps the tool", tile(o + Vector2i(2, 0)) == empty and not cost.visible and ui.Category == 1)
 	press(MOUSE_BUTTON_LEFT, false, on_screen(o))
 	check("releasing after that does not build", funds() == start)
+	camera.notification(Node.NOTIFICATION_WM_MOUSE_EXIT) # or the view would scroll while waiting
+	for i in 100:
+		if clicks[0] > 0: break
+		await create_timer(0.02).timeout
+	check("the click sounds when the map is pressed", clicks[0] == 1)
 
 	var undo: BaseButton = ui.get_node("%Undo")
 	drag(o, o + Vector2i(4, 0))

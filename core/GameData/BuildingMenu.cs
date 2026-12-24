@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Pharaoh.Core.GameData
+{
+    /// <summary>One line of a building menu: a building or, if it has items, another menu.</summary>
+    public sealed record MenuEntry(int Type, IReadOnlyList<int> Items);
+
+    /// <summary>What each category of the panel offers, in the order of the original.</summary>
+    public static class BuildingMenu
+    {
+        public const int Housing = 0, Roads = 1, ClearLand = 2, Categories = 12;
+
+        // The names of these menus are among the names of the buildings, with these numbers.
+        private const int RawMaterials = 3, Guilds = 4, Beautification = 91, Temples = 96, Shrines = 150;
+
+        private static readonly MenuEntry[][] Menus =
+        [
+            [], [], [],
+            [One(BuildingCatalog.HuntingLodge), One(194), One(199)],
+            [Menu(RawMaterials, 161, 217, 162, 109, 195, 108, 216), One(110), One(111), One(113), One(114), One(203), One(204),
+                Menu(Guilds, 177, 179)],
+            [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar)],
+            [One(32), One(36), One(34), One(35)],
+            [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64)],
+            [One(51), One(53)],
+            [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
+            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(86), One(184), One(187), Menu(Beautification, 41, 42, 43)],
+            [One(95), One(94), One(112), One(205)],
+        ];
+
+        /// <summary>The entries of a category that the city may build now.</summary>
+        public static IReadOnlyList<MenuEntry> For(int category, Func<int, bool> isAllowed) =>
+            Menus[category]
+                .Select(entry => entry.Items.Count == 0 ? entry : entry with { Items = entry.Items.Where(isAllowed).ToArray() })
+                .Where(entry => entry.Items.Count > 0 || BuildingCatalog.Find(entry.Type) != null && isAllowed(entry.Type))
+                .ToArray();
+
+        /// <summary>Whether the category has anything to offer. Houses, roads and clearing always do.</summary>
+        public static bool IsOpen(int category, Func<int, bool> isAllowed) =>
+            category <= ClearLand || For(category, isAllowed).Count > 0;
+
+        private static MenuEntry One(int type) => new(type, []);
+        private static MenuEntry Menu(int name, params int[] items) => new(name, items);
+    }
+}

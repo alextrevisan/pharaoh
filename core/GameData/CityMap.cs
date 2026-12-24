@@ -91,6 +91,9 @@ namespace Pharaoh.Core.GameData
 
         internal CityMap Copy() => new(this);
 
+        /// <summary>The position, brought inside the grid of the map.</summary>
+        internal (int X, int Y) ClosestInside(int x, int y) => (Math.Clamp(x, 0, Size - 1), Math.Clamp(y, 0, Size - 1));
+
         /// <summary>Writes the grids, in the format of the files.</summary>
         internal void CopyTo(byte[] images, byte[] edges, byte[] terrain)
         {
