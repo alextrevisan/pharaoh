@@ -85,6 +85,7 @@ func run() -> void:
 
 	var empty := tile(o + Vector2i(2, 0))
 	hold(o, o + Vector2i(4, 0))
+	check("the click sounds when the map is pressed", city.get_node("%Click").playing)
 	check("dragging shows the price, without charging", cost.visible and cost.text == "20" and funds() == start and tile(o + Vector2i(2, 0)) != empty)
 	press(MOUSE_BUTTON_RIGHT, true, on_screen(o))
 	press(MOUSE_BUTTON_RIGHT, false, on_screen(o))
@@ -96,7 +97,6 @@ func run() -> void:
 	drag(o, o + Vector2i(4, 0))
 	check("releasing charges for the road", funds() == start - 20 and not cost.visible and not undo.disabled)
 	check("under the mouse, where there is already a road it turns red", blocked.visible and not ghost.visible)
-	check("building makes a sound", city.get_node("%BuildSound").playing)
 	undo.pressed.emit()
 	check("undo restores the ground and the money", funds() == start and tile(o + Vector2i(2, 0)) == empty and undo.disabled)
 
@@ -120,7 +120,7 @@ func run() -> void:
 	choose("Roads")
 	drag(o, o + Vector2i(0, 2))
 	check("with the map zoomed in, builds in the right cell", funds() == start - 162 - 12 and tile(o + Vector2i(0, 1)) != tile(o + Vector2i(1, 1)))
-	city.get_node("%BuildSound").stop()
+	city.get_node("%Click").stop()
 	await create_timer(0.3).timeout # the sound is still fading out
 	await settle()
 	quit(1 if failures else 0)

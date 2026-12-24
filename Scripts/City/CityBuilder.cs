@@ -24,6 +24,9 @@ public partial class CityBuilder : Node2D
 	private Vector2I? _at;   // cell under the mouse
 	private Vector2 _mouse;
 
+	/// <summary>The map was pressed with a tool. This is when the original plays the sound, not on release.</summary>
+	public event Action Pressed;
+
 	/// <summary>A building was finished, or an attempt at one.</summary>
 	public event Action<BuildResult> Built;
 
@@ -107,6 +110,7 @@ public partial class CityBuilder : Node2D
 		{
 			Point(click.Position);
 			if (_at == null) return;
+			Pressed?.Invoke();
 			_from = _at;
 			Preview();
 		}

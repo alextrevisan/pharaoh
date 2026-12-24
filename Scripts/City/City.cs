@@ -13,6 +13,9 @@ public partial class City : Node2D
 	/// <summary>The request that opened this city, for replaying it.</summary>
 	public static StartRequest Request { get; set; }
 
+	/// <summary>Where the city continues from, or null if it starts now.</summary>
+	public static SavedCity Saved { get; set; }
+
 	private const int Warnings = 19; // text section
 
 	private CityTerrain _terrain;
@@ -33,7 +36,8 @@ public partial class City : Node2D
 		_terrain.ShowMap(Map);
 		_interface.Minimap.ShowMap(Map);
 		SetUpConstruction();
-		_interface.ShowStatus(Scenario?.Funds ?? 0, 0, 0, Scenario?.StartYear ?? 0);
+		_interface.ShowStatus(_construction.Funds, Saved?.Population ?? 0, Saved?.CurrentMonth ?? 0,
+			Saved?.CurrentYear ?? Scenario?.StartYear ?? 0);
 		_interface.NewGame        += Leave;
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
@@ -53,7 +57,7 @@ public partial class City : Node2D
 	private void SetUpConstruction()
 	{
 		string costs = GameFolder.ReadText(BuildingCosts.FileFor(SettingsManager.Instance.Difficulty));
-		_construction = new Construction(Map, BuildingCosts.Parse(costs), Scenario?.Funds ?? 0);
+		_construction = new Construction(Map, BuildingCosts.Parse(costs), Saved?.Funds ?? Scenario?.Funds ?? 0);
 		_construction.Changed += cells =>
 		{
 			_terrain.Redraw(Map, cells);
@@ -62,9 +66,9 @@ public partial class City : Node2D
 
 		_builder = GetNode<CityBuilder>("%Builder");
 		_builder.Start(_terrain, _construction);
+		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{
-			if (result is BuildResult.Done or BuildResult.PlotsTooFar) GetNode<AudioStreamPlayer>("%BuildSound").Play();
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)

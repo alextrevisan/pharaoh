@@ -169,4 +169,24 @@ func run() -> void:
 	# The cliffs of the Valley of the Kings come from another image file.
 	city = await open_mission(38)
 	check("mission with images from Expansion", city.name == "City" and city.get_node("%Terrain").get_used_cells().size() == 25658)
+
+	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
+	var game := FileAccess.get_file_as_string("user://game_folder.txt").strip_edges()
+	var pak := FileAccess.open(game + "/mission1.pak", FileAccess.READ)
+	var start := pak.get_32()
+	var next := pak.get_32()
+	pak.seek(start)
+	var bytes := pak.get_buffer(next - start)
+	FileAccess.open("user://Save/Kiya/saved.sav", FileAccess.WRITE).store_buffer(bytes)
+	FileAccess.open("user://Save/Kiya/truncated.sav", FileAccess.WRITE).store_buffer(bytes.slice(0, 9000))
+	for name in ["truncated", "saved"]:
+		s = await goto("family_home")
+		s.get_node("%LoadSavedGame").pressed.emit()
+		var dialog := s.get_node("LoadGameDialog")
+		var list = dialog.get_node("%SaveList")
+		list.Select(list.Items.find(name))
+		dialog.get_node("%Proceed").pressed.emit()
+		city = await settle()
+		if name == "truncated": check("a broken saved game only warns", city == s)
+	check("a saved game opens the city", city.name == "City" and city.get_node("%Terrain").get_used_cells().size() > 3000)
 	quit(1 if failures else 0)

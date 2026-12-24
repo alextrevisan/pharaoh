@@ -7,7 +7,7 @@
 
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
-[ext_resource type="AudioStream" path="vfs://Audio/Wavs/Build.wav" id="build"]
+[ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 
 [sub_resource type="CanvasItemMaterial" id="multiply"]
 blend_mode = 3
@@ -55,9 +55,9 @@ material = SubResource("multiply")
 color = Color(1, 0, 0, 1)
 polygon = PackedVector2Array(-30, 0, 0, -15, 30, 0, 0, 15)
 
-[node name="BuildSound" type="AudioStreamPlayer" parent="."]
+[node name="Click" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
-stream = ExtResource("build")
+stream = ExtResource("click")
 bus = &"Effects"
 
 [node name="Camera" type="Camera2D" parent="." unique_id=84742446]
