@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cy8k7n8j1n8l6"]
 
-[ext_resource type="Script" uid="uid://c6j2k2k2k2k2k" path="res://Scripts/View/OptionsDialog.cs" id="1_optionsdlg"]
+[ext_resource type="Script" uid="uid://bd5eujuq46imf" path="res://Scripts/View/OptionsDialog.cs" id="1_optionsdlg"]
 
 [node name="OptionsDialog" type="Control" unique_id=100000101]
 layout_mode = 3
@@ -62,7 +62,7 @@ size_flags_vertical = 3
 
 [node name="Back" type="Button" parent="Panel/VBoxContainer" unique_id=100000109]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-custom_minimum_size = Vector2(100, 0)
 text = "Back"

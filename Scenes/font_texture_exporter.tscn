@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bk0nploqruo21"]
 
-[ext_resource type="Script" uid="uid://di0oh1mp6p4an" path="res://Scripts/View/FontTextureExporter.cs" id="1_font_tex_exp"]
+[ext_resource type="Script" uid="uid://cwsch4jkax5k0" path="res://Scripts/View/FontTextureExporter.cs" id="1_font_tex_exp"]
 
 [node name="FontTextureExporter" type="Control" unique_id=100200300 node_paths=PackedStringArray("FontSelectDropdown", "InfoLabel", "PreviewTextureRect", "ExportButton", "StatusLabel", "CloseButton")]
 layout_mode = 3

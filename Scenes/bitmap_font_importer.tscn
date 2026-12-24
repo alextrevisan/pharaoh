@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b1tm4pf0nt123"]
 
-[ext_resource type="Script" uid="uid://dh6rqg6m6h20l" path="res://Scripts/View/BitmapFontImporter.cs" id="1_bmp_font"]
+[ext_resource type="Script" uid="uid://l1ghpx5wnjdm" path="res://Scripts/View/BitmapFontImporter.cs" id="1_bmp_font"]
 
 [node name="BitmapFontImporter" type="Control" unique_id=500600700 node_paths=PackedStringArray("FileDropdown", "RefreshButton", "CharsetLabel", "FontSizeSpinBox", "BaselineSpinBox", "PreviewTextureRect", "TextEdit", "PreviewLabel", "CreateButton", "ExportButton", "StatusLabel", "CloseButton")]
 layout_mode = 3
