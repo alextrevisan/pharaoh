@@ -43,18 +43,17 @@ func run() -> void:
 	check("a repeated name is reported", s.name == "EnterFamilyName" and s.get_node("%Title").text.begins_with("This name"))
 
 	s = await goto("family_registry")
-	var list: ItemList = s.get_node("%ItemList")
-	list.select(0)
-	list.item_selected.emit(0)
+	var list = s.get_node("%FamilyList")
+	list.Select(0)
 	check("selecting enables the buttons", not s.get_node("%Proceed").disabled and not s.get_node("%DeleteFamily").disabled)
 	await press(s, "DeleteFamily")
 	await press(s.get_node("ConfirmDialog"), "No")
-	check("No keeps the family", list.item_count == 1)
+	check("No keeps the family", list.Items.size() == 1)
 	await press(s, "DeleteFamily")
 	await press(s.get_node("ConfirmDialog"), "Yes")
-	check("Yes deletes the family", list.item_count == 0 and s.get_node("%Proceed").disabled)
+	check("Yes deletes the family", list.Items.size() == 0 and s.get_node("%Proceed").disabled)
 
 	s = await goto("main_menu")
-	for b in s.get_node("CenterContainer/VBoxContainer").get_children():
+	for b in s.get_node("Screen").get_children():
 		check("%s has an action or is disabled" % b.name, b.disabled or b.pressed.get_connections().size() > 0)
 	quit(1 if failures else 0)

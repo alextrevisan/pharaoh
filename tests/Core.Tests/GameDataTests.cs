@@ -101,8 +101,8 @@ public class CustomMapTests : IDisposable
 
         Assert.Equal(
             [
-                new CustomMap(Path.Combine(_dir, "Empire.map"), "The Empire", "Text é\n\nEnd"),
-                new CustomMap(Path.Combine(_dir, "Toshka.map"), "Toshka", ""),
+                new CustomMap(Path.Combine(_dir, "Empire.map"), "Empire", "The Empire", "Text é\n\nEnd"),
+                new CustomMap(Path.Combine(_dir, "Toshka.map"), "Toshka", "", ""),
             ],
             CustomMap.LoadAll(_dir));
     }

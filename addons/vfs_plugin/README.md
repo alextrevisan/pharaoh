@@ -11,6 +11,23 @@ store only the path, so no copyrighted asset enters the repository.
   `vfs://SprMain.sg3/5.png`.
 - Case does not matter in the file and in the group.
 
+Besides single images, the theme uses two other addresses:
+
+    vfs://Pharaoh_General.sg3/714-716;721,0,717;720,719,718.png
+          several images composed into one: "," separates columns, ";" rows, "0" leaves a gap
+          and "a-b" is a range
+
+    vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt
+          game font; the names are in Scripts/Core/PharaohFont.cs
+
+## Theme
+
+`Ui/pharaoh_theme.tres` defines the fonts, buttons, lists, panels and bars of every screen. It is set
+on the root node of each scene in `Ui/`, and changing it updates them all in the editor. The default font
+is `Default Font`; the other colors and sizes are variations, chosen in `Theme Type Variation`:
+`TitleLabel`, `DarkTitleLabel`, `DarkLabel`, `WhiteLabel`, `YellowLabel`, `BlueLabel`,
+`MenuPlaque`, `IconButton` and `InsetPanel`.
+
 ## In the editor
 
 Enable the plugin in Project Settings > Plugins. The **Pharaoh** panel shows the thumbnails: drag

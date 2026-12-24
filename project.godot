@@ -17,8 +17,6 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-FontManager="*uid://ckod3txutnrjl"
-ThemeManager="*res://Scripts/Core/Theme/ThemeManager.cs"
 SaveManager="*res://Scripts/Core/SaveManager.cs"
 SettingsManager="*res://Scripts/Core/SettingsManager.cs"
 

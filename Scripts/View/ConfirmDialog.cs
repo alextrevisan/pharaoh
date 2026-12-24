@@ -1,35 +1,23 @@
 using System;
 using Godot;
-using pharaoh.Scripts.Core;
-using pharaoh.Scripts.Core.Theme;
 
 namespace pharaoh.Scripts.View;
 
-/// <summary>
-/// Generic modal confirmation overlay with a title, message, and Yes/No buttons.
-/// Instantiate from code, set Title/Message, connect Confirmed/Cancelled, then AddChild.
-/// Right-click closes the dialog (same as Cancelled).
-/// </summary>
+/// <summary>Modal question of confirm_dialog.tscn and delete_dialog.tscn. The right button cancels.</summary>
 public partial class ConfirmDialog : Control
 {
 	[Signal] public delegate void ConfirmedEventHandler();
 	[Signal] public delegate void CancelledEventHandler();
 
-	[Export] public string Title   { get; set; } = string.Empty;
-	[Export] public string Message { get; set; } = string.Empty;
+	/// <summary>Yes/No question; calls onConfirm if the answer is Yes.</summary>
+	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm) =>
+		Open("res://Ui/confirm_dialog.tscn", parent, title, message, onConfirm);
 
-	/// <summary>Opens a Yes/No question over the screen and calls onConfirm if the answer is Yes.</summary>
-	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm)
-	{
-		var dialog = GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn").Instantiate<ConfirmDialog>();
-		dialog.Title      = title;
-		dialog.Message    = message;
-		dialog.Confirmed += () => onConfirm();
-		parent.AddChild(dialog);
-		return dialog;
-	}
+	/// <summary>Like Ask, in the format the original uses for deleting.</summary>
+	public static ConfirmDialog AskDelete(Node parent, string title, string message, Action onConfirm) =>
+		Open("res://Ui/delete_dialog.tscn", parent, title, message, onConfirm);
 
-	/// <summary>Opens a notice with a single OK button.</summary>
+	/// <summary>Notice with a single OK button.</summary>
 	public static void ShowNotice(Node parent, string title, string message)
 	{
 		var dialog = Ask(parent, title, message, () => { });
@@ -37,44 +25,20 @@ public partial class ConfirmDialog : Control
 		dialog.GetNode<Button>("%No").Visible = false;
 	}
 
+	private static ConfirmDialog Open(string scene, Node parent, string title, string message, Action onConfirm)
+	{
+		var dialog = GD.Load<PackedScene>(scene).Instantiate<ConfirmDialog>();
+		dialog.GetNode<Label>("%Title").Text   = title;
+		dialog.GetNode<Label>("%Message").Text = message;
+		dialog.Confirmed += () => onConfirm();
+		parent.AddChild(dialog);
+		return dialog;
+	}
+
 	public override void _Ready()
 	{
-		var titleLabel = GetNodeOrNull<Label>("%Title");
-		if (titleLabel != null)
-		{
-			titleLabel.Text = Title;
-			var font = FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnLight);
-			if (font != null) titleLabel.AddThemeFontOverride("font", font);
-		}
-
-		var messageLabel = GetNodeOrNull<Label>("%Message");
-		if (messageLabel != null)
-			messageLabel.Text = Message;
-
-		var (normal, pressed, hover) = DialogButtonStyleBuilder.Build();
-		foreach (var path in new[] { "%Yes", "%No" })
-		{
-			var btn = GetNodeOrNull<Button>(path);
-			if (btn == null) continue;
-			btn.AddThemeStyleboxOverride("normal",  normal);
-			btn.AddThemeStyleboxOverride("pressed", pressed);
-			btn.AddThemeStyleboxOverride("hover",   hover);
-		}
-
-		GetNode<Button>("%Yes").Pressed += OnYes;
-		GetNode<Button>("%No").Pressed  += OnNo;
-	}
-
-	private void OnYes()
-	{
-		EmitSignal(SignalName.Confirmed);
-		QueueFree();
-	}
-
-	private void OnNo()
-	{
-		EmitSignal(SignalName.Cancelled);
-		QueueFree();
+		GetNode<BaseButton>("%Yes").Pressed += () => Close(SignalName.Confirmed);
+		GetNode<BaseButton>("%No").Pressed  += () => Close(SignalName.Cancelled);
 	}
 
 	public override void _Input(InputEvent @event)
@@ -82,6 +46,12 @@ public partial class ConfirmDialog : Control
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
 		// Otherwise the screen below would go back too.
 		GetViewport().SetInputAsHandled();
-		OnNo();
+		Close(SignalName.Cancelled);
+	}
+
+	private void Close(StringName answer)
+	{
+		EmitSignal(answer);
+		QueueFree();
 	}
 }

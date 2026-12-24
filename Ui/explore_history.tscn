@@ -1,320 +1,336 @@
 [gd_scene format=3 uid="uid://b5qni2v7yiyc2"]
 
-[ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ExploreHistory.cs" id="1_explorehistory"]
-[ext_resource type="Material" uid="uid://pe8p3mo6b8bg" path="res://shaders/debanding_shader.material" id="2_8yqa6"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/FE_History/657.png" id="bg_vfs"]
+[ext_resource type="Script" uid="uid://c616s5pkh31mn" path="res://Scripts/View/ExploreHistory.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/657.png" id="background_image"]
+[ext_resource type="Script" path="res://Scripts/View/TextList.cs" id="list"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="exit"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_sgldt"]
-viewport_path = NodePath("SubViewport")
+[sub_resource type="ButtonGroup" id="tabs"]
 
-[sub_resource type="LabelSettings" id="LabelSettings_sgldt"]
-line_spacing = -8.0
-
-[node name="ExploreHistory" type="Control" unique_id=200000001]
+[node name="ExploreHistory" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_explorehistory")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1849885649]
-material = ExtResource("2_8yqa6")
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("ViewportTexture_sgldt")
-
-[node name="SubViewport" type="SubViewport" parent="." unique_id=478271597]
-size = Vector2i(1024, 768)
-
-[node name="Background" type="TextureRect" parent="SubViewport" unique_id=200000002]
-unique_name_in_owner = true
+[node name="Background" type="TextureRect" parent="."]
 texture_filter = 2
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("bg_vfs")
-stretch_mode = 2
-
-[node name="MarginContainer" type="Control" parent="." unique_id=1409592078]
-clip_contents = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -308.0
-offset_top = -228.0
-offset_right = 311.0
-offset_bottom = 227.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Title" type="Label" parent="MarginContainer" unique_id=200000021]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -285.5
-offset_right = 285.5
-offset_bottom = 23.0
-grow_horizontal = 2
-text = "Explore History"
-horizontal_alignment = 1
-
-[node name="MissionImage" type="TextureRect" parent="MarginContainer" unique_id=200000006]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 66.0
-offset_top = 44.0
-offset_right = 247.0
-offset_bottom = 184.0
-size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 6
-
-[node name="IndividualMissions" type="Button" parent="MarginContainer" unique_id=200000008]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 17.0
-offset_top = 195.0
-offset_right = 173.0
-offset_bottom = 226.0
-text = "Individual Missions"
-
-[node name="Campaigns" type="Button" parent="MarginContainer" unique_id=200000009]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 180.0
-offset_top = 194.0
-offset_right = 274.0
-offset_bottom = 225.0
-size_flags_horizontal = 3
-text = "Campaigns"
-
-[node name="ContentArea" type="VBoxContainer" parent="MarginContainer" unique_id=200000010]
-unique_name_in_owner = true
-clip_contents = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 232.0
-offset_right = 270.0
-offset_bottom = 441.0
-size_flags_vertical = 3
-theme_override_constants/separation = -6
-
-[node name="ContentScrollBar" type="VScrollBar" parent="MarginContainer" unique_id=328085594]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 275.0
-offset_top = 231.0
-offset_right = 301.0
-offset_bottom = 441.0
-
-[node name="ScrollButtons" type="Control" parent="MarginContainer" unique_id=200000011]
-unique_name_in_owner = true
-visible = false
-anchors_preset = 0
-
-[node name="CampaignNodes" type="Control" parent="MarginContainer" unique_id=300000001]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -199.0
-offset_right = 271.0
-grow_vertical = 0
-
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/CampaignNodes" unique_id=682716388]
-clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -3.0
-offset_top = -6.0
-offset_right = 33.0
-offset_bottom = 11.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 5
-columns = 2
+mouse_filter = 2
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
 
-[node name="PharaohHeader" type="Label" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000002]
-layout_mode = 2
-size_flags_horizontal = 3
-text = " Pharaoh"
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="PredynasticPeriod" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000003]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Predynastic Period"
-clip_text = true
-
-[node name="ArchaicPeriod" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000005]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Archaic Period"
-clip_text = true
-
-[node name="OldKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000004]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Old Kingdom"
-clip_text = true
-
-[node name="MiddleKingdom"type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000006]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Middle Kingdom"
-clip_text = true
-
-[node name="NewKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000007]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "New Kingdom"
-clip_text = true
-
-[node name="Control2" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=1754025593]
-custom_minimum_size = Vector2(0, 9.66)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Control3" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=347191873]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="CleopatraHeader" type="Label" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000008]
-layout_mode = 2
-size_flags_horizontal = 3
-text = " Cleopatra"
-
-[node name="Control" type="Control" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=183307679]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="ValleyOfTheKings" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000009]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Valley of the Kings"
-clip_text = true
-
-[node name="AncientConquerors" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000010]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ancient Conquerors"
-clip_text = true
-
-[node name="RamsesII" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000011]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ramses II"
-clip_text = true
-
-[node name="CleopaptrasCapital" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000012]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Cleopatra's Capital"
-clip_text = true
-
-[node name="MissionTitle" type="Label" parent="MarginContainer" unique_id=200000015]
+[node name="Title" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 322.0
-offset_top = 43.0
-offset_right = 597.0
-offset_bottom = 66.0
+offset_left = 132.0
+offset_top = 14.0
+offset_right = 492.0
+offset_bottom = 52.0
+theme_type_variation = &"TitleLabel"
+text = "Explore History"
 horizontal_alignment = 1
+
+[node name="MissionImage" type="TextureRect" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 78.0
+offset_top = 56.0
+offset_right = 259.0
+offset_bottom = 196.0
+
+[node name="IndividualMissions" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 208.0
+offset_right = 192.0
+offset_bottom = 233.0
+toggle_mode = true
+button_group = SubResource("tabs")
+text = "Individual Missions"
+
+[node name="Campaigns" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 195.0
+offset_top = 208.0
+offset_right = 288.0
+offset_bottom = 233.0
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("tabs")
+text = "Campaigns"
+
+[node name="CampaignMode" type="Control" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 480.0
+mouse_filter = 2
+
+[node name="PharaohHeader" type="Label" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 263.0
+offset_right = 150.0
+offset_bottom = 287.0
+text = "Pharaoh"
+
+[node name="CleopatraHeader" type="Label" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 363.0
+offset_right = 150.0
+offset_bottom = 387.0
+text = "Cleopatra"
+
+[node name="PredynasticPeriod" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 291.0
+offset_right = 164.0
+offset_bottom = 316.0
+theme_type_variation = &"MenuPlaque"
+text = "Predynastic Period"
+
+[node name="ArchaicPeriod" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 321.0
+offset_right = 164.0
+offset_bottom = 346.0
+theme_type_variation = &"MenuPlaque"
+text = "Archaic Period"
+
+[node name="OldKingdom" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 261.0
+offset_right = 316.0
+offset_bottom = 286.0
+theme_type_variation = &"MenuPlaque"
+text = "Old Kingdom"
+
+[node name="MiddleKingdom" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 291.0
+offset_right = 316.0
+offset_bottom = 316.0
+theme_type_variation = &"MenuPlaque"
+text = "Middle Kingdom"
+
+[node name="NewKingdom" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 321.0
+offset_right = 316.0
+offset_bottom = 346.0
+theme_type_variation = &"MenuPlaque"
+text = "New Kingdom"
+
+[node name="ValleyOfTheKings" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 391.0
+offset_right = 164.0
+offset_bottom = 416.0
+theme_type_variation = &"MenuPlaque"
+text = "Valley of the Kings"
+
+[node name="AncientConquerors" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 391.0
+offset_right = 316.0
+offset_bottom = 416.0
+theme_type_variation = &"MenuPlaque"
+text = "Ancient Conquerors"
+
+[node name="RamsesII" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 421.0
+offset_right = 164.0
+offset_bottom = 446.0
+theme_type_variation = &"MenuPlaque"
+text = "Ramses II"
+
+[node name="CleopaptrasCapital" type="Button" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 421.0
+offset_right = 316.0
+offset_bottom = 446.0
+theme_type_variation = &"MenuPlaque"
+text = "Cleopatra's Capital"
+
+[node name="CampaignTitle" type="Label" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 333.0
+offset_top = 57.0
+offset_right = 609.0
+offset_bottom = 95.0
+theme_type_variation = &"DarkTitleLabel"
+horizontal_alignment = 1
+
+[node name="CampaignText" type="Label" parent="Screen/CampaignMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 349.0
+offset_top = 113.0
+offset_right = 592.0
+offset_bottom = 425.0
+theme_type_variation = &"DarkLabel"
 autowrap_mode = 2
 
-[node name="MissionSubtitle" type="Label" parent="MarginContainer" unique_id=200000016]
+[node name="IndividualMode" type="Control" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 322.0
-offset_top = 73.0
-offset_right = 594.0
-offset_bottom = 96.0
-horizontal_alignment = 1
-
-[node name="MissionYear" type="Label" parent="MarginContainer" unique_id=200000017]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 320.0
-offset_top = 101.0
-offset_right = 600.0
-offset_bottom = 124.0
-horizontal_alignment = 1
-
-[node name="MissionDesc" type="Label" parent="MarginContainer" unique_id=200000018]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 338.0
-offset_top = 102.0
-offset_right = 582.0
-offset_bottom = 422.0
-size_flags_vertical = 3
-label_settings = SubResource("LabelSettings_sgldt")
-autowrap_mode = 3
-
-[node name="StatsBox" type="VBoxContainer" parent="MarginContainer" unique_id=200000019]
-unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 480.0
 visible = false
-layout_mode = 0
-offset_left = 322.0
-offset_top = 276.0
-offset_right = 600.0
-offset_bottom = 420.0
+mouse_filter = 2
 
-[node name="Exit" type="Button" parent="MarginContainer" unique_id=200000023]
+[node name="MissionListScrollBar" type="VScrollBar" parent="Screen/IndividualMode"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 322.0
-offset_top = 425.0
-offset_right = 367.0
-offset_bottom = 456.0
-size_flags_horizontal = 3
-text = "  Exit"
+offset_left = 282.0
+offset_top = 247.0
+offset_right = 321.0
+offset_bottom = 461.0
 
-[node name="Play" type="Button" parent="MarginContainer" unique_id=200000024]
+[node name="MissionList" type="Panel" parent="Screen/IndividualMode" node_paths=PackedStringArray("ScrollBar")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 551.0
-offset_top = 425.0
-offset_right = 600.0
-offset_bottom = 456.0
-size_flags_horizontal = 3
-text = "Play  "
+offset_left = 15.0
+offset_top = 237.0
+offset_right = 271.0
+offset_bottom = 461.0
+theme_type_variation = &"InsetPanel"
+script = ExtResource("list")
+ScrollBar = NodePath("../MissionListScrollBar")
+TextOffset = Vector2(9, 12)
+
+[node name="MissionTitle" type="Label" parent="Screen/IndividualMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 337.0
+offset_top = 62.0
+offset_right = 593.0
+offset_bottom = 86.0
+theme_type_variation = &"DarkLabel"
+horizontal_alignment = 1
+
+[node name="MissionSubtitle" type="Label" parent="Screen/IndividualMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 336.0
+offset_top = 82.0
+offset_right = 592.0
+offset_bottom = 106.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="MissionYear" type="Label" parent="Screen/IndividualMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 327.0
+offset_top = 102.0
+offset_right = 583.0
+offset_bottom = 126.0
+theme_type_variation = &"DarkLabel"
+horizontal_alignment = 1
+
+[node name="MissionDesc" type="Label" parent="Screen/IndividualMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 346.0
+offset_top = 122.0
+offset_right = 596.0
+offset_bottom = 392.0
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 2
+clip_text = true
+
+[node name="ShowObjectives" type="Button" parent="Screen/IndividualMode"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 350.0
+offset_top = 410.0
+offset_right = 599.0
+offset_bottom = 435.0
+disabled = true
+text = "Show Mission Objectives"
+
+[node name="Exit" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 333.0
+offset_top = 440.0
+offset_right = 433.0
+offset_bottom = 466.0
+theme_type_variation = &"IconButton"
+text = "Exit"
+icon = ExtResource("exit")
+alignment = 0
+
+[node name="Play" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 430.0
+offset_top = 440.0
+offset_right = 627.0
+offset_bottom = 467.0
+theme_type_variation = &"IconButton"
+theme_override_constants/h_separation = 22
+text = "Play"
+icon = ExtResource("arrow")
+alignment = 2
+icon_alignment = 2

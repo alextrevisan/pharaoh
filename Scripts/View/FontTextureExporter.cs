@@ -15,7 +15,6 @@ public partial class FontTextureExporter : Control
 	[Export] private Label StatusLabel { get; set; }
 	[Export] private Button CloseButton { get; set; }
 
-	private pharaoh.Scripts.Core.FontManager _fontManager;
 	private int _selectedFontIndex = -1;
 
 	private const string EXPORT_PATH = "res://Assets/Fonts";
@@ -23,34 +22,27 @@ public partial class FontTextureExporter : Control
 	// Font ranges as specified
 	private readonly FontRange[] _fontRanges = new FontRange[]
 	{
-		new FontRange { Name = "Font 0 (Base)", StartIdx = 26, EndIdx = 105, CharSet = pharaoh.Scripts.Core.FontManager.CharsBase },
-		new FontRange { Name = "Font 1 (Base)", StartIdx = 106, EndIdx = 185, CharSet = pharaoh.Scripts.Core.FontManager.CharsBase },
-		new FontRange { Name = "Font 2 (Extended)", StartIdx = 200, EndIdx = 333, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 3 (Extended)", StartIdx = 334, EndIdx = 467, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 4 (Extended)", StartIdx = 468, EndIdx = 601, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 5 (Extended)", StartIdx = 602, EndIdx = 735, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 6 (Extended)", StartIdx = 736, EndIdx = 869, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 7 (Extended)", StartIdx = 870, EndIdx = 1003, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 8 (Extended)", StartIdx = 1004, EndIdx = 1137, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 9 (Extended)", StartIdx = 1138, EndIdx = 1271, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 10 (Extended)", StartIdx = 1272, EndIdx = 1405, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull },
-		new FontRange { Name = "Font 11 (Extended)", StartIdx = 1406, EndIdx = 1539, CharSet = pharaoh.Scripts.Core.FontManager.CharsFull }
+		new FontRange { Name = "Font 0 (Base)", StartIdx = 26, EndIdx = 105, CharSet = pharaoh.Scripts.Core.PharaohFont.BasicCharacters },
+		new FontRange { Name = "Font 1 (Base)", StartIdx = 106, EndIdx = 185, CharSet = pharaoh.Scripts.Core.PharaohFont.BasicCharacters },
+		new FontRange { Name = "Font 2 (Extended)", StartIdx = 200, EndIdx = 333, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 3 (Extended)", StartIdx = 334, EndIdx = 467, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 4 (Extended)", StartIdx = 468, EndIdx = 601, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 5 (Extended)", StartIdx = 602, EndIdx = 735, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 6 (Extended)", StartIdx = 736, EndIdx = 869, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 7 (Extended)", StartIdx = 870, EndIdx = 1003, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 8 (Extended)", StartIdx = 1004, EndIdx = 1137, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 9 (Extended)", StartIdx = 1138, EndIdx = 1271, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 10 (Extended)", StartIdx = 1272, EndIdx = 1405, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters },
+		new FontRange { Name = "Font 11 (Extended)", StartIdx = 1406, EndIdx = 1539, CharSet = pharaoh.Scripts.Core.PharaohFont.AllCharacters }
 	};
 
 	public override void _Ready()
 	{
-		_fontManager = pharaoh.Scripts.Core.FontManager.Instance;
 
 		FontSelectDropdown.ItemSelected += OnFontSelected;
 		ExportButton.Pressed += OnExportPressed;
 		CloseButton.Pressed += OnClosePressed;
 
-		if (_fontManager == null)
-		{
-			StatusLabel.Text = "Error: FontManager not initialized";
-			GD.PrintErr("FontManager.Instance is null");
-			return;
-		}
 
 		PopulateFontDropdown();
 	}

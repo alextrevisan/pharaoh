@@ -1,19 +1,23 @@
 [gd_scene format=3 uid="uid://cgyiyokxflx0y"]
 
-[ext_resource type="Script" uid="uid://blaq3xw57ln2m" path="res://Scripts/View/EnterFamilyName.cs" id="1_enfamname"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/Senate/291.png" id="bg_vfs"]
+[ext_resource type="Script" uid="uid://blaq3xw57ln2m" path="res://Scripts/View/EnterFamilyName.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/291.png" id="background_image"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/327.png" id="arrow_hover"]
 
-[node name="EnterFamilyName" type="Control" unique_id=2016178519]
+[node name="EnterFamilyName" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_enfamname")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="Background" type="TextureRect" parent="." unique_id=499722653]
-unique_name_in_owner = true
+[node name="Background" type="TextureRect" parent="."]
 texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
@@ -21,72 +25,88 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("bg_vfs")
+mouse_filter = 2
+texture = ExtResource("background_image")
 expand_mode = 1
 stretch_mode = 6
+script = ExtResource("background")
 
-[node name="Panel" type="Panel" parent="." unique_id=71329176]
+[node name="Screen" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -192.5
-offset_top = -69.0
-offset_right = 192.5
-offset_bottom = 69.0
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1949002303]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 12.0
-offset_right = -20.0
-offset_bottom = -12.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=472125908]
+[node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 128.0
+offset_top = 160.0
+offset_right = 512.0
+offset_bottom = 288.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 133.0
+offset_top = 169.0
+offset_right = 485.0
+offset_bottom = 207.0
+theme_type_variation = &"TitleLabel"
 text = "Enter a family name"
 horizontal_alignment = 1
 
-[node name="FamilyNameInput" type="LineEdit" parent="Panel/VBoxContainer" unique_id=2020610277]
+[node name="FamilyNameInput" type="LineEdit" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 160.0
+offset_top = 208.0
+offset_right = 480.0
+offset_bottom = 240.0
+max_length = 24
+caret_blink = true
 
-[node name="HBoxContainer" type="HBoxContainer" parent="Panel/VBoxContainer" unique_id=542814348]
-layout_mode = 2
-size_flags_vertical = 8
-
-[node name="ChooseEgyptianLabel" type="Label" parent="Panel/VBoxContainer/HBoxContainer" unique_id=679964095]
+[node name="ChooseEgyptianLabel" type="Label" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 145.0
+offset_top = 253.0
+offset_right = 345.0
+offset_bottom = 277.0
 text = "Choose an Egyptian Name:"
 
-[node name="ChooseEgyptianName" type="Button" parent="Panel/VBoxContainer/HBoxContainer" unique_id=2110796544]
+[node name="ChooseEgyptianName" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "  "
+layout_mode = 0
+offset_left = 352.0
+offset_top = 246.0
+offset_right = 377.0
+offset_bottom = 271.0
 
-[node name="Control" type="Control" parent="Panel/VBoxContainer/HBoxContainer" unique_id=724218557]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label" type="Label" parent="Panel/VBoxContainer/HBoxContainer" unique_id=351018810]
-layout_mode = 2
+[node name="ContinueLabel" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 394.0
+offset_top = 253.0
+offset_right = 458.0
+offset_bottom = 277.0
 text = "Continue"
 
-[node name="ContinueButton" type="TextureButton" parent="Panel/VBoxContainer/HBoxContainer" unique_id=1683976952]
+[node name="ContinueButton" type="TextureButton" parent="Screen"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-size_flags_vertical = 8
+layout_mode = 0
+offset_left = 464.0
+offset_top = 249.0
+offset_right = 491.0
+offset_bottom = 276.0
+texture_normal = ExtResource("arrow")
+texture_hover = ExtResource("arrow_hover")

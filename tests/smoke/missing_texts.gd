@@ -16,10 +16,10 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var s := await goto("explore_history")
-	var text: String = s.get_node("%MissionDesc").text
+	var text: String = s.get_node("%CampaignText").text
 	check("Explore History lists the missing files",
 		"campaign.txt" in text and "Pharaoh_MM.txt" in text and "Pharaoh_Text.txt" in text)
-	for b in ["PredynasticPeriod", "RamsesII", "IndividualMissions"]:
+	for b in ["PredynasticPeriod", "RamsesII", "IndividualMissions", "Campaigns"]:
 		s.get_node("%" + b).pressed.emit()
 	check("without campaigns, Play stays disabled", s.get_node("%Play").disabled)
 	s = await goto("custom_missions")

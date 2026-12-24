@@ -7,19 +7,18 @@ namespace pharaoh.Scripts.View;
 /// <summary>Presents the mission chosen in Explore History before starting it.</summary>
 public partial class MissionBriefing : Control
 {
+	private const string Indent = "        ";
+
 	public static int MissionId { get; set; }
 
 	public override void _Ready()
 	{
 		var mission = MissionData.Missions[MissionId];
-		var title   = GetNode<Label>("%Title");
-		title.Text  = mission.Name;
-		title.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight));
+		GetNode<Label>("%Title").Text       = mission.Title;
 		GetNode<Label>("%Subtitle").Text    = mission.Subtitle;
-		GetNode<Label>("%Description").Text = mission.Description;
+		GetNode<Label>("%Description").Text = Indent + mission.Description.Replace("\n\n", "\n" + Indent);
 
-		GetNode<Button>("%Back").Pressed     += GoBack;
-		GetNode<Button>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId));
+		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId));
 	}
 
 	public override void _Input(InputEvent @event)

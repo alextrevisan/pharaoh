@@ -4,7 +4,7 @@ using System.Linq;
 namespace pharaoh.Scripts.Core.Data;
 
 public record CampaignDef(int Id, string Key, string Name, string Subtitle, string Description, string SelectionText, int[] MissionIds);
-public record MissionDef(int Id, string Name, string Subtitle, string Year, string Description);
+public record MissionDef(int Id, string Name, string Title, string Subtitle, string Year, string Description);
 
 /// <summary>
 /// Loads mission and campaign data at runtime from the text files in the game folder:
@@ -34,22 +34,16 @@ public static class MissionData
         new[] { PharaohFiles.Campaigns, PharaohFiles.Briefings, PharaohFiles.Texts }
             .Where(f => GameFolder.Resolve(f) == null).ToArray();
 
-    // Start years per mission (IDs 0–52), derived from historical record.
-    // These are calendar dates, not game content — no copyright concern.
+    // Years the original game shows in Explore History, in mission order.
     private static readonly string[] MissionYears =
     [
-        "3500 BC", "3200 BC", "3100 BC",                                                         // Predynastic  0-2
-        "3000 BC", "2950 BC", "2900 BC", "2850 BC", "2800 BC",                                  // Archaic      3-7
-        "2700 BC", "2650 BC", "2600 BC", "2550 BC", "2500 BC", "2450 BC",                       // Old Kingdom  8-13
-        "2400 BC", "2380 BC", "2350 BC", "2300 BC", "2250 BC",                                  //              14-18
-        "2200 BC", "2150 BC", "2100 BC", "2050 BC",                                             //              19-22
-        "2000 BC", "1980 BC", "1960 BC", "1940 BC", "1920 BC",                                  // Middle       23-27
-        "1900 BC", "1880 BC", "1860 BC", "1840 BC",                                             //              28-31
-        "1550 BC", "1530 BC", "1510 BC", "1490 BC", "1470 BC", "1450 BC",                       // New Kingdom  32-37
-        "1400 BC", "1330 BC", "1290 BC",                                                         // Valley       38-40
-        "1275 BC", "1274 BC", "1265 BC", "1255 BC",                                             // Anc.Conq.    41-44
-        "1250 BC", "1230 BC", "1210 BC",                                                         // Ramses II    45-47
-        "280 BC",  "48 BC",   "47 BC",   "32 BC",   "31 BC",                                    // Cleopatra    48-52
+        "3500 BC", "3100 BC", "3050 BC", "3000 BC", "2900 BC", "2850 BC", "2685 BC", "2685 BC", // 0-7
+        "2650 BC", "2650 BC", "2630 BC", "2600 BC", "2600 BC", "2575 BC", "2575 BC", "2563 BC", // 8-15
+        "2551 BC", "2551 BC", "2508 BC", "2465 BC", "2465 BC", "2246 BC", "2246 BC", "2016 BC", // 16-23
+        "2015 BC", "1952 BC", "1951 BC", "1880 BC", "1800 BC", "1800 BC", "1710 BC", "1710 BC", // 24-31
+        "1541 BC", "1541 BC", "1480 BC", "1479 BC", "1279 BC", "1382 BC", "1490 BC", "1325 BC", // 32-39
+        "1290 BC", "1300 BC", "1277 BC", "1270 BC", "1250 BC", "1235 BC", "677 BC",  "395 BC",  // 40-47
+        "331 BC",  "305 BC",  "50 BC",   "40 BC",   "35 BC",                                  // 48-52
     ];
 
     private static (MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra) Load()

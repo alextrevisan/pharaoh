@@ -128,8 +128,8 @@ public partial class BitmapFontImporter : Control
         PreviewTextureRect.Texture = _currentTexture;
 
         // Set charset based on font index
-        _currentCharset = index < 2 ? pharaoh.Scripts.Core.FontManager.CharsBase : pharaoh.Scripts.Core.FontManager.CharsFull;
-        CharsetLabel.Text = $"Charset: {(_currentCharset == pharaoh.Scripts.Core.FontManager.CharsBase ? "Base (80 chars)" : "Extended (134 chars)")}";
+        _currentCharset = index < 2 ? pharaoh.Scripts.Core.PharaohFont.BasicCharacters : pharaoh.Scripts.Core.PharaohFont.AllCharacters;
+        CharsetLabel.Text = $"Charset: {(_currentCharset == pharaoh.Scripts.Core.PharaohFont.BasicCharacters ? "Base (80 chars)" : "Extended (134 chars)")}";
 
         StatusLabel.Text = $"Loaded: {fileName} ({image.GetWidth()}x{image.GetHeight()})";
         GD.Print($"Loaded font texture: {fileName} size={image.GetWidth()}x{image.GetHeight()}");

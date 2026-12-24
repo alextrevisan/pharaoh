@@ -11,19 +11,18 @@ public partial class LoadGameDialog : Control
 	public event Action Closed;
 
 	private string[] _saves;
-	private ItemList _list;
+	private TextList _list;
 	private Button   _proceed;
 	private Button   _delete;
 
 	public override void _Ready()
 	{
-		_list    = GetNode<ItemList>("%SaveList");
+		_list    = GetNode<TextList>("%SaveList");
 		_proceed = GetNode<Button>("%Proceed");
 		_delete  = GetNode<Button>("%Delete");
 
 		var title  = GetNode<Label>("%Title");
 		title.Text = GameText.Get(43, 1, "Loading saved game");
-		title.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight));
 
 		_list.ItemSelected  += _ => UpdateButtons();
 		_list.ItemActivated += _ => Load();
@@ -42,14 +41,12 @@ public partial class LoadGameDialog : Control
 		Close();
 	}
 
-	private string Selected => _list.GetSelectedItems() is { Length: > 0 } items ? _saves[items[0]] : null;
+	private string Selected => _list.Selected < 0 ? null : _saves[_list.Selected];
 
 	private void Populate()
 	{
 		_saves = SaveManager.GetSaves(FamilyHome.FamilyName);
-		_list.Clear();
-		foreach (string save in _saves)
-			_list.AddItem(Path.GetFileNameWithoutExtension(save));
+		_list.Items = Array.ConvertAll(_saves, Path.GetFileNameWithoutExtension);
 		UpdateButtons();
 	}
 
@@ -64,7 +61,7 @@ public partial class LoadGameDialog : Control
 	{
 		if (Selected is not { } save) return;
 
-		ConfirmDialog.Ask(this, GameText.Get(43, 6, "Delete a file"),
+		ConfirmDialog.AskDelete(this, GameText.Get(43, 6, "Delete a file"),
 			$"Delete {Path.GetFileNameWithoutExtension(save)}?", () =>
 			{
 				File.Delete(save);

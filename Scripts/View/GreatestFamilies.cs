@@ -16,20 +16,15 @@ public partial class GreatestFamilies : Control
 	{
 		var title  = GetNode<Label>("%Title");
 		title.Text = GameText.Get(TextSection, 0, "Eternal Houses of Egypt");
-		title.AddThemeFontOverride("font", FontManager.Instance.GetFont(FontManager.FontType.LargeBlackOnLight));
 
 		var scores = SaveManager.ReadHighScores();
 		var empty  = GetNode<Label>("%Empty");
 		empty.Text    = GameText.Get(TextSection, 6, "There are no high scores.");
 		empty.Visible = scores.Length == 0;
 
-		if (scores.Length > 0)
-			AddRow(GameText.Get(TextSection, 1, "Mission"), GameText.Get(TextSection, 2, "Best Family"),
-				GameText.Get(TextSection, 3, "Difficulty Level"), GameText.Get(TextSection, 4, "Score"));
 		foreach (var score in scores)
 			AddRow(MissionName(score.MissionId), score.Family, DifficultyName(score.Difficulty), score.Score.ToString());
 
-		GetNode<Button>("%Exit").Pressed += GoBack;
 	}
 
 	public override void _Input(InputEvent @event)
@@ -49,7 +44,7 @@ public partial class GreatestFamilies : Control
 	private void AddRow(params string[] cells)
 	{
 		foreach (string cell in cells)
-			GetNode("%Scores").AddChild(new Label { Text = cell, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+			GetNode("%Scores").AddChild(new Label { Text = cell, ThemeTypeVariation = "DarkLabel" });
 	}
 
 	private void GoBack() => GetTree().ChangeSceneToFile("res://Ui/main_menu.tscn");

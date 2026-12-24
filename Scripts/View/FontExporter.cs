@@ -10,25 +10,19 @@ public partial class FontExporter : Control
 	[Export] private Label StatusLabel { get; set; }
 	[Export] private Button CloseButton { get; set; }
 
-	private pharaoh.Scripts.Core.FontManager _fontManager;
+	private FontFile[] _fonts;
 	private int _selectedFontIndex = -1;
 
 	private const string EXPORT_PATH = "res://Assets/Fonts";
 
 	public override void _Ready()
 	{
-		_fontManager = pharaoh.Scripts.Core.FontManager.Instance;
+		_fonts = pharaoh.Scripts.Core.PharaohFont.LoadAll();
 
 		FontSelectDropdown.ItemSelected += OnFontSelected;
 		ExportButton.Pressed += OnExportPressed;
 		CloseButton.Pressed += OnClosePressed;
 
-		if (_fontManager == null)
-		{
-			StatusLabel.Text = "Error: FontManager not initialized";
-			GD.PrintErr("FontManager.Instance is null");
-			return;
-		}
 
 		PopulateFontDropdown();
 		UpdatePreview();
@@ -38,12 +32,6 @@ public partial class FontExporter : Control
 	{
 		FontSelectDropdown.Clear();
 
-		if (_fontManager?.Fonts == null)
-		{
-			StatusLabel.Text = "Error: FontManager.Fonts is null";
-			GD.PrintErr("FontManager.Fonts is null");
-			return;
-		}
 
 		int validFonts = 0;
 		string[] fontNames = new string[]
@@ -62,13 +50,13 @@ public partial class FontExporter : Control
 			"Font 11 (Extended)"
 		};
 
-		for (int i = 0; i < _fontManager.Fonts.Length; i++)
+		for (int i = 0; i < _fonts.Length; i++)
 		{
-			if (_fontManager.Fonts[i] != null)
+			if (_fonts[i] != null)
 			{
 				FontSelectDropdown.AddItem(fontNames[i], i);
 				validFonts++;
-				GD.Print($"Font {i} loaded: {_fontManager.Fonts[i].GetTextureCount(0, new Vector2I(16, 0))} textures");
+				GD.Print($"Font {i} loaded: {_fonts[i].GetTextureCount(0, new Vector2I(16, 0))} textures");
 			}
 			else
 			{
@@ -93,13 +81,13 @@ public partial class FontExporter : Control
 
 	private void UpdatePreview()
 	{
-		if (_selectedFontIndex < 0 || _selectedFontIndex >= _fontManager.Fonts.Length)
+		if (_selectedFontIndex < 0 || _selectedFontIndex >= _fonts.Length)
 		{
 			PreviewLabel.Text = "Invalid font index";
 			return;
 		}
 
-		var font = _fontManager.Fonts[_selectedFontIndex];
+		var font = _fonts[_selectedFontIndex];
 		if (font == null)
 		{
 			PreviewLabel.Text = "No font selected";
@@ -120,13 +108,13 @@ public partial class FontExporter : Control
 
 	private void OnExportPressed()
 	{
-		if (_selectedFontIndex < 0 || _selectedFontIndex >= _fontManager.Fonts.Length)
+		if (_selectedFontIndex < 0 || _selectedFontIndex >= _fonts.Length)
 		{
 			StatusLabel.Text = "Error: No font selected";
 			return;
 		}
 
-		var font = _fontManager.Fonts[_selectedFontIndex];
+		var font = _fonts[_selectedFontIndex];
 		if (font == null)
 		{
 			StatusLabel.Text = "Error: Font is null";

@@ -2,18 +2,19 @@ extends SceneTree
 # The main panel of each screen must fit the default window.
 
 const PANELS := {
-	"main_menu": "CenterContainer/VBoxContainer",
-	"options_dialog": "Panel",
-	"family_registry": "FamilyRegistryPanel",
-	"enter_family_name": "Panel",
-	"egyptian_name_picker": "Panel",
-	"family_home": "Panel",
-	"explore_history": "MarginContainer",
-	"confirm_dialog": "Panel",
-	"load_game_dialog": "Panel",
-	"greatest_families": "Panel",
-	"custom_missions": "Play",
-	"mission_briefing": "Continue",
+	"main_menu": "%Quit",
+	"options_dialog": "%Panel",
+	"family_registry": "%Panel",
+	"enter_family_name": "%Panel",
+	"egyptian_name_picker": "%Panel",
+	"family_home": "%Panel",
+	"explore_history": "Screen",
+	"confirm_dialog": "%Panel",
+	"delete_dialog": "%Panel",
+	"load_game_dialog": "%Panel",
+	"greatest_families": "%Panel",
+	"custom_missions": "%Play",
+	"mission_briefing": "%Continue",
 }
 
 func _initialize() -> void: run.call_deferred()

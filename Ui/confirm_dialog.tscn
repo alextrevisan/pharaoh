@@ -1,76 +1,115 @@
 [gd_scene format=3 uid="uid://k1cdtmuh7q50"]
 
-[ext_resource type="Script" uid="uid://buhb76jxkfhuo" path="res://Scripts/View/ConfirmDialog.cs" id="1_confirmdlg"]
+[ext_resource type="Script" uid="uid://buhb76jxkfhuo" path="res://Scripts/View/ConfirmDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 
-[node name="ConfirmDialog" type="Control" unique_id=100000001]
+[node name="ConfirmDialog" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_confirmdlg")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="Panel" type="Panel" parent="." unique_id=100000002]
+[node name="Screen" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -340.0
-offset_top = -63.5
-offset_right = 340.0
-offset_bottom = 63.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=100000003]
+[node name="Center" type="CenterContainer" parent="Screen"]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 14
+anchor_top = 0.5
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -24.0
-offset_bottom = -16.0
+anchor_bottom = 0.5
+offset_top = -50.0
+offset_bottom = 62.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 0
+use_top_left = false
 
-[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=100000004]
+[node name="Panel" type="PanelContainer" parent="Screen/Center"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(288, 112)
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Center/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleStrip" type="Panel" parent="Screen/Center/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 30)
+theme_type_variation = &"InsetPanel"
+
+[node name="Title" type="Label" parent="Screen/Center/Panel/Rows/TitleStrip"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 6.0
+offset_top = -15.0
+offset_bottom = 20.0
+theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
 
-[node name="Message" type="Label" parent="Panel/VBoxContainer" unique_id=100000005]
+[node name="Message" type="Label" parent="Screen/Center/Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(0, 31)
 text = "Message"
 horizontal_alignment = 1
+vertical_alignment = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="Panel/VBoxContainer" unique_id=100000006]
+[node name="Gap" type="Control" parent="Screen/Center/Panel/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
+custom_minimum_size = Vector2(0, 4)
 
-[node name="Control" type="Control" parent="Panel/VBoxContainer/HBoxContainer" unique_id=1528444817]
-custom_minimum_size = Vector2(64, 0)
+[node name="Buttons" type="HBoxContainer" parent="Screen/Center/Panel/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 0
 
-[node name="Yes" type="Button" parent="Panel/VBoxContainer/HBoxContainer" unique_id=100000007]
+[node name="Left" type="Control" parent="Screen/Center/Panel/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Yes" type="Button" parent="Screen/Center/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 25)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.2
 text = "Yes"
 
-[node name="No" type="Button" parent="Panel/VBoxContainer/HBoxContainer" unique_id=100000008]
+[node name="No" type="Button" parent="Screen/Center/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 25)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.2
+text = "No"
+
+[node name="Right" type="Control" parent="Screen/Center/Panel/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "No"
-
-[node name="Control2" type="Control" parent="Panel/VBoxContainer/HBoxContainer" unique_id=1564116308]
-custom_minimum_size = Vector2(64, 0)
-layout_mode = 2

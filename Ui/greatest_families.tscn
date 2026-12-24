@@ -1,73 +1,147 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://Scripts/View/GreatestFamilies.cs" id="1"]
-[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="2"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/422.png" id="bg_vfs"]
+[ext_resource type="Script" path="res://Scripts/View/GreatestFamilies.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/422.png" id="background_image"]
 
 [node name="GreatestFamilies" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("1")
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Background" type="TextureRect" parent="."]
 texture_filter = 2
-layout_mode = 0
-offset_right = 1024.0
-offset_bottom = 768.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("bg_vfs")
-script = ExtResource("2")
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 112.0
-offset_top = 104.0
-offset_right = 912.0
-offset_bottom = 664.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 480.0
 
-[node name="Title" type="Label" parent="Panel"]
+[node name="Title" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 780.0
-offset_bottom = 46.0
+offset_left = 135.0
+offset_top = 29.0
+offset_right = 487.0
+offset_bottom = 67.0
+theme_type_variation = &"TitleLabel"
 text = "Title"
 horizontal_alignment = 1
 
-[node name="Empty" type="Label" parent="Panel"]
+[node name="MissionHeader" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 20.0
-offset_top = 260.0
-offset_right = 780.0
-offset_bottom = 284.0
+offset_left = 80.0
+offset_top = 77.0
+offset_right = 220.0
+offset_bottom = 101.0
+text = "Mission"
+
+[node name="FamilyHeader" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 224.0
+offset_top = 77.0
+offset_right = 364.0
+offset_bottom = 101.0
+text = "Best Family"
+
+[node name="DifficultyHeader" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 367.0
+offset_top = 77.0
+offset_right = 507.0
+offset_bottom = 101.0
+text = "Difficulty Level"
+
+[node name="ScoreHeader" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 512.0
+offset_top = 77.0
+offset_right = 652.0
+offset_bottom = 101.0
+text = "Score"
+
+[node name="ScoreFrame" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 576.0
+offset_bottom = 448.0
+theme_type_variation = &"InsetPanel"
+
+[node name="Empty" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 101.0
+offset_right = 548.0
+offset_bottom = 125.0
+theme_type_variation = &"DarkLabel"
 text = "Empty"
-horizontal_alignment = 1
 
-[node name="ScoreScroll" type="ScrollContainer" parent="Panel"]
+[node name="ScoreScroll" type="ScrollContainer" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 28.0
-offset_top = 60.0
-offset_right = 772.0
-offset_bottom = 500.0
+offset_left = 48.0
+offset_top = 96.0
+offset_right = 615.0
+offset_bottom = 450.0
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
 
-[node name="Scores" type="GridContainer" parent="Panel/ScoreScroll"]
+[node name="Scores" type="GridContainer" parent="Screen/ScoreScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = -5
 columns = 4
 
-[node name="Exit" type="Button" parent="Panel"]
+[node name="RightClick" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 350.0
-offset_top = 512.0
-offset_right = 450.0
-offset_bottom = 542.0
-text = "Exit"
+offset_left = 137.0
+offset_top = 449.0
+offset_right = 511.0
+offset_bottom = 473.0
+text = "Right-click to continue"
+horizontal_alignment = 1

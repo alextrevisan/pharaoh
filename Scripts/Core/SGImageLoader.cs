@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.IO;
+using System.Linq;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.Vfs;
@@ -31,11 +32,14 @@ namespace Pharaoh.Scripts.Core
 		/// <param name="sgPath">Path inside the game folder (e.g., "Data/Expansion.sg3")</param>
 		/// <param name="imageIndex">Index of the image to load</param>
 		/// <returns>ImageTexture or null if failed</returns>
-		public static ImageTexture LoadImage(string sgPath, int imageIndex)
+		public static ImageTexture LoadImage(string sgPath, int imageIndex) => ToTexture(LoadPixels(sgPath, imageIndex));
+
+		/// <summary>Like LoadImage, but returns the pixels, for composing other images.</summary>
+		public static Image LoadPixels(string sgPath, int imageIndex)
 		{
 			// The editor loads resources on several threads, and the caches are shared.
 			lock (_sgFileCache)
-				return LoadImageLocked(sgPath, imageIndex);
+				return LoadPixelsLocked(sgPath, imageIndex);
 		}
 
 		/// <summary>
@@ -60,7 +64,7 @@ namespace Pharaoh.Scripts.Core
 
 			lock (_sgFileCache)
 			{
-				var texture = LoadImageLocked(sgPath, path.Index);
+				var texture = ToTexture(LoadPixelsLocked(sgPath, path.Index));
 				if (texture == null || path.Folder == null) return texture;
 
 				// A wrong group suggests a wrong index: better to warn than to show another image.
@@ -72,7 +76,37 @@ namespace Pharaoh.Scripts.Core
 			}
 		}
 
-		private static ImageTexture LoadImageLocked(string sgPath, int imageIndex)
+		/// <summary>Composes an image from neighboring pieces (see VfsAtlas). Null if any piece is missing.</summary>
+		public static ImageTexture LoadAtlas(VfsAtlas atlas)
+		{
+			string sgPath = $"Data/{atlas.Archive}.sg3";
+			if (GameFolder.Resolve(sgPath) == null)
+			{
+				GD.PushWarning($"SGImageLoader: {sgPath} not found in the game folder");
+				return null;
+			}
+
+			var tiles = Array.ConvertAll(atlas.Rows, row => Array.ConvertAll(row, i => i == 0 ? null : LoadPixels(sgPath, i)));
+			for (int r = 0; r < tiles.Length; r++)
+				for (int c = 0; c < tiles[r].Length; c++)
+					if (tiles[r][c] == null && atlas.Rows[r][c] != 0) return null;
+
+			// Each column and row takes the size of its largest piece.
+			int columns = tiles[0].Length;
+			var widths  = Enumerable.Range(0, columns).Select(c => tiles.Max(row => row[c]?.GetWidth() ?? 0)).ToArray();
+			var heights = tiles.Select(row => row.Max(t => t?.GetHeight() ?? 0)).ToArray();
+
+			var image = Image.CreateEmpty(widths.Sum(), heights.Sum(), false, Image.Format.Rgba8);
+			for (int r = 0, y = 0; r < tiles.Length; y += heights[r++])
+				for (int c = 0, x = 0; c < columns; x += widths[c++])
+					if (tiles[r][c] is { } tile)
+						image.BlitRect(tile, new Rect2I(Vector2I.Zero, tile.GetSize()), new Vector2I(x, y));
+			return ImageTexture.CreateFromImage(image);
+		}
+
+		private static ImageTexture ToTexture(Image image) => image == null ? null : ImageTexture.CreateFromImage(image);
+
+		private static Image LoadPixelsLocked(string sgPath, int imageIndex)
 		{
 			try
 			{
@@ -128,7 +162,7 @@ namespace Pharaoh.Scripts.Core
 				// Convert to ImageTexture
 				byte[] rgbaData = img.Sprite.GetRGBAData();
 				var godotImage = Image.CreateFromData(img.Sprite.Width, img.Sprite.Height, false, Image.Format.Rgba8, rgbaData);
-				return ImageTexture.CreateFromImage(godotImage);
+				return godotImage;
 			}
 			catch (Exception e)
 			{

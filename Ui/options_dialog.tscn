@@ -1,68 +1,74 @@
 [gd_scene format=3 uid="uid://cy8k7n8j1n8l6"]
 
-[ext_resource type="Script" uid="uid://bd5eujuq46imf" path="res://Scripts/View/OptionsDialog.cs" id="1_optionsdlg"]
+[ext_resource type="Script" uid="uid://bd5eujuq46imf" path="res://Scripts/View/OptionsDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 
-[node name="OptionsDialog" type="Control" unique_id=100000101]
+[node name="OptionsDialog" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_optionsdlg")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="Panel" type="Panel" parent="." unique_id=100000102]
+[node name="Screen" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -100.0
-offset_right = 200.0
-offset_bottom = 100.0
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=100000103]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 20
-
-[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=100000104]
+[node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 128.0
+offset_top = 160.0
+offset_right = 512.0
+offset_bottom = 288.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 144.0
+offset_top = 168.0
+offset_right = 496.0
+offset_bottom = 206.0
+theme_type_variation = &"TitleLabel"
 text = "Options"
 horizontal_alignment = 1
 
-[node name="HBoxDebanding" type="HBoxContainer" parent="Panel/VBoxContainer" unique_id=100000105]
-layout_mode = 2
-alignment = 1
-
-[node name="Label" type="Label" parent="Panel/VBoxContainer/HBoxDebanding" unique_id=100000106]
-layout_mode = 2
+[node name="Label" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 214.0
+offset_right = 376.0
+offset_bottom = 238.0
 text = "Use Debanding Shader"
 
-[node name="DebandingToggle" type="CheckBox" parent="Panel/VBoxContainer/HBoxDebanding" unique_id=100000107]
+[node name="DebandingToggle" type="CheckBox" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 396.0
+offset_top = 210.0
+offset_right = 436.0
+offset_bottom = 236.0
 
-[node name="Spacer" type="Control" parent="Panel/VBoxContainer" unique_id=100000108]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Back" type="Button" parent="Panel/VBoxContainer" unique_id=100000109]
+[node name="Back" type="Button" parent="Screen"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
-layout_mode = 2
-size_flags_horizontal = 4
+layout_mode = 0
+offset_left = 256.0
+offset_top = 246.0
+offset_right = 384.0
+offset_bottom = 271.0
 text = "Back"

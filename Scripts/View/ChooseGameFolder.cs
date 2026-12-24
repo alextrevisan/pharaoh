@@ -1,6 +1,5 @@
 using Godot;
 using pharaoh.Scripts.Core;
-using pharaoh.Scripts.Core.Theme;
 
 namespace pharaoh.Scripts.View;
 
@@ -36,9 +35,6 @@ public partial class ChooseGameFolder : Control
 			return;
 		}
 
-		// These autoloads started without the game files.
-		FontManager.Instance.LoadFonts();
-		ThemeManager.Instance.Apply();
 		OpenGame();
 	}
 

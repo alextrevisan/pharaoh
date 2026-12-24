@@ -1,103 +1,107 @@
 [gd_scene format=3 uid="uid://4lx1ws5ruacs"]
 
-[ext_resource type="Script" uid="uid://54yyhj408t1e" path="res://Scripts/View/MainMenu.cs" id="1_main_menu"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/Senate/291.png" id="bg_vfs"]
+[ext_resource type="Script" uid="uid://54yyhj408t1e" path="res://Scripts/View/MainMenu.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/291.png" id="background_image"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_nr7ed"]
-viewport_path = NodePath("SubViewport")
-
-[node name="MainMenu" type="Control" unique_id=29923173]
+[node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_main_menu")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1474594214]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("ViewportTexture_nr7ed")
-
-[node name="SubViewport" type="SubViewport" parent="." unique_id=1028058606]
-size = Vector2i(1024, 768)
-
-[node name="Background" type="TextureRect" parent="SubViewport" unique_id=2146714616]
-unique_name_in_owner = true
+[node name="Background" type="TextureRect" parent="."]
 texture_filter = 2
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("bg_vfs")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=584052037]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=101740218]
-custom_minimum_size = Vector2(250, 0)
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="Play" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1910141657]
+[node name="Play" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
+layout_mode = 0
+offset_left = 192.0
+offset_top = 100.0
+offset_right = 448.0
+offset_bottom = 125.0
+theme_type_variation = &"MenuPlaque"
 text = "Play Pharaoh/Cleopatra"
 
-[node name="Options" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1253312963]
+[node name="ActivisionWebsite" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Options"
-
-[node name="ActivisionWebsite" type="Button" parent="CenterContainer/VBoxContainer" unique_id=778495934]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-disabled = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 140.0
+offset_right = 448.0
+offset_bottom = 165.0
+theme_type_variation = &"MenuPlaque"
 text = "Activision Website"
-
-[node name="MissionEditor" type="Button" parent="CenterContainer/VBoxContainer" unique_id=100262024]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
 disabled = true
-text = "Mission Editor"
 
-[node name="GreatestFamilies" type="Button" parent="CenterContainer/VBoxContainer" unique_id=399879203]
+[node name="MissionEditor" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
+layout_mode = 0
+offset_left = 192.0
+offset_top = 180.0
+offset_right = 448.0
+offset_bottom = 205.0
+theme_type_variation = &"MenuPlaque"
+text = "Mission Editor"
+disabled = true
+
+[node name="GreatestFamilies" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 220.0
+offset_right = 448.0
+offset_bottom = 245.0
+theme_type_variation = &"MenuPlaque"
 text = "Greatest Families"
 
-[node name="Quit" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1241132484]
+[node name="Options" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
+layout_mode = 0
+offset_left = 192.0
+offset_top = 260.0
+offset_right = 448.0
+offset_bottom = 285.0
+theme_type_variation = &"MenuPlaque"
+text = "Options"
+
+[node name="Quit" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 300.0
+offset_right = 448.0
+offset_bottom = 325.0
+theme_type_variation = &"MenuPlaque"
 text = "Quit"

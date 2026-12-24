@@ -26,7 +26,7 @@ public static class CampaignParser
         ["CLEOPATRAS_ALEXANDRIA"] = "Cleopatra's Capital",
     };
 
-    public record MmBriefing(string Caption, string MainText);
+    public record MmBriefing(string Title, string Caption, string MainText);
     public record CampaignSection(string Key, List<(int MissionId, int MmId)> Missions);
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
@@ -49,7 +49,7 @@ public static class CampaignParser
         {
             MmBriefing b = mmMap.TryGetValue(i, out var mmId) && briefings.TryGetValue(mmId, out var entry) ? entry : null;
             string year = years != null && i < years.Length ? years[i] : string.Empty;
-            missions[i] = new MissionDef(i, names[i], b?.Caption ?? string.Empty, year, b?.MainText ?? string.Empty);
+            missions[i] = new MissionDef(i, names[i], b?.Title ?? names[i], b?.Caption ?? string.Empty, year, b?.MainText ?? string.Empty);
         }
         return missions;
     }
@@ -212,6 +212,7 @@ public static class CampaignParser
         var lines = ReadLinesLatin1(path);
 
         int  section      = -1;
+        string title      = string.Empty;
         string caption    = string.Empty;
         var mainBuf       = new StringBuilder();
         bool inMain       = false;
@@ -219,7 +220,7 @@ public static class CampaignParser
         void CommitSection()
         {
             if (section >= 0)
-                result[section] = new MmBriefing(caption, CleanText(mainBuf.ToString()));
+                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()));
         }
 
         foreach (var line in lines)
@@ -245,6 +246,7 @@ public static class CampaignParser
                 int i = 1;
                 while (i < line.Length && char.IsDigit(line[i])) i++;
                 section = int.Parse(line[1..i]);
+                title    = string.Empty;
                 caption  = string.Empty;
                 mainBuf.Clear();
                 continue;
@@ -252,7 +254,11 @@ public static class CampaignParser
 
             if (section < 0) continue;
 
-            if (line.StartsWith("CAPTION_TEXT="))
+            if (line.StartsWith("TITLE_TEXT="))
+            {
+                title = ExtractQuotedValue(line["TITLE_TEXT=".Length..]);
+            }
+            else if (line.StartsWith("CAPTION_TEXT="))
             {
                 caption = ExtractQuotedValue(line["CAPTION_TEXT=".Length..]);
             }

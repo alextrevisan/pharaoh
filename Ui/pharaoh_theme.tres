@@ -1,0 +1,285 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalBlackOnLight.fnt" id="font_normal"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/LargeBlackOnLight.fnt" id="font_title"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalBlackOnDark.fnt" id="font_dark"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/LargeBlackOnDark.fnt" id="font_dark_title"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalWhiteOnDark.fnt" id="font_white"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt" id="font_yellow"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalBlue.fnt" id="font_blue"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/501-512;513-524;525-536;537-548;549-560;633-644.png" id="panel"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/714-716;721,0,717;720,719,718.png" id="button"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/722-724;729,0,725;728,727,726.png" id="button_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/221-223.png" id="menu"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/224-226.png" id="menu_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="check_on"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="check_off"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/394.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/395.png" id="up_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/396.png" id="up_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/398.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/399.png" id="down_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/400.png" id="down_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/21.png" id="left"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/20.png" id="left_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/19.png" id="right"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/18.png" id="right_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/260.png" id="grabber"]
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+content_margin_left = 11.0
+content_margin_top = 4.0
+content_margin_right = 3.0
+content_margin_bottom = 0.0
+texture = ExtResource("panel")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="inset"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="line_edit"]
+content_margin_left = 16.0
+content_margin_top = 3.0
+content_margin_right = 16.0
+content_margin_bottom = 3.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="button"]
+content_margin_left = 11.0
+content_margin_top = 4.0
+content_margin_right = 3.0
+content_margin_bottom = 0.0
+texture = ExtResource("button")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="button_pressed"]
+content_margin_left = 11.0
+content_margin_top = 4.0
+content_margin_right = 3.0
+content_margin_bottom = 0.0
+texture = ExtResource("button_pressed")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="menu"]
+content_margin_left = 0.0
+content_margin_top = 3.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("menu")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="menu_pressed"]
+content_margin_left = 0.0
+content_margin_top = 3.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("menu_pressed")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="scroll"]
+content_margin_left = 13.0
+content_margin_top = 4.0
+content_margin_right = 13.0
+content_margin_bottom = 3.0
+expand_margin_left = -4.0
+expand_margin_top = -1.0
+expand_margin_right = -3.0
+expand_margin_bottom = -1.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="hscroll"]
+content_margin_left = 0.0
+content_margin_top = 13.0
+content_margin_right = 0.0
+content_margin_bottom = 13.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="grabber"]
+content_margin_left = 13.0
+content_margin_top = 13.0
+content_margin_right = 13.0
+content_margin_bottom = 13.0
+texture = ExtResource("grabber")
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="vgrabber"]
+content_margin_left = 13.0
+content_margin_top = 13.0
+content_margin_right = 13.0
+content_margin_bottom = 13.0
+expand_margin_left = -7.0
+expand_margin_right = -6.0
+texture = ExtResource("grabber")
+axis_stretch_horizontal = 0
+axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="dialog"]
+content_margin_left = 15.0
+content_margin_top = 6.0
+content_margin_right = 15.0
+content_margin_bottom = 17.0
+texture = ExtResource("panel")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[resource]
+default_font = ExtResource("font_normal")
+default_font_size = 16
+Label/constants/line_spacing = -5
+BlueLabel/base_type = &"Label"
+BlueLabel/fonts/font = ExtResource("font_blue")
+DarkLabel/base_type = &"Label"
+DarkLabel/fonts/font = ExtResource("font_dark")
+DarkTitleLabel/base_type = &"Label"
+DarkTitleLabel/fonts/font = ExtResource("font_dark_title")
+TitleLabel/base_type = &"Label"
+TitleLabel/fonts/font = ExtResource("font_title")
+WhiteLabel/base_type = &"Label"
+WhiteLabel/fonts/font = ExtResource("font_white")
+YellowLabel/base_type = &"Label"
+YellowLabel/fonts/font = ExtResource("font_yellow")
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(1, 1, 1, 0.5)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/styles/normal = SubResource("button")
+Button/styles/hover = SubResource("button_pressed")
+Button/styles/pressed = SubResource("button_pressed")
+Button/styles/hover_pressed = SubResource("button_pressed")
+Button/styles/disabled = SubResource("button")
+Button/styles/focus = SubResource("empty")
+MenuPlaque/base_type = &"Button"
+MenuPlaque/styles/normal = SubResource("menu")
+MenuPlaque/styles/hover = SubResource("menu_pressed")
+MenuPlaque/styles/pressed = SubResource("menu_pressed")
+MenuPlaque/styles/hover_pressed = SubResource("menu_pressed")
+MenuPlaque/styles/disabled = SubResource("menu")
+MenuPlaque/styles/focus = SubResource("empty")
+CheckBox/icons/checked = ExtResource("check_on")
+CheckBox/icons/checked_disabled = ExtResource("check_on")
+CheckBox/icons/unchecked = ExtResource("check_off")
+CheckBox/icons/unchecked_disabled = ExtResource("check_off")
+CheckBox/styles/normal = SubResource("empty")
+CheckBox/styles/hover = SubResource("empty")
+CheckBox/styles/pressed = SubResource("empty")
+CheckBox/styles/hover_pressed = SubResource("empty")
+CheckBox/styles/disabled = SubResource("empty")
+CheckBox/styles/focus = SubResource("empty")
+IconButton/base_type = &"Button"
+IconButton/constants/h_separation = 8
+IconButton/styles/normal = SubResource("empty")
+IconButton/styles/hover = SubResource("empty")
+IconButton/styles/pressed = SubResource("empty")
+IconButton/styles/hover_pressed = SubResource("empty")
+IconButton/styles/disabled = SubResource("empty")
+IconButton/styles/focus = SubResource("empty")
+HScrollBar/icons/decrement = ExtResource("left")
+HScrollBar/icons/decrement_highlight = ExtResource("left")
+HScrollBar/icons/decrement_pressed = ExtResource("left_pressed")
+HScrollBar/icons/increment = ExtResource("right")
+HScrollBar/icons/increment_highlight = ExtResource("right")
+HScrollBar/icons/increment_pressed = ExtResource("right_pressed")
+HScrollBar/styles/grabber = SubResource("grabber")
+HScrollBar/styles/grabber_highlight = SubResource("grabber")
+HScrollBar/styles/grabber_pressed = SubResource("grabber")
+HScrollBar/styles/scroll = SubResource("hscroll")
+HScrollBar/styles/scroll_focus = SubResource("hscroll")
+VScrollBar/icons/decrement = ExtResource("up")
+VScrollBar/icons/decrement_highlight = ExtResource("up_hover")
+VScrollBar/icons/decrement_pressed = ExtResource("up_pressed")
+VScrollBar/icons/increment = ExtResource("down")
+VScrollBar/icons/increment_highlight = ExtResource("down_hover")
+VScrollBar/icons/increment_pressed = ExtResource("down_pressed")
+VScrollBar/styles/grabber = SubResource("vgrabber")
+VScrollBar/styles/grabber_highlight = SubResource("vgrabber")
+VScrollBar/styles/grabber_pressed = SubResource("vgrabber")
+VScrollBar/styles/scroll = SubResource("scroll")
+VScrollBar/styles/scroll_focus = SubResource("scroll")
+ItemList/colors/font_color = Color(0.25, 0.25, 0.25, 1)
+ItemList/colors/font_hovered_color = Color(0.6, 0.6, 0.6, 1)
+ItemList/colors/font_selected_color = Color(1, 1, 1, 1)
+ItemList/colors/guide_color = Color(0, 0, 0, 0)
+ItemList/constants/v_separation = 0
+ItemList/fonts/font = ExtResource("font_white")
+ItemList/styles/panel = SubResource("inset")
+ItemList/styles/selected = SubResource("empty")
+ItemList/styles/selected_focus = SubResource("empty")
+ItemList/styles/hovered = SubResource("empty")
+ItemList/styles/hovered_selected = SubResource("empty")
+ItemList/styles/hovered_selected_focus = SubResource("empty")
+ItemList/styles/cursor = SubResource("empty")
+ItemList/styles/cursor_unfocused = SubResource("empty")
+ItemList/styles/focus = SubResource("empty")
+LineEdit/colors/caret_color = Color(1, 1, 1, 1)
+LineEdit/colors/font_color = Color(1, 1, 1, 1)
+LineEdit/fonts/font = ExtResource("font_white")
+LineEdit/styles/normal = SubResource("line_edit")
+LineEdit/styles/focus = SubResource("line_edit")
+LineEdit/styles/read_only = SubResource("line_edit")
+Panel/styles/panel = SubResource("panel")
+PanelContainer/styles/panel = SubResource("dialog")
+InsetPanel/base_type = &"Panel"
+InsetPanel/styles/panel = SubResource("inset")

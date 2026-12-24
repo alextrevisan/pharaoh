@@ -1,122 +1,121 @@
 [gd_scene format=3 uid="uid://bln3k1la25hk0"]
 
-[ext_resource type="Script" uid="uid://dcd2y84xjr31i" path="res://Scripts/View/FamilyRegistry.cs" id="1_loeda"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/FE_Registry/653.png" id="bg_vfs"]
+[ext_resource type="Script" uid="uid://dcd2y84xjr31i" path="res://Scripts/View/FamilyRegistry.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/653.png" id="background_image"]
+[ext_resource type="Script" path="res://Scripts/View/TextList.cs" id="list"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_loeda"]
-viewport_path = NodePath("SubViewport")
-
-[node name="FamilyRegistry" type="Control" unique_id=1188663514]
+[node name="FamilyRegistry" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_loeda")
+theme = ExtResource("theme")
+script = ExtResource("script")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1457054367]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("ViewportTexture_loeda")
-
-[node name="SubViewport" type="SubViewport" parent="." unique_id=2037784609]
-size = Vector2i(1024, 768)
-
-[node name="Background" type="TextureRect" parent="SubViewport" unique_id=335352730]
-unique_name_in_owner = true
+[node name="Background" type="TextureRect" parent="."]
 texture_filter = 2
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -512.0
-offset_top = -384.0
-offset_right = 512.0
-offset_bottom = 384.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("bg_vfs")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="FamilyRegistryPanel" type="Panel" parent="." unique_id=1634195885]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -221.0
-offset_top = -150.0
-offset_right = 216.0
-offset_bottom = 174.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="FamilyRegistryPanel" unique_id=828377101]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
 
-[node name="FamilyRegistry" type="Label" parent="FamilyRegistryPanel/VBoxContainer" unique_id=43067986]
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 128.0
+offset_top = 40.0
+offset_right = 512.0
+offset_bottom = 408.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 136.0
+offset_top = 55.0
+offset_right = 488.0
+offset_bottom = 93.0
+theme_type_variation = &"TitleLabel"
 text = "Family Registry"
 horizontal_alignment = 1
 
-[node name="ItemList" type="ItemList" parent="FamilyRegistryPanel/VBoxContainer" unique_id=264080084]
+[node name="FamilyListScrollBar" type="VScrollBar" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-text_overrun_behavior = 1
+layout_mode = 0
+offset_left = 464.0
+offset_top = 121.0
+offset_right = 503.0
+offset_bottom = 326.0
 
-[node name="HBoxContainer" type="HBoxContainer" parent="FamilyRegistryPanel/VBoxContainer" unique_id=104247257]
-layout_mode = 2
-alignment = 1
-
-[node name="CreateFamily" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=1780729031]
+[node name="FamilyList" type="Panel" parent="Screen" node_paths=PackedStringArray("ScrollBar")]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 144.0
+offset_top = 120.0
+offset_right = 464.0
+offset_bottom = 328.0
+theme_type_variation = &"InsetPanel"
+script = ExtResource("list")
+ScrollBar = NodePath("../FamilyListScrollBar")
+TextOffset = Vector2(16, 5)
+
+[node name="CreateFamily" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 142.0
+offset_top = 332.0
+offset_right = 267.0
+offset_bottom = 357.0
 text = "Create Family"
 
-[node name="DeleteFamily" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2072539361]
+[node name="DeleteFamily" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 276.0
+offset_top = 332.0
+offset_right = 406.0
+offset_bottom = 357.0
 text = "Delete Family"
 
-[node name="Proceed" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer" unique_id=2092654054]
+[node name="Proceed" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 418.0
+offset_top = 332.0
+offset_right = 498.0
+offset_bottom = 357.0
 text = "Proceed"
 
-[node name="HBoxContainer2" type="HBoxContainer" parent="FamilyRegistryPanel/VBoxContainer" unique_id=269017525]
-layout_mode = 2
-alignment = 1
-
-[node name="ReturnToMainMenu" type="Button" parent="FamilyRegistryPanel/VBoxContainer/HBoxContainer2" unique_id=156602935]
+[node name="ReturnToMainMenu" type="Button" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 196.0
+offset_top = 362.0
+offset_right = 445.0
+offset_bottom = 387.0
 text = "Return to main menu"
