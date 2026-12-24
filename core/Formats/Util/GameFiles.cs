@@ -29,7 +29,7 @@ namespace Pharaoh.Core.Formats.Util
             return Directory.EnumerateFiles(directory)
                 .Where(p => string.Equals(Path.GetExtension(p), extension, StringComparison.OrdinalIgnoreCase)
                             && !Path.GetFileName(p).StartsWith("._"))
-                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
     }

@@ -35,8 +35,7 @@ public static class CampaignParser
     public static MissionDef[] BuildMissions(
         string[] names,
         List<CampaignSection> sections,
-        Dictionary<int, MmBriefing> briefings,
-        string[] years = null)
+        Dictionary<int, MmBriefing> briefings)
     {
         // Build missionId → mmId map (first occurrence wins)
         var mmMap = new Dictionary<int, int>();
@@ -48,8 +47,7 @@ public static class CampaignParser
         for (int i = 0; i < names.Length; i++)
         {
             MmBriefing b = mmMap.TryGetValue(i, out var mmId) && briefings.TryGetValue(mmId, out var entry) ? entry : null;
-            string year = years != null && i < years.Length ? years[i] : string.Empty;
-            missions[i] = new MissionDef(i, names[i], b?.Title ?? names[i], b?.Caption ?? string.Empty, year, b?.MainText ?? string.Empty);
+            missions[i] = new MissionDef(i, names[i], b?.Title ?? names[i], b?.Caption ?? string.Empty, b?.MainText ?? string.Empty);
         }
         return missions;
     }

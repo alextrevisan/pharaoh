@@ -12,4 +12,5 @@ public static class PharaohFiles
     public const string Campaigns = "campaign.txt";
     public const string Briefings = "Pharaoh_MM.txt";
     public const string Texts     = "Pharaoh_Text.txt";
+    public const string Scenarios = "mission1.pak";
 }

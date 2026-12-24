@@ -25,7 +25,10 @@ public partial class CustomMissions : Control
 		_list.Items   = _maps.Select(m => m.Name).ToArray();
 		play.Disabled = _maps.Length == 0;
 		if (_maps.Length == 0)
-			GetNode<Label>("%MapDescription").Text = "No maps were found in the Maps folder of your Pharaoh installation.";
+		{
+			GetNode<Control>("%Objectives").Visible = false;
+			GetNode<Label>("%Notice").Text = "No maps were found in the Maps folder of your Pharaoh installation.";
+		}
 		_list.Select(0);
 	}
 
@@ -37,13 +40,20 @@ public partial class CustomMissions : Control
 
 	private void ShowMap(int index)
 	{
-		GetNode<Label>("%MapTitle").Text       = _maps[index].Name;
-		GetNode<Label>("%MapSubtitle").Text    = _maps[index].Title;
-		GetNode<Label>("%MapDescription").Text = _maps[index].Description;
-		GetNode<ScrollContainer>("%DescriptionScroll").ScrollVertical = 0;
+		var map      = _maps[index];
+		var scenario = ScenarioFile.LoadMap(map.Path);
+
+		GetNode<ObjectivesPanel>("%Objectives").ShowScenario(map.Name, scenario?.Subtitle ?? map.Title, scenario);
+		GetNode<TextureRect>("%MapImage").Texture = scenario == null ? null : ScenarioText.Picture(scenario);
+		GetNode<Label>("%Notice").Text    = scenario == null ? "This map file could not be read." : string.Empty;
+		GetNode<BaseButton>("%Play").Disabled = scenario == null;
 	}
 
-	private void Play(int index) => GameLauncher.Start(this, new StartMap(_maps[index].Path));
+	private void Play(int index)
+	{
+		if (!GetNode<BaseButton>("%Play").Disabled)
+			GameLauncher.Start(this, new StartMap(_maps[index].Path));
+	}
 
 	private void GoBack() => GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 }

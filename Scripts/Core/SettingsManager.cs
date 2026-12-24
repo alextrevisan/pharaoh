@@ -14,6 +14,15 @@ public partial class SettingsManager : Node
 
     public bool UseDebanding { get; set; } = true;
 
+    private int _difficulty = Core.Difficulty.Normal;
+
+    /// <summary>Level of <see cref="Core.Difficulty"/>, limited to those that exist.</summary>
+    public int Difficulty
+    {
+        get => _difficulty;
+        set => _difficulty = Mathf.Clamp(value, 0, Core.Difficulty.Highest);
+    }
+
     [Signal]
     public delegate void SettingsChangedEventHandler();
 
@@ -25,7 +34,7 @@ public partial class SettingsManager : Node
 
     public void SaveSettings()
     {
-        var data = new SettingsData { UseDebanding = UseDebanding };
+        var data = new SettingsData { UseDebanding = UseDebanding, Difficulty = Difficulty };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
         file.StoreString(json);
@@ -44,6 +53,7 @@ public partial class SettingsManager : Node
             if (data != null)
             {
                 UseDebanding = data.UseDebanding;
+                Difficulty = data.Difficulty;
             }
         }
         catch
@@ -55,5 +65,6 @@ public partial class SettingsManager : Node
     private class SettingsData
     {
         public bool UseDebanding { get; set; }
+        public int Difficulty { get; set; } = Core.Difficulty.Normal;
     }
 }

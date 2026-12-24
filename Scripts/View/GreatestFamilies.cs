@@ -7,10 +7,7 @@ namespace pharaoh.Scripts.View;
 /// <summary>High score table, read from highscore.jas.</summary>
 public partial class GreatestFamilies : Control
 {
-	private const int TextSection           = 296;
-	private const int DifficultyTextSection = 153;
-
-	private static readonly string[] Difficulties = ["Very easy", "Easy", "Normal", "Hard", "Very hard"];
+	private const int TextSection = 296;
 
 	public override void _Ready()
 	{
@@ -23,8 +20,7 @@ public partial class GreatestFamilies : Control
 		empty.Visible = scores.Length == 0;
 
 		foreach (var score in scores)
-			AddRow(MissionName(score.MissionId), score.Family, DifficultyName(score.Difficulty), score.Score.ToString());
-
+			AddRow(MissionName(score.MissionId), score.Family, Difficulty.Name(score.Difficulty), score.Score.ToString());
 	}
 
 	public override void _Input(InputEvent @event)
@@ -35,11 +31,6 @@ public partial class GreatestFamilies : Control
 
 	private static string MissionName(int id) =>
 		id >= 0 && id < MissionData.Missions.Length ? MissionData.Missions[id].Name : string.Empty;
-
-	private static string DifficultyName(int level) =>
-		level >= 0 && level < Difficulties.Length
-			? GameText.Get(DifficultyTextSection, level + 1, Difficulties[level])
-			: string.Empty;
 
 	private void AddRow(params string[] cells)
 	{

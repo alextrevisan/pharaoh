@@ -25,6 +25,13 @@ public class GameFilesTests : IDisposable
     }
 
     [Fact]
+    public void List_ComparesNamesWithoutExtension()
+    {
+        foreach (string name in new[] { "Sandbox Bent.map", "Sandbox.map" }) File.WriteAllText(Path.Combine(_dir, name), "");
+        Assert.Equal(["Sandbox.map", "Sandbox Bent.map"], GameFiles.List(_dir, ".map").Select(Path.GetFileName));
+    }
+
+    [Fact]
     public void List_SortsAndSkipsMacMetadata()
     {
         Assert.Equal(["a.SG3", "B.sg3"], GameFiles.List(_dir, ".sg3").Select(Path.GetFileName));

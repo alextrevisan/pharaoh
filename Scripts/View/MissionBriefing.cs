@@ -1,4 +1,6 @@
+using System.Linq;
 using Godot;
+using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 
@@ -7,7 +9,12 @@ namespace pharaoh.Scripts.View;
 /// <summary>Presents the mission chosen in Explore History before starting it.</summary>
 public partial class MissionBriefing : Control
 {
+	private const int TextSection = 62;
+
 	private const string Indent = "        ";
+
+	// First hint of each tutorial mission (lines of section 62). The other missions have none.
+	private static readonly int[] TutorialHints = [21, 24, 28, 33, 31];
 
 	public static int MissionId { get; set; }
 
@@ -16,7 +23,15 @@ public partial class MissionBriefing : Control
 		var mission = MissionData.Missions[MissionId];
 		GetNode<Label>("%Title").Text       = mission.Title;
 		GetNode<Label>("%Subtitle").Text    = mission.Subtitle;
-		GetNode<Label>("%Description").Text = Indent + mission.Description.Replace("\n\n", "\n" + Indent);
+		GetNode<Label>("%Description").Text = "\n" + Indent + mission.Description.Replace("\n\n", "\n" + Indent);
+		GetNode<Label>("%ObjectivesTitle").Text = GameText.Get(TextSection, 10, "Objectives");
+
+		string[] goals = MissionData.GetScenario(MissionId) is { } scenario ? Goals(scenario) : [];
+		var boxes = GetNode("%Goals").GetChildren();
+		for (int i = 0; i < boxes.Count; i++)
+			ShowBox((Control)boxes[i], goals.ElementAtOrDefault(i));
+		ShowBox(GetNode<Control>("%Hint"), MissionId < TutorialHints.Length
+			? GameText.Get(TextSection, TutorialHints[MissionId], string.Empty) : string.Empty);
 
 		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId));
 	}
@@ -25,6 +40,26 @@ public partial class MissionBriefing : Control
 	{
 		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
 			GoBack();
+	}
+
+	private static string[] Goals(Scenario s) => new[]
+	{
+		Goal(11, "Population of", s.Population),
+		// In the original, a box that starts with a number has a space before it.
+		s.HousingCount == 0 ? string.Empty : " " + ScenarioText.HousingGoal(s),
+		Goal(12, "Culture rating of", s.Culture),
+		Goal(13, "Prosperity rating of", s.Prosperity),
+		Goal(14, "Monument rating of", s.Monument),
+		Goal(15, "Kingdom rating of", s.Kingdom),
+	}.Where(goal => goal != string.Empty).ToArray();
+
+	private static string Goal(int text, string fallback, int? value) =>
+		value == null ? string.Empty : $"{GameText.Get(TextSection, text, fallback)} {value}";
+
+	private static void ShowBox(Control box, string text)
+	{
+		box.Visible = !string.IsNullOrEmpty(text);
+		box.GetNode<Label>("Text").Text = text ?? string.Empty;
 	}
 
 	private void GoBack() => GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");

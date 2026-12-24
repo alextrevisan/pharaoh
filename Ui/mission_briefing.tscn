@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/506.png" id="background_image"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
+[ext_resource type="PackedScene" path="res://Ui/difficulty_selector.tscn" id="difficulty"]
 
 [node name="MissionBriefing" type="Control"]
 layout_mode = 3
@@ -72,11 +73,172 @@ offset_right = 592.0
 offset_bottom = 83.0
 text = "Subtitle"
 
-[node name="DescriptionFrame" type="Panel" parent="Screen"]
+[node name="ObjectivesFrame" type="Panel" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 32.0
 offset_top = 80.0
+offset_right = 608.0
+offset_bottom = 176.0
+theme_type_variation = &"InsetPanel"
+
+[node name="ObjectivesTitle" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 85.0
+offset_right = 288.0
+offset_bottom = 109.0
+theme_type_variation = &"WhiteLabel"
+text = "Objectives"
+
+[node name="Goals" type="Control" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 480.0
+mouse_filter = 2
+
+[node name="Goal1" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 106.0
+offset_right = 288.0
+offset_bottom = 126.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Goal2" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 304.0
+offset_top = 106.0
+offset_right = 544.0
+offset_bottom = 126.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Goal3" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 128.0
+offset_right = 288.0
+offset_bottom = 148.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Goal4" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 304.0
+offset_top = 128.0
+offset_right = 544.0
+offset_bottom = 148.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Goal5" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 150.0
+offset_right = 288.0
+offset_bottom = 170.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal5"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Goal6" type="Panel" parent="Screen/Goals"]
+layout_mode = 0
+offset_left = 304.0
+offset_top = 150.0
+offset_right = 544.0
+offset_bottom = 170.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Goals/Goal6"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Hint" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 150.0
+offset_right = 592.0
+offset_bottom = 170.0
+theme_type_variation = &"GoalBox"
+
+[node name="Text" type="Label" parent="Screen/Hint"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 0.0
+offset_bottom = 4.0
+theme_type_variation = &"YellowLabel"
+
+[node name="Difficulty" parent="Screen" instance=ExtResource("difficulty")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 126.0
+offset_top = 429.0
+offset_right = 366.0
+offset_bottom = 453.0
+
+[node name="DescriptionFrame" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 184.0
 offset_right = 560.0
 offset_bottom = 424.0
 theme_type_variation = &"InsetPanel"
@@ -85,7 +247,7 @@ theme_type_variation = &"InsetPanel"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 48.0
-offset_top = 92.0
+offset_top = 196.0
 offset_right = 603.0
 offset_bottom = 412.0
 horizontal_scroll_mode = 0
@@ -95,7 +257,7 @@ vertical_scroll_mode = 4
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/margin_right = 14
+theme_override_constants/margin_right = 8
 
 [node name="Description" type="Label" parent="Screen/DescriptionScroll/DescriptionMargin"]
 unique_name_in_owner = true

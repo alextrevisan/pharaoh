@@ -32,6 +32,12 @@ func right_click() -> Node:
 func write(path: String, bytes: PackedByteArray) -> void:
 	FileAccess.open(path, FileAccess.WRITE).store_buffer(bytes)
 
+func texts(node: Node, names: Array) -> Array:
+	return names.map(func(n): return node.get_node("%" + n).text)
+
+func goals(briefing: Node) -> Array:
+	return briefing.get_node("%Goals").get_children().filter(func(b): return b.visible).map(func(b): return b.get_node("Text").text.replace("  ", " ").strip_edges())
+
 func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
@@ -70,12 +76,34 @@ func run() -> void:
 	check("the list has 53 missions", missions.Items.size() == 53 and missions.Selected == 0)
 	missions.Select(52)
 	await settle()
-	check("the last mission shows name, year and scrolls the list", s.get_node("%MissionTitle").text == "Actium"
-		and s.get_node("%MissionYear").text == "35 BC" and s.get_node("%MissionListScrollBar").value > 0)
+	var panel := s.get_node("%Objectives")
+	check("the last mission shows its name and year and scrolls the list", panel.get_node("%Title").text == "Actium"
+		and panel.get_node("%Year").text == "35 BC" and s.get_node("%MissionListScrollBar").value > 0)
+	check("objectives start hidden", not panel.get_node("%Details").visible and s.get_node("%MissionDesc").text != "")
+	await press(s, "ShowObjectives")
+	missions.Select(21)
+	await settle()
+	check("the button shows the objectives, also when changing missions", panel.get_node("%Details").visible
+		and s.get_node("%ShowObjectives").text == "Show Prior Results" and s.get_node("%MissionDesc").text == "")
+	check("objectives of Dunqul Oasis", texts(panel, ["Subtitle", "Year", "Climate", "Land", "Military", "MissionDifficulty", "Culture", "Prosperity", "Kingdom", "People", "Housing", "Years", "Monument1"])
+		== ["The Kushite Threat", "2246 BC", "Arid climate", "Very large land", "Some military activity", "Somewhat easy mission",
+		"20  Culture", "20  Prosperity", "80  Kingdom", "3500  People", "", "", "Small Obelisk"])
+	var difficulty := panel.get_node("%Difficulty")
+	check("difficulty starts at Normal", difficulty.get_node("%Level").text == "Difficulty Level Normal")
+	for i in 4: await press(difficulty, "Up")
+	check("difficulty stops at Very hard", difficulty.get_node("%Level").text == "Difficulty Level Very hard")
+	missions.Select(27)
+	s = await press(s, "Play")
+	check("the briefing keeps the difficulty", s.get_node("%Difficulty").get_node("%Level").text == "Difficulty Level Very hard")
+	check("the briefing shows the six goals", goals(s) == ["Population of 7500", "6 Stately Manors", "Culture rating of 60",
+		"Prosperity rating of 60", "Monument rating of 33", "Kingdom rating of 85"] and not s.get_node("%Hint").visible)
+	s = await right_click()
 	await press(s, "PredynasticPeriod")
 	s = await press(s, "Play")
 	check("Play opens the briefing", s.name == "MissionBriefing" and s.get_node("%Title").text == "Nubt"
 		and s.get_node("%Subtitle").text == "A Village is Born" and s.get_node("%Description").text != "")
+	check("the Nubt briefing shows the goal and the hint", goals(s) == ["6 Meager Shanties"]
+		and s.get_node("%Hint/Text").text == "Create an area of housing, and watch immigrants arrive")
 	await press(s, "Continue")
 	check("Continue says the city does not exist", s.has_node("ConfirmDialog"))
 	await right_click()
@@ -105,7 +133,12 @@ func run() -> void:
 	var maps = s.get_node("%MapList")
 	check("lists %d maps" % maps.Items.size(), maps.Items.size() > 0 and not s.get_node("%Play").disabled)
 	maps.Select(1)
-	check("selecting shows the map", s.get_node("%MapTitle").text == maps.Items[1])
+	check("selecting shows the map", s.get_node("%Objectives").get_node("%Title").text == maps.Items[1])
+	check("the map has a picture", s.get_node("%MapImage").texture != null)
+	maps.Select(maps.Items.find("Sandbox"))
+	await settle()
+	var map := s.get_node("%Objectives")
+	check("open play explains that there are no goals", map.get_node("%OpenPlay").text != "" and not map.get_node("%WinConditions").visible)
 	await press(s, "Play")
 	check("Play on a map reaches the launcher", s.has_node("ConfirmDialog"))
 

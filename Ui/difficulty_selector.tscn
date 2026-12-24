@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/DifficultySelector.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/742.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/743.png" id="up_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/744.png" id="up_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/745.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/746.png" id="down_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/747.png" id="down_pressed"]
+
+[node name="DifficultySelector" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 240.0
+offset_bottom = 24.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Up" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 3.0
+offset_right = 17.0
+offset_bottom = 20.0
+texture_normal = ExtResource("up")
+texture_pressed = ExtResource("up_pressed")
+texture_hover = ExtResource("up_hover")
+
+[node name="Down" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 17.0
+offset_top = 3.0
+offset_right = 34.0
+offset_bottom = 20.0
+texture_normal = ExtResource("down")
+texture_pressed = ExtResource("down_pressed")
+texture_hover = ExtResource("down_hover")
+
+[node name="Level" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 41.0
+offset_top = 0.0
+offset_right = 240.0
+offset_bottom = 24.0
+theme_type_variation = &"DarkLabel"
+text = "Difficulty Level Normal"

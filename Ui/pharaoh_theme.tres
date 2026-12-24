@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/722-724;729,0,725;728,727,726.png" id="button_pressed"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/221-223.png" id="menu"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/224-226.png" id="menu_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="goal_box"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="check_on"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="check_off"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/394.png" id="up"]
@@ -117,6 +118,13 @@ texture_margin_right = 4.0
 texture_margin_bottom = 4.0
 axis_stretch_horizontal = 0
 axis_stretch_vertical = 0
+
+[sub_resource type="StyleBoxTexture" id="goal_box"]
+texture = ExtResource("goal_box")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxTexture" id="scroll"]
 content_margin_left = 13.0
@@ -283,3 +291,5 @@ Panel/styles/panel = SubResource("panel")
 PanelContainer/styles/panel = SubResource("dialog")
 InsetPanel/base_type = &"Panel"
 InsetPanel/styles/panel = SubResource("inset")
+GoalBox/base_type = &"Panel"
+GoalBox/styles/panel = SubResource("goal_box")

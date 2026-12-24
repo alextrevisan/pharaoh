@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://Scripts/View/TextList.cs" id="list"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="exit"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
+[ext_resource type="PackedScene" path="res://Ui/objectives_panel.tscn" id="objectives"]
 
 [sub_resource type="ButtonGroup" id="tabs"]
 
@@ -258,35 +259,13 @@ script = ExtResource("list")
 ScrollBar = NodePath("../MissionListScrollBar")
 TextOffset = Vector2(9, 12)
 
-[node name="MissionTitle" type="Label" parent="Screen/IndividualMode"]
+[node name="Objectives" parent="Screen/IndividualMode" instance=ExtResource("objectives")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 337.0
-offset_top = 62.0
-offset_right = 593.0
-offset_bottom = 86.0
-theme_type_variation = &"DarkLabel"
-horizontal_alignment = 1
-
-[node name="MissionSubtitle" type="Label" parent="Screen/IndividualMode"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 336.0
-offset_top = 82.0
-offset_right = 592.0
-offset_bottom = 106.0
-theme_type_variation = &"WhiteLabel"
-horizontal_alignment = 1
-
-[node name="MissionYear" type="Label" parent="Screen/IndividualMode"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 327.0
-offset_top = 102.0
-offset_right = 583.0
-offset_bottom = 126.0
-theme_type_variation = &"DarkLabel"
-horizontal_alignment = 1
+offset_left = 320.0
+offset_top = 20.0
+offset_right = 600.0
+offset_bottom = 420.0
 
 [node name="MissionDesc" type="Label" parent="Screen/IndividualMode"]
 unique_name_in_owner = true
@@ -306,7 +285,6 @@ offset_left = 350.0
 offset_top = 410.0
 offset_right = 599.0
 offset_bottom = 435.0
-disabled = true
 text = "Show Mission Objectives"
 
 [node name="Exit" type="Button" parent="Screen"]

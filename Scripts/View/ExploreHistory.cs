@@ -24,24 +24,12 @@ public partial class ExploreHistory : Control
 		["%CleopaptrasCapital"] = "CLEOPATRAS_ALEXANDRIA",
 	};
 
-	// In the original, every mission of a campaign shows the same picture.
-	private static readonly Dictionary<string, string> Pictures = new()
-	{
-		[FirstCampaign]           = "vfs://Pharaoh_Unloaded.sg3/634.png",
-		["ARCHAIC_PERIOD"]        = "vfs://Pharaoh_Unloaded.sg3/635.png",
-		["OLD_KINGDOM"]           = "vfs://Pharaoh_Unloaded.sg3/636.png",
-		["MIDDLE_KINGDOM"]        = "vfs://Pharaoh_Unloaded.sg3/637.png",
-		["NEW_KINGDOM"]           = "vfs://Pharaoh_Unloaded.sg3/638.png",
-		["VALLEY_OF_THE_KINGS"]   = "vfs://Expansion.sg3/868.png",
-		["ANCIENT_CONQUERORS"]    = "vfs://Expansion.sg3/869.png",
-		["RAMSES_II"]             = "vfs://Expansion.sg3/866.png",
-		["CLEOPATRAS_ALEXANDRIA"] = "vfs://Expansion.sg3/871.png",
-	};
 
 	/// <summary>In Begin/Resume Family History, only unlocks the mission after those already won.</summary>
 	public static bool MissionsLocked { get; set; }
 
 	private byte[]     _progress;
+	private bool       _showObjectives;
 	private BaseButton _play;
 	private TextList   _missions;
 	private string     _campaign = FirstCampaign;
@@ -63,8 +51,11 @@ public partial class ExploreHistory : Control
 		GetNode<BaseButton>("%Exit").Pressed           += GoBack;
 		_play.Pressed += OnPlay;
 
+		var toggle = GetNode<Button>("%ShowObjectives");
+		toggle.Disabled = MissionData.GetScenario(0) == null;
+		toggle.Pressed += ToggleObjectives;
+
 		_play.Disabled = true;
-		GetNode<TextureRect>("%MissionImage").Texture = GD.Load<Texture2D>(Pictures[FirstCampaign]);
 		if (MissionData.MissingFiles is { Length: > 0 } missing)
 			GetNode<Label>("%CampaignText").Text = $"Not found in the Pharaoh folder: {string.Join(", ", missing)}";
 
@@ -95,16 +86,26 @@ public partial class ExploreHistory : Control
 		else ShowCampaign(_campaign);
 	}
 
+	private void ToggleObjectives()
+	{
+		_showObjectives = !_showObjectives;
+		ShowMission(_selectedMissionId);
+	}
+
 	private void ShowMission(int missionId)
 	{
-		var mission = MissionData.Missions[missionId];
-		Select(missionId, MissionData.Pharaoh.Concat(MissionData.Cleopatra)
-			.FirstOrDefault(c => c.MissionIds.Contains(missionId))?.Key);
+		var mission  = MissionData.Missions[missionId];
+		var scenario = MissionData.GetScenario(missionId);
+		Select(missionId);
 
-		GetNode<Label>("%MissionTitle").Text    = mission.Name;
-		GetNode<Label>("%MissionSubtitle").Text = mission.Subtitle;
-		GetNode<Label>("%MissionYear").Text     = mission.Year;
-		GetNode<Label>("%MissionDesc").Text     = PlayerDat.IsMissionCompleted(_progress, missionId) ? mission.Description
+		var objectives = GetNode<ObjectivesPanel>("%Objectives");
+		objectives.ShowScenario(mission.Name, scenario?.Subtitle ?? mission.Subtitle, scenario);
+		objectives.ShowDetails(_showObjectives);
+		GetNode<Button>("%ShowObjectives").Text = _showObjectives
+			? GameText.Get(44, 220, "Show Prior Results")
+			: GameText.Get(44, 221, "Show Mission Objectives");
+		GetNode<Label>("%MissionDesc").Text = _showObjectives ? string.Empty
+			: PlayerDat.IsMissionCompleted(_progress, missionId) ? mission.Description
 			: _play.Disabled ? GameText.Get(294, 40, "You can only replay missions after you complete them successfully.")
 			: MissionData.NeverPlayedText;
 	}
@@ -115,19 +116,19 @@ public partial class ExploreHistory : Control
 		if (MissionData.FindCampaign(key) is not { MissionIds.Length: > 0 } campaign) return;
 
 		_campaign = key;
-		Select(campaign.MissionIds[0], key);
+		Select(campaign.MissionIds[0]);
 		GetNode<Label>("%CampaignTitle").Text = campaign.Name;
 		GetNode<Label>("%CampaignText").Text  = _play.Disabled ? campaign.SelectionText : campaign.Description;
 	}
 
-	private void Select(int missionId, string campaign)
+	private void Select(int missionId)
 	{
 		_selectedMissionId = missionId;
 		// Simplification: ignores the alternative paths in campaign.txt (choice=).
 		_play.Disabled = MissionsLocked && missionId > 0
 			&& !PlayerDat.IsMissionCompleted(_progress, missionId)
 			&& !PlayerDat.IsMissionCompleted(_progress, missionId - 1);
-		if (campaign != null && Pictures.TryGetValue(campaign, out string picture))
-			GetNode<TextureRect>("%MissionImage").Texture = GD.Load<Texture2D>(picture);
+		if (MissionData.GetScenario(missionId) is { } scenario)
+			GetNode<TextureRect>("%MissionImage").Texture = ScenarioText.Picture(scenario);
 	}
 }

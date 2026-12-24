@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://Scripts/View/TextList.cs" id="list"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="exit"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
+[ext_resource type="PackedScene" path="res://Ui/objectives_panel.tscn" id="objectives"]
 
 [node name="CustomMissions" type="Control"]
 layout_mode = 3
@@ -67,39 +68,29 @@ script = ExtResource("list")
 ScrollBar = NodePath("../MapListScrollBar")
 TextOffset = Vector2(9, 12)
 
-[node name="MapTitle" type="Label" parent="Screen"]
+[node name="MapImage" type="TextureRect" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 336.0
-offset_top = 62.0
-offset_right = 612.0
-offset_bottom = 86.0
-theme_type_variation = &"DarkLabel"
-horizontal_alignment = 1
+offset_left = 78.0
+offset_top = 36.0
+offset_right = 259.0
+offset_bottom = 176.0
 
-[node name="MapSubtitle" type="Label" parent="Screen"]
+[node name="Objectives" parent="Screen" instance=ExtResource("objectives")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 336.0
-offset_top = 83.0
-offset_right = 612.0
-offset_bottom = 107.0
-theme_type_variation = &"WhiteLabel"
-horizontal_alignment = 1
+offset_left = 320.0
+offset_top = 20.0
+offset_right = 600.0
+offset_bottom = 420.0
 
-[node name="DescriptionScroll" type="ScrollContainer" parent="Screen"]
+[node name="Notice" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 346.0
 offset_top = 122.0
 offset_right = 610.0
 offset_bottom = 412.0
-horizontal_scroll_mode = 0
-
-[node name="MapDescription" type="Label" parent="Screen/DescriptionScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"DarkLabel"
 autowrap_mode = 2
 
