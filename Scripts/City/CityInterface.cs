@@ -90,7 +90,7 @@ public partial class CityInterface : Control
 		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () => ShowPanel(false));
 		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
 		OnPressed("%OverlaysButton", 11, "Select a city overlay report", NotAvailable);
-		OnPressed("%WorldMap", 42, "Go to the map of the world", NotAvailable);
+		OnPressed("%WorldMap", 42, "Go to the map of the world", OpenKingdom);
 		OnPressed("%OverseersButton", 41, "Visit your overseers", () => Visit(_lastOverseer));
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
 		SetTip("%Messages", 33, "View messages");
@@ -298,7 +298,31 @@ public partial class CityInterface : Control
 		var window = GD.Load<PackedScene>("res://Ui/overseers.tscn").Instantiate<Overseers>();
 		_dialogs.AddChild(window);
 		window.Changed += each => _lastOverseer = each;
+		window.MapAsked += () =>
+		{
+			window.QueueFree();
+			OpenKingdom();
+		};
 		window.Open(overseer, _city, _life);
+	}
+
+	/// <summary>The map of the kingdom. The missions with nobody to trade with do not have it.</summary>
+	private void OpenKingdom()
+	{
+		if (_city == null || !_city.Commerce.Partners.Any())
+		{
+			Warn(GameText.Get(19, 11, "Not available in this assignment!"));
+			return;
+		}
+		var map = GD.Load<PackedScene>("res://Ui/kingdom_map.tscn").Instantiate<KingdomMap>();
+		_dialogs.AddChild(map);
+		map.RouteOpened   += () => ShowFunds(_city.Funds);
+		map.OverseerAsked += () =>
+		{
+			map.QueueFree();
+			Visit(Overseers.Commerce);
+		};
+		map.Open(_city);
 	}
 
 	/// <summary>What the tutorial suggests doing now, by its line of the texts, or null.</summary>

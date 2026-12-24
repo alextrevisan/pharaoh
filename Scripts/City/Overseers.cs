@@ -17,13 +17,15 @@ public abstract partial class OverseerReport : Control
 public partial class Overseers : Control
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
-	public const int Ratings = 3, Treasury = 10;
+	public const int Ratings = 3, Commerce = 4, Treasury = 10;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
 	private const int Menu = 4, Tips = 68; // text sections
 
 	/// <summary>Another tab was chosen.</summary>
 	public event Action<int> Changed;
+	/// <summary>The player wants to see the map of the kingdom.</summary>
+	public event Action MapAsked;
 
 	/// <summary>The report of each overseer, or null for those that do not exist yet.</summary>
 	[Export] public PackedScene[] Reports { get; set; } = [];
@@ -32,7 +34,7 @@ public partial class Overseers : Control
 	private CityLife _life;
 	private TextureButton[] _tabs;
 
-	public static bool IsReady(int overseer) => overseer is Ratings or Treasury;
+	public static bool IsReady(int overseer) => overseer is Ratings or Commerce or Treasury;
 
 	/// <summary>The missions that ask for no rating do not have its overseer.</summary>
 	public static bool IsIn(int overseer, SavedCity city) => overseer != Ratings
@@ -64,6 +66,7 @@ public partial class Overseers : Control
 		foreach (var old in place.GetChildren()) old.QueueFree();
 		var report = Reports[overseer].Instantiate<OverseerReport>();
 		place.AddChild(report);
+		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
 	}

@@ -220,6 +220,28 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Lines of the section of texts about ratings that explain one of them.</summary>
         public IReadOnlyList<int> AdviceOn(Rating rating) => _ratings.AdviceOn(rating);
 
+        /// <summary>The resources that the city may make or trade.</summary>
+        public IReadOnlyList<int> Goods => Enumerable.Range(1, Commerce.Resources - 1).Where(resource => resource != Building.Gold
+            && (_city.Commerce.CanBuy(resource) || _city.Commerce.CanSell(resource) || CanMake(resource))).ToArray();
+
+        /// <summary>The mission lets the city make it, now or after a lesson.</summary>
+        public bool CanMake(int resource) =>
+            BuildingCatalog.All.Any(kind => BuildingCatalog.ResourceOf(kind.Type) == resource && _city.Permissions.WillAllow(kind.Type));
+
+        /// <summary>What the storage yards have of it.</summary>
+        public int StockOf(int resource) => _storage.StockOf(resource);
+
+        /// <summary>Loads of it that the overseer of commerce finds enough.</summary>
+        public int EnoughOf(int resource) => _caravans.EnoughOf(resource);
+
+        /// <summary>Buildings that make it: how many have workers, and how many do not.</summary>
+        public (int Working, int Idle) IndustriesOf(int resource)
+        {
+            var makers  = _city.Buildings().Where(b => !b.IsHouse && BuildingCatalog.ResourceOf(b.Type) == resource).ToArray();
+            int working = makers.Count(b => b.Workers > 0);
+            return (working, makers.Length - working);
+        }
+
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
 

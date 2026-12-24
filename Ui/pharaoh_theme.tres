@@ -251,6 +251,14 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.55, 0.2, 0.08, 1)
 
+[sub_resource type="StyleBoxFlat" id="row_hover"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.1, 0.03, 1)
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
@@ -402,3 +410,22 @@ Hint/fonts/font = ExtResource("font_white")
 Hint/styles/normal = SubResource("hint")
 Warning/base_type = &"Label"
 Warning/styles/normal = SubResource("warning")
+RowButton/base_type = &"Button"
+RowButton/styles/disabled = SubResource("empty")
+RowButton/styles/focus = SubResource("empty")
+RowButton/styles/hover = SubResource("row_hover")
+RowButton/styles/hover_pressed = SubResource("row_hover")
+RowButton/styles/normal = SubResource("empty")
+RowButton/styles/pressed = SubResource("row_hover")
+SmallLabel/base_type = &"Label"
+SmallLabel/colors/font_color = Color(0, 0, 0, 1)
+SmallLabel/fonts/font = ExtResource("font_small")
+MapCity/base_type = &"Label"
+MapCity/colors/font_color = Color(0.52, 0.21, 0.1, 1)
+MapCity/fonts/font = ExtResource("font_small")
+MapRegion/base_type = &"Label"
+MapRegion/colors/font_color = Color(0.65, 0.33, 0.29, 1)
+MapRegion/colors/font_shadow_color = Color(0, 0, 0, 1)
+MapRegion/constants/shadow_offset_x = 1
+MapRegion/constants/shadow_offset_y = 1
+MapRegion/fonts/font = ExtResource("font_small")

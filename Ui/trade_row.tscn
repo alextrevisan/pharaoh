@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/477.png" id="icon"]
+
+[node name="TradeRow" type="Button"]
+custom_minimum_size = Vector2(570, 22)
+focus_mode = 0
+theme = ExtResource("theme")
+theme_type_variation = &"RowButton"
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 4.0
+offset_right = 22.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = ExtResource("icon")
+stretch_mode = 3
+
+[node name="Name" type="Label" parent="."]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 1.0
+offset_right = 150.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 0
+
+[node name="Stock" type="Label" parent="."]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 1.0
+offset_right = 220.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Stockpiled" type="Label" parent="."]
+layout_mode = 0
+offset_left = 212.0
+offset_top = 1.0
+offset_right = 304.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 0
+
+[node name="Order" type="Label" parent="."]
+layout_mode = 0
+offset_left = 305.0
+offset_top = 1.0
+offset_right = 568.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 0
+
+[node name="Buyer" type="Label" parent="."]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 1.0
+offset_right = 260.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Seller" type="Label" parent="."]
+layout_mode = 0
+offset_left = 260.0
+offset_top = 1.0
+offset_right = 360.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Unit" type="Label" parent="."]
+layout_mode = 0
+offset_left = 405.0
+offset_top = 1.0
+offset_right = 568.0
+offset_bottom = 23.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 0

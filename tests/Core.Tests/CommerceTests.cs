@@ -176,4 +176,56 @@ public class CommerceTests
         Assert.Empty(_city.Figures());
         Assert.All(Enumerable.Range(0, TradeCity.Slots), slot => Assert.Equal(0, City(Partner).Trader(slot)));
     }
+
+    [Fact]
+    public void WhatCanBeTradedNowDependsOnTheOpenRoutes()
+    {
+        Assert.False(_city.Commerce.CanBuy(Bricks, isOpen: true));
+        Open(Partner);
+        Assert.True(_city.Commerce.CanBuy(Bricks, isOpen: true));
+        Assert.True(_city.Commerce.CanSell(Papyrus, isOpen: true));
+        Assert.Contains(Bricks, _life.Goods);
+        Assert.Contains(Papyrus, _life.Goods);
+    }
+
+    [Theory]
+    [InlineData(13787)]
+    [InlineData(14326)] // some files number the same image further
+    public void TheMapShowsCitiesAndRegions(int image)
+    {
+        var map = _city.File[142];
+        Mark(Partner + 10, 1, 489, image);
+        Mark(30, 2, 520, 0);
+        map[30 * 98 + 25] = 7;
+        Mark(31, 1, 600, image); // of no city
+
+        var marks = _city.Commerce.Marks.ToArray();
+        Assert.Equal(2, marks.Length);
+        Assert.Equal((489, 350, Partner), (marks[0].X, marks[0].Y, marks[0].City!.Value.Number));
+        Assert.Equal(new GameImage("Pharaoh_General", 2080), marks[0].Image);
+        Assert.Null(marks[1].City);
+        Assert.Equal(7, marks[1].Name);
+
+        void Mark(int number, byte type, short x, int picture)
+        {
+            int at = number * 98;
+            (map[at], map[at + 1]) = (type, 1);
+            BitConverter.TryWriteBytes(map.AsSpan(at + 4), x);
+            BitConverter.TryWriteBytes(map.AsSpan(at + 6), (short)350);
+            BitConverter.TryWriteBytes(map.AsSpan(at + 12), (short)picture);
+        }
+    }
+
+    [Fact]
+    public void ARouteHasTheWayOnTheMap()
+    {
+        var path = _city.File[143].AsSpan(Partner * 324, 324);
+        BitConverter.TryWriteBytes(path[8..], (ushort)508);
+        BitConverter.TryWriteBytes(path[10..], (ushort)382);
+        BitConverter.TryWriteBytes(path[14..], (ushort)520);
+        BitConverter.TryWriteBytes(path[16..], (ushort)399);
+        path[321] = 2;
+        Assert.Equal([(508, 382), (520, 399)], _city.Commerce.PathOf(City(Partner)));
+        Assert.Empty(_city.Commerce.PathOf(City(SeaPartner)));
+    }
 }

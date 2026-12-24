@@ -1,0 +1,387 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/KingdomMap.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Empire.sg3/200.png" id="kingdom"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/1972.png" id="point"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2027.png" id="side"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2028.png" id="bar"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2029.png" id="corner"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2030.png" id="ground"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/439.png" id="overseer"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/440.png" id="overseer_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/441.png" id="overseer_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+
+[node name="KingdomMap" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+Point = ExtResource("point")
+
+[node name="Ground" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 0
+texture = ExtResource("ground")
+stretch_mode = 1
+
+[node name="View" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -130.0
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 3
+
+[node name="Kingdom" type="TextureRect" parent="View"]
+layout_mode = 2
+texture = ExtResource("kingdom")
+
+[node name="Routes" type="Control" parent="View/Kingdom"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Marks" type="Control" parent="View/Kingdom"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Top" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("bar")
+stretch_mode = 1
+
+[node name="Middle" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -130.0
+offset_right = 0.0
+offset_bottom = -114.0
+mouse_filter = 2
+texture = ExtResource("bar")
+stretch_mode = 1
+
+[node name="Bottom" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -16.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("bar")
+stretch_mode = 1
+
+[node name="Left" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 16.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("side")
+stretch_mode = 1
+
+[node name="Right" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("side")
+stretch_mode = 1
+
+[node name="Corner1" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Corner2" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -16.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Corner3" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -130.0
+offset_right = 16.0
+offset_bottom = -114.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Corner4" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = -130.0
+offset_right = 0.0
+offset_bottom = -114.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Corner5" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Corner6" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("corner")
+stretch_mode = 1
+
+[node name="Panel" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -130.0
+offset_right = 320.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 8.0
+offset_right = 520.0
+offset_bottom = 40.0
+theme_type_variation = &"TitleLabel"
+horizontal_alignment = 1
+
+[node name="About" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 100.0
+offset_top = 52.0
+offset_right = 540.0
+offset_bottom = 72.0
+horizontal_alignment = 1
+
+[node name="Overseer" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 48.0
+offset_bottom = 48.0
+focus_mode = 0
+texture_normal = ExtResource("overseer")
+texture_pressed = ExtResource("overseer_pressed")
+texture_hover = ExtResource("overseer_hover")
+
+[node name="Close" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 590.0
+offset_top = 84.0
+offset_right = 629.0
+offset_bottom = 110.0
+focus_mode = 0
+texture_normal = ExtResource("close")
+texture_pressed = ExtResource("close_pressed")
+texture_hover = ExtResource("close_hover")
+
+[node name="Offer" type="Control" parent="Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+
+[node name="SellsOfferedTitle" type="Label" parent="Panel/Offer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 51.0
+offset_right = 170.0
+offset_bottom = 71.0
+
+[node name="BuysOfferedTitle" type="Label" parent="Panel/Offer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 71.0
+offset_right = 170.0
+offset_bottom = 91.0
+
+[node name="SellsOffered" type="HBoxContainer" parent="Panel/Offer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 50.0
+offset_right = 580.0
+offset_bottom = 70.0
+
+[node name="BuysOffered" type="HBoxContainer" parent="Panel/Offer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 172.0
+offset_top = 70.0
+offset_right = 580.0
+offset_bottom = 90.0
+
+[node name="Open" type="Button" parent="Panel/Offer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 91.0
+offset_right = 520.0
+offset_bottom = 111.0
+focus_mode = 0
+
+[node name="Cost" type="Label" parent="Panel/Offer/Open"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 1.0
+offset_right = 396.0
+offset_bottom = 21.0
+
+[node name="Trades" type="Control" parent="Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Line" type="ColorRect" parent="Panel/Trades"]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 38.0
+offset_right = 311.0
+offset_bottom = 113.0
+color = Color(0, 0, 0, 1)
+
+[node name="SellsDoneTitle" type="Label" parent="Panel/Trades"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 100.0
+offset_top = 19.0
+offset_right = 200.0
+offset_bottom = 39.0
+
+[node name="BuysDoneTitle" type="Label" parent="Panel/Trades"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 449.0
+offset_top = 19.0
+offset_right = 560.0
+offset_bottom = 39.0
+
+[node name="SellsDone" type="GridContainer" parent="Panel/Trades"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 38.0
+offset_right = 305.0
+offset_bottom = 112.0
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 0
+columns = 2
+
+[node name="BuysDone" type="GridContainer" parent="Panel/Trades"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 320.0
+offset_top = 38.0
+offset_right = 580.0
+offset_bottom = 112.0
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 0
+columns = 2

@@ -73,8 +73,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
         private static CityResources? ResourcesOf(byte[] cities)
         {
-            const int size = 98, kindAt = 24, madeAt = 30, boughtAt = 52, end = 68, ours = 0, used = 1;
-            for (int at = 0; at + size <= cities.Length; at += size)
+            const int count = 200, kindAt = 24, madeAt = 30, boughtAt = 52, end = 68, ours = 0, used = 1;
+            int size = cities.Length / count; // the files of the missions have smaller items
+            for (int at = 0; size >= end && at + size <= cities.Length; at += size)
                 if (cities[at] == used && cities[at + kindAt] == ours)
                     return new CityResources(List(at + madeAt, at + boughtAt), List(at + boughtAt, at + end));
             return null;

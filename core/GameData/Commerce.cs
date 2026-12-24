@@ -21,11 +21,14 @@ namespace Pharaoh.Core.GameData
         /// <summary>Quotas and levels are counted in loads of this many pieces.</summary>
         public const int Load = 100;
 
-        private const int CityData = 28, CityList = 50, PriceList = 53, Quotas = 114, Traded = 115, KingdomMap = 142;
+        private const int CityData = 28, CityList = 50, PriceList = 53, Quotas = 114, Traded = 115, KingdomMap = 142, KingdomPaths = 143;
         private const int OrdersAt = 29182, LevelsAt = 29254, StockpiledAt = 29792;
-        private const int ObjectSize = 98, OpenAt = 27;
+        private const int MapObjects = 200, OpenAt = 27;
 
         private readonly SaveFile _file;
+
+        // The files of the missions have smaller items than the saved games, with the same start.
+        private int ObjectSize => _file[KingdomMap].Length / MapObjects;
 
         internal Commerce(SaveFile file) => _file = file;
 
@@ -60,8 +63,43 @@ namespace Pharaoh.Core.GameData
         public bool IsStockpiled(int resource) => Get(StockpiledAt + resource * 4) != 0;
         public void SetStockpiled(int resource, bool value) => Set(StockpiledAt + resource * 4, value ? 1 : 0);
 
-        public bool CanBuy(int resource)  => Partners.Any(city => city.Sells(resource));
-        public bool CanSell(int resource) => Partners.Any(city => city.Buys(resource));
+        /// <summary>Some city that trades sells it, or buys it. It may be only among those with an open route.</summary>
+        public bool CanBuy(int resource, bool isOpen = false)  => Partners.Any(city => city.Sells(resource) && (city.IsOpen || !isOpen));
+        public bool CanSell(int resource, bool isOpen = false) => Partners.Any(city => city.Buys(resource) && (city.IsOpen || !isOpen));
+
+        // The files number the images of the cities in one of two ways, this far from each other.
+        private const int FirstCityImage = 13781, LastCityImage = 13840, OtherNumbering = 539;
+
+        private static GameImage? CityImage(int number) =>
+            GameImage.FromNumber(number is >= FirstCityImage + OtherNumbering and <= LastCityImage + OtherNumbering ? number - OtherNumbering : number);
+
+        /// <summary>What the map of the kingdom shows: cities and the names of the regions.</summary>
+        public IEnumerable<MapMark> Marks
+        {
+            get
+            {
+                const int cityMark = 1, regionMark = 2;
+                var map = _file[KingdomMap];
+                for (int at = 0, size = ObjectSize; size > 0 && at + size <= map.Length; at += size)
+                {
+                    if (map[at] is not (cityMark or regionMark) || map[at + 1] == 0) continue;
+                    int number = at / size;
+                    var city   = map[at] == cityMark ? Cities.Where(each => each.MapObject == number).Select(each => (TradeCity?)each).FirstOrDefault() : null;
+                    if (map[at] == cityMark && city == null) continue;
+                    yield return new MapMark(ReadInt16LittleEndian(map.AsSpan(at + 4)), ReadInt16LittleEndian(map.AsSpan(at + 6)),
+                        CityImage(ReadInt16LittleEndian(map.AsSpan(at + 12))), map[at + 19], map[at + 25], city);
+                }
+            }
+        }
+
+        /// <summary>The way that the caravans of the city take on the map of the kingdom.</summary>
+        public IReadOnlyList<(int X, int Y)> PathOf(TradeCity city)
+        {
+            const int size = 324, first = 8, step = 6, countAt = 321;
+            var path = _file[KingdomPaths].AsSpan(city.Route * size, size).ToArray();
+            return Enumerable.Range(0, Math.Min((int)path[countAt], (countAt - first) / step))
+                .Select(i => ((int)ReadUInt16LittleEndian(path.AsSpan(first + i * step)), (int)ReadUInt16LittleEndian(path.AsSpan(first + i * step + 2)))).ToArray();
+        }
 
         /// <summary>Pays for a trade route. False if it is open already or the city does not trade.</summary>
         public bool Open(TradeCity city, SavedCity payer)
@@ -79,6 +117,9 @@ namespace Pharaoh.Core.GameData
         private int Get(int at) => ReadInt16LittleEndian(_file[CityData].AsSpan(at));
         private void Set(int at, int value) => WriteInt16LittleEndian(_file[CityData].AsSpan(at), (short)value);
     }
+
+    /// <summary>Something on the map of the kingdom. The name is a line of the texts of cities, or of regions if it is not one.</summary>
+    public readonly record struct MapMark(int X, int Y, GameImage? Image, int NameSide, int Name, TradeCity? City);
 
     /// <summary>One of the cities of the kingdom, read and written directly in its saved game record.</summary>
     public readonly struct TradeCity(byte[] records, int number)

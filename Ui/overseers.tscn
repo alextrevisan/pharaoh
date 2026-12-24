@@ -61,6 +61,7 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2654.png" id="leave2"]
 [ext_resource type="PackedScene" path="res://Ui/ratings_report.tscn" id="ratings"]
 [ext_resource type="PackedScene" path="res://Ui/treasury_report.tscn" id="treasury"]
+[ext_resource type="PackedScene" path="res://Ui/commerce_report.tscn" id="commerce"]
 
 [sub_resource type="ButtonGroup" id="tabs"]
 
@@ -73,7 +74,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-Reports = Array[PackedScene]([null, null, null, ExtResource("ratings"), null, null, null, null, null, null, ExtResource("treasury"), null, null])
+Reports = Array[PackedScene]([null, null, null, ExtResource("ratings"), ExtResource("commerce"), null, null, null, null, null, ExtResource("treasury"), null, null])
 
 [node name="Screen" type="Control" parent="."]
 layout_mode = 1

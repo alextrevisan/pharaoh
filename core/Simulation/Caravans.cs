@@ -198,9 +198,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Loads to keep, or to import up to: what the player set, or what the overseer finds enough.</summary>
-        private int LevelOf(int resource)
+        private int LevelOf(int resource) =>
+            _commerce.OrderOf(resource) is TradeOrder.Import or TradeOrder.Export ? _commerce.LevelOf(resource) : EnoughOf(resource);
+
+        /// <summary>Loads that the overseer finds enough for the city.</summary>
+        public int EnoughOf(int resource)
         {
-            if (_commerce.OrderOf(resource) is TradeOrder.Import or TradeOrder.Export) return _commerce.LevelOf(resource);
             var kept = Kept.First(row => _city.Population < row.People);
             return resource switch
             {
