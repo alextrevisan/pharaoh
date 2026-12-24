@@ -17,6 +17,7 @@
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalWhiteOnDark.fnt" id="font_white"]
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt" id="font_yellow"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="goal_box"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/267-269.png" id="build_item"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/260.png" id="grabber"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/21.png" id="left"]
@@ -58,10 +59,11 @@ axis_stretch_horizontal = 1
 
 [sub_resource type="StyleBoxTexture" id="goal_box"]
 texture = ExtResource("goal_box")
-texture_margin_left = 4.0
+texture_margin_left = 16.0
 texture_margin_top = 4.0
-texture_margin_right = 4.0
+texture_margin_right = 16.0
 texture_margin_bottom = 4.0
+axis_stretch_horizontal = 1
 
 [sub_resource type="StyleBoxTexture" id="grabber"]
 content_margin_left = 13.0
@@ -211,15 +213,13 @@ expand_margin_bottom = -1.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[sub_resource type="StyleBoxFlat" id="build_item"]
-bg_color = Color(0.933, 0.604, 0.396, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.784, 0.365, 0.169, 1)
-shadow_color = Color(0.965, 0.753, 0.584, 1)
-shadow_size = 1
+[sub_resource type="StyleBoxTexture" id="build_item"]
+texture = ExtResource("build_item")
+texture_margin_left = 16.0
+texture_margin_top = 4.0
+texture_margin_right = 16.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 1
 
 [sub_resource type="StyleBoxFlat" id="build_item_hover"]
 bg_color = Color(0.976, 0.729, 0.525, 1)
@@ -230,26 +230,6 @@ border_width_bottom = 1
 border_color = Color(0.698, 0.176, 0.082, 1)
 shadow_color = Color(0.965, 0.753, 0.584, 1)
 shadow_size = 1
-
-[sub_resource type="StyleBoxFlat" id="warning"]
-content_margin_left = 24.0
-content_margin_top = 1.0
-content_margin_right = 24.0
-content_margin_bottom = 1.0
-bg_color = Color(0.71, 0.4, 0.18, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.7, 0.24, 0.08, 1)
-
-[sub_resource type="StyleBoxFlat" id="hint"]
-bg_color = Color(0.8, 0.45, 0.25, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.55, 0.2, 0.08, 1)
 
 [sub_resource type="StyleBoxFlat" id="row_hover"]
 bg_color = Color(0, 0, 0, 0)
@@ -405,11 +385,6 @@ BuildCost/colors/font_shadow_color = Color(0, 0, 0, 1)
 BuildCost/constants/shadow_offset_x = 1
 BuildCost/constants/shadow_offset_y = 1
 BuildCost/fonts/font = ExtResource("font_small")
-Hint/base_type = &"Label"
-Hint/fonts/font = ExtResource("font_white")
-Hint/styles/normal = SubResource("hint")
-Warning/base_type = &"Label"
-Warning/styles/normal = SubResource("warning")
 RowButton/base_type = &"Button"
 RowButton/styles/disabled = SubResource("empty")
 RowButton/styles/focus = SubResource("empty")

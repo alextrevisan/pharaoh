@@ -43,7 +43,7 @@ func drag(from: Vector2i, to: Vector2i) -> void:
 func tile(cell: Vector2i) -> Vector2i: return terrain.get_cell_atlas_coords(cell)
 func funds() -> int: return int(ui.get_node("%Funds").text.get_slice(" ", ui.get_node("%Funds").text.get_slice_count(" ") - 1))
 func choose(category: String) -> void: ui.get_node("%Categories/" + category).pressed.emit()
-func warnings() -> Array: return ui.get_node("%Warnings").get_children().map(func(w): return w.text)
+func warnings() -> Array: return ui.get_node("%Warnings").get_children().map(func(w): return w.Text)
 
 func _initialize() -> void: run.call_deferred()
 

@@ -20,7 +20,8 @@ public partial class CityInterface : Control
 	private const int BarHeight = 30;
 
 	private const float WarningSeconds = 8;
-	private const float MenuGap = 14;
+	private const float MenuGap = 6;
+	private const float PausedHeight = 70;
 
 	public event Action NewGame;
 	public event Action Replay;
@@ -44,7 +45,13 @@ public partial class CityInterface : Control
 	public bool Paused
 	{
 		get => GetNode<Control>("%Paused").Visible;
-		set => GetNode<Control>("%Paused").Visible = value;
+		set
+		{
+			if (value == Paused) return;
+			GetNode<Control>("%Paused").Visible = value;
+			// The notice pushes what is at the top of the city down.
+			foreach (string path in new[] { "%Hint", "%Warnings" }) GetNode<Control>(path).Position += new Vector2(0, value ? PausedHeight : -PausedHeight);
+		}
 	}
 
 	/// <summary>A window is open over the city, or about to be.</summary>
@@ -83,6 +90,7 @@ public partial class CityInterface : Control
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
+		PlaceBuildMenu();
 		Resized += PlaceStatus;
 		PlaceStatus();
 		Resized += () => AreaChanged?.Invoke();
@@ -136,9 +144,9 @@ public partial class CityInterface : Control
 	/// <summary>Warning at the top of the city, which goes away by itself.</summary>
 	public void Warn(string text)
 	{
-		var list    = GetNode<Control>("%Warnings");
-		var warning = new Label { Text = text, ThemeTypeVariation = "Warning", SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
-		list.AddChild(warning);
+		var warning = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
+		GetNode<Control>("%Warnings").AddChild(warning);
+		warning.Text = text;
 		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(WarningSeconds);
 	}
 
@@ -349,7 +357,7 @@ public partial class CityInterface : Control
 	/// <summary>What the tutorial suggests doing now, by its line of the texts, or null.</summary>
 	public void ShowHint(int? line)
 	{
-		var hint = GetNode<Label>("%Hint");
+		var hint = GetNode<Plaque>("%Hint");
 		hint.Text    = line is { } text ? GameText.Get(62, text, string.Empty) : string.Empty;
 		hint.Visible = hint.Text != string.Empty;
 	}
