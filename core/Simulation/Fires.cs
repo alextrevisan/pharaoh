@@ -52,7 +52,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Collapse(Building building)
         {
-            var cells = CellsOf(building);
+            var cells = CityScene.SquareFrom(building);
             int type  = building.Type;
             scene.Remove(building);
             foreach (var at in cells) LeaveRubble(at);
@@ -62,7 +62,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Each cell of the building becomes a ruin that burns by itself.</summary>
         public void Ignite(Building building)
         {
-            var cells = CellsOf(building);
+            var cells = CityScene.SquareFrom(building);
             scene.Remove(building);
             foreach (var at in cells)
             {
@@ -78,12 +78,6 @@ namespace Pharaoh.Core.Simulation
                 _city.SetBuildingAt(at.X, at.Y, ruin.Id);
                 scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Burning(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Building));
             }
-        }
-
-        private static (int X, int Y)[] CellsOf(Building building)
-        {
-            var (x, y, size) = (building.X, building.Y, building.Size);
-            return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
         }
 
         private void LeaveRubble((int X, int Y) at) =>

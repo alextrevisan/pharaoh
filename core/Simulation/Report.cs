@@ -33,9 +33,11 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [199] = 179, [194] = 117,
+            [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183,
         };
-        private const int GoldMines = 162;
+        private const int GoldMines = 162, Potters = 126, GrainFarms = 112;
+        private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredClay = 12, EmptyYard = 22;
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
 
         // Below this many houses found, workers are hard to get.
@@ -46,6 +48,10 @@ namespace Pharaoh.Core.Simulation
             int id = scene.City.BuildingAt(x, y);
             if (id == 0) return AboutLand(scene.Map.TerrainAt(x, y));
             var building = scene.City.Building(id);
+            if (building.Type == BuildingCatalog.StorageSpace)
+                building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
+            if (BuildingCatalog.IsFarm(building.Type)) return AboutFarm(scene, building);
+            if (building.Type == BuildingCatalog.StorageYard) return AboutYard(scene, building);
             return building.IsHouse ? AboutHouse(building, scene.Models) : AboutWork(building, scene.Models[building.Type].Employees);
         }
 
@@ -81,6 +87,21 @@ namespace Pharaoh.Core.Simulation
             return new Report(new GameTextLine(HouseNames, house.Level + FirstHouseName), new GameTextLine(House, Evolution.TextFor(house, models)), lines);
         }
 
+        private static Report AboutFarm(CityScene scene, Building farm) => new(new GameTextLine(Names, farm.Type), new GameTextLine(Sections[farm.Type], 1),
+        [
+            new ReportLine(new GameTextLine(GrainFarms, ProductionIs), $"{farm.Progress * 100 / Farming.Ripe}%", new GameTextLine(GrainFarms, Complete)),
+            new ReportLine(new GameTextLine(GrainFarms, LandIs), $"{scene.City.FertilityAt(farm.X, farm.Y)}%", new GameTextLine(GrainFarms, Fertile)),
+        ]);
+
+        private static Report AboutYard(CityScene scene, Building yard)
+        {
+            var report = AboutWork(yard, scene.Models[yard.Type].Employees);
+            var stocks = new Storage(scene).SpacesOf(yard).Where(s => s.Goods > 0).GroupBy(s => s.Stored).OrderBy(s => s.Key)
+                .Select(s => new ReportLine(s.Sum(space => space.Goods), new GameTextLine(Resources, s.Key))).ToArray();
+            if (stocks.Length == 0) stocks = [new ReportLine(new GameTextLine(Sections[yard.Type], EmptyYard))];
+            return report with { Inset = [.. report.Inset, .. stocks] };
+        }
+
         private static Report AboutWork(Building building, int needed)
         {
             var title = new GameTextLine(Names, building.Type);
@@ -97,6 +118,12 @@ namespace Pharaoh.Core.Simulation
             else if (building.Type == BuildingCatalog.WaterSupply) lines.Add(new ReportLine(new GameTextLine(section, RoundsLine(staff) - 2)));
             else if (building.Type == BuildingCatalog.GoldMine)
                 lines.Add(new ReportLine(new GameTextLine(section, 2), $"{building.Progress / 2}%", new GameTextLine(section, 3)));
+            else if (building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter)
+            {
+                lines.Add(new ReportLine(new GameTextLine(section, ProductionIs), $"{building.Progress * 100 / Industry.ProgressFor(building.Type)}%",
+                    new GameTextLine(section, Complete)));
+                if (building.Type == BuildingCatalog.Potter) lines.Add(new ReportLine(new GameTextLine(section, StoredClay), building.Goods));
+            }
             else if (building.Type == BuildingCatalog.HuntingLodge)
             {
                 lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 5 : RoundsLine(staff) + 2)));

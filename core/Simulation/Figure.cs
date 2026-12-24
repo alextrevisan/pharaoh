@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The building it goes to, or the animal a hunter is after.</summary>
         public int Target     { get => Get(94); set => Set(94, value); }
         public int Amount     { get => Get(116); set => Set(116, value); }
-        /// <summary>For a buyer: the food, and how much it got.</summary>
+        /// <summary>For a buyer: the place in the stocks of what it goes for, and how much it got.</summary>
         public int Wanted     { get => Get(156); set => Set(156, value); }
         public int Bought     { get => Get(188); set => Set(188, value); }
         /// <summary>The cart in front of a delivery man, or zero.</summary>

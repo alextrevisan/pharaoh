@@ -22,12 +22,12 @@ namespace Pharaoh.Core.Simulation
 
         private static readonly Round[] Rounds =
         [
-            new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, house => house.Water = FullService),
+            new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, house => { if (house.IsHouse) house.Water = FullService; }),
             new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
             new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, building => building.DamageRisk = 0),
-            new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => house.Jugglers = FullService),
+            new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
-                FigureAction.Roaming, 10695, 384, house => house.Worship(god, FullService))),
+                FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
         private static readonly Dictionary<int, Round> ByBuilding = Rounds.ToDictionary(round => round.Building);
         private static readonly HashSet<int> Figures = Rounds.Select(round => round.Figure).ToHashSet();

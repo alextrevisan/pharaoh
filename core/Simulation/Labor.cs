@@ -26,7 +26,7 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        private int EmployeesOf(Building building) => building.IsHouse ? 0 : scene.Models[building.Type].Employees;
+        private int EmployeesOf(Building building) => building.IsHouse || BuildingCatalog.IsFarm(building.Type) ? 0 : scene.Models[building.Type].Employees;
 
         /// <summary>The houses found are forgotten little by little.</summary>
         public void ForgetHouses()

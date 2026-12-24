@@ -250,6 +250,8 @@ public partial class CityInterface : Control
 	{
 		Lesson.Gods  => 258,
 		Lesson.Entertainment => 240,
+		Lesson.Industry => 259,
+		Lesson.Beautification => 256,
 		Lesson.Fire  => 252,
 		Lesson.Food  => 239,
 		Lesson.Water => 255,

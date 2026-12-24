@@ -24,8 +24,11 @@ namespace Pharaoh.Core.GameData
         private const int ScenarioChunk = 75, Events = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
         // What the original has at the start of the second mission.
         private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
+        private static readonly int[] LessonsOfSecondMission = [0, 1, 2, 3, 4, 5, 15, 16];
         // The message that opens each of these missions was shown.
-        private const int FirstMessage = 14, SecondMessage = 16;
+        private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17;
+        private const int StorageOrders = 113, OrdersSize = 196, OrdersCount = 200, MostStored = 3200;
+        private const int Fertility = 135, RiverChunk = 147;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, FundsCopyAt = 30356, PopulationAt = 18940;
@@ -56,7 +59,7 @@ namespace Pharaoh.Core.GameData
             (File, Map, Scenario) = (file, map, scenario);
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
-                file.Mission);
+                file.Mission, file[LessonDetails]);
         }
 
         public int Funds
@@ -132,12 +135,24 @@ namespace Pharaoh.Core.GameData
             }
             else if (city.Permissions.IsSecondMission)
             {
-                Array.Clear(file[Lessons]);
-                Array.Clear(file[LessonDetails]);
-                foreach (int given in LessonsOfFirstMission) file[Lessons][given] = 1;
+                Teach(LessonsOfFirstMission);
                 file[Lessons][SecondMessage] = 1;
             }
+            else if (city.Permissions.IsThirdMission)
+            {
+                Teach(LessonsOfSecondMission);
+                file[Lessons][ThirdMessage] = 1;
+            }
             return city;
+
+            void Teach(int[] lessons)
+            {
+                Array.Clear(file[Lessons]);
+                Array.Clear(file[LessonDetails]);
+                foreach (int given in lessons)
+                    if (Enum.IsDefined((Lesson)given)) city.Permissions.Give((Lesson)given);
+                    else file[Lessons][given] = 1;
+            }
         }
 
         /// <summary>
@@ -191,6 +206,42 @@ namespace Pharaoh.Core.GameData
 
         internal void SetBuildingAt(int x, int y, int id) =>
             BinaryPrimitives.WriteUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2), (ushort)id);
+
+        internal int River(River fact) => Get(RiverChunk, (int)fact * 4);
+        internal void SetRiver(River fact, int value) => Set(RiverChunk, (int)fact * 4, value);
+
+        /// <summary>From 0 to 100.</summary>
+        internal int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
+        internal void SetFertility(int x, int y, int value) => File[Fertility][Map.GridCell(x, y)] = (byte)value;
+
+        /// <summary>Gives a building its storage orders: it takes only these resources.</summary>
+        internal void AddOrders(Building building, IReadOnlyCollection<int>? accepted)
+        {
+            const int firstResource = 10, resources = 36, firstLimit = 52;
+            var all = File[StorageOrders];
+            for (int number = 1; number < OrdersCount && (number + 1) * OrdersSize <= all.Length; number++)
+            {
+                var orders = all.AsSpan(number * OrdersSize, OrdersSize);
+                if (orders[8] != 0) continue;
+                orders.Clear();
+                BinaryPrimitives.WriteInt32LittleEndian(orders[4..], building.Id);
+                orders[8]       = 1;
+                building.Orders = (byte)number;
+                if (accepted == null) return;
+                for (int resource = 0; resource < resources; resource++) orders[firstResource + resource] = accepted.Contains(resource) ? (byte)0 : (byte)1;
+                for (int at = firstLimit; at < OrdersSize; at += 2) BinaryPrimitives.WriteInt16LittleEndian(orders[at..], MostStored);
+                return;
+            }
+        }
+
+        internal void RemoveOrders(Building building)
+        {
+            if (building.Orders != 0) File[StorageOrders].AsSpan(building.Orders * OrdersSize, OrdersSize).Clear();
+        }
+
+        /// <summary>The orders of the building let the resource in. Without orders, everything does.</summary>
+        internal bool Accepts(Building building, int resource) =>
+            building.Orders == 0 || File[StorageOrders][building.Orders * OrdersSize + 10 + resource] == 0;
 
         internal Figure Figure(int id) => new(File[FigureChunk], id);
 
@@ -428,6 +479,9 @@ namespace Pharaoh.Core.GameData
 
         private static int Number(byte[] data, int at) => BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at));
     }
+
+    /// <summary>What the city knows about the river, by its place in the saved game. The season is in 392nds of a year.</summary>
+    internal enum River { Season = 0, Duration = 1, Next = 5, NextCopy = 7, Current = 8 }
 
     public enum TimePassed { Step, Day, Month, Year }
 }

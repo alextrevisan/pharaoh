@@ -1,0 +1,185 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+
+/// <summary>A river on the west, a floodplain four cells wide beside it and a village to the east.</summary>
+public class FloodplainTests
+{
+    private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, River = 3, Dry = 7;
+    private const int Fertility = 85;
+
+    private static readonly BuildingModels Models = BuildingModels.Parse(
+        "199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n196,Fig Farm,{,40,-2,1,1,2,10,0,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,0,0,0,0,}\n"
+        + "109,Clay Pit,{,40,-3,1,1,2,8,0,0,0,0,}\n114,Potter,{,60,-4,1,1,4,12,0,0,0,0,}\n72,Storage Yard,{,70,-5,2,2,3,6,0,0,0,0,}\n"
+        + "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n180,Water Supply,{,50,4,1,-1,4,5,0,0,0,0,}\n"
+        + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
+
+    private readonly SavedCity _city;
+    private readonly CityLife _life;
+    private readonly Construction _construction;
+
+    public FloodplainTests()
+    {
+        var file = SaveFile.Create();
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[75].AsSpan(908), (short)(Size - 1));
+        BitConverter.TryWriteBytes(file[75].AsSpan(910), (short)10);
+        BitConverter.TryWriteBytes(file[37], -100);
+        BitConverter.TryWriteBytes(file[147], 240);
+        BitConverter.TryWriteBytes(file[147].AsSpan(4), 60);
+        BitConverter.TryWriteBytes(file[147].AsSpan(20), 100);
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int cell = (y + Border) * CityMap.GridSize + x + Border;
+                bool isRoad = y == 10 && x >= River;
+                BitConverter.TryWriteBytes(file[7].AsSpan(cell * 4), 14253 + (isRoad ? 1022 : x < River ? 1157 : x < Dry ? 909 : 321));
+                file[8][cell]   = CityMap.SingleCell;
+                file[135][cell] = Fertility;
+                BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)((isRoad ? Terrain.Road : 0)
+                    | (x < River ? Terrain.Water : x < Dry ? Terrain.Floodplain : Terrain.Groundwater)));
+            }
+        file.Mission  = 2;
+        file[75][1032 + 7 * 2] = 1; // otherwise it would be the first mission
+        _city         = SavedCity.From(file)!;
+        _city.Funds   = 9000;
+        _life         = new CityLife(_city, Models, seed: 1);
+        _construction = new Construction(_city.Map, Models, _city);
+        _construction.Settled += _life.OnBuilt;
+        _life.Changed         += _construction.Forget;
+    }
+
+    private BuildResult Place(int type, int x, int y)
+    {
+        _construction.Preview(BuildTool.For(BuildingCatalog.Find(type)!), (x, y), (x, y));
+        return _construction.Commit();
+    }
+
+    private void Days(int days)
+    {
+        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+    }
+
+    private void Settle()
+    {
+        _construction.Preview(BuildTool.House, (18, 11), (34, 12));
+        _construction.Commit();
+        Days(20);
+    }
+
+    private Building Only(int type) => _city.Buildings().Single(building => building.Type == type);
+    private bool IsWet(int x, int y) => (_city.Map.TerrainAt(x, y) & Terrain.Water) != 0;
+
+    [Fact]
+    public void FarmsGoOnTheFloodplainOnly()
+    {
+        Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.FigFarm, 10, 11));
+        Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.Granary, 3, 11));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        Assert.Equal(Terrain.Building | Terrain.Floodplain, _city.Map.TerrainAt(4, 11));
+        Assert.Equal(new GameImage("Pharaoh_General", 2174), _city.Map.ImageAt(4, 11));
+
+        _construction.Preview(BuildTool.Clear, (5, 12), (5, 12));
+        _construction.Commit();
+        Assert.Empty(_city.Buildings());
+        Assert.Equal(Terrain.Floodplain, _city.Map.TerrainAt(4, 11));
+    }
+
+    [Fact]
+    public void RiverRisesRowByRowAndLeavesTheFarm()
+    {
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        // Cycle 268 of 25 steps: the first row is wet and the second one is on its way.
+        for (int i = 0; i < 268 * 25; i++) _life.Advance();
+        Assert.True(IsWet(3, 20));
+        Assert.False(IsWet(5, 20));
+        for (int i = 0; i < 5 * 25; i++) _life.Advance();
+        Assert.True(IsWet(6, 20) && IsWet(5, 12));
+        Assert.False(IsWet(7, 20));
+        Assert.Equal(Terrain.Floodplain | Terrain.Water | Terrain.SunkenRoad, _city.Map.TerrainAt(5, 10));
+        Assert.Equal(0x40 | 1 | 1 << 3, _city.Map.CellAt(5, 12).Edge); // the middle of the farm
+        Assert.Equal(Terrain.Floodplain | Terrain.Water, _city.Map.TerrainAt(5, 12));
+        Assert.NotEqual(0, _city.BuildingAt(5, 12));
+
+        Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.FigFarm, 4, 20));
+        for (int i = 0; i < 80 * 25; i++) _life.Advance();
+        Assert.False(IsWet(3, 20) || IsWet(5, 12));
+        Assert.True(IsWet(2, 20));
+        Assert.Equal(Terrain.Floodplain | Terrain.Road, _city.Map.TerrainAt(5, 10));
+        Assert.Equal(Terrain.Floodplain | Terrain.Building, _city.Map.TerrainAt(5, 12));
+        Assert.Single(_city.Buildings());
+        Assert.Equal(new GameImage("Pharaoh_Terrain", 1350), _city.Map.ImageAt(5, 10));
+        Assert.Equal(new GameImage("Pharaoh_General", 2174), _city.Map.ImageAt(5, 12));
+    }
+
+    [Fact]
+    public void ClearingAFarmHalfUnderWaterLeavesTheWater()
+    {
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        while (!IsWet(4, 11) || !IsWet(4, 12)) _life.Advance();
+        Assert.False(IsWet(6, 12));
+        _construction.Preview(BuildTool.Clear, (6, 12), (6, 12));
+        _construction.Commit();
+        Assert.Empty(_city.Buildings());
+        Assert.True(IsWet(4, 11) && IsWet(4, 12));
+        Assert.Equal(0, _city.BuildingAt(4, 12));
+        Assert.Equal(Terrain.Floodplain, _city.Map.TerrainAt(6, 12));
+    }
+
+    [Fact]
+    public void PeasantsGrowFigsThatGoToTheGranaryAtOnce()
+    {
+        Settle();
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.WorkCamp, 14, 11));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Granary, 14, 6));
+        Days(60);
+        var farm = Only(BuildingCatalog.FigFarm);
+        Assert.InRange(farm.Progress, 200, 900);
+        Assert.Equal(10, farm.Workers);
+        Assert.Equal(9, _life.VisibleCrops().Count());
+
+        // The harvest is at cycle 245, on day 120 of the year.
+        while (_city.CurrentMonth != 7 || _city.CurrentDay != 14) _life.Advance();
+        Assert.Equal(0, farm.Progress);
+        Assert.InRange(Only(BuildingCatalog.Granary).GranaryStock(6), 300, 800);
+        Assert.Equal(Fertility / 5, _city.FertilityAt(4, 11));
+        while (_city.CurrentMonth != 8 || _city.CurrentDay != 14) _life.Advance();
+        Assert.Equal(Fertility, _city.FertilityAt(4, 11));
+    }
+
+    [Fact]
+    public void ClayBecomesPotteryAndGoesToTheYard()
+    {
+        Settle();
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.StorageYard, 14, 11));
+        Assert.Equal(9, _city.Buildings().Count(b => !b.IsHouse));
+        Assert.Equal(new GameImage("Pharaoh_General", 1370), _city.Map.ImageAt(16, 13));
+        // Close to water, and not on the floodplain: there is none, so it is made here.
+        var pit = _city.NewBuilding()!.Value;
+        pit.Create(BuildingCatalog.ClayPit, 8, 8, 2, _city.Map);
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Potter, 12, 8));
+        Days(140);
+        var yard  = Only(BuildingCatalog.StorageYard);
+        var stock = new Storage(new CityScene(_city, Models, new Random(1)));
+        Assert.InRange(stock.StockOf(yard, Building.Pottery), 100, 400);
+        Assert.Contains(stock.SpacesOf(yard), space => _city.Map.ImageAt(space.X, space.Y) == new GameImage("Pharaoh_General", 1418 + space.Goods / 100));
+
+        Assert.Equal(100, stock.Take(yard, Building.Pottery, 100));
+        _construction.Preview(BuildTool.Clear, (15, 12), (15, 12));
+        _construction.Commit();
+        Assert.DoesNotContain(_city.Buildings(), b => b.Type is BuildingCatalog.StorageYard or BuildingCatalog.StorageSpace);
+    }
+
+    [Fact]
+    public void StorageTakesWhatItsOrdersSay()
+    {
+        Place(BuildingCatalog.Granary, 14, 6);
+        var granary = Only(BuildingCatalog.Granary);
+        Assert.Equal(1, granary.Orders);
+        Assert.False(_city.Accepts(granary, 3));
+        _construction.Preview(BuildTool.Clear, (14, 6), (14, 6));
+        _construction.Commit();
+        Assert.Equal(0, _city.File[113][196 + 8]);
+    }
+}

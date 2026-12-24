@@ -278,15 +278,15 @@ public class CityLifeTests
     }
 
     [Fact]
-    public void PeopleEatHalfAUnitTwiceAMonth()
+    public void FourPeopleEatOneUnitAMonth()
     {
         Build(BuildTool.House, (12, 9), (12, 9));
         Days(10);
         var house = Only(10);
         (house.Type, house.Level) = (12, 2);
         house.AddFood(8, 50);
-        new Food(new CityScene(_city, Models, new Random(1)), null!).Eat();
-        Assert.Equal(48, house.FoodStock(8));
+        new Food(new CityScene(_city, Models, new Random(1)), null!, null!).Eat();
+        Assert.Equal(49, house.FoodStock(8));
     }
 
     [Fact]

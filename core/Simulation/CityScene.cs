@@ -32,7 +32,29 @@ namespace Pharaoh.Core.Simulation
                 for (int x = building.X; x < building.X + building.Size; x++)
                     if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
             if (building.Type == BuildingCatalog.Booth) FreeCrossing(building);
+            City.RemoveOrders(building);
+            if (building.Type == BuildingCatalog.StorageYard)
+                foreach (var space in SquareFrom(building).Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
+                    if (space.Type == BuildingCatalog.StorageSpace) Remove(space);
             building.Delete();
+        }
+
+        /// <summary>The cells of a building, with the spaces of a storage yard.</summary>
+        public static (int X, int Y)[] SquareFrom(Building building)
+        {
+            var (x, y) = (building.X, building.Y);
+            int size = building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size;
+            return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
+        }
+
+        /// <summary>The closest one by road, or null if none can be reached.</summary>
+        public Building? Nearest((int X, int Y) from, IEnumerable<Building> buildings)
+        {
+            var options = buildings.Where(b => b.HasRoad).ToArray();
+            if (options.Length == 0) return null;
+            var distances = Paths.DistancesFrom(Map, from, onRoads: true);
+            var near = options.Where(b => distances[b.Road.X, b.Road.Y] > 0).ToArray();
+            return near.Length == 0 ? null : near.MinBy(b => distances[b.Road.X, b.Road.Y]);
         }
 
         /// <summary>The roads under a booth are roads again.</summary>

@@ -136,6 +136,7 @@ public partial class City : Node2D
 			_interface.AllowUndo(_construction.CanUndo);
 		};
 		_figures.Show(_terrain, _life.VisibleFigures());
+		_terrain.ShowCrops(_life.VisibleCrops());
 	}
 
 	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
@@ -166,7 +167,11 @@ public partial class City : Node2D
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
 		for (; _time >= step; _time -= step)
-			if (_life.Advance() is TimePassed.Month or TimePassed.Year) ShowStatus();
+		{
+			var passed = _life.Advance();
+			if (passed is TimePassed.Month or TimePassed.Year) ShowStatus();
+			if (passed != TimePassed.Step) _terrain.ShowCrops(_life.VisibleCrops());
+		}
 		_figures.Show(_terrain, _life.VisibleFigures());
 	}
 

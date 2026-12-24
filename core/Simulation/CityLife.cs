@@ -23,8 +23,6 @@ namespace Pharaoh.Core.Simulation
         private const int ForgetStep = 12, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44;
 
-        private const int MiddleOfMonth = 7;
-
         // For each ten workers in a year.
         private const int Wages = 30;
 
@@ -43,6 +41,10 @@ namespace Pharaoh.Core.Simulation
         private readonly Fires _fires;
         private readonly Mining _mining;
         private readonly Entertainment _entertainment;
+        private readonly Storage _storage;
+        private readonly Industry _industry;
+        private readonly Flood _flood;
+        private readonly Farming _farming;
 
         public CityLife(SavedCity city, BuildingModels models, int? seed = null)
         {
@@ -57,7 +59,12 @@ namespace Pharaoh.Core.Simulation
             _desirability = new Desirability(_scene);
             _evolution   = new Evolution(_scene);
             _hunting     = new Hunting(_scene, walking);
-            _food        = new Food(_scene, walking);
+            _storage     = new Storage(_scene);
+            _food        = new Food(_scene, walking, _storage);
+            _industry    = new Industry(_scene, walking, _storage);
+            _flood       = new Flood(_scene);
+            _farming     = new Farming(_scene, walking, _flood, _industry);
+            _flood.HarvestTime += _farming.Harvest;
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
             _mining.Delivered += () =>
@@ -71,6 +78,11 @@ namespace Pharaoh.Core.Simulation
             _food.Stored += stock =>
             {
                 if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
+            };
+            _industry.Stored += (resource, stock) =>
+            {
+                if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(Lesson.Industry);
+                if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
         }
 
@@ -96,13 +108,16 @@ namespace Pharaoh.Core.Simulation
                 _city.Funds -= _city.Employed * Wages / 10 / SavedCity.MonthsPerYear;
             }
 
-            if (_city.CurrentStep == 0 && _city.CurrentDay is 0 or MiddleOfMonth) _food.Eat();
+            if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
+            _flood.Advance();
 
             foreach (var figure in _city.Figures())
                 switch (figure.Type)
                 {
                     case Hunting.Hunter: _hunting.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
+                    case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
+                    case Farming.Peasant: _farming.Move(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
@@ -122,6 +137,8 @@ namespace Pharaoh.Core.Simulation
                 case WaterStep:  _services.ReachWells(); break;
                 case SendStep:
                     _mining.Work();
+                    _industry.Work();
+                    _farming.Grow();
                     SendWalkers();
                     break;
                 case DecayStep:
@@ -168,6 +185,20 @@ namespace Pharaoh.Core.Simulation
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type == Carts.Man && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null);
 
+        /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
+        public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
+        {
+            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
+            {
+                int cells = farm.Size * farm.Size, stages = farm.Progress * cells * Floodplain.CropStages / Farming.Ripe;
+                for (int i = 0; i < cells; i++)
+                {
+                    var at = (X: farm.X + i % farm.Size, Y: farm.Y + i / farm.Size);
+                    if ((_map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0) yield return (at, Floodplain.Crop(stages - i * Floodplain.CropStages));
+                }
+            }
+        }
+
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y);
 
@@ -201,9 +232,29 @@ namespace Pharaoh.Core.Simulation
                 foreach (var (column, row) in Construction.SquareOf(x, y)) _city.SetBuildingAt(column, row, building.Id);
                 return;
             }
+            if (kind.Type == BuildingCatalog.StorageYard)
+            {
+                building.Create(kind.Type, x, y, 1, _map);
+                _city.SetBuildingAt(x, y, building.Id);
+                _storage.Build(building);
+                GiveOrders(building);
+                return;
+            }
             building.Create(kind.Type, x, y, kind.Size, _map);
+            GiveOrders(building);
+            if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, Floodplain.Soil(_city.FertilityAt(x, y)));
             for (int row = 0; row < kind.Size; row++)
                 for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
+        }
+
+        /// <summary>Granaries and storage yards take what the mission makes.</summary>
+        private void GiveOrders(Building building)
+        {
+            if (building.Type == BuildingCatalog.Bazaar) _city.AddOrders(building, null);
+            if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
+            _city.AddOrders(building, BuildingCatalog.All.Where(kind => _city.Permissions.WillAllow(kind.Type))
+                .Select(kind => BuildingCatalog.ResourceOf(kind.Type))
+                .Where(resource => resource != 0 && resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
         }
 
         private void FindRoads()
@@ -214,8 +265,10 @@ namespace Pharaoh.Core.Simulation
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Size);
-                building.EntryDistance = road is { } at ? distances[at.X, at.Y] : 0;
+                bool isFlooded = (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
+                building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
+                if (building.Type == BuildingCatalog.StorageYard) _storage.ShareRoad(building);
             }
         }
 
@@ -228,6 +281,7 @@ namespace Pharaoh.Core.Simulation
                 _hunting.Send(building);
                 _food.Send(building);
                 _entertainment.Send(building);
+                _farming.Send(building);
             }
         }
     }

@@ -21,13 +21,27 @@ public partial class CityTerrain : TileMapLayer
 		TextureFilter = scale < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
 	}
 
-	private TileMapLayer _gaps;
+	private TileMapLayer _gaps, _crops;
 	private TerrainTiles _tiles;
 
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
 	public Vector2I CellUnder(Vector2 mouse) => LocalToMap(ToLocal(GetCanvasTransform().AffineInverse() * mouse));
 
-	public override void _Ready() => _gaps = GetNode<TileMapLayer>("%Gaps");
+	public override void _Ready() => (_gaps, _crops) = (GetNode<TileMapLayer>("%Gaps"), GetNode<TileMapLayer>("%Crops"));
+
+	/// <summary>Shows these plants over the farms, and no others.</summary>
+	public void ShowCrops(IEnumerable<((int X, int Y) At, GameImage Image)> crops)
+	{
+		var bare = _crops.GetUsedCells().ToHashSet();
+		foreach (var (at, image) in crops)
+		{
+			var cell = new Vector2I(at.X, at.Y);
+			if (_tiles.Find(image) is not { } tile) continue;
+			bare.Remove(cell);
+			if (_crops.GetCellAtlasCoords(cell) != tile) _crops.SetCell(cell, _tiles.SourceId, tile);
+		}
+		foreach (var cell in bare) _crops.EraseCell(cell);
+	}
 
 	/// <summary>City point for a position in half cells: column x - y and row x + y.</summary>
 	public Vector2 FromHalfCells(Vector2 at) => Origin + at * TileSet.TileSize / 2;
@@ -63,6 +77,7 @@ public partial class CityTerrain : TileMapLayer
 
 		_gaps.TileSet     = TileSet;
 		_gaps.TileMapData = TileMapData;
+		_crops.TileSet    = TileSet;
 
 		var size = (Vector2)TileSet.TileSize;
 		Bounds = cells.Select(cell => new Rect2(MapToLocal(cell) - size / 2, size))

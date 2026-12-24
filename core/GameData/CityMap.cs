@@ -163,5 +163,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Shows black on the minimap. The meaning is not known yet.</summary>
         Unmapped   = 0x80000,
         Dune       = 0x2000000,
+        /// <summary>A road that comes back when the flood is over.</summary>
+        SunkenRoad = 0x8000000,
     }
 }

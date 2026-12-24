@@ -39,6 +39,11 @@ y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("terrain")
 
+[node name="Crops" type="TileMapLayer" parent="Terrain"]
+unique_name_in_owner = true
+z_index = 1
+y_sort_enabled = true
+
 [node name="Figures" type="Node2D" parent="Terrain"]
 unique_name_in_owner = true
 y_sort_enabled = true
