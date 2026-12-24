@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dvwhrgtg35v3k" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
 
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
+[ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 
@@ -37,6 +38,12 @@ unique_name_in_owner = true
 y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("terrain")
+
+[node name="Figures" type="Node2D" parent="Terrain"]
+unique_name_in_owner = true
+y_sort_enabled = true
+z_index = 1
+script = ExtResource("figures")
 
 [node name="Builder" type="Node2D" parent="."]
 unique_name_in_owner = true

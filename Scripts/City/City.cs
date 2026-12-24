@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
@@ -24,6 +26,8 @@ public partial class City : Node2D
 	private CityInterface _interface;
 	private CityBuilder _builder;
 	private Construction _construction;
+	private CityLife _life;
+	private CityFigures _figures;
 
 	public override void _Ready()
 	{
@@ -37,6 +41,7 @@ public partial class City : Node2D
 		_terrain.ShowMap(Map);
 		_interface.Minimap.ShowMap(Map);
 		SetUpConstruction();
+		SetUpLife();
 		ShowStatus();
 		_interface.NewGame        += Leave;
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
@@ -58,11 +63,7 @@ public partial class City : Node2D
 	{
 		string costs = GameFolder.ReadText(BuildingCosts.FileFor(SettingsManager.Instance.Difficulty));
 		_construction = new Construction(Map, BuildingCosts.Parse(costs), Game);
-		_construction.Changed += cells =>
-		{
-			_terrain.Redraw(Map, cells);
-			_interface.Minimap.Redraw(Map, cells);
-		};
+		_construction.Changed += Redraw;
 
 		_builder = GetNode<CityBuilder>("%Builder");
 		_builder.Start(_terrain, _construction);
@@ -90,6 +91,27 @@ public partial class City : Node2D
 		};
 	}
 
+	private void SetUpLife()
+	{
+		_life    = new CityLife(Game);
+		_figures = GetNode<CityFigures>("%Figures");
+		_construction.Settled += _life.OnBuilt;
+		_life.PopulationChanged += ShowStatus;
+		_life.Changed += cells =>
+		{
+			_construction.Forget(cells);
+			Redraw(cells);
+			_interface.AllowUndo(_construction.CanUndo);
+		};
+		_figures.Show(_terrain, _life.VisibleFigures());
+	}
+
+	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
+	{
+		_terrain.Redraw(Map, cells);
+		_interface.Minimap.Redraw(Map, cells);
+	}
+
 	private void ShowMoney()
 	{
 		_interface.ShowFunds(Game.Funds);
@@ -107,8 +129,10 @@ public partial class City : Node2D
 		// A hiccup must not turn into a race to catch up with the clock.
 		_time = Math.Min(_time + delta * 1000, MaxLag);
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
+		if (_time < step) return;
 		for (; _time >= step; _time -= step)
-			if (Game.AdvanceClock() is TimePassed.Month or TimePassed.Year) ShowStatus();
+			if (_life.Advance() is TimePassed.Month or TimePassed.Year) ShowStatus();
+		_figures.Show(_terrain, _life.VisibleFigures());
 	}
 
 	public override void _UnhandledInput(InputEvent @event)

@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Pharaoh.Core.Simulation;
+using Pharaoh.Scripts.Core;
+
+namespace pharaoh.Scripts.City;
+
+/// <summary>The people and animals of the city, one Sprite2D each.</summary>
+public partial class CityFigures : Node2D
+{
+	private const string Archive = "Data/SprMain.sg3";
+
+	// Measured in the original: the foot is slightly below the middle of the cell.
+	private static readonly Vector2 Foot = new(1, 10);
+
+	private readonly Dictionary<int, Sprite2D> _sprites = new();
+	private readonly Dictionary<int, (ImageTexture Texture, Vector2I Foot)?> _images = new();
+
+	/// <summary>Shows these figures and hides the others.</summary>
+	public void Show(CityTerrain terrain, IEnumerable<VisibleFigure> figures)
+	{
+		var gone = _sprites.Keys.ToHashSet();
+		foreach (var figure in figures)
+		{
+			if (Find(figure.Image) is not { } image) continue;
+			gone.Remove(figure.Id);
+			if (!_sprites.TryGetValue(figure.Id, out var sprite))
+			{
+				sprite = new Sprite2D { Centered = false };
+				_sprites[figure.Id] = sprite;
+				AddChild(sprite);
+			}
+			sprite.Texture  = image.Texture;
+			sprite.Offset   = Foot - image.Foot;
+			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y));
+		}
+		foreach (int id in gone)
+		{
+			_sprites[id].QueueFree();
+			_sprites.Remove(id);
+		}
+	}
+
+	private (ImageTexture Texture, Vector2I Foot)? Find(int index)
+	{
+		if (!_images.TryGetValue(index, out var image)) _images[index] = image = SGImageLoader.LoadSprite(Archive, index);
+		return image;
+	}
+}

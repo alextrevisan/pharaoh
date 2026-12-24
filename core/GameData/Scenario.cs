@@ -43,6 +43,9 @@ namespace Pharaoh.Core.GameData
         public int HousingLevel { get; private init; }
         public int[] Monuments { get; private init; } = [];
 
+        /// <summary>Where people arrive at the city, in map cells.</summary>
+        public (int X, int Y) Entry { get; private init; }
+
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
         /// <summary>From 0 (trivial) to 9 (practically impossible).</summary>
@@ -66,6 +69,7 @@ namespace Pharaoh.Core.GameData
                 Climate        = scenario[984],
                 Picture        = Short(646),
                 OpenPlay       = scenario[648] != 0,
+                Entry          = (Short(908), Short(910)),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),
                 Monument       = Goal(852, scenario[870] != 0),

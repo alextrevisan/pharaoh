@@ -110,6 +110,13 @@ namespace Pharaoh.Core.GameData
         /// <summary>Number this map uses for the image.</summary>
         internal uint NumberOf(GameImage image) => (uint)(image.ToNumber() + _imageShift);
 
+        /// <summary>Number of the cell in the grid of the files.</summary>
+        internal int GridCell(int x, int y) => Cell(x, y);
+
+        /// <summary>Corner of each cell of an NxN piece; the one that draws is at the left corner on screen.</summary>
+        internal static byte EdgeOf(int x, int y, int size) =>
+            (byte)(x | y << 3 | (x == 0 && y == size - 1 ? DrawnFlag : 0));
+
         private int Cell(int x, int y)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(x);

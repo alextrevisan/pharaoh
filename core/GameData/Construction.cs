@@ -28,7 +28,7 @@ namespace Pharaoh.Core.GameData
 
         private const Terrain Free = Terrain.Groundwater | Terrain.Meadow;
 
-        private static readonly GameImage Lot  = new("Pharaoh_General", 792);
+        internal static readonly GameImage Lot = new("Pharaoh_General", 792);
         private static readonly GameImage Grid = new("Pharaoh_Terrain", 581); // plots, while dragging
 
         // Road image by which neighbors are also roads: north 1, east 2, south 4 and west 8.
@@ -36,21 +36,14 @@ namespace Pharaoh.Core.GameData
         private static readonly int[] Roads =
             [1017, 1013, 1014, 1009, 1015, 1005, 1010, 1018, 1016, 1012, 1006, 1021, 1011, 1020, 1019, 1022];
 
-        // Empty ground: grass in 11 levels, with 3 variations each, full grass and sand.
-        private const int Grass = 217, GrassLevels = 12, FullGrass = 253, LastGrass = 320;
-        private const int NoGrass = -1;
-        private const int GrassSearch = 8;
-
         // North, east, south, west.
         private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
         /// <summary>Every image that building can put on the map.</summary>
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstRoad, LastRoad - FirstRoad + 1)
-                .Concat(Enumerable.Range(Grass, 36))
-                .Concat(Enumerable.Range(265, 12))
-                .Concat(Enumerable.Range(0, 8).Select(Sand))
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
+                .Concat(Ground.Images).Concat(HouseImages.All)
                 .Append(Lot).Append(Grid);
 
         private readonly CityMap _map;
@@ -79,6 +72,21 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Cells whose image changed.</summary>
         public event Action<IReadOnlyCollection<(int X, int Y)>>? Changed;
+
+        /// <summary>Cells where a building was confirmed or undone.</summary>
+        public event Action<IReadOnlyCollection<(int X, int Y)>>? Settled;
+
+        /// <summary>
+        /// Accepts what changed in the map from elsewhere: neither cancel nor undo may bring back what was there.
+        /// </summary>
+        public void Forget(IReadOnlyCollection<(int X, int Y)> cells)
+        {
+            foreach (var at in cells)
+            {
+                if (_before.ContainsKey(at)) _before[at] = _map.CellAt(at.X, at.Y);
+                if (_undo?.Before.ContainsKey(at) == true) _undo = null;
+            }
+        }
 
         /// <summary>Image shown under the mouse, or null if the tool has none.</summary>
         public static GameImage? GhostOf(BuildTool tool) => tool switch
@@ -113,7 +121,7 @@ namespace Pharaoh.Core.GameData
                     }
                     break;
                 case BuildTool.Clear:
-                    foreach (var at in Rectangle(from, to).Where(CanClear))
+                    foreach (var at in Rectangle(from, to).Where(CanClear).SelectMany(Whole).Distinct().ToArray())
                     {
                         ClearCell(at);
                         Cost += _costs.Clear;
@@ -140,9 +148,11 @@ namespace Pharaoh.Core.GameData
             _treasury.Funds -= Cost;
             // The original does not allow undoing a clearing.
             _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
+            var built = _before.Keys.ToArray();
             _before = new();
             Cost    = 0;
             Announce();
+            Settled?.Invoke(built);
             return lots.All(HasRoadNear) ? BuildResult.Done : BuildResult.PlotsTooFar;
         }
 
@@ -161,6 +171,7 @@ namespace Pharaoh.Core.GameData
             _treasury.Funds += last.Cost;
             _undo  = null;
             Announce();
+            Settled?.Invoke(last.Before.Keys);
         }
 
         private void Revert()
@@ -187,7 +198,7 @@ namespace Pharaoh.Core.GameData
             {
                 Terrain.Tree     => true,
                 Terrain.Road     => IsPlainRoad(at),
-                Terrain.Building => _map.ImageAt(at.X, at.Y) == Lot,
+                Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image)),
                 _                => false,
             };
         }
@@ -262,65 +273,33 @@ namespace Pharaoh.Core.GameData
                 return;
             }
             var kept = _map.TerrainAt(at.X, at.Y) & Free;
-            Write(at, new CityCell(_map.NumberOf(Ground(at)), CityMap.SingleCell, kept), remember: true);
+            Write(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell, kept), remember: true);
+        }
+
+        /// <summary>A building is cleared whole, even if only one of its cells is touched.</summary>
+        private IEnumerable<(int X, int Y)> Whole((int X, int Y) at) =>
+            (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 ? Piece(at) : [at];
+
+        /// <summary>The cells covered by the same image as this one.</summary>
+        private (int X, int Y)[] Piece((int X, int Y) at)
+        {
+            var cell = _map.CellAt(at.X, at.Y);
+            int left = at.X - cell.PieceX, top = at.Y - cell.PieceY;
+            return Rectangle((left, top), (left + 7, top + 7)).Where(other =>
+            {
+                var part = _map.CellAt(other.X, other.Y);
+                return part.Image == cell.Image && part.PieceX == other.X - left && part.PieceY == other.Y - top;
+            }).ToArray();
         }
 
         /// <summary>Empty ground also comes in pieces of several cells; touching one splits them all.</summary>
         private void SplitPiece((int X, int Y) at)
         {
-            var cell = _map.CellAt(at.X, at.Y);
-            int left = at.X - cell.PieceX, top = at.Y - cell.PieceY;
-            var piece = Rectangle((left, top), (left + 7, top + 7)).Where(other =>
-            {
-                var part = _map.CellAt(other.X, other.Y);
-                return part.Image == cell.Image && part.PieceX == other.X - left && part.PieceY == other.Y - top;
-            }).ToArray();
+            var piece = Piece(at);
             if (piece.Length < 2) return;
 
             foreach (var part in piece)
-                Write(part, new CityCell(_map.NumberOf(Ground(part)), CityMap.SingleCell, _map.TerrainAt(part.X, part.Y)), remember: true);
-        }
-
-        private GameImage Ground((int X, int Y) at)
-        {
-            int random = _map.RandomAt(at.X, at.Y);
-            int level  = GrassAround(at);
-            return new GameImage("Pharaoh_Terrain", level switch
-            {
-                NoGrass              => Sand(random & 7),
-                < GrassLevels        => Grass + GrassLevels * (random % 3) + level,
-                _                    => FullGrass + 12 + random % 12,
-            });
-        }
-
-        private static int Sand(int random) => ((random & 1) == 0 ? 321 : 491) + random;
-
-        /// <summary>
-        /// How much grass the cell should have, by the average of the nearest empty ones. Only standalone maps
-        /// store that level, so it comes from the images. Far from any empty ground, full grass.
-        /// </summary>
-        private int GrassAround((int X, int Y) at)
-        {
-            if (GrassAt(at) is { } own) return own;
-            for (int distance = 1; distance <= GrassSearch; distance++)
-            {
-                var levels = Rectangle((at.X - distance, at.Y - distance), (at.X + distance, at.Y + distance))
-                    .Select(GrassAt).OfType<int>().ToArray();
-                if (levels.Length > 0) return (int)Math.Round(levels.Average());
-            }
-            return GrassLevels;
-        }
-
-        private int? GrassAt((int X, int Y) at)
-        {
-            if ((_map.TerrainAt(at.X, at.Y) & ~Terrain.Groundwater) != 0
-                || _map.ImageAt(at.X, at.Y) is not { Archive: "Pharaoh_Terrain" } image) return null;
-            return image.Index switch
-            {
-                >= Grass and < FullGrass      => (image.Index - Grass) % GrassLevels,
-                >= FullGrass and <= LastGrass => GrassLevels,
-                _                             => NoGrass,
-            };
+                Write(part, new CityCell(_map.NumberOf(Ground.For(_map, part)), CityMap.SingleCell, _map.TerrainAt(part.X, part.Y)), remember: true);
         }
 
         private void JoinRoads()

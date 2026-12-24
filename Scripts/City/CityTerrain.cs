@@ -29,6 +29,10 @@ public partial class CityTerrain : TileMapLayer
 	/// <summary>City point for a position in half cells: column x - y and row x + y.</summary>
 	public Vector2 FromHalfCells(Vector2 at) => Origin + at * TileSet.TileSize / 2;
 
+	/// <summary>Middle of a cell, which may be fractional.</summary>
+	public Vector2 CenterOf(Vector2 cell) =>
+		FromHalfCells(new Vector2(cell.X - cell.Y, cell.X + cell.Y)) + (Vector2)TileSet.TileSize / 2;
+
 	public Rect2 ToHalfCells(Rect2 area)
 	{
 		var half = (Vector2)TileSet.TileSize / 2;

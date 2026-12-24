@@ -42,6 +42,17 @@ namespace Pharaoh.Scripts.Core
 				return LoadPixelsLocked(sgPath, imageIndex);
 		}
 
+		/// <summary>A figure and the point of it that touches the ground, or null if it cannot be read.</summary>
+		public static (ImageTexture Texture, Vector2I Foot)? LoadSprite(string sgPath, int imageIndex)
+		{
+			lock (_sgFileCache)
+			{
+				if (ToTexture(LoadPixelsLocked(sgPath, imageIndex)) is not { } texture) return null;
+				var image = _sgFileCache[sgPath].Images[imageIndex];
+				return (texture, new Vector2I(image.OffX, image.OffY));
+			}
+		}
+
 		/// <summary>
 		/// Loads an image by its address vfs://File.sg3/group/index.png.
 		/// </summary>
@@ -134,6 +145,16 @@ namespace Pharaoh.Scripts.Core
 				{
 					GD.PrintErr($"SGImageLoader: Invalid image {imageIndex}");
 					return null;
+				}
+
+				// Without pixels of its own, it is another image of the file mirrored.
+				if (img.Length == 0 && img.InvertOffset != 0)
+				{
+					int source = imageIndex + img.InvertOffset;
+					if (source < 0 || source >= sg.Images.Length || sg.Images[source].Length == 0) return null;
+					var mirrored = LoadPixelsLocked(sgPath, source);
+					mirrored?.FlipX();
+					return mirrored;
 				}
 
 				// Determine which 555 buffer to use

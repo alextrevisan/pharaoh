@@ -10,6 +10,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>Top bar and side panel of the city.</summary>
 public partial class CityInterface : Control
 {
+	private const float WideStatus = 800;
+
 	private const int Tips          = 68;
 	private const int FirstCategory = 20; // in the tooltip section
 
@@ -66,6 +68,8 @@ public partial class CityInterface : Control
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
+		Resized += PlaceStatus;
+		PlaceStatus();
 		Resized += () => AreaChanged?.Invoke();
 		SetUpMenus();
 		SetUpCategories();
@@ -92,6 +96,21 @@ public partial class CityInterface : Control
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}   {population}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
 		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", "  ");
+	}
+
+	/// <summary>At the minimum width, funds and population sit closer together, so the date fits.</summary>
+	private void PlaceStatus()
+	{
+		bool narrow = Size.X < WideStatus;
+		Place("%Funds", narrow ? -68 : -17);
+		Place("%Population", narrow ? 58 : 133);
+
+		void Place(string path, float left)
+		{
+			var label = GetNode<Label>(path);
+			float width = label.OffsetRight - label.OffsetLeft;
+			(label.OffsetLeft, label.OffsetRight) = (left, left + width);
+		}
 	}
 
 	public void ShowFunds(int funds) => GetNode<Label>("%Funds").Text = $"{GameText.Get(6, 0, "Db")}   {funds}";

@@ -1,0 +1,74 @@
+using System;
+using static System.Buffers.Binary.BinaryPrimitives;
+
+namespace Pharaoh.Core.Simulation
+{
+    internal enum FigureAction : byte { Waiting = 8, Arriving = 9, Entering = 10 }
+
+    /// <summary>A person or animal on the map, read and written directly in its saved game record.</summary>
+    internal readonly struct Figure(byte[] records, int id)
+    {
+        public const int RecordSize = 388;
+        public const int Immigrant  = 1;
+
+        /// <summary>One map cell, in the fine measure used for walking.</summary>
+        public const int CellLength = 15;
+
+        public int Id => id;
+        private Span<byte> Record => records.AsSpan(id * RecordSize, RecordSize);
+
+        public bool InUse     => Record[14] != 0;
+        public byte Frame     { get => Record[1]; set => Record[1] = value; }
+        public int Image      { get => Get(4); set => Set(4, value); }
+        /// <summary>The next figure in the same map cell, or zero.</summary>
+        public int Next       { get => (ushort)Get(8); set => Set(8, value); }
+        /// <summary>How many were in the cell when this one arrived.</summary>
+        public int PlaceInCell { set => Set(138, value); }
+        public int Type       { get => Get(10); set => Set(10, value); }
+        public bool OffRoute  { set => Record[12] = value ? (byte)1 : (byte)0; }
+        public byte Direction { get => Record[17]; set => Record[17] = Record[18] = value; }
+        /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
+        public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
+        public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
+        public int Cell                   { set => WriteInt32LittleEndian(Record[32..], value); }
+        public (int X, int Y) Destination { set => SetPair(36, value); }
+        public (int X, int Y) Source      { set => SetPair(44, value); }
+        public int Wait       { get => Get(54); set => Set(54, value); }
+        public FigureAction Action { get => (FigureAction)Record[56]; set => Record[56] = (byte)value; }
+        /// <summary>How far it has walked from the current cell to the next.</summary>
+        public byte Progress  { get => Record[57]; set => Record[57] = value; }
+        public int Route      { get => Get(58); set => Set(58, value); }
+        public int RouteStep  { get => Get(60); set => Set(60, value); }
+        public int RouteLength { get => Get(62); set => Set(62, value); }
+        /// <summary>Position in the fine measure.</summary>
+        public (int X, int Y) Fine        { get => GetPair(74); set => SetPair(74, value); }
+        public (int X, int Y) FineTarget  { get => GetPair(78); set => SetPair(78, value); }
+        /// <summary>What is left to reach <see cref="FineTarget"/>, and the accumulated error of the line to it.</summary>
+        public (int X, int Y) FineLeft    { get => GetPair(82); set => SetPair(82, value); }
+        public int FineError  { get => Get(86); set => Set(86, value); }
+        public int Home       { get => Get(92); set => Set(92, value); }
+        public byte People    { get => Record[100]; set => Record[100] = value; }
+        public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }
+        public int Sequence   { set => Set(134, value); }
+
+        public void Create()
+        {
+            Record.Clear();
+            Record[13] = Record[14] = Record[15] = 1; // friendly, alive and owned by the player
+            Record[152] = 254;
+            Set(306, -1);
+        }
+
+        public void Delete() => Record.Clear();
+
+        private int Get(int at) => ReadInt16LittleEndian(Record[at..]);
+        private void Set(int at, int value) => WriteInt16LittleEndian(Record[at..], (short)value);
+        private (int X, int Y) GetPair(int at) => (Get(at), Get(at + 2));
+
+        private void SetPair(int at, (int X, int Y) value)
+        {
+            Set(at, value.X);
+            Set(at + 2, value.Y);
+        }
+    }
+}

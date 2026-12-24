@@ -1,7 +1,9 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {
@@ -13,12 +15,19 @@ namespace Pharaoh.Core.GameData
     {
         public const int StepsPerDay = 51, DaysPerMonth = 16, MonthsPerYear = 12;
 
-        private const int Images = 7, Edges = 8, TerrainChunk = 10, Random = 15, Figures = 21, CityData = 28, Buildings = 32;
+        private const int Images = 7, Edges = 8, TerrainChunk = 10, Random = 15, FigureChunk = 21, CityData = 28, BuildingChunk = 32;
+        private const int BuildingCount = 4000, FigureCount = 2000, RouteCount = 1000;
         private const int Step = 34, Day = 35, Month = 36, Year = 37, ViewColumn = 43, ViewRow = 44;
+        private const int TotalDays = 38, TotalMonths = 39;
+        private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
+        private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
         private const int ScenarioChunk = 75, Events = 136;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, FundsCopyAt = 30356, PopulationAt = 18940;
+        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960;
+        // How many people there are of each age.
+        private const int AgesAt = 28572, Ages = 100, OldestArrival = 50;
 
         // Which saved game chunk receives each chunk of a standalone map.
         private static readonly (int Map, int Save)[] MapChunks =
@@ -52,6 +61,12 @@ namespace Pharaoh.Core.GameData
             set => Set(CityData, PopulationAt, value);
         }
 
+        public int ArrivalsThisMonth
+        {
+            get => Get(CityData, ArrivalsAt);
+            set => Set(CityData, ArrivalsAt, value);
+        }
+
         /// <summary>From 0 to 11.</summary>
         public int CurrentMonth => Get(Month);
         /// <summary>Negative is BC; there is no year 0.</summary>
@@ -63,7 +78,9 @@ namespace Pharaoh.Core.GameData
         public TimePassed AdvanceClock()
         {
             if (Next(Step, StepsPerDay)) return TimePassed.Step;
+            Set(TotalDays, 0, Get(TotalDays) + 1);
             if (Next(Day, DaysPerMonth)) return TimePassed.Day;
+            Set(TotalMonths, 0, Get(TotalMonths) + 1);
             if (Next(Month, MonthsPerYear)) return TimePassed.Month;
             Set(Year, 0, CurrentYear == -1 ? 1 : CurrentYear + 1);
             return TimePassed.Year;
@@ -94,8 +111,8 @@ namespace Pharaoh.Core.GameData
         public static SavedCity? StartMap(string mapPath, string campaignPath)
         {
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
-            Array.Clear(file[Figures]);
-            Array.Clear(file[Buildings]);
+            Array.Clear(file[FigureChunk]);
+            Array.Clear(file[BuildingChunk]);
             foreach (var (from, to) in MapChunks)
             {
                 if (ScenarioFile.ReadMapChunk(mapPath, from) is not { } data || data.Length != file[to].Length) return null;
@@ -108,6 +125,170 @@ namespace Pharaoh.Core.GameData
             foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
             city.Set(Year, 0, city.Scenario.StartYear);
             return city;
+        }
+
+        internal Building Building(int id) => new(File[BuildingChunk], id);
+
+        /// <summary>The buildings in use. Number 0 belongs to none.</summary>
+        internal IEnumerable<Building> Buildings() =>
+            Enumerable.Range(1, BuildingCount - 1).Select(Building).Where(building => building.InUse);
+
+        /// <summary>A free record already initialized, or null if there is no room for another.</summary>
+        internal Building? NewBuilding()
+        {
+            for (int id = 1; id < BuildingCount; id++)
+            {
+                var building = Building(id);
+                if (building.InUse) continue;
+                building.Create();
+                building.Sequence = Next(BuildingSequence);
+                Set(LastBuilding, 0, Math.Max(Get(LastBuilding), id));
+                return building;
+            }
+            return null;
+        }
+
+        internal int BuildingAt(int x, int y) =>
+            BinaryPrimitives.ReadUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2));
+
+        internal void SetBuildingAt(int x, int y, int id) =>
+            BinaryPrimitives.WriteUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2), (ushort)id);
+
+        internal Figure Figure(int id) => new(File[FigureChunk], id);
+
+        internal IEnumerable<Figure> Figures() =>
+            Enumerable.Range(1, FigureCount - 1).Select(Figure).Where(figure => figure.InUse);
+
+        internal Figure? NewFigure()
+        {
+            for (int id = 1; id < FigureCount; id++)
+            {
+                var figure = Figure(id);
+                if (figure.InUse) continue;
+                figure.Create();
+                figure.Sequence = Next(FigureSequence);
+                return figure;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Takes the figure to another cell. The map stores the first one of each cell, and each figure the next; the
+        /// original hangs if this list is wrong.
+        /// </summary>
+        internal void MoveFigure(Figure figure, (int X, int Y) to)
+        {
+            Lift(figure);
+            figure.At   = to;
+            figure.Cell = Map.GridCell(to.X, to.Y);
+            var others = FiguresAt(to.X, to.Y).ToArray();
+            figure.PlaceInCell = others.Length;
+            if (others.Length == 0) SetFirstFigure(to, figure.Id);
+            else
+            {
+                var last = others[^1];
+                last.Next = figure.Id;
+            }
+        }
+
+        internal IEnumerable<Figure> FiguresAt(int x, int y)
+        {
+            var seen = new HashSet<int>();
+            int id   = BinaryPrimitives.ReadUInt16LittleEndian(File[FigureGrid].AsSpan(Map.GridCell(x, y) * 2));
+            while (id is > 0 and < FigureCount && seen.Add(id))
+            {
+                var figure = Figure(id);
+                yield return figure;
+                id = figure.Next;
+            }
+        }
+
+        private void Lift(Figure figure)
+        {
+            var at = figure.At;
+            if (!Map.Contains(at.X, at.Y)) return;
+            var here = FiguresAt(at.X, at.Y).ToArray();
+            int place = Array.FindIndex(here, other => other.Id == figure.Id);
+            if (place == 0) SetFirstFigure(at, figure.Next);
+            else if (place > 0) here[place - 1].Next = figure.Next;
+            figure.Next = 0;
+        }
+
+        private void SetFirstFigure((int X, int Y) at, int id) =>
+            BinaryPrimitives.WriteUInt16LittleEndian(File[FigureGrid].AsSpan(Map.GridCell(at.X, at.Y) * 2), (ushort)id);
+
+        internal void DeleteFigure(Figure figure)
+        {
+            Lift(figure);
+            ClearRoute(figure);
+            figure.Delete();
+        }
+
+        /// <summary>Stores the person's path. False if it is too long or there is no room.</summary>
+        internal bool SetRoute(Figure figure, byte[] directions)
+        {
+            ClearRoute(figure);
+            if (directions.Length > RouteSize) return false;
+            for (int route = 1; route < RouteCount; route++)
+            {
+                if (RouteOwner(route) != 0) continue;
+                SetRouteOwner(route, figure.Id);
+                var steps = File[Routes].AsSpan(route * RouteSize, RouteSize);
+                steps.Clear();
+                directions.CopyTo(steps);
+                (figure.Route, figure.RouteStep, figure.RouteLength) = (route, 0, directions.Length);
+                return true;
+            }
+            return false;
+        }
+
+        internal void ClearRoute(Figure figure)
+        {
+            if (figure.Route is > 0 and < RouteCount && RouteOwner(figure.Route) == figure.Id) SetRouteOwner(figure.Route, 0);
+            figure.Route = 0;
+        }
+
+        /// <summary>Direction of the next step of the path.</summary>
+        internal byte RouteDirection(Figure figure) => File[Routes][figure.Route * RouteSize + figure.RouteStep];
+
+        internal void SetHousing(int capacity, int room)
+        {
+            Set(CityData, CapacityAt, capacity);
+            Set(CityData, RoomAt, room);
+        }
+
+        /// <summary>Adds residents, with random ages.</summary>
+        internal void AddPeople(int count, Random random)
+        {
+            Population += count;
+            for (int i = 0; i < count; i++) ChangeAge(random.Next(OldestArrival), 1);
+        }
+
+        internal void RemovePeople(int count, Random random)
+        {
+            Population = Math.Max(0, Population - count);
+            for (int i = 0; i < count; i++)
+            {
+                var present = Enumerable.Range(0, Ages).Where(age => PeopleAged(age) > 0).ToArray();
+                if (present.Length == 0) return;
+                ChangeAge(present[random.Next(present.Length)], -1);
+            }
+        }
+
+        private int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
+
+        private void ChangeAge(int age, int change) => BinaryPrimitives.WriteUInt16LittleEndian(
+            File[CityData].AsSpan(AgesAt + age * 2), (ushort)(PeopleAged(age) + change));
+
+        private int RouteOwner(int route) => BinaryPrimitives.ReadUInt16LittleEndian(File[RouteOwners].AsSpan(route * 2));
+        private void SetRouteOwner(int route, int figure) =>
+            BinaryPrimitives.WriteUInt16LittleEndian(File[RouteOwners].AsSpan(route * 2), (ushort)figure);
+
+        private int Next(int sequence)
+        {
+            int value = Get(sequence);
+            Set(sequence, 0, value + 1);
+            return value;
         }
 
         public void Save(string path)
