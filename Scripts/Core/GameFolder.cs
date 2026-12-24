@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using Godot;
 using Pharaoh.Core.GameData;
 
@@ -45,4 +46,8 @@ public static class GameFolder
 	/// <summary>Real path of an install file (e.g. "Data/Empire.sg3"), or null.</summary>
 	public static string Resolve(string relativePath) =>
 		Root == null ? null : GameInstall.Resolve(Root, relativePath);
+
+	/// <summary>Contents of an install text file (Latin-1), or empty if it does not exist.</summary>
+	public static string ReadText(string relativePath) =>
+		Resolve(relativePath) is { } path ? File.ReadAllText(path, Encoding.Latin1) : string.Empty;
 }

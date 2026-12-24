@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/GreatestFamilies.cs" id="1"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="2"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/422.png" id="bg_vfs"]
+
+[node name="GreatestFamilies" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="TextureRect" parent="."]
+texture_filter = 2
+layout_mode = 0
+offset_right = 1024.0
+offset_bottom = 768.0
+mouse_filter = 2
+texture = ExtResource("bg_vfs")
+script = ExtResource("2")
+
+[node name="Panel" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 112.0
+offset_top = 104.0
+offset_right = 912.0
+offset_bottom = 664.0
+
+[node name="Title" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 780.0
+offset_bottom = 46.0
+text = "Title"
+horizontal_alignment = 1
+
+[node name="Empty" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 260.0
+offset_right = 780.0
+offset_bottom = 284.0
+text = "Empty"
+horizontal_alignment = 1
+
+[node name="ScoreScroll" type="ScrollContainer" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 60.0
+offset_right = 772.0
+offset_bottom = 500.0
+horizontal_scroll_mode = 0
+
+[node name="Scores" type="GridContainer" parent="Panel/ScoreScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 4
+
+[node name="Exit" type="Button" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 350.0
+offset_top = 512.0
+offset_right = 450.0
+offset_bottom = 542.0
+text = "Exit"

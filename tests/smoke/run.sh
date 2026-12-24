@@ -14,7 +14,13 @@ for script in tests/smoke/*.gd; do
 	name=$(basename "$script" .gd)
 	user_dir="$tmp/$name/godot/app_userdata/pharaoh"
 	mkdir -p "$user_dir"
-	[[ $name == choose_game_folder ]] || printf '%s' "$PHARAOH_DIR" >"$user_dir/game_folder.txt"
+	case $name in
+	choose_game_folder) ;; # the test itself chooses the folder
+	missing_texts)
+		mkdir "$tmp/data_only" && ln -s "$PHARAOH_DIR/Data" "$tmp/data_only/Data"
+		printf %s "$tmp/data_only" >"$user_dir/game_folder.txt" ;;
+	*) printf %s "$PHARAOH_DIR" >"$user_dir/game_folder.txt" ;;
+	esac
 	(
 		XDG_DATA_HOME="$tmp/$name" timeout 60 godot --headless --path . -s "$script" >"$tmp/$name.log" 2>&1
 		echo "exit $?" >>"$tmp/$name.log"

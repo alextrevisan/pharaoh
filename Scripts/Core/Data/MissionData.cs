@@ -1,8 +1,9 @@
 using System;
+using System.Linq;
 
 namespace pharaoh.Scripts.Core.Data;
 
-public record CampaignDef(int Id, string Name, string Subtitle, string Description, string SelectionText, int[] MissionIds);
+public record CampaignDef(int Id, string Key, string Name, string Subtitle, string Description, string SelectionText, int[] MissionIds);
 public record MissionDef(int Id, string Name, string Subtitle, string Year, string Description);
 
 /// <summary>
@@ -22,10 +23,16 @@ public static class MissionData
 
     // Text shown in the right panel when a mission has never been played.
     // Source: Pharaoh_Text.txt section *305, line 0.
-    public static string NeverPlayedText =>
-        CampaignParser.ReadTextSection(PharaohFiles.Texts, 305) is { Length: > 0 } lines
-            ? lines[0]
-            : string.Empty;
+    public static string NeverPlayedText => GameText.Get(305, 0, "Your family has never faced this challenge.");
+
+    /// <summary>Campaign by its campaign.txt key (e.g. "RAMSES_II"), or null if absent.</summary>
+    public static CampaignDef FindCampaign(string key) =>
+        Pharaoh.Concat(Cleopatra).FirstOrDefault(c => c.Key == key);
+
+    /// <summary>Original texts that are not in the game folder.</summary>
+    public static string[] MissingFiles =>
+        new[] { PharaohFiles.Campaigns, PharaohFiles.Briefings, PharaohFiles.Texts }
+            .Where(f => GameFolder.Resolve(f) == null).ToArray();
 
     // Start years per mission (IDs 0–52), derived from historical record.
     // These are calendar dates, not game content — no copyright concern.

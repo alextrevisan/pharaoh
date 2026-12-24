@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Godot;
+using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 using pharaoh.Scripts.Core.Theme;
@@ -8,8 +10,25 @@ namespace pharaoh.Scripts.View;
 
 public partial class ExploreHistory : Control
 {
-	private const int MissionImageIndex = 247;
-	private const int VisibleCount      = 12;
+	private const int FirstPicture  = 295;
+	private const int PictureCount  = 49;
+	private const int VisibleCount  = 12;
+
+	private static readonly Dictionary<string, string> CampaignButtons = new()
+	{
+		["%PredynasticPeriod"]  = "PREDYNASTIC_PERIOD",
+		["%ArchaicPeriod"]      = "ARCHAIC_PERIOD",
+		["%OldKingdom"]         = "OLD_KINGDOM",
+		["%MiddleKingdom"]      = "MIDDLE_KINGDOM",
+		["%NewKingdom"]         = "NEW_KINGDOM",
+		["%ValleyOfTheKings"]   = "VALLEY_OF_THE_KINGS",
+		["%AncientConquerors"]  = "ANCIENT_CONQUERORS",
+		["%RamsesII"]           = "RAMSES_II",
+		["%CleopaptrasCapital"] = "CLEOPATRAS_ALEXANDRIA",
+	};
+
+	/// <summary>In Begin/Resume Family History, only unlocks the mission after those already won.</summary>
+	public static bool MissionsLocked { get; set; }
 
 	private enum Mode { Campaigns, Individual }
 
@@ -17,6 +36,8 @@ public partial class ExploreHistory : Control
 	private int  _scrollOffset      = 0;
 	private int  _selectedMissionId = -1;
 
+	private byte[]        _progress;
+	private Button        _play;
 	private Button        _individualTab;
 	private Button        _campaignsTab;
 	private VBoxContainer _contentArea;
@@ -36,10 +57,8 @@ public partial class ExploreHistory : Control
 	public override void _Ready()
 	{
 		_debandingMaterial = ResourceLoader.Load<Material>("res://shaders/debanding_shader.material");
-		var missionImg = GetNodeOrNull<TextureRect>("%MissionImage");
-		var missionTex = SGImageLoader.LoadImage(PharaohFiles.Unloaded, MissionImageIndex);
-		if (missionTex != null && missionImg != null)
-			missionImg.Texture = missionTex;
+		_progress = SaveManager.ReadProgress(FamilyHome.FamilyName);
+		_play     = GetNode<Button>("%Play");
 
 		var titleLabel = GetNodeOrNull<Label>("%Title");
 		if (titleLabel != null)
@@ -65,21 +84,16 @@ public partial class ExploreHistory : Control
 		}
 
 		// Campaign buttons — main menu style
-		foreach (var path in new[]
+		foreach (var (path, key) in CampaignButtons)
 		{
-			"%PredynasticPeriod", "%ArchaicPeriod", "%OldKingdom",
-			"%MiddleKingdom", "%NewKingdom",
-			"%ValleyOfTheKings", "%AncientConquerors",
-			"%RamsesII", "%CleopaptrasCapital"
-		})
-		{
-			if (GetNodeOrNull<Button>(path) is { } btn)
-				ApplyCampaignButtonStyle(btn);
+			var btn = GetNode<Button>(path);
+			ApplyCampaignButtonStyle(btn);
+			btn.Pressed += () => ShowCampaignDetails(key);
 		}
 
 		// Apply large font to campaign section headers
 		var headerFont = FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnLight);
-		foreach (var path in new[] { "MarginContainer/CampaignNodes/PharaohHeader", "MarginContainer/CampaignNodes/CleopatraHeader" })
+		foreach (var path in new[] { "MarginContainer/CampaignNodes/GridContainer/PharaohHeader", "MarginContainer/CampaignNodes/GridContainer/CleopatraHeader" })
 		{
 			if (GetNodeOrNull<Label>(path) is { } lbl && headerFont != null)
 				lbl.AddThemeFontOverride("font", headerFont);
@@ -98,25 +112,28 @@ public partial class ExploreHistory : Control
 
 		// Navigation
 		GetNode<Button>("%Exit").Pressed += OnExit;
+		_play.Pressed += OnPlay;
 
-		// Campaign buttons → show details
-		GetNode<Button>("%PredynasticPeriod").Pressed  += () => ShowCampaignDetails(MissionData.Pharaoh[0]);
-		GetNode<Button>("%ArchaicPeriod").Pressed      += () => ShowCampaignDetails(MissionData.Pharaoh[1]);
-		GetNode<Button>("%OldKingdom").Pressed         += () => ShowCampaignDetails(MissionData.Pharaoh[2]);
-		GetNode<Button>("%MiddleKingdom").Pressed      += () => ShowCampaignDetails(MissionData.Pharaoh[3]);
-		GetNode<Button>("%NewKingdom").Pressed         += () => ShowCampaignDetails(MissionData.Pharaoh[4]);
-		GetNode<Button>("%ValleyOfTheKings").Pressed   += () => ShowCampaignDetails(MissionData.Cleopatra[0]);
-		GetNode<Button>("%AncientConquerors").Pressed  += () => ShowCampaignDetails(MissionData.Cleopatra[1]);
-		GetNode<Button>("%RamsesII").Pressed           += () => ShowCampaignDetails(MissionData.Cleopatra[2]);
-		GetNode<Button>("%CleopaptrasCapital").Pressed += () => ShowCampaignDetails(MissionData.Cleopatra[3]);
+		_play.Disabled = true;
+		ShowMissionImage(0);
+		if (MissionData.MissingFiles is { Length: > 0 } missing)
+			ShowDetails(string.Empty, string.Empty, string.Empty,
+				$"Not found in the Pharaoh folder: {string.Join(", ", missing)}");
 
 		SetMode(Mode.Campaigns);
 	}
 
-	private void OnExit()
+	public override void _ExitTree()
 	{
 		SettingsManager.Instance.SettingsChanged -= UpdateDebanding;
-		GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+	}
+
+	private void OnExit() => GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
+
+	private void OnPlay()
+	{
+		MissionBriefing.MissionId = _selectedMissionId;
+		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
 	}
 
 	private void UpdateDebanding()
@@ -184,35 +201,55 @@ public partial class ExploreHistory : Control
 
 	private void ShowMissionDetails(int missionId)
 	{
-		_selectedMissionId = missionId;
-		var m       = MissionData.Missions[missionId];
-		bool played = SaveManager.FamilyHasSaves(FamilyHome.FamilyName); // TODO: check per-mission completion
+		var mission = MissionData.Missions[missionId];
+		bool won    = PlayerDat.IsMissionCompleted(_progress, missionId);
 
-		GetNodeOrNull<Label>("%MissionTitle").Text    = m.Name;
-		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
-		GetNodeOrNull<Label>("%MissionSubtitle").Text = m.Subtitle;
-		GetNodeOrNull<Label>("%MissionSubtitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalWhiteOnDark));
-		GetNodeOrNull<Label>("%MissionYear").Text     = played ? m.Year : string.Empty;
-		GetNodeOrNull<Label>("%MissionYear").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
-		GetNodeOrNull<Label>("%MissionDesc").Text     = played ? m.Description : MissionData.NeverPlayedText;
-		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
-		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
+		Select(missionId);
+		string description = won ? mission.Description
+			: _play.Disabled ? GameText.Get(294, 40, "You can only replay missions after you complete them successfully.")
+			: MissionData.NeverPlayedText;
+		ShowDetails(mission.Name, mission.Subtitle, won ? mission.Year : string.Empty, description);
 	}
 
-	private void ShowCampaignDetails(CampaignDef campaign)
+	private void ShowCampaignDetails(string key)
 	{
-		_selectedMissionId = campaign.MissionIds[0];
+		// Without campaign.txt there are no campaigns; the notice is already on screen.
+		if (MissionData.FindCampaign(key) is not { MissionIds.Length: > 0 } campaign) return;
 
-		GetNodeOrNull<Label>("%MissionTitle").Text    = campaign.Name;
-		GetNodeOrNull<Label>("%MissionTitle").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.LargeBlackOnDark));
-		
-		// Clear fields that are only for missions
-		GetNodeOrNull<Label>("%MissionSubtitle").Text = string.Empty;
-		GetNodeOrNull<Label>("%MissionYear").Text     = string.Empty;
-		
-		GetNodeOrNull<Label>("%MissionDesc").Text     = campaign.Description;
-		GetNodeOrNull<Label>("%MissionDesc").AddThemeFontOverride("font", FontManager.Instance?.GetFont(FontManager.FontType.NormalBlackOnDark));
-		GetNodeOrNull<Control>("%StatsBox").Visible   = false;
+		Select(campaign.MissionIds[0]);
+		ShowDetails(campaign.Name, string.Empty, string.Empty,
+			_play.Disabled ? campaign.SelectionText : campaign.Description);
+	}
+
+	private void Select(int missionId)
+	{
+		_selectedMissionId = missionId;
+		// Simplification: ignores the alternative paths in campaign.txt (choice=).
+		_play.Disabled = MissionsLocked && missionId > 0
+			&& !PlayerDat.IsMissionCompleted(_progress, missionId)
+			&& !PlayerDat.IsMissionCompleted(_progress, missionId - 1);
+		ShowMissionImage(missionId);
+	}
+
+	// Which picture the original uses in each mission is unknown; here they repeat in order.
+	private void ShowMissionImage(int missionId) =>
+		GetNode<TextureRect>("%MissionImage").Texture =
+			SGImageLoader.LoadImage(PharaohFiles.Unloaded, FirstPicture + missionId % PictureCount);
+
+	private void ShowDetails(string title, string subtitle, string year, string description)
+	{
+		SetText("%MissionTitle",    title,       FontManager.FontType.LargeBlackOnDark);
+		SetText("%MissionSubtitle", subtitle,    FontManager.FontType.NormalWhiteOnDark);
+		SetText("%MissionYear",     year,        FontManager.FontType.NormalBlackOnDark);
+		SetText("%MissionDesc",     description, FontManager.FontType.NormalBlackOnDark);
+		GetNode<Control>("%StatsBox").Visible = false;
+	}
+
+	private void SetText(string path, string text, FontManager.FontType font)
+	{
+		var label = GetNode<Label>(path);
+		label.Text = text;
+		label.AddThemeFontOverride("font", FontManager.Instance.GetFont(font));
 	}
 
 	private void UpdateScrollBar()
@@ -252,6 +289,7 @@ public partial class ExploreHistory : Control
 		btn.AddThemeStyleboxOverride("normal",  _styleNormal);
 		btn.AddThemeStyleboxOverride("pressed", _stylePressed);
 		btn.AddThemeStyleboxOverride("hover",   _styleHover);
+		btn.AddThemeStyleboxOverride("disabled", _styleNormal);
 	}
 
 	private void ApplyCampaignButtonStyle(Button btn)

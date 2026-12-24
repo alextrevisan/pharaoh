@@ -91,6 +91,7 @@ public partial class ThemeManager : Node
 		theme.SetStylebox("normal", "Button", normal);
 		theme.SetStylebox("pressed", "Button", pressed);
 		theme.SetStylebox("hover", "Button", hover);
+		theme.SetStylebox("disabled", "Button", normal);
 
 		var buttonFont = FontManager.Instance.GetFont(FontManager.FontType.NormalBlackOnLight);
 		if (buttonFont != null)

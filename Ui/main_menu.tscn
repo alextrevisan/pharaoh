@@ -94,7 +94,6 @@ text = "Mission Editor"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-disabled = true
 text = "Greatest Families"
 
 [node name="Quit" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1241132484]

@@ -1,4 +1,5 @@
 using Godot;
+using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.GameData;
 
 namespace pharaoh.Scripts.Core;
@@ -33,15 +34,16 @@ public partial class SaveManager : Node
     public bool FamilyExists(string name) =>
         DirAccess.DirExistsAbsolute(FolderPath(name));
 
-    // Returns true if the family folder contains at least one .sav file.
-    public static bool FamilyHasSaves(string name)
-    {
-        var files = DirAccess.GetFilesAt(FolderPath(name));
-        foreach (var f in files)
-            if (f.EndsWith(".sav", System.StringComparison.OrdinalIgnoreCase))
-                return true;
-        return false;
-    }
+    // Full paths of the family's .sav files, sorted by name.
+    public static string[] GetSaves(string name) =>
+        GameFiles.List(ProjectSettings.GlobalizePath(FolderPath(name)), ".sav");
+
+    public static bool FamilyHasSaves(string name) => GetSaves(name).Length > 0;
+
+    // Family progress (.dat), or empty if it does not exist.
+    public static byte[] ReadProgress(string name) => ReadBytes(DatPath(name));
+
+    public static ScoreEntry[] ReadHighScores() => HighScores.Parse(ReadBytes($"{SaveRoot}/highscore.jas"));
 
     // Creates the save folder and zeroed .dat for a new family.
     // Returns false if the name is invalid or the family already exists.
@@ -72,6 +74,9 @@ public partial class SaveManager : Node
     }
 
     // --- helpers ---
+
+    private static byte[] ReadBytes(string path) =>
+        FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : [];
 
     private static string FolderPath(string name) => $"{SaveRoot}/{name}";
     private static string DatPath(string name)    => $"{SaveRoot}/{name}.dat";

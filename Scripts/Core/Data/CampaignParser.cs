@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Text;
 
 namespace pharaoh.Scripts.Core.Data;
@@ -93,7 +92,7 @@ public static class CampaignParser
                 desc = missionIds.Count > 0 ? missions[missionIds[0]].Description : string.Empty;
             }
 
-            result.Add(new CampaignDef(nextId++, displayName, subtitle, desc, selection, [.. missionIds]));
+            result.Add(new CampaignDef(nextId++, key, displayName, subtitle, desc, selection, [.. missionIds]));
         }
         return [.. result];
     }
@@ -281,50 +280,10 @@ public static class CampaignParser
         return result;
     }
 
-    // --- Pharaoh_Text.txt plain-section reader ----------------------------
-
-    /// <summary>
-    /// Reads all lines belonging to a numbered section (*N ---) in Pharaoh_Text.txt.
-    /// Skips blank lines, stops at the next *N marker.
-    /// </summary>
-    public static string[] ReadTextSection(string path, int sectionNumber)
-    {
-        var result = new List<string>();
-        var lines  = ReadLinesLatin1(path);
-
-        bool inSection = false;
-        foreach (var rawLine in lines)
-        {
-            var line = rawLine.TrimEnd();
-
-            if (line.Length > 1 && line[0] == '*' && char.IsDigit(line[1]))
-            {
-                int i = 1;
-                while (i < line.Length && char.IsDigit(line[i])) i++;
-                int num = int.Parse(line[1..i]);
-
-                if (num == sectionNumber) { inSection = true; continue; }
-                if (inSection) break; // hit the next section — done
-                continue;
-            }
-
-            if (!inSection || string.IsNullOrWhiteSpace(line)) continue;
-
-            result.Add(line);
-        }
-
-        return [.. result];
-    }
-
     // --- Helpers ----------------------------------------------------------
 
-    private static string[] ReadLinesLatin1(string path)
-    {
-        string file = GameFolder.Resolve(path);
-        if (file == null) return [];
-        string content = File.ReadAllText(file, Encoding.Latin1);
-        return content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-    }
+    private static string[] ReadLinesLatin1(string path) =>
+        GameFolder.ReadText(path).ReplaceLineEndings("\n").Split('\n');
 
     private static string ExtractQuotedValue(string s)
     {

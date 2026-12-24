@@ -170,13 +170,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = " Pharaoh"
 
-[node name="OldKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000004]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Old Kingdom"
-clip_text = true
-
 [node name="PredynasticPeriod" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000003]
 unique_name_in_owner = true
 layout_mode = 2
@@ -191,7 +184,14 @@ size_flags_horizontal = 3
 text = "Archaic Period"
 clip_text = true
 
-[node name="MiddleKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000006]
+[node name="OldKingdom" type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000004]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Old Kingdom"
+clip_text = true
+
+[node name="MiddleKingdom"type="Button" parent="MarginContainer/CampaignNodes/GridContainer" unique_id=300000006]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

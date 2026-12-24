@@ -10,6 +10,10 @@ const PANELS := {
 	"family_home": "Panel",
 	"explore_history": "MarginContainer",
 	"confirm_dialog": "Panel",
+	"load_game_dialog": "Panel",
+	"greatest_families": "Panel",
+	"custom_missions": "Play",
+	"mission_briefing": "Continue",
 }
 
 func _initialize() -> void: run.call_deferred()

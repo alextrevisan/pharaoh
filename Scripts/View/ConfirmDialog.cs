@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Theme;
@@ -16,6 +17,25 @@ public partial class ConfirmDialog : Control
 
 	[Export] public string Title   { get; set; } = string.Empty;
 	[Export] public string Message { get; set; } = string.Empty;
+
+	/// <summary>Opens a Yes/No question over the screen and calls onConfirm if the answer is Yes.</summary>
+	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm)
+	{
+		var dialog = GD.Load<PackedScene>("res://Ui/confirm_dialog.tscn").Instantiate<ConfirmDialog>();
+		dialog.Title      = title;
+		dialog.Message    = message;
+		dialog.Confirmed += () => onConfirm();
+		parent.AddChild(dialog);
+		return dialog;
+	}
+
+	/// <summary>Opens a notice with a single OK button.</summary>
+	public static void ShowNotice(Node parent, string title, string message)
+	{
+		var dialog = Ask(parent, title, message, () => { });
+		dialog.GetNode<Button>("%Yes").Text   = "OK";
+		dialog.GetNode<Button>("%No").Visible = false;
+	}
 
 	public override void _Ready()
 	{
@@ -59,7 +79,9 @@ public partial class ConfirmDialog : Control
 
 	public override void _Input(InputEvent @event)
 	{
-		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-			OnNo();
+		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
+		// Otherwise the screen below would go back too.
+		GetViewport().SetInputAsHandled();
+		OnNo();
 	}
 }

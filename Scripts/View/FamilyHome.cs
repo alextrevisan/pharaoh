@@ -30,11 +30,12 @@ public partial class FamilyHome : Control
 			if (font != null) title.AddThemeFontOverride("font", font);
 		}
 
-		var hasSaves = SaveManager.FamilyHasSaves(FamilyName);
-		GetNodeOrNull<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
-		GetNodeOrNull<Button>("%LoadSavedGame").Visible    = hasSaves;
-
+		UpdateSaveButtons();
 		ApplyButtonStyles();
+
+		GetNode<Button>("%LoadSavedGame").Pressed  += OnLoadSavedGamePressed;
+		GetNode<Button>("%CustomMissions").Pressed += () =>
+			GetTree().ChangeSceneToFile("res://Ui/custom_missions.tscn");
 
 		GetNode<Button>("%ResumeFamilyHistory").Pressed    += OnBeginOrResumeFamilyHistoryPressed;
 		GetNode<Button>("%ChooseAMission").Pressed         += OnChooseAMissionPressed;
@@ -55,8 +56,23 @@ public partial class FamilyHome : Control
 		}
 	}
 
+	private void UpdateSaveButtons()
+	{
+		bool hasSaves = SaveManager.FamilyHasSaves(FamilyName);
+		GetNode<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
+		GetNode<Button>("%LoadSavedGame").Visible    = hasSaves;
+	}
+
+	private void OnLoadSavedGamePressed()
+	{
+		var dialog = GD.Load<PackedScene>("res://Ui/load_game_dialog.tscn").Instantiate<LoadGameDialog>();
+		dialog.Closed += UpdateSaveButtons;
+		AddChild(dialog);
+	}
+
 	private void OnBeginOrResumeFamilyHistoryPressed()
 	{
+		ExploreHistory.MissionsLocked = true;
 		// "Begin Family History" (no saves) goes directly to mission selection
 		// "Resume Family History" (has saves) is also sent here for now — both navigate to choose mission
 		GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
@@ -64,6 +80,7 @@ public partial class FamilyHome : Control
 
 	private void OnChooseAMissionPressed()
 	{
+		ExploreHistory.MissionsLocked = false;
 		if (SaveManager.FamilyHasSaves(FamilyName))
 		{
 			GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");

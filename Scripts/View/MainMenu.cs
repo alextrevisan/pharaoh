@@ -16,6 +16,8 @@ public partial class MainMenu : Control
 
 		GetNode<Button>("%Play").Pressed += OnPlayButtonPressed;
 		GetNode<Button>("%Options").Pressed += OnOptionsButtonPressed;
+		GetNode<Button>("%GreatestFamilies").Pressed += () =>
+			GetTree().ChangeSceneToFile("res://Ui/greatest_families.tscn");
 		GetNode<Button>("%Quit").Pressed += () => GetTree().Quit();
 
 		// Apply debanding settings
