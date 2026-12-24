@@ -34,6 +34,16 @@ namespace Pharaoh.Core.Simulation
             building.Delete();
         }
 
+        /// <summary>The buildings that have a cell within reach of a square.</summary>
+        public IEnumerable<Building> BuildingsAround(int x, int y, int size, int reach)
+        {
+            var ids = new HashSet<int>();
+            for (int row = y - reach; row < y + size + reach; row++)
+                for (int column = x - reach; column < x + size + reach; column++)
+                    if (Map.Contains(column, row) && City.BuildingAt(column, row) is not 0 and var id) ids.Add(id);
+            return ids.Select(City.Building);
+        }
+
         /// <summary>Changes a cell, to be redrawn.</summary>
         public void SetCell((int X, int Y) at, CityCell cell)
         {

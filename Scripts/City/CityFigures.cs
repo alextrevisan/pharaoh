@@ -34,12 +34,29 @@ public partial class CityFigures : Node2D
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
 			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y));
+			ShowCart(sprite, figure.Cart);
 		}
 		foreach (int id in gone)
 		{
 			_sprites[id].QueueFree();
 			_sprites.Remove(id);
 		}
+	}
+
+	private void ShowCart(Sprite2D figure, VisibleCart? cart)
+	{
+		var sprite = figure.GetChildCount() > 0 ? figure.GetChild<Sprite2D>(0) : null;
+		if (cart is not { } shown || Find(shown.Image) is not { } image)
+		{
+			sprite?.Hide();
+			return;
+		}
+		if (sprite == null) figure.AddChild(sprite = new Sprite2D { Centered = false });
+		sprite.Texture          = image.Texture;
+		sprite.Offset           = Foot - image.Foot;
+		sprite.Position         = new Vector2(shown.X, shown.Y);
+		sprite.ShowBehindParent = shown.Y < 0;
+		sprite.Show();
 	}
 
 	private (ImageTexture Texture, Vector2I Foot)? Find(int index)

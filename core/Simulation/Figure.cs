@@ -25,7 +25,9 @@ namespace Pharaoh.Core.Simulation
         public int Next       { get => (ushort)Get(8); set => Set(8, value); }
         /// <summary>How many were in the cell when this one arrived.</summary>
         public int PlaceInCell { set => Set(138, value); }
-        public int Type       { get => Get(10); set => Set(10, value); }
+        public int Type       { get => Record[10]; set => Record[10] = (byte)value; }
+        /// <summary>What it carries, or zero.</summary>
+        public byte Resource  { get => Record[11]; set => Record[11] = value; }
         public bool OffRoute  { set => Record[12] = value ? (byte)1 : (byte)0; }
         public byte Direction { get => Record[17]; set => Record[17] = Record[18] = value; }
         /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
@@ -33,7 +35,7 @@ namespace Pharaoh.Core.Simulation
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
         public int Cell                   { set => WriteInt32LittleEndian(Record[32..], value); }
         public (int X, int Y) Destination { set => SetPair(36, value); }
-        public (int X, int Y) Source      { set => SetPair(44, value); }
+        public (int X, int Y) Source      { get => GetPair(44); set => SetPair(44, value); }
         public int Wait       { get => Get(54); set => Set(54, value); }
         public FigureAction Action { get => (FigureAction)Record[56]; set => Record[56] = (byte)value; }
         /// <summary>How far it has walked from the current cell to the next.</summary>
@@ -56,6 +58,20 @@ namespace Pharaoh.Core.Simulation
         public int FineError  { get => Get(86); set => Set(86, value); }
         /// <summary>The building it works for.</summary>
         public int Building   { get => Get(90); set => Set(90, value); }
+        /// <summary>The building it goes to, or the animal a hunter is after.</summary>
+        public int Target     { get => Get(94); set => Set(94, value); }
+        public int Amount     { get => Get(116); set => Set(116, value); }
+        /// <summary>For a buyer: the food, and how much it got.</summary>
+        public int Wanted     { get => Get(156); set => Set(156, value); }
+        public int Bought     { get => Get(188); set => Set(188, value); }
+        /// <summary>The cart in front of a delivery man, or zero.</summary>
+        public int CartImage  { get => Get(384); set => Set(384, value); }
+        /// <summary>Where the cart is drawn, in pixels from the figure.</summary>
+        public (sbyte X, sbyte Y) CartOffset
+        {
+            get => ((sbyte)Record[108], (sbyte)Record[109]);
+            set => (Record[108], Record[109]) = ((byte)value.X, (byte)value.Y);
+        }
         public int Home       { get => Get(92); set => Set(92, value); }
         public byte People    { get => Record[100]; set => Record[100] = value; }
         public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }

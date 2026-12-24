@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     /// Those who leave their building to wander the streets and serve the houses they pass: water carriers, fire
     /// marshals and architects.
     /// </summary>
-    internal class Services(CityScene scene, Walking walking)
+    internal class Services(CityScene scene, Walking walking, Fires fires)
     {
         private const int Reach = 2, WellReach = 2;
         private const int FullService = 96;
@@ -23,7 +23,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Round[] Rounds =
         [
             new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, house => house.Water = FullService),
-            new(BuildingCatalog.Firehouse, 10, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
+            new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
             new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, building => building.DamageRisk = 0),
         ];
         private static readonly Dictionary<int, Round> ByBuilding = Rounds.ToDictionary(round => round.Building);
@@ -66,6 +66,7 @@ namespace Pharaoh.Core.Simulation
                 _city.DeleteFigure(figure);
                 return;
             }
+            if (figure.Type == Fires.Marshal && fires.Fight(figure)) return;
             if (figure.Action != round.Roaming && figure.Action != round.Returning) return; // something not known yet
             if (figure.Action == round.Roaming && Walking.IsAtCrossing(figure)) Serve(figure.At, round.Serve);
             if (walking.Patrol(figure, building, round.Roaming)) Walking.Animate(figure, round.Image);
@@ -78,16 +79,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Serve((int X, int Y) at, Action<Building> serve)
         {
-            foreach (var building in Around(at.X, at.Y, 1, Reach)) serve(building);
-        }
-
-        private IEnumerable<Building> Around(int x, int y, int size, int reach)
-        {
-            var ids = new HashSet<int>();
-            for (int row = y - reach; row < y + size + reach; row++)
-                for (int column = x - reach; column < x + size + reach; column++)
-                    if (scene.Map.Contains(column, row) && _city.BuildingAt(column, row) is not 0 and var id) ids.Add(id);
-            return ids.Select(_city.Building);
+            foreach (var building in scene.BuildingsAround(at.X, at.Y, 1, Reach)) serve(building);
         }
 
         /// <summary>Every service is forgotten little by little.</summary>
@@ -99,7 +91,7 @@ namespace Pharaoh.Core.Simulation
         public void ReachWells()
         {
             var near = _city.Buildings().Where(b => b.Type == BuildingCatalog.Well)
-                .SelectMany(well => Around(well.X, well.Y, well.Size, WellReach)).Select(b => b.Id).ToHashSet();
+                .SelectMany(well => scene.BuildingsAround(well.X, well.Y, well.Size, WellReach)).Select(b => b.Id).ToHashSet();
             foreach (var house in _city.Buildings().Where(b => b.IsHouse)) house.HasWell = near.Contains(house.Id);
         }
     }

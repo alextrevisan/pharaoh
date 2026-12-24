@@ -11,6 +11,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Residents for the lesson about food.</summary>
         internal const int PeopleToFeed = 150;
+        /// <summary>Food in a granary for the lesson about water.</summary>
+        internal const int FoodToDrink = 400;
 
         private readonly byte[] _scenario, _lessons;
 

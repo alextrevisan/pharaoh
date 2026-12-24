@@ -57,7 +57,7 @@ namespace Pharaoh.Core.GameData
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstRoad, LastRoad - FirstRoad + 1)
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
-                .Concat(Ground.Images).Concat(HouseImages.All)
+                .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Append(Lot).Append(Grid);
 

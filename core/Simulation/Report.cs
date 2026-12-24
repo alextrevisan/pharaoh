@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
@@ -20,7 +21,7 @@ namespace Pharaoh.Core.Simulation
     internal static class Reports
     {
         private const int HouseNames = 29, FirstHouseName = 0;
-        private const int Names = 28, Land = 70, Working = 69, Units = 8, House = 127, Vacant = 128;
+        private const int Names = 28, Land = 70, Working = 69, Units = 8, House = 127, Resources = 23, Vacant = 128;
 
         // In the section about land, each name has its description this many lines below.
         private const int Descriptions = 26;
@@ -31,7 +32,7 @@ namespace Pharaoh.Core.Simulation
         {
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
-            [BuildingCatalog.WaterSupply] = 108, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
+            [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [51] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [161] = 162, [199] = 179, [194] = 117,
         };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
@@ -75,6 +76,7 @@ namespace Pharaoh.Core.Simulation
             if (house.Room > 0) lines.Add(new ReportLine(new GameTextLine(House, 22), house.Room));
             lines.Add(new ReportLine(new GameTextLine(House, 23)));
             lines.Add(new ReportLine(new GameTextLine(House, 26)));
+            lines.InsertRange(0, Foods(house.FoodStock));
             return new Report(new GameTextLine(HouseNames, house.Level + FirstHouseName), new GameTextLine(House, Evolution.TextFor(house, models)), lines);
         }
 
@@ -89,10 +91,34 @@ namespace Pharaoh.Core.Simulation
                 new(building.Workers, new GameTextLine(Units, building.Workers == 1 ? 12 : 13), $"({needed}", new GameTextLine(Working, 0)),
             };
             if (Trouble(building) is { } trouble) lines.Add(new ReportLine(new GameTextLine(Working, trouble)));
-            if (Rounds.Contains(building.Type))
-                lines.Add(new ReportLine(new GameTextLine(section, building.Walker != 0 ? 2 : RoundsLine(building.Workers * 100 / needed))));
+            int staff = building.Workers * 100 / needed;
+            if (Rounds.Contains(building.Type)) lines.Add(new ReportLine(new GameTextLine(section, building.Walker != 0 ? 2 : RoundsLine(staff))));
+            else if (building.Type == BuildingCatalog.WaterSupply) lines.Add(new ReportLine(new GameTextLine(section, RoundsLine(staff) - 2)));
+            else if (building.Type == BuildingCatalog.HuntingLodge)
+            {
+                lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 5 : RoundsLine(staff) + 2)));
+                lines.Add(new ReportLine(new GameTextLine(section, 13), building.Goods));
+            }
+            else if (building.Type == BuildingCatalog.Granary)
+            {
+                lines.Add(new ReportLine(new GameTextLine(section, 2), Food.GranaryCapacity - building.GranarySpace));
+                lines.Add(new ReportLine(new GameTextLine(section, 3), building.GranarySpace));
+                lines.AddRange(Foods(building.GranaryStock));
+            }
+            else if (building.Type == BuildingCatalog.Bazaar)
+            {
+                var foods = Foods(building.BazaarStock).ToArray();
+                lines.Add(new ReportLine(new GameTextLine(section, staff == 0 ? 2 : foods.Length > 0 ? 3 : 4)));
+                lines.AddRange(foods);
+            }
             return new Report(title, text, lines);
         }
+
+        /// <summary>A line for each food there is.</summary>
+        private static IEnumerable<ReportLine> Foods(Func<int, int> stock) =>
+            from food in Enumerable.Range(1, Building.FoodKinds)
+            where stock(food) > 0
+            select new ReportLine(stock(food), new GameTextLine(Resources, food));
 
         private static int? Trouble(Building building) => building switch
         {

@@ -7,7 +7,7 @@ public class CityLifeTests
     private const int Size = 40, Border = (CityMap.GridSize - Size) / 2;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
-        "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
+        "115,Hunting Lodge,{,20,-4,1,1,4,6,25,0,0,0,}\n70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
         + "167,Firehouse,{,30,-2,1,1,2,6,2,0,0,100,}\n81,Engineers' Post,{,30,0,0,0,0,5,0,2,0,50,}\n"
         + "92,Well,{,5,1,1,-1,1,0,0,0,0,0,}\n180,Water Supply,{,50,4,1,-1,4,5,0,0,0,0,}\n10,Hut,{,10,-2,1,1,3,0,15,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,-10,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n"
@@ -148,6 +148,99 @@ public class CityLifeTests
         Days(25);
         Assert.All(_city.Buildings().Where(b => b.IsHouse && b.X < 14), house => Assert.True(house.FireRisk < 50));
         Assert.Equal(0, _city.Building(Only(167).Id).DaysSinceWalker);
+    }
+
+    [Fact]
+    public void MeatGoesFromTheHuntToTheHouses()
+    {
+        Build(BuildTool.House, (8, 8), (19, 9));
+        Days(40);
+        Build(Tool(BuildingCatalog.HuntingLodge), (4, 8), (4, 8));
+        Build(Tool(BuildingCatalog.Granary), (4, 11), (4, 11));
+        Build(Tool(BuildingCatalog.Bazaar), (12, 11), (12, 11));
+        for (int i = 0; i < 3; i++) Animal((10 + i, 20));
+        Days(80);
+        Assert.True(Only(BuildingCatalog.Bazaar).BazaarStock(8) > 0);
+        Assert.DoesNotContain(_city.Buildings(), b => b.IsHouse && b.FoodStock(8) > 0); // nobody buys without water
+        foreach (var house in _city.Buildings().Where(b => b.IsHouse))
+        {
+            var served = house;
+            served.Water = 96;
+        }
+        Days(40);
+        Assert.Contains(_city.Buildings(), b => b.IsHouse && b.FoodStock(8) > 0);
+        Assert.Equal(3, _city.Figures().Count(f => f.Type == 69));
+        var granary = Only(BuildingCatalog.Granary);
+        Assert.Equal(Food.GranaryCapacity, granary.GranarySpace + granary.GranaryStock(8));
+    }
+
+    [Fact]
+    public void PeopleEatHalfAUnitTwiceAMonth()
+    {
+        Build(BuildTool.House, (12, 9), (12, 9));
+        Days(10);
+        var house = Only(10);
+        (house.Type, house.Level) = (12, 2);
+        house.AddFood(8, 50);
+        new Food(new CityScene(_city, Models, new Random(1)), null!).Eat();
+        Assert.Equal(48, house.FoodStock(8));
+    }
+
+    [Fact]
+    public void FireLeavesRubbleAndTeachesAboutMarshals()
+    {
+        Build(BuildTool.House, (12, 9), (12, 9));
+        Days(10);
+        var house = Only(10);
+        house.FireRisk = 1000;
+        for (int i = 0; i < 30 && _city.Population > 0; i++) Days(1);
+        Assert.Equal(0, _city.Population);
+        Assert.Equal(BuildingCatalog.BurningRuin, _city.Buildings().Single().Type);
+        Assert.True(_city.Permissions.WasGiven(Lesson.Fire));
+        Days(33);
+        Assert.Equal((0, Terrain.Rubble), (Houses, _city.Map.TerrainAt(12, 9)));
+    }
+
+    [Fact]
+    public void MarshalPutsOutAFireBeforeItBurnsOut()
+    {
+        Build(BuildTool.House, (12, 9), (19, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
+        Days(15);
+        var house = _city.Building(_city.BuildingAt(14, 9));
+        house.FireRisk = 1000;
+        for (int i = 0; i < 40 && _city.Buildings().All(b => b.Type != BuildingCatalog.BurningRuin); i++)
+        {
+            if (house.IsHouse) house.FireRisk = 1000; // whatever the marshals do
+            Days(1);
+        }
+        Assert.Contains(_city.Buildings(), b => b.Type == BuildingCatalog.BurningRuin);
+        Days(12);
+        Assert.DoesNotContain(_city.Buildings(), b => b.Type == BuildingCatalog.BurningRuin);
+    }
+
+    [Fact]
+    public void NeglectedBuildingFallsDown()
+    {
+        Build(Tool(BuildingCatalog.Granary), (10, 11), (10, 11));
+        for (int day = 0; day < 202; day++)
+        {
+            Assert.Equal(day < 201, Houses > 0);
+            Days(1);
+            var granary = _city.Building(1);
+            if (granary.InUse) granary.FireRisk = 0;
+        }
+        Assert.Equal((0, Terrain.Rubble), (Houses, _city.Map.TerrainAt(13, 14)));
+        Assert.True(_city.Permissions.WasGiven(Lesson.Collapse));
+    }
+
+    private void Animal((int X, int Y) at)
+    {
+        var animal = _city.NewFigure()!.Value;
+        (animal.Type, animal.Action, animal.Source) = (69, (FigureAction)18, at);
+        animal.Fine = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
+        _city.MoveFigure(animal, at);
     }
 
     [Fact]

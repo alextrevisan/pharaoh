@@ -12,7 +12,11 @@ namespace Pharaoh.Core.Simulation
         public const int FirstHouse = 10, LastHouse = 29;
 
         private const int FirstService = 108, LastService = 125;
-        private const int FoodsAt = 82, FoodKinds = 8;
+        // Where the stock of each resource would start, for resource zero.
+        private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
+        /// <summary>The first resources are the foods, from 1.</summary>
+        public const int FoodKinds = 8;
+        private const int HuntingLodge = BuildingCatalog.HuntingLodge, GameMeat = 8;
 
         public int Id => id;
         private Span<byte> Record => records.AsSpan(id * RecordSize, RecordSize);
@@ -46,16 +50,26 @@ namespace Pharaoh.Core.Simulation
         public int Recruiter       { get => (ushort)Get(44); set => Set(44, value); }
         /// <summary>Who is on the way to the house, or zero.</summary>
         public int Immigrant       { get => Get(46); set => Set(46, value); }
+        /// <summary>Who is coming to put out the fire of a ruin, or zero.</summary>
+        public int Marshal         { get => (ushort)Get(48); set => Set(48, value); }
         /// <summary>Side the next walker starts toward: 0, 2, 4 or 6.</summary>
         public int RoamDirection   { get => Record[52]; set => Record[52] = (byte)value; }
         /// <summary>Days since the last walker left.</summary>
         public int DaysSinceWalker { get => Get(54); set => Set(54, value); }
+        /// <summary>What the building made and nobody took away yet.</summary>
+        public int Goods           { get => Get(60); set => Set(60, value); }
+        /// <summary>The resource it makes, or zero.</summary>
+        public int Output          { get => Record[67]; set => Record[67] = (byte)value; }
+        public int Hunters         { get => Get(166); set => Set(166, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
         /// <summary>Grows until the building falls down, unless an architect passes by.</summary>
         public int DamageRisk      { get => Get(70); set => Set(70, value); }
         /// <summary>Grows until the building catches fire, unless a marshal passes by.</summary>
         public int FireRisk        { get => Get(72); set => Set(72, value); }
+        /// <summary>Of a ruin, which burns out after a while.</summary>
+        public byte DaysBurning    { get => Record[74]; set => Record[74] = value; }
+        public bool IsFireproof    { get => Record[76] != 0; set => Record[76] = value ? (byte)1 : (byte)0; }
         /// <summary>Number of the building, from 0 to 127, which spreads out in time what happens to it.</summary>
         public byte Delay          { get => Record[77]; set => Record[77] = value; }
 
@@ -85,6 +99,15 @@ namespace Pharaoh.Core.Simulation
             }
         }
         public int FoodStock(int food) => Get(FoodsAt + 2 * food);
+        public void AddFood(int food, int amount) => Set(FoodsAt + 2 * food, FoodStock(food) + amount);
+        public byte FoodsEaten     { set => Record[127] = value; }
+
+        public int BazaarStock(int food) => Get(BazaarAt + 2 * food);
+        public void AddToBazaar(int food, int amount) => Set(BazaarAt + 2 * food, BazaarStock(food) + amount);
+
+        public int GranaryStock(int food) => Get(GranaryAt + 2 * food);
+        public void AddToGranary(int food, int amount) => Set(GranaryAt + 2 * food, GranaryStock(food) + amount);
+        public int GranarySpace    { get => Get(GranaryAt); set => Set(GranaryAt, value); }
 
         /// <summary>How pleasant the place is, from -100 to 100.</summary>
         public int Desirability    { get => (sbyte)Record[190]; set => Record[190] = (byte)value; }
@@ -119,6 +142,12 @@ namespace Pharaoh.Core.Simulation
                 Set(248, 46);
             }
             else Set(194, 50);
+            if (type == HuntingLodge) Output = GameMeat;
+            if (type == BuildingCatalog.Granary)
+            {
+                Record[68]   = 1;
+                GranarySpace = Food.GranaryCapacity;
+            }
         }
 
         public void Delete() => Record.Clear();

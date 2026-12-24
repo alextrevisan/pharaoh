@@ -23,6 +23,8 @@ namespace Pharaoh.Core.GameData
     /// <summary>The square buildings, measured in saved games of the original. Houses are not here.</summary>
     public static class BuildingCatalog
     {
+        /// <summary>What a building on fire turns into.</summary>
+        public const int BurningRuin = 99;
         public const int HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             WaterSupply = 180;
 
