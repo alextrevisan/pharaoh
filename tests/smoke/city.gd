@@ -233,6 +233,9 @@ func run() -> void:
 	await settle()
 	ui.get_node("%Dialogs").get_child(0).get_node("%CrtToggle").button_pressed = true
 	check("the old monitor covers the menus too", crt.visible and crt.layer > 1024 and settings.UseCrt)
+	ui.get_node("%Dialogs").get_child(0).get_node("%CrtColor").value = 150
+	check("its colours are as strong as asked", is_equal_approx(crt.get_node("%Glass").material.get_shader_parameter("saturation"), 1.5))
+	ui.get_node("%Dialogs").get_child(0).get_node("%CrtColor").value = 120
 	ui.get_node("%Dialogs").get_child(0).get_node("%Back").pressed.emit()
 	await settle()
 	settings.UseCrt = false

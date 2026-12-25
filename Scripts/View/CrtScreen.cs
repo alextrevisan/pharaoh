@@ -10,11 +10,15 @@ public partial class CrtScreen : CanvasLayer
 
 	public override void _Ready()
 	{
-		UpdateVisibility();
-		SettingsManager.Instance.SettingsChanged += UpdateVisibility;
+		Update();
+		SettingsManager.Instance.SettingsChanged += Update;
 	}
 
-	public override void _ExitTree() => SettingsManager.Instance.SettingsChanged -= UpdateVisibility;
+	public override void _ExitTree() => SettingsManager.Instance.SettingsChanged -= Update;
 
-	private void UpdateVisibility() => Visible = SettingsManager.Instance.UseCrt;
+	private void Update()
+	{
+		Visible = SettingsManager.Instance.UseCrt;
+		((ShaderMaterial)GetNode<ColorRect>("%Glass").Material).SetShaderParameter("saturation", SettingsManager.Instance.CrtColor / 100f);
+	}
 }

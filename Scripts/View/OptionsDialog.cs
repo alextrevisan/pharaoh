@@ -21,9 +21,20 @@ public partial class OptionsDialog : Control
 			SettingsManager.Instance.UseCrt = on;
 			SettingsManager.Instance.SaveSettings();
 		};
+		var color = GetNode<HSlider>("%CrtColor");
+		color.Value = SettingsManager.Instance.CrtColor;
+		ShowColor();
+		color.ValueChanged += value =>
+		{
+			SettingsManager.Instance.CrtColor = (int)value;
+			SettingsManager.Instance.SaveSettings();
+			ShowColor();
+		};
 		GetNode<Button>("%Sound").Pressed += () =>
 			AddChild(GD.Load<PackedScene>("res://Ui/sound_options.tscn").Instantiate());
 		GetNode<Button>("%Back").Pressed += QueueFree;
+
+		void ShowColor() => GetNode<Label>("%CrtColorLabel").Text = $"CRT Color {color.Value}%";
 	}
 
 	public override void _Input(InputEvent @event)

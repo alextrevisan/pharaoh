@@ -17,6 +17,10 @@ public partial class SettingsManager : Node
     /// <summary>The picture looks like that of an old monitor.</summary>
     public bool UseCrt { get; set; }
 
+    /// <summary>How strong the colours of that monitor are, as a percentage of what they would be by themselves.</summary>
+    public int CrtColor { get; set; } = UsualCrtColor;
+    private const int UsualCrtColor = 120;
+
     private int _difficulty = Core.Difficulty.Normal;
 
     /// <summary>Level of <see cref="Core.Difficulty"/>, limited to those that exist.</summary>
@@ -63,7 +67,7 @@ public partial class SettingsManager : Node
     {
         var data = new SettingsData
         {
-            UseDebanding = UseDebanding, UseCrt = UseCrt, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWaterCarriers = ForcedWaterCarriers,
         };
         string json = JsonSerializer.Serialize(data);
@@ -85,6 +89,7 @@ public partial class SettingsManager : Node
             {
                 UseDebanding = data.UseDebanding;
                 UseCrt = data.UseCrt;
+                CrtColor = data.CrtColor;
                 Difficulty = data.Difficulty;
                 Sound = data.Sound ?? new SoundSettings();
                 GameSpeed = data.GameSpeed;
@@ -102,6 +107,7 @@ public partial class SettingsManager : Node
     {
         public bool UseDebanding { get; set; }
         public bool UseCrt { get; set; }
+        public int CrtColor { get; set; } = UsualCrtColor;
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
         public SoundSettings Sound { get; set; } = new();
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;
