@@ -41,6 +41,7 @@ public partial class CityBuilder : Node2D
 		set
 		{
 			Cancel();
+			_construction?.Abandon();
 			_tool = value;
 			GameCursor.Instance.Use(value == BuildTool.Clear ? GameCursor.Hoe : GameCursor.Pointer);
 			Refresh();
@@ -72,6 +73,7 @@ public partial class CityBuilder : Node2D
 		if (!IsDragging) return false;
 		_from = null;
 		_construction.Cancel();
+		_construction.Abandon();
 		Refresh();
 		return true;
 	}
@@ -149,20 +151,20 @@ public partial class CityBuilder : Node2D
 	/// <summary>Where the building does not fit, or if it has no picture, shows which of its cells are free.</summary>
 	private void ShowCells((int X, int Y)[] cells, bool[] free)
 	{
-		if (_at is not { } at) return;
 		foreach (var old in _cells.GetChildren()) old.Free();
 		for (int i = 0; i < cells.Length; i++)
 		{
 			var cell = (Polygon2D)(free[i] ? _free : _blocked).Duplicate();
 			cell.UniqueNameInOwner = false;
 			cell.Visible  = true;
-			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - _terrain.MapToLocal(at);
+			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - Position;
 			_cells.AddChild(cell);
 		}
 	}
 
 	private void Refresh()
 	{
+		if (_at is { } mouse) Position = _terrain.MapToLocal(mouse);
 		var ghost  = _tool is { } tool && _at is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
 		bool shown = ghost.Length > 0;
 		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
@@ -171,11 +173,13 @@ public partial class CityBuilder : Node2D
 		bool isDrawn = fits && _tool.Value.Kind is not { IsMonument: true };
 		_ghost.Visible   = isDrawn;
 		_blocked.Visible = shown && !fits && cells.Length == 1;
-		ShowCells(shown && !isDrawn && cells.Length > 1 ? cells : [], free);
+		if (!shown || isDrawn || cells.Length < 2) (cells, free) = ([], []);
+		// Where the second ferry landing may go.
+		var others = _construction?.OtherBanks.SelectMany(at => Construction.CellsOf(_tool.Value, at.X, at.Y)).Distinct().Except(cells).ToArray() ?? [];
+		ShowCells([.. cells, .. others], [.. free, .. others.Select(_ => true)]);
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
-		if (_at is not { } at) return;
+		if (_at == null) return;
 
-		Position = _terrain.MapToLocal(at);
 		if (isDrawn && !ghost.SequenceEqual(_drawn)) Draw(ghost);
 		_cost.Text     = _construction?.Cost.ToString();
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;

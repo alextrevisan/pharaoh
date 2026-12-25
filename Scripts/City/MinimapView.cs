@@ -51,7 +51,9 @@ public partial class MinimapView : Control
 
 	private void DrawCell(CityMap map, int x, int y)
 	{
-		int number = Minimap.ImageOf(map.TerrainAt(x, y), map.RandomAt(x, y));
+		var terrain = map.TerrainAt(x, y);
+		if (map.IsFerryLane(x, y)) terrain &= ~Terrain.Road;
+		int number = Minimap.ImageOf(terrain, map.RandomAt(x, y));
 		if (!_dots.TryGetValue(number, out var dot)) _dots[number] = dot = LoadDot(number);
 		if (dot != null) _pixels.BlitRect(dot, new Rect2I(0, 0, 2, 1), new Vector2I(x - y + _columnOffset, x + y));
 	}

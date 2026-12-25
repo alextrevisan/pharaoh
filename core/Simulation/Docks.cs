@@ -166,7 +166,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.TraderLoads(ship.Trader).Sold >= Ships.Capacity) return false;
             if (Next(_city.LastDockImport, resource => trade.MaySell(city, resource)) is not { } resource) return false;
             _city.LastDockImport = resource;
-            if (YardFor(docker, dock, resource) is not { } yard || Paths.Find(scene.Map, docker.At, yard.Road, onRoads: true) == null) return false;
+            if (YardFor(docker, dock, resource) is not { } yard || Paths.Find(scene.Map, docker.At, yard.Road, onRoads: true, Crossing.Ferry) == null) return false;
 
             ship.Amount       -= LoadsPerTrip;
             docker.Resource    = (byte)resource;

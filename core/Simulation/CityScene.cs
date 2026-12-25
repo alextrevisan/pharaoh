@@ -85,7 +85,7 @@ namespace Pharaoh.Core.Simulation
         {
             var options = buildings.Where(b => b.HasRoad).ToArray();
             if (options.Length == 0) return null;
-            var distances = Paths.DistancesFrom(Map, from, onRoads: true);
+            var distances = Paths.DistancesFrom(Map, from, onRoads: true, Crossing.Ferry);
             var near = options.Where(b => distances[b.Road.X, b.Road.Y] > 0).ToArray();
             return near.Length == 0 ? null : near.MinBy(b => distances[b.Road.X, b.Road.Y]);
         }

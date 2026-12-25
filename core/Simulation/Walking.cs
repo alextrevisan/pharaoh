@@ -14,6 +14,9 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
 
+        /// <summary>Those who walk to a landing wait there for the boat.</summary>
+        public Ferries? Ferries { private get; set; }
+
         /// <summary>Starts a figure standing in a cell.</summary>
         public Figure? Appear(int type, (int X, int Y) at, FigureAction action)
         {
@@ -35,7 +38,8 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Traces the way there. False, staying put, if there is none.</summary>
-        public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) => Head(figure, to, (x, y) => Paths.CanWalk(_map, x, y, onRoads));
+        public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) =>
+            Head(figure, to, (x, y) => Paths.CanWalk(_map, x, y, onRoads, Paths.CrossingOf(figure.Type)));
 
         /// <summary>The same by water.</summary>
         public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);
@@ -71,6 +75,7 @@ namespace Pharaoh.Core.Simulation
             if (figure.Progress >= Figure.CellLength - 1)
             {
                 if (figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return false;
+                if (Ferries?.Stop(figure) == true) return true;
                 Turn(figure, _city.RouteDirection(figure));
             }
             else figure.Progress++;

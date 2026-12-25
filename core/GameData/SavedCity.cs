@@ -551,7 +551,8 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        private void Lift(Figure figure)
+        /// <summary>Takes the figure off the map, to be put back with <see cref="MoveFigure"/>.</summary>
+        internal void Lift(Figure figure)
         {
             var at = figure.At;
             if (!Map.Contains(at.X, at.Y)) return;
@@ -597,7 +598,12 @@ namespace Pharaoh.Core.GameData
         }
 
         /// <summary>Direction of the next step of the path.</summary>
-        internal byte RouteDirection(Figure figure) => File[Routes][figure.Route * RouteSize + figure.RouteStep];
+        internal byte RouteDirection(Figure figure) => RouteDirection(figure, figure.RouteStep);
+        internal byte RouteDirection(Figure figure, int step) => File[Routes][figure.Route * RouteSize + step];
+
+        private const int FerryQueues = 137, FerryLoads = 138;
+        internal FerryQueue FerryQueue(int id) => new(File[FerryQueues], id);
+        internal FerryLoad FerryLoad(int id) => new(File[FerryLoads], id);
 
         /// <summary>Places for people in all the houses that can be reached.</summary>
         internal int Room => Get(CityData, RoomAt);

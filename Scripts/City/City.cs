@@ -86,6 +86,8 @@ public partial class City : Node2D
 			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
+			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
+			if (result == BuildResult.NoOtherBank) _interface.Warn(GameText.Get(Warnings, 66, "There is no valid spot for this Ferry Landing"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
@@ -141,6 +143,7 @@ public partial class City : Node2D
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.HasAllDocks = () => _life.HasAllDocks;
+		_construction.LoneFerryAt = _life.LoneFerryAt;
 		_construction.RiverEntry  = Game.Scenario.HasRiver ? Game.Scenario.RiverEntry : null;
 		_interface.Report(Game, _life);
 		EventTexts.Enemy = Game.Scenario.Enemy;
@@ -159,6 +162,7 @@ public partial class City : Node2D
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
+		_construction.FerriesJoined += _life.JoinFerries;
 		_construction.Settled += (cells, kind) =>
 		{
 			_life.OnBuilt(cells, kind);

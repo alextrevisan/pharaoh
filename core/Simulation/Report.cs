@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutLand(CityScene scene, int x, int y)
         {
-            int name   = scene.Map.BridgeAt(x, y) != 0 ? BridgeName : Name(scene.Map.TerrainAt(x, y));
+            int name   = scene.Map.BridgeAt(x, y) != 0 ? BridgeName : Name(scene.Map.TerrainAt(x, y) & (scene.Map.IsFerryLane(x, y) ? ~Terrain.Road : ~default(Terrain)));
             var people = PeopleReports.Around(scene, x, y);
             // The road only has a description when nobody is there to look at.
             bool isRoad = name == RoadName;
@@ -254,6 +254,7 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Dock) return AboutDock(scene, building, report, staff);
             if (type == BuildingCatalog.FishingWharf) return report with { Text = [Line(section, FishingLine(scene.City, building))], Below = [Line(section, 1)] };
             if (type == BuildingCatalog.Shipwright) return AboutShipwright(building, report, section);
+            if (type == BuildingCatalog.Ferry) return report with { Text = WorryAbout(scene, building) is { } worry ? [Line(section, worry)] : [] };
             if (type == BuildingCatalog.Booth)
             {
                 if (building.DaysOfJugglers > 0) inset.Add(new ReportLine(new GameTextLine(section, 6), building.DaysOfJugglers, new GameTextLine(Units, 45)));
@@ -281,6 +282,16 @@ namespace Pharaoh.Core.Simulation
             }
             work.Add(Line(section, staffLine));
             return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
+        }
+
+        /// <summary>What keeps people from crossing on the other bank, if this side is fine.</summary>
+        private static int? WorryAbout(CityScene scene, Building landing)
+        {
+            const int alone = 1, withoutRoad = 2, withoutWorkers = 3;
+            if (!landing.HasRoad) return null;
+            if (landing.Other <= 0) return alone;
+            var other = scene.City.Building(landing.Other);
+            return !other.HasRoad ? withoutRoad : other.Workers == 0 ? withoutWorkers : null;
         }
 
         /// <summary>Where the soldiers come from, or that nobody wants to be one.</summary>

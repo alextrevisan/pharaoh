@@ -149,6 +149,7 @@ namespace Pharaoh.Core.Simulation
             var terrain = scene.Map.TerrainAt(at.X, at.Y);
             if ((terrain & Terrain.Unmapped) != 0) return null;
             if ((terrain & Gate) != 0) return 4;
+            if (scene.Map.IsFerryLane(at.X, at.Y)) return null;
             if ((terrain & Terrain.Road) != 0) return 0;
             if ((terrain & Wall) != 0) return 3;
             if ((terrain & Terrain.Building) != 0)

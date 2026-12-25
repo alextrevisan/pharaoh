@@ -108,6 +108,10 @@ namespace Pharaoh.Core.Simulation
         public int Team            { get => Get(166); set => Set(166, value); }
         /// <summary>Of a recruiter: days since the last soldier left.</summary>
         public byte DaysOfTraining { get => Record[50]; set => Record[50] = value; }
+        /// <summary>Of a ferry landing: the one on the other bank, 0 while there is none yet and -1 if it was lost, the number of its queue, and days since it last could make a boat.</summary>
+        public int Other           { get => GetInt(196); set => SetInt(196, value); }
+        public byte FerryQueue     { get => Record[202]; set => Record[202] = value; }
+        public byte DaysToBoat     { get => Record[50]; set => Record[50] = value; }
         /// <summary>Of a fort: the type of its soldiers, and the number of the company.</summary>
         public int Soldiers        { get => Get(18); set => Set(18, value); }
         /// <summary>Of a recruiter. The weapons it keeps count as goods.</summary>

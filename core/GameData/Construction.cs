@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver, BusyBridge }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -183,6 +183,12 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+            if (tool.Kind is { Type: BuildingCatalog.Ferry } ferry)
+            {
+                bool isPlaced = tool == _tool && _landing != null;
+                bool isFine   = isPlaced || HasOtherBank(ferry, LoneFerryAt?.Invoke(x, y) ?? (x, y)) && cells.All(at => IsOccupied?.Invoke(at.X, at.Y) != true);
+                return cells.Select(_ => isFine).ToArray();
+            }
             if (tool.Kind?.Site == Site.Shore)
             {
                 bool isShown = tool == _tool && _before.Count > 0;
@@ -252,6 +258,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
         public BuildResult Commit()
         {
+            if (_tool.Kind is { Type: BuildingCatalog.Ferry } ferry) return CommitFerry(ferry);
             if (_before.Count == 0) return _isBridgeBusy ? BuildResult.BusyBridge : _refusal;
             if (_treasury.Funds <= CreditLimit)
             {
@@ -284,6 +291,11 @@ namespace Pharaoh.Core.GameData
 
         public void Undo()
         {
+            if (IsFerryWaiting)
+            {
+                Abandon();
+                return;
+            }
             if (_undo is not { } last) return;
 
             Cancel();
@@ -301,6 +313,7 @@ namespace Pharaoh.Core.GameData
             Cost = 0;
             _refusal = BuildResult.Blocked;
             _isBridgeBusy = false;
+            _landing = null;
         }
 
         private void Announce()
@@ -361,7 +374,7 @@ namespace Pharaoh.Core.GameData
             image is { Archive: "Pharaoh_Terrain", Index: >= FirstRoad + ToPavedRoad and <= LastRoad + ToPavedRoad };
 
         private bool HasRoadBeside((int X, int Y) at) => Sides.Any(side =>
-            _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & Terrain.Road) != 0);
+            _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & (Terrain.Road | Terrain.Water)) == Terrain.Road);
 
         /// <summary>Gardens fill the free cells of a rectangle, and plazas its paved roads.</summary>
         private void PlaceGround(BuildingKind kind, (int X, int Y) from, (int X, int Y) to)
@@ -437,16 +450,117 @@ namespace Pharaoh.Core.GameData
             Cost = _models[kind.Type].Cost;
         }
 
+        // ---- Ferries come in pairs, and the second landing pays for both.
+
+        private ((int X, int Y) At, int Side, Dictionary<(int X, int Y), CityCell> Before)? _firstLanding;
+        private (int X, int Y)? _landing; // the one the preview puts, or the one that was there
+
+        /// <summary>The corner of the landing in the cell, if it has none on the other bank.</summary>
+        public Func<int, int, (int X, int Y)?>? LoneFerryAt { get; set; }
+
+        /// <summary>Two landings were placed for one another.</summary>
+        public event Action<(int X, int Y), (int X, int Y)>? FerriesJoined;
+
+        /// <summary>A landing waits for the one on the other bank.</summary>
+        public bool IsFerryWaiting => _firstLanding != null;
+
+        /// <summary>The corners of where the landing on the other bank might be, while it is waited for.</summary>
+        public (int X, int Y)[] OtherBanks => _firstLanding is { } first ? BanksFor(BuildingCatalog.Find(BuildingCatalog.Ferry)!, first.At, first.Side) : [];
+
+        private (int X, int Y)[] BanksFor(BuildingKind kind, (int X, int Y) at, int side) =>
+            FerryLanes.Opposite(_map, at, side).Where(other => LoneFerryAt?.Invoke(other.X, other.Y) == other || IsFreeShore(kind, other)).ToArray();
+
+        /// <summary>Which side of a landing has the water, there already or yet to be.</summary>
+        private int? SideOfLanding(BuildingKind kind, (int X, int Y) at) =>
+            Shore.Find(_map.Contains(at.X, at.Y) ? _map.ImageAt(at.X, at.Y) : null) is { Type: BuildingCatalog.Ferry } landing ? landing.Side
+                : IsFreeShore(kind, at) ? Shore.SideAt(_map, at.X, at.Y, kind.Size) : null;
+
+        private bool IsFreeShore(BuildingKind kind, (int X, int Y) at) => Shore.SideAt(_map, at.X, at.Y, kind.Size) != null
+            && Rectangle(at, (at.X + kind.Size - 1, at.Y + kind.Size - 1)).All(cell => (_map.TerrainAt(cell.X, cell.Y) & ~(Free | Terrain.Water | AtSea)) == 0);
+
+        /// <summary>People could cross from there: to the landing that waits, or to some place on the other bank.</summary>
+        private bool HasOtherBank(BuildingKind kind, (int X, int Y) at)
+        {
+            if (SideOfLanding(kind, at) is not { } side) return false;
+            if (_firstLanding is { } first)
+                return first.At != at && FerryLanes.Opposite(_map, first.At, first.Side).Contains(at) && FerryLanes.Between(_map, first.At, at) != null;
+            if (Shore.BerthOf(_map, at.X, at.Y, kind.Size) is not { } berth) return false;
+            var reached = Paths.DistancesFrom(_map, berth, _map.CanSail);
+            return BanksFor(kind, at, side).Any(other => Shore.BerthOf(_map, other.X, other.Y, kind.Size) is { } there && reached[there.X, there.Y] > 0
+                && FerryLanes.Between(_map, at, other) != null);
+        }
+
+        private void PlaceFerry(BuildingKind kind, (int X, int Y) at, (int X, int Y)[] cells)
+        {
+            _landing = LoneFerryAt?.Invoke(at.X, at.Y);
+            if (_landing is { } old)
+            {
+                if (!HasOtherBank(kind, old)) (_landing, _refusal) = (null, BuildResult.NoOtherBank);
+            }
+            else if (Shore.SideAt(_map, at.X, at.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
+            else if (!IsFreeShore(kind, at) || cells.Any(cell => IsOccupied?.Invoke(cell.X, cell.Y) == true)) return;
+            else if (!HasOtherBank(kind, at)) _refusal = BuildResult.NoOtherBank;
+            else
+            {
+                PutOnShore(kind, at, cells, side);
+                _landing = at;
+            }
+            Cost = _landing != null && IsFerryWaiting ? _models[kind.Type].Cost : 0;
+        }
+
+        private BuildResult CommitFerry(BuildingKind kind)
+        {
+            if (_landing is not { } at) return _refusal;
+            if (_treasury.Funds <= CreditLimit)
+            {
+                Cancel();
+                return BuildResult.OutOfCredit;
+            }
+            _landing = null;
+            _treasury.Pay(Cost);
+            var (before, cost) = (_before, Cost);
+            (_before, Cost) = (new(), 0);
+            Announce();
+            if (before.Count > 0) Settled?.Invoke(before.Keys.ToArray(), kind);
+            if (_firstLanding is not { } first)
+            {
+                _firstLanding = (at, Shore.Find(_map.ImageAt(at.X, at.Y))!.Value.Side, before);
+                _undo = null;
+                return BuildResult.NeedsOtherBank;
+            }
+            _firstLanding = null;
+            FerriesJoined?.Invoke(first.At, at);
+            foreach (var (cell, old) in first.Before) before[cell] = old;
+            _undo = before.Count > 0 ? (before, cost) : null;
+            return new[] { first.At, at }.All(corner => Rectangle(corner, (corner.X + kind.Size - 1, corner.Y + kind.Size - 1)).Any(HasRoadBeside)) ? BuildResult.Done : BuildResult.NoRoad;
+        }
+
+        /// <summary>Gives up the second landing, and the first goes with it if it was new.</summary>
+        public void Abandon()
+        {
+            if (_firstLanding is not { } first) return;
+            Cancel();
+            _firstLanding = null;
+            if (first.Before.Count == 0) return;
+            foreach (var (at, cell) in first.Before) Write(at, cell);
+            Announce();
+            Settled?.Invoke(first.Before.Keys, null);
+        }
+
         private void PlaceOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells)
         {
-            if (Shore.SideAt(_map, north.X, north.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
+            if (kind.Type == BuildingCatalog.Ferry) PlaceFerry(kind, north, cells);
+            else if (Shore.SideAt(_map, north.X, north.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
             else if (kind.Type != BuildingCatalog.FishingWharf && !CanReach(Shore.BerthOf(_map, north.X, north.Y, kind.Size))) _refusal = BuildResult.NoRiver;
             else if (FreeCells(_tool, north.X, north.Y).All(free => free))
-            {
-                foreach (var at in cells)
-                    Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, Shore.ImageOf(kind.Type, side), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
-                Cost = _models[kind.Type].Cost;
-            }
+                PutOnShore(kind, north, cells, side);
+        }
+
+        private void PutOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells, int side)
+        {
+            foreach (var at in cells)
+                Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, Shore.ImageOf(kind.Type, side), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+            Cost = _models[kind.Type].Cost;
         }
 
         /// <summary>The bridge that the tool would build from there. What is being shown is already on the map.</summary>
@@ -683,7 +797,7 @@ namespace Pharaoh.Core.GameData
             for (int side = 0; side < Sides.Length; side++)
             {
                 var (x, y) = (at.X + Sides[side].X, at.Y + Sides[side].Y);
-                if (map.Contains(x, y) && (map.TerrainAt(x, y) & Terrain.Road) != 0) joined |= 1 << side;
+                if (map.Contains(x, y) && ((map.TerrainAt(x, y) & Terrain.Road) != 0 || map.IsLanding(x, y))) joined |= 1 << side;
             }
             bool isOverMud = (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;
             return new GameImage("Pharaoh_Terrain", Roads[joined] + (isOverMud ? ToFloodplainRoad : isPaved ? ToPavedRoad : 0));

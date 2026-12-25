@@ -15,7 +15,7 @@ namespace Pharaoh.Core.GameData
         private const string Archive = "Pharaoh_Terrain";
         // The first image of each kind. The other sides follow.
         private static readonly (int Type, int First)[] Kinds =
-            [(BuildingCatalog.Dock, 846), (BuildingCatalog.FishingWharf, 826), (BuildingCatalog.Shipwright, 834)];
+            [(BuildingCatalog.Dock, 846), (BuildingCatalog.FishingWharf, 826), (BuildingCatalog.Shipwright, 834), (BuildingCatalog.Ferry, 822)];
 
         // The water must go on past both ends of the building.
         private static (int X, int Y)[] EndsOf(int side, int size) => side switch

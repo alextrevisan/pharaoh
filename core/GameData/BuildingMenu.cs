@@ -27,7 +27,7 @@ namespace Pharaoh.Core.GameData
             [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, BuildingCatalog.Monument, BuildingCatalog.MediumMonument)],
             [One(BuildingCatalog.ScribalSchool), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
-            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
+            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge, BuildingCatalog.Ferry), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
             [One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205)],
         ];

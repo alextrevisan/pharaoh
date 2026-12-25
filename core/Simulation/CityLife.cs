@@ -54,6 +54,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Ships _ships;
         private readonly Fishing _fishing;
         private readonly Docks _docks;
+        private readonly Ferries _ferries;
         private readonly Ratings _ratings;
         private readonly Events _events;
         private readonly Gods _gods;
@@ -131,6 +132,9 @@ namespace Pharaoh.Core.Simulation
             _ships.Announced += message => Announced?.Invoke(message);
             _fishing     = new Fishing(_scene, walking, _industry);
             _docks       = new Docks(_scene, walking, _storage, _trade);
+            _ferries     = new Ferries(_scene, walking);
+            walking.Ferries = _ferries;
+            _ferries.Update();
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, reasons);
             _fleets.Landed += _events.Disembark;
@@ -228,6 +232,7 @@ namespace Pharaoh.Core.Simulation
 
             foreach (var figure in _city.Figures())
             {
+                if (_ferries.Holds(figure)) continue;
                 var before = figure.At;
                 switch (figure.Type)
                 {
@@ -253,6 +258,7 @@ namespace Pharaoh.Core.Simulation
                     case Ships.Ship: _ships.Move(figure); break;
                     case Fishing.Boat: _fishing.Move(figure); break;
                     case Docks.Docker: _docks.Move(figure); break;
+                    case Ferries.Boat: _ferries.Move(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Shoals.Shoal: _shoals.Move(figure); break;
@@ -283,12 +289,16 @@ namespace Pharaoh.Core.Simulation
                     _docks.FindRiver();
                     break;
                 case HouseStep:  _immigration.UpdateHouses(); break;
-                case WorkStep:   ShareWorkers(); break;
+                case WorkStep:
+                    ShareWorkers();
+                    _ferries.Update();
+                    break;
                 case WaterStep:  _services.ReachWells(); break;
                 case SendStep:
                     _mining.Work();
                     _industry.Work();
                     _fishing.Work();
+                    _ferries.Work();
                     _farming.Grow();
                     _reeds.Grow();
                     _army.Update();
@@ -476,6 +486,11 @@ namespace Pharaoh.Core.Simulation
         public bool SendTroops() => _events.SendTroops();
         public Threat Threat => _events.Threat;
 
+        /// <summary>The corner of the ferry landing in the cell, if it has none on the other bank.</summary>
+        public (int X, int Y)? LoneFerryAt(int x, int y) => _ferries.AloneAt(x, y);
+        /// <summary>The landings in these cells are for one another from now on.</summary>
+        public void JoinFerries((int X, int Y) one, (int X, int Y) other) => _ferries.Join(one, other);
+
         /// <summary>There are enemies in the city.</summary>
         public bool IsUnderAttack => _invasions.AreHere;
 
@@ -491,8 +506,10 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             int before = _city.Population;
+            bool changesRiver = false;
             foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
             {
+                changesRiver |= (_map.TerrainAt(x, y) & Terrain.Water) != 0;
                 bool built = (_map.TerrainAt(x, y) & Terrain.Building) != 0;
                 int id     = _city.BuildingAt(x, y);
                 if (id != 0 && !built) _scene.Remove(_city.Building(id));
@@ -502,6 +519,7 @@ namespace Pharaoh.Core.Simulation
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
                     Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
             }
+            if (changesRiver) _ferries.Update();
             if (_city.Population != before) StatusChanged?.Invoke();
         }
 
@@ -547,7 +565,7 @@ namespace Pharaoh.Core.Simulation
 
         private void FindRoads()
         {
-            var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry);
+            var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             var networks  = Paths.RoadNetworks(_map);
             foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0))
             {

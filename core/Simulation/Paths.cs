@@ -5,6 +5,9 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
+    /// <summary>How someone gets over the river where there are ferries: not at all, in the boat of a landing at work, or in a boat of their own.</summary>
+    internal enum Crossing { None, Ferry, OwnBoat }
+
     /// <summary>Walking paths across the map, on or off the roads.</summary>
     internal static class Paths
     {
@@ -14,9 +17,17 @@ namespace Pharaoh.Core.Simulation
         public static readonly (int X, int Y)[] Directions =
             [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
-        public static bool CanWalk(CityMap map, int x, int y, bool onRoads = false)
+        // Those who know where they are going, and those who move in or out.
+        private static readonly int[] Passengers = [4, 9, 11, 12, 13, 15, 16, 17, 18, 19, 38, 39, 42, 73, 75, 79, 80, 81, 85, 90, 105, 108], Migrants = [Figure.Immigrant, Figure.Emigrant, 3, 94];
+
+        public static Crossing CrossingOf(int figureType) =>
+            Migrants.Contains(figureType) ? Crossing.OwnBoat : Passengers.Contains(figureType) ? Crossing.Ferry : Crossing.None;
+
+        public static bool CanWalk(CityMap map, int x, int y, bool onRoads = false, Crossing by = Crossing.None)
         {
             if (!map.Contains(x, y)) return false;
+            if (map.IsFerryLane(x, y)) return by == Crossing.OwnBoat || by == Crossing.Ferry && map.OpenLanes.Contains((x, y));
+            if (by != Crossing.None && map.IsLanding(x, y)) return true;
             var terrain = map.TerrainAt(x, y);
             return (terrain & Terrain.Road) != 0 || !onRoads && ((terrain & Obstacles) == 0 || (terrain & Obstacles) == Terrain.Building && map.ImageAt(x, y) == Forts.GroundImage);
         }
@@ -25,8 +36,8 @@ namespace Pharaoh.Core.Simulation
         /// Distance from each cell to <paramref name="from"/>, which counts as 1, walking only sideways. Zero where it
         /// cannot be reached.
         /// </summary>
-        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false) =>
-            DistancesFrom(map, from, (x, y) => CanWalk(map, x, y, onRoads));
+        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false, Crossing by = Crossing.None) =>
+            DistancesFrom(map, from, (x, y) => CanWalk(map, x, y, onRoads, by));
 
         /// <summary>The same through the cells that whoever walks can pass.</summary>
         public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, Func<int, int, bool> canPass)
@@ -52,8 +63,8 @@ namespace Pharaoh.Core.Simulation
         /// retraced from the end to the start, always through the neighbor closest to the start, so it goes straight
         /// before cutting diagonally.
         /// </summary>
-        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, bool onRoads = false) =>
-            Find(map, from, to, (x, y) => CanWalk(map, x, y, onRoads));
+        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, bool onRoads = false, Crossing by = Crossing.None) =>
+            Find(map, from, to, (x, y) => CanWalk(map, x, y, onRoads, by));
 
         public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, Func<int, int, bool> canPass)
         {
@@ -91,7 +102,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The same, preferring what is in the largest network of roads, so that a loose piece does not cut the building off.</summary>
         public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size, int[,] networks)
         {
-            return Around(x, y, size).Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y))
+            return Around(x, y, size).Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y)
+                    && (map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0)
                 .OrderByDescending(((int X, int Y) at) => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
         }
 

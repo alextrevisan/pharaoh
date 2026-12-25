@@ -112,7 +112,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The closest cell with reeds to cut, walking from there, or null.</summary>
         private (int X, int Y)? Closest((int X, int Y) from)
         {
-            var distances = Paths.DistancesFrom(scene.Map, from);
+            var distances = Paths.DistancesFrom(scene.Map, from, by: Crossing.Ferry);
             return _marsh.Where(at => distances[at.X, at.Y] > 0 && CanCut(at)).Select(at => ((int X, int Y)?)at).MinBy(at => distances[at!.Value.X, at.Value.Y]);
         }
 

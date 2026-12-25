@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Pharaoh.Core.GameData
@@ -99,6 +100,17 @@ namespace Pharaoh.Core.GameData
         /// <summary>The piece of a bridge over the water of the cell, or zero.</summary>
         internal byte BridgeAt(int x, int y) => Contains(x, y)
             && (TerrainAt(x, y) & (Terrain.Water | Terrain.Road | Terrain.Floodplain)) == (Terrain.Water | Terrain.Road) ? _bridges[Cell(x, y)] : (byte)0;
+
+        /// <summary>Water where people cross by ferry. The files keep it as a road.</summary>
+        public bool IsFerryLane(int x, int y) => Contains(x, y)
+            && (TerrainAt(x, y) & (Terrain.Water | Terrain.Road | Terrain.Floodplain | Terrain.Building)) == (Terrain.Water | Terrain.Road) && _bridges[Cell(x, y)] == 0;
+
+        /// <summary>The cells of the ferries that take everybody. The files do not have it.</summary>
+        internal HashSet<(int X, int Y)> OpenLanes { get; } = new();
+
+        internal bool IsLanding(int x, int y) => Contains(x, y) && (TerrainAt(x, y) & Terrain.Building) != 0
+            && _images[Cell(x, y)] - NumberOf(FirstLanding) < Shore.Sides;
+        private static readonly GameImage FirstLanding = Shore.ImageOf(BuildingCatalog.Ferry, 0);
 
         /// <summary>What is drawn over the water where a bridge passes, or null.</summary>
         public GameImage? BridgeImageAt(int x, int y) => Bridges.ImageOf(BridgeAt(x, y));

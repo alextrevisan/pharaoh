@@ -35,7 +35,7 @@ namespace Pharaoh.Core.Simulation
 
         public void UpdateHouses()
         {
-            var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry);
+            var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             foreach (var house in _city.Buildings().Where(b => b.IsHouse).ToArray())
             {
                 FindRoad(house, distances);
@@ -231,7 +231,7 @@ namespace Pharaoh.Core.Simulation
                     if (walking.Approach(figure))
                     {
                         figure.IsHidden = _city.BuildingAt(figure.At.X, figure.At.Y) != 0;
-                        Walking.Animate(figure, LeavingImage);
+                        Show(figure, LeavingImage);
                         return;
                     }
                     figure.OffRoute = false;
@@ -240,7 +240,7 @@ namespace Pharaoh.Core.Simulation
                     figure.Action   = FigureAction.Entering;
                     return;
                 case FigureAction.Entering when walking.Walk(figure):
-                    Walking.Animate(figure, LeavingImage);
+                    Show(figure, LeavingImage);
                     return;
             }
             _city.DeleteFigure(figure);
@@ -283,7 +283,14 @@ namespace Pharaoh.Core.Simulation
                 default: // a state we do not know yet, from a saved game of the original
                     return;
             }
-            Walking.Animate(figure, WalkerImage);
+            Show(figure, WalkerImage);
+        }
+
+        /// <summary>They have boats of their own to cross where there is a ferry.</summary>
+        private void Show(Figure figure, int walkerImage)
+        {
+            Walking.Animate(figure, walkerImage);
+            if (_map.IsFerryLane(figure.At.X, figure.At.Y)) Ferries.ShowSailing(figure);
         }
 
         private void Enter(Figure figure, Building home)
