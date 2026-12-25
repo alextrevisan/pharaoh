@@ -11,14 +11,14 @@ namespace Pharaoh.Core.Simulation
     /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
     /// how much material it takes, were measured in the original.
     /// </summary>
-    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks)
+    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, SunTemples temples)
     {
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
 
         // Of the peasants. The one that leads a sled comes from the camp by itself.
-        private const FigureAction Leaving = (FigureAction)9, ToYard = (FigureAction)15, ToSite = (FigureAction)17, Hauling = (FigureAction)18,
+        internal const FigureAction Leaving = (FigureAction)9, ToYard = (FigureAction)15, ToSite = (FigureAction)17, Hauling = (FigureAction)18,
             Unloading = (FigureAction)20, Crossing = (FigureAction)21, Leveling = (FigureAction)22, PeasantGoingHome = (FigureAction)10;
-        private const FigureAction Pulling = (FigureAction)8;
+        internal const FigureAction Pulling = (FigureAction)8;
         // Of the carpenters.
         private const FigureAction ToRamp = (FigureAction)9, MakingRamp = (FigureAction)10, CarpenterGoingHome = (FigureAction)11, CrossingToRamp = (FigureAction)12, LeavingRamp = (FigureAction)13;
 
@@ -45,24 +45,25 @@ namespace Pharaoh.Core.Simulation
                 ToWork = (FigureAction)8, Choosing = (FigureAction)10, Climbing = (FigureAction)7, Expecting = (FigureAction)11, Laying = (FigureAction)12,
                 Leaving = (FigureAction)9, GoingHome = (FigureAction)14,
             },
-            new(Stonemason, BuildingCatalog.StonemasonsGuild, StonemasonImage, CarvingImage, CarvingFrames, 8409, 1)
+            new(Stonemason, BuildingCatalog.StonemasonsGuild, StonemasonImage, CarvingImage, CarvingFrames, WaitingMasonImage, 1)
             {
                 ToWork = (FigureAction)9, Choosing = (FigureAction)14, Climbing = (FigureAction)7, Expecting = (FigureAction)10, Laying = (FigureAction)11,
-                Leaving = (FigureAction)15, GoingHome = (FigureAction)12, Lifting = (8409, 12, 41),
+                Leaving = (FigureAction)15, GoingHome = (FigureAction)12, Lifting = (WaitingMasonImage, 12, 41),
             },
         ];
         private static Crew CrewOf(int guild) => Crews.First(crew => crew.Guild == guild);
 
         private const byte AllCells = 15;
-        private const int UnitsPerBlock = 200, UnitsPerSled = 400, Pullers = 5, BlocksPerSled = UnitsPerSled / UnitsPerBlock;
+        private const int UnitsPerBlock = 200, BlocksPerSled = Sleds.Units / UnitsPerBlock;
         private const int MostPerGuild = 4;
         private const int CellsInARow = 4; // that a peasant levels
         private const int StepsToLevel = 50, StepsToLay = 110, StepsToSmooth = 40, StepsToBuildRamp = 30;
 
-        private const int LevelingImage = 6709, LevelingFrames = 13, PullingImage = 7037, OtherPullingImage = 7133, SledImage = 9087;
-        internal const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7, StonemasonImage = 8169, CarvingImage = 8273, CarvingFrames = 7;
+        internal const int LevelingImage = 6709, LevelingFrames = 13;
+        internal const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7, StonemasonImage = 8169, CarvingImage = 8273, CarvingFrames = 7, WaitingMasonImage = 8409;
 
         private readonly SavedCity _city = scene.City;
+        private readonly Sleds _sleds = new(scene, walking, storage);
 
         /// <summary>The last block of a monument is in place.</summary>
         public event Action<string>? Finished;
@@ -193,22 +194,19 @@ namespace Pharaoh.Core.Simulation
                 {
                     int waiting = LayersOf(door).Count(f => f.Action == CrewOf(f).Expecting && NextMaterial(_city.Building(f.Target)) == material);
                     int coming  = others.Count(f => MaterialOf(f, door) == material);
-                    if (coming * BlocksPerSled >= waiting || YardFor(entry, material) is not { } yard) continue;
+                    if (coming * BlocksPerSled >= waiting || _sleds.YardFor(entry, material) is not { } yard) continue;
                     if (Start(ToYard, yard.Road) is { } leader) (leader.Target, leader.Resource) = (yard.Id, (byte)material);
                     return;
                 }
 
                 Figure? Start(FigureAction action, (int X, int Y) to)
                 {
-                    if (walking.Appear(Farming.Peasant, camp.Road, action) is not { } figure) return null;
-                    figure.Building = camp.Id;
-                    figure.Home     = door.Id;
-                    figure.Image    = Farming.PeasantImage;
-                    if (walking.Head(figure, to)) return figure;
-                    _city.DeleteFigure(figure);
-                    return null;
+                    if (_sleds.Send(Farming.Peasant, camp, to, door.Id, action, Farming.PeasantImage) is not { } figure) return null;
+                    figure.Home = door.Id;
+                    return figure;
                 }
             }
+            temples.SendPeasant(camp);
         }
 
         /// <summary>What a peasant goes for or brings. Older saved games do not tell.</summary>
@@ -218,13 +216,6 @@ namespace Pharaoh.Core.Simulation
 
         private int PlacesToWorkOn(Building door) => GroundworkOf(door)?.PartsToWorkOn
             ?? PartsOf(door).Sum(part => CityScene.SquareFrom(part).Length - System.Numerics.BitOperations.PopCount(part.ReadyCells));
-
-        /// <summary>The closest storage yard that can fill a sled.</summary>
-        private Building? YardFor((int X, int Y) entry, int material)
-        {
-            var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.StockOf(b, material) >= UnitsPerSled).ToArray();
-            return yards.Length == 0 ? null : yards.MinBy(yard => Math.Abs(yard.X - entry.X) + Math.Abs(yard.Y - entry.Y));
-        }
 
         /// <summary>The peasant works for a monument, and not for a farm.</summary>
         public bool Employs(Figure peasant) => !BuildingCatalog.IsFarm(_city.Building(peasant.Target).Type);
@@ -237,6 +228,11 @@ namespace Pharaoh.Core.Simulation
                 else _city.DeleteFigure(peasant);
                 return;
             }
+            if (temples.HasPeasant(peasant))
+            {
+                temples.MovePeasant(peasant, isNeededInFarms);
+                return;
+            }
             if (DoorFor(peasant.Home) is not { } door || EntryOf(door) is not { } entry)
             {
                 _city.DeleteFigure(peasant);
@@ -246,8 +242,8 @@ namespace Pharaoh.Core.Simulation
             {
                 case ToSite:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                    else if (CellToLevel(door) is { } cell) GoAcross(peasant, cell, Crossing);
-                    else GoHome(peasant, PeasantGoingHome);
+                    else if (CellToLevel(door) is { } cell) Sleds.GoAcross(peasant, cell, Crossing);
+                    else _sleds.GoHome(peasant, PeasantGoingHome);
                     break;
                 case Crossing:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
@@ -263,41 +259,28 @@ namespace Pharaoh.Core.Simulation
                     if (--peasant.Wait > 0) break;
                     if (GroundworkOf(door) is { } work) work.Work(peasant.Destination);
                     else Level(door, peasant.Destination);
-                    if (++peasant.CellsLeveled < CellsInARow && !isNeededInFarms() && CellToLevel(door) is { } next) GoAcross(peasant, next, Crossing);
-                    else GoAcross(peasant, entry, Leaving);
+                    if (++peasant.CellsLeveled < CellsInARow && !isNeededInFarms() && CellToLevel(door) is { } next) Sleds.GoAcross(peasant, next, Crossing);
+                    else Sleds.GoAcross(peasant, entry, Leaving);
                     break;
                 case Leaving:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                    else GoHome(peasant, PeasantGoingHome);
+                    else _sleds.GoHome(peasant, PeasantGoingHome);
                     break;
                 case ToYard:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                    else if (!Load(peasant, entry, MaterialOf(peasant, door))) GoHome(peasant, PeasantGoingHome);
+                    else if (!_sleds.Load(peasant, entry, MaterialOf(peasant, door))) _sleds.GoHome(peasant, PeasantGoingHome);
                     break;
                 case Hauling:
-                    if (walking.Walk(peasant)) Walking.Animate(peasant, PullingImage);
+                    if (walking.Walk(peasant)) Walking.Animate(peasant, Sleds.PullingImage);
                     else if (!Needs(door, MaterialOf(peasant, door))) _city.DeleteFigure(peasant);
-                    else if (Waiting(door, MaterialOf(peasant, door)) is { } first) GoAcross(peasant, first.At, Unloading);
+                    else if (Waiting(door, MaterialOf(peasant, door)) is { } first) Sleds.GoAcross(peasant, first.At, Unloading);
                     break;
                 case Unloading:
-                    if (walking.Approach(peasant)) Walking.Animate(peasant, PullingImage);
+                    if (walking.Approach(peasant)) Walking.Animate(peasant, Sleds.PullingImage);
                     else Unload(peasant, door);
                     break;
                 default: _city.DeleteFigure(peasant); break;
             }
-        }
-
-        private static void GoAcross(Figure figure, (int X, int Y) to, FigureAction action)
-        {
-            figure.Action = action;
-            Walking.Aim(figure, to);
-        }
-
-        private void GoHome(Figure figure, FigureAction action)
-        {
-            var home = _city.Building(figure.Building);
-            figure.Action = action;
-            if (!home.InUse || !home.HasRoad || !walking.Head(figure, home.Road)) _city.DeleteFigure(figure);
         }
 
         /// <summary>The next cell that nobody has worked on nor is about to.</summary>
@@ -339,39 +322,6 @@ namespace Pharaoh.Core.Simulation
 
         private void Draw((int X, int Y) at, GameImage image, Terrain stage = 0) =>
             scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building | stage));
-
-        /// <summary>Five more peasants show up at the yard to pull the sled. False if the material is gone.</summary>
-        private bool Load(Figure leader, (int X, int Y) entry, int material)
-        {
-            var yard = _city.Building(leader.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, material) < UnitsPerSled) return false;
-            if (!walking.Head(leader, entry)) return false;
-            leader.Amount = storage.Take(yard, material, UnitsPerSled);
-            leader.Action = Hauling;
-            int ahead = leader.Id;
-            for (int i = 0; i <= Pullers && walking.Appear(i < Pullers ? Puller : Sled, leader.At, Pulling) is { } figure; i++)
-            {
-                figure.Follows  = ahead;
-                figure.Resource = i < Pullers ? (byte)0 : (byte)material;
-                ahead = figure.Id;
-                Pull(figure);
-            }
-            return true;
-        }
-
-        private static void Pull(Figure figure)
-        {
-            if (figure.Type == Sled) figure.Image = SledImage + figure.Direction;
-            else Walking.Animate(figure, figure.Id % 2 == 0 ? PullingImage : OtherPullingImage);
-        }
-
-        /// <summary>Those who pull go where the one ahead just was, and the sled behind them.</summary>
-        public void Follow(Figure figure)
-        {
-            var ahead = _city.Figure(figure.Follows);
-            if (!ahead.InUse || ahead.Type is not (Farming.Peasant or Puller)) _city.DeleteFigure(figure);
-            else if (walking.Trail(figure, ahead.Previous)) Pull(figure);
-        }
 
         /// <summary>There are blocks of this material to lay yet.</summary>
         public bool Needs(Building door, int material) => PartsOf(door).Any(part => !IsLaid(part) && PlanOf(part).Needs(part.Level, part.Height, material));
@@ -421,7 +371,7 @@ namespace Pharaoh.Core.Simulation
                 if (IsBeingLeveled(door) || BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
-            return obelisks.Send(guild, crew.Figure, crew.Image);
+            return obelisks.Send(guild, crew.Figure, crew.Image) || temples.Send(guild, crew.Figure, crew.Image);
         }
 
         private bool SendTo(Building guild, Building part, (int X, int Y) entry, int type, FigureAction action, int image)
@@ -443,7 +393,12 @@ namespace Pharaoh.Core.Simulation
             }
             if (obelisks.Employs(layer))
             {
-                if (!obelisks.Move(layer, crew.Image)) GoHome(layer, crew.GoingHome);
+                if (!obelisks.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
+                return;
+            }
+            if (temples.Employs(layer))
+            {
+                if (!temples.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
                 return;
             }
             if (DoorFor(layer.Target) is not { } door || EntryOf(door) is not { } entry)
@@ -458,11 +413,11 @@ namespace Pharaoh.Core.Simulation
             }
             else if (layer.Action == crew.Choosing)
             {
-                if (BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure && crew.HasPart(f))) GoAcross(layer, entry, crew.Leaving);
+                if (BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure && crew.HasPart(f))) Sleds.GoAcross(layer, entry, crew.Leaving);
                 else if (PartToBuild(door, crew) is { } part)
                 {
                     layer.Target = part.Id;
-                    GoAcross(layer, (part.X, part.Y), crew.Climbing);
+                    Sleds.GoAcross(layer, (part.X, part.Y), crew.Climbing);
                 }
                 else Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
             }
@@ -484,7 +439,7 @@ namespace Pharaoh.Core.Simulation
             else if (layer.Action == crew.Leaving)
             {
                 if (walking.Approach(layer)) Walking.Animate(layer, crew.Image);
-                else GoHome(layer, crew.GoingHome);
+                else _sleds.GoHome(layer, crew.GoingHome);
             }
             else _city.DeleteFigure(layer);
         }
@@ -581,7 +536,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
-            if (!obelisks.Send(guild, Carpenter, CarpenterImage)) return;
+            if (!obelisks.Send(guild, Carpenter, CarpenterImage) && !temples.Send(guild, Carpenter, CarpenterImage)) return;
             guild.Progress = 0;
             guild.Goods   -= Carts.Load;
 
@@ -598,7 +553,12 @@ namespace Pharaoh.Core.Simulation
             }
             if (obelisks.Employs(carpenter))
             {
-                if (!obelisks.Move(carpenter, CarpenterImage)) GoHome(carpenter, CarpenterGoingHome);
+                if (!obelisks.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
+                return;
+            }
+            if (temples.Employs(carpenter))
+            {
+                if (!temples.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
                 return;
             }
             if (DoorFor(carpenter.Target) is not { } door || EntryOf(door) is not { } entry)
@@ -611,7 +571,7 @@ namespace Pharaoh.Core.Simulation
             {
                 case ToRamp:
                     if (walking.Walk(carpenter)) Walking.Animate(carpenter, CarpenterImage);
-                    else GoAcross(carpenter, (part.X, part.Y), CrossingToRamp);
+                    else Sleds.GoAcross(carpenter, (part.X, part.Y), CrossingToRamp);
                     break;
                 case CrossingToRamp:
                     if (walking.Approach(carpenter)) Walking.Animate(carpenter, CarpenterImage);
@@ -626,11 +586,11 @@ namespace Pharaoh.Core.Simulation
                     Walking.Animate(carpenter, BuildingImage, BuildingFrames);
                     if (--carpenter.Wait > 0) break;
                     AddRamp(door, part);
-                    GoAcross(carpenter, entry, LeavingRamp);
+                    Sleds.GoAcross(carpenter, entry, LeavingRamp);
                     break;
                 case LeavingRamp:
                     if (walking.Approach(carpenter)) Walking.Animate(carpenter, CarpenterImage);
-                    else GoHome(carpenter, CarpenterGoingHome);
+                    else _sleds.GoHome(carpenter, CarpenterGoingHome);
                     break;
                 default: _city.DeleteFigure(carpenter); break;
             }
@@ -676,6 +636,11 @@ namespace Pharaoh.Core.Simulation
                 int points = Obelisk.OfType(building.Type)!.Points;
                 if (building.Stage == Obelisk.Carved) done += points;
                 else if (building.Stage > Obelisk.Raised) half += points;
+            }
+            foreach (var temple in temples.All)
+            {
+                if (SunTemples.IsDone(temple)) done += SunTemple.Points;
+                else if (temples.ProgressOf(temple) > 50) half += SunTemple.Points;
             }
             int least = RatingOf(done), most = RatingOf(done + half);
             _city.Monument = Math.Max(_city.Monument, least + (most - least + 1) / 2);

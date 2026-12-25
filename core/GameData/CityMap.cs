@@ -175,7 +175,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Number this map uses for the image.</summary>
         internal uint NumberOf(GameImage image) =>
-            (uint)((Obelisk.DrawnIn(image.Archive) != null ? GameImage.OfSite(Array.IndexOf(Site, image.Archive)) : image).ToNumber() + _imageShift);
+            (uint)((Array.IndexOf(Site, image.Archive) is >= 0 and var file ? GameImage.OfSite(file, image.Index) : image).ToNumber() + _imageShift);
 
         /// <summary>Number of the cell in the grid of the files.</summary>
         internal int GridCell(int x, int y) => Cell(x, y);

@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -116,6 +116,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Why the city cannot build this obelisk now, or null.</summary>
         public Func<Obelisk, BuildResult?>? WhyNoObelisk { get; set; }
+        /// <summary>Why the city cannot build a sun temple now, or null.</summary>
+        public Func<BuildResult?>? WhyNoSunTemple { get; set; }
 
         public Func<bool>? HasAllDocks { get; set; }
         /// <summary>There is no room for the warships of another wharf.</summary>
@@ -180,6 +182,12 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
             {
                 foreach (var cell in Gatehouse.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (tool.Kind?.Type == SunTemple.Type)
+            {
+                foreach (var part in SunTemple.Parts)
+                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
                 yield break;
             }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
@@ -513,6 +521,12 @@ namespace Pharaoh.Core.GameData
                 _refusal = BuildResult.WrongSite;
                 return;
             }
+            if (kind.Type == SunTemple.Type)
+            {
+                if (WhyNoSunTemple?.Invoke() is { } reasonNot) _refusal = reasonNot;
+                else PlaceSunTemple(north);
+                return;
+            }
             if (MonumentPlan.OfType(kind.Type) is { } plan)
             {
                 MarkSite(plan, cells);
@@ -694,6 +708,27 @@ namespace Pharaoh.Core.GameData
             {
                 SplitPiece(at);
                 Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+            }
+        }
+
+        /// <summary>The obelisk is there from the start, and stakes mark where the walls and the temple before the gate will be.</summary>
+        private void PlaceSunTemple((int X, int Y) handle)
+        {
+            foreach (var (kind, x, y, size) in SunTemple.Parts)
+            {
+                var (west, north) = (handle.X + x, handle.Y + y);
+                if (kind == TemplePart.Obelisk)
+                {
+                    PutSquare((west, north), size, SunTemple.Rough, Terrain.Building);
+                    continue;
+                }
+                foreach (var at in Rectangle((west, north), (west + size - 1, north + size - 1)))
+                {
+                    SplitPiece(at);
+                    bool isStaked = kind is TemplePart.Vestibule or TemplePart.Foretemple or (>= TemplePart.NorthCorner and <= TemplePart.WestCorner)
+                        && (at.X == west || at.X == west + size - 1) && (at.Y == north || at.Y == north + size - 1);
+                    Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
+                }
             }
         }
 

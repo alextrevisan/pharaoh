@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Cells to the south; Size are those to the east.</summary>
         public int Rows { get; init; } = Size;
 
-        public bool IsMonument => MonumentPlan.OfType(Type) != null;
+        public bool IsMonument => MonumentPlan.OfType(Type) != null || Type == SunTemple.Type;
         public bool NeedsRoad => Sector != Sector.None || Site == Site.Farmland;
     }
 
@@ -63,8 +63,8 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Copper = 29, Sandstone = 30;
-        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Limestone = 25, Granite = 26, Chariot = 28, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
+            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Copper = 29;
+        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Limestone = 25, Granite = 26, Chariot = 28, Sandstone = 30, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -200,6 +200,7 @@ namespace Pharaoh.Core.GameData
             OfExpansion(ArtisansGuild, 2, 726), OfExpansion(LampMaker, 2, 704), OfExpansion(PaintMaker, 2, 715),
             .. MonumentPlan.All.Select(Monumental),
             .. Obelisk.All.Select(obelisk => new BuildingKind(obelisk.Type, obelisk.Size, obelisk.Rough)),
+            new BuildingKind(SunTemple.Type, SunTemple.ObeliskSize, SunTemple.Rough),
             General(Weaponsmith, 2, 1027, Sector.Military), General(ChariotMaker, 4, 901, Sector.Military),
             General(Academy, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
             General(Wall, 1, Walls.Alone.Index), General(Tower, 2, 2338, Sector.Military, Site.ThickWall), General(Gatehouse, GameData.Gatehouse.TowerSize, 2332),

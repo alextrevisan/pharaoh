@@ -60,6 +60,8 @@ namespace Pharaoh.Core.Simulation
         private readonly Irrigation _irrigation;
         private readonly Monuments _monuments;
         private readonly Obelisks _obelisks;
+        private readonly Sleds _sleds;
+        private readonly SunTemples _sunTemples;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Trade _trade;
@@ -156,7 +158,9 @@ namespace Pharaoh.Core.Simulation
             _flood       = new Flood(_scene);
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
             _obelisks    = new Obelisks(_scene, walking, _storage);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks);
+            _sleds       = new Sleds(_scene, walking, _storage);
+            _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _sunTemples);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -194,6 +198,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate("obelisk");
+            };
+            _sunTemples.Finished += () =>
+            {
+                _monuments.Rate();
+                Congratulate("sun_temple");
             };
             void Congratulate(string monument) => Told?.Invoke(new EventNews($"{monument}_congratulations_title", $"{monument}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
@@ -301,7 +310,7 @@ namespace Pharaoh.Core.Simulation
                     case Farming.Peasant: _farming.Move(figure); break;
                     case Monuments.Bricklayer or Monuments.Stonemason: _monuments.MoveLayer(figure); break;
                     case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
-                    case Monuments.Puller or Monuments.Sled: _monuments.Follow(figure); break;
+                    case Monuments.Puller or Monuments.Sled: _sleds.Follow(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Caravans.Leader: _caravans.Move(figure); break;
@@ -444,8 +453,8 @@ namespace Pharaoh.Core.Simulation
         // Whoever works on an obelisk is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()
         {
-            if (_obelisks.OnScaffold() is { } worker && _overlays.IsWholeCity)
-                yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.At.X, worker.At.Y, Perch: (worker.X, worker.Y));
+            if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } worker && _overlays.IsWholeCity)
+                yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
         }
 
         private VisibleCart CartOf(Figure figure)
@@ -602,11 +611,16 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
-            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk));
+            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild);
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
             : _obelisks.HasGraniteFor(obelisk) ? null : obelisk == Obelisk.Small ? BuildResult.NoGraniteForSmallObelisk : BuildResult.NoGraniteForLargeObelisk;
+
+        /// <summary>What keeps the city from building a sun temple now, or null.</summary>
+        public BuildResult? WhyNoSunTemple() => _sunTemples.UnderWay != null ? BuildResult.SunTempleUnderWay : _sunTemples.HasSandstone ? null : BuildResult.NoSandstoneForSunTemple;
+        /// <summary>There is some of it in the storage yards.</summary>
+        public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
@@ -668,6 +682,11 @@ namespace Pharaoh.Core.Simulation
                 _monuments.Build(plan, cells);
                 return;
             }
+            if (placed?.Type == SunTemple.Type)
+            {
+                _sunTemples.Build(cells);
+                return;
+            }
             int before = _city.Population;
             bool changesRiver = false;
             foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
@@ -692,6 +711,11 @@ namespace Pharaoh.Core.Simulation
         private void Demolish(Building building)
         {
             if (building.IsHouse) _immigration.Evict(building, building.Population);
+            if (building.Type == SunTemple.Type)
+            {
+                _sunTemples.Remove(building);
+                return;
+            }
             if (Obelisk.OfType(building.Type) != null) _obelisks.Remove(building);
             _scene.Remove(building);
         }

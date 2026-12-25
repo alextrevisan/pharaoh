@@ -49,7 +49,8 @@ namespace Pharaoh.Core.GameData
         /// <summary>North corners of the parts. The first one stands for the whole.</summary>
         public IReadOnlyList<(int X, int Y)> Parts { get; protected init; } = [];
 
-        public virtual GameImage Stake => new(Archive, StakeImage);
+        public virtual GameImage Stake => StakeIn(Archive);
+        internal static GameImage StakeIn(string archive) => new(archive, StakeImage);
         public static readonly GameImage Entry = new("Pharaoh_General", EntryImage);
 
         // The height of a part counts six layers for each step under its last one, as saved games do, even if there are fewer.

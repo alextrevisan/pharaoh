@@ -300,6 +300,123 @@ public class MonumentsTests
     }
 
     [Fact]
+    public void ASunTempleIsCarvedAndThenWalledAndPlanted()
+    {
+        const int x = 28, y = 21;
+        var start = Village().City;
+        BitConverter.TryWriteBytes(start.File[75].AsSpan(1288), (short)3);
+        BitConverter.TryWriteBytes(start.File[75].AsSpan(1290), (short)SunTemple.Number);
+        start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
+        var city = SavedCity.From(start.File)!;
+        var life = new CityLife(city, CityModels, seed: 1);
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoSunTemple = life.WhyNoSunTemple };
+        construction.Settled += life.OnBuilt;
+        life.Changed         += construction.Forget;
+        var scene   = new CityScene(city, CityModels, new Random(1));
+        var storage = new Storage(scene);
+        var temples = new SunTemples(scene, null!, storage, null!);
+        var news    = new List<string>();
+        life.Told += each => news.Add(each.Text);
+        BuildResult Mark() => Place(construction, SunTemple.Type, x, y);
+        Building Temple() => temples.All.Single();
+        Building Part(TemplePart kind) => city.Building(Temple().Id + SunTemple.Parts.Select((part, i) => (part.Kind, i)).First(part => part.Kind == kind).i);
+        string Report() => string.Join(",", life.ReportOn(Temple().X, Temple().Y).Text.SelectMany(line => line.Parts).OfType<GameTextLine>().Select(line => line.Line));
+        int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
+
+        Assert.Equal((true, true, true), (life.Allows(SunTemple.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal(BuildResult.NoSandstoneForSunTemple, Mark());
+        for (int i = 0; i < 7; i++) Place(construction, BuildingCatalog.StorageYard, 3 + i * 4 % 16, 22 + i / 4 * 4);
+        void Fill(int blocks)
+        {
+            foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace).Take(blocks / 4))
+            {
+                var space = each;
+                (space.Stored, space.Goods) = (BuildingCatalog.Sandstone, 400);
+            }
+        }
+        Fill(220);
+        Assert.Equal(BuildResult.Done, Mark());
+        Assert.Equal((0, 100, 5), (Stock(), city.Buildings().Count(b => b.Type == SunTemple.Type), Temple().Size));
+        Assert.Equal((x - 3, y - 8, 1), (Temple().X, Temple().Y, (int)Temple().MonumentSize));
+        Assert.Equal(SunTemple.Rough, city.Map.ImageAt(x - 3, y - 4));
+        Assert.Equal(BuildResult.Blocked, Mark());
+
+        // Undoing it gives the sandstone back.
+        construction.Undo();
+        Assert.Equal((22000, 0), (Stock(), city.Buildings().Count(b => b.Type == SunTemple.Type)));
+        Assert.Equal(BuildResult.Done, Mark());
+        Assert.False(life.Allows(SunTemple.Type));
+        Assert.Equal("13", Report());
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 22, 7)); // the others are far from the roads
+
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WorkCamp, 18, 14));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StonemasonsGuild, 18, 17));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 18, 6));
+        var looks   = new HashSet<GameImage?>();
+        int brought = 0, pieces = 0;
+        bool wasOnScaffold = false;
+        for (int day = 0; day < 5 * 12 * 16 && !SunTemples.IsDone(Temple()); day++)
+        {
+            int before = Stock();
+            Run();
+            brought += Math.Max(0, before - Stock());
+            looks.Add(city.Map.ImageAt(x - 3, y - 4));
+            pieces = Math.Max(pieces, SunTemple.ScaffoldAt(Temple().TempleStage).Count());
+            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
+            var works = Temple().TempleWorks;
+            // One thing after the other.
+            if ((works & TempleWorks.Obelisk) == 0) Assert.Equal(0, Part(TemplePart.Vestibule).TempleStage);
+            if ((works & TempleWorks.Vestibule) == 0) Assert.Equal(0, Part(TemplePart.SideWall).TempleStage);
+            if ((works & (TempleWorks.Walls | TempleWorks.Yard)) != (TempleWorks.Walls | TempleWorks.Yard)) Assert.Equal(0, Part(TemplePart.Foretemple).TempleStage);
+        }
+        Assert.True(SunTemples.IsDone(Temple()), $"{temples.ProgressOf(Temple())}% {Temple().TempleWorks} {Temple().TempleStage} {Report()}");
+        Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Monument, pieces, looks.Count, wasOnScaffold));
+        Assert.Equal(["sun_temple_congratulations"], news);
+        Assert.Equal("57", Report());
+        Assert.InRange(brought, 40 * 400, 44 * 400); // the walls, the vestibule and three times the temple before the gate
+
+        string path = Path.GetTempFileName();
+        city.Save(path);
+        var again = SavedCity.Load(path)!;
+        File.Delete(path);
+        foreach (var (at, image) in new[] { ((x - 3, y - 4), "SUNTEMPLE3.200"), ((x, y + 1), "sun_temple_extra.200"), ((x - 6, y - 9), "sun_temple_extra.202"), ((x - 1, y + 11), "sun_temple_extra.212") })
+            Assert.Equal(image, $"{again.Map.ImageAt(at.Item1, at.Item2)!.Value.Archive}.{again.Map.ImageAt(at.Item1, at.Item2)!.Value.Index}");
+
+        void Run()
+        {
+            foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace).TakeLast(3))
+            {
+                var space = each;
+                (space.Stored, space.Goods) = (BuildingCatalog.Sandstone, 400);
+            }
+            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            {
+                (city.Funds, city.Health) = (5000, 50);
+                foreach (var each in city.Buildings())
+                {
+                    var building = each;
+                    (building.FireRisk, building.DamageRisk) = (0, 0);
+                    if (building.Type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild or BuildingCatalog.WorkCamp)
+                        (building.Workers, building.Goods, building.Misfortune) = (building.Type == BuildingCatalog.StonemasonsGuild ? 12 : building.Type == BuildingCatalog.WorkCamp ? 20 : 8, Math.Max(building.Goods, 100), 0);
+                }
+                life.Advance();
+            }
+        }
+    }
+
+    [Fact]
+    public void TheSunTempleIsLaidOutAsInTheOriginal()
+    {
+        Assert.Equal((100, 213, (6, 9)), (SunTemple.Parts.Count, SunTemple.AllStages, SunTemple.Handle));
+        Assert.Equal((TemplePart.Foretemple, -1, 9, 3), SunTemple.Parts[99]);
+        Assert.Equal(36, SunTemple.Parts.Count(part => SunTemple.IsWall(part.Kind)));
+        // No cell belongs to two parts.
+        var cells = Construction.CellsOf(BuildTool.For(BuildingCatalog.Find(SunTemple.Type)!), 20, 20).ToArray();
+        Assert.Equal(SunTemple.Parts.Sum(part => part.Size * part.Size), cells.Distinct().Count());
+        Assert.Contains((20, 20), cells);
+    }
+
+    [Fact]
     public void TheMediumMastabaIsLaidOutAsInTheOriginal()
     {
         var plan = Mastaba.Medium;

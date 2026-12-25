@@ -118,16 +118,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The one on the scaffold, seen from the cell on the left of the obelisk.</summary>
-        public (Figure Figure, (int X, int Y) At, int Image, int X, int Y)? OnScaffold()
+        public ScaffoldWorker? OnScaffold()
         {
             if (UnderWay is not { } building || WorkerOf(building) is not { } figure) return null;
             var obelisk = Obelisk.OfType(building.Type)!;
             int task    = obelisk.TaskAt(building.Stage), step = obelisk.TimeFor(task) - figure.Wait;
-            var (x, y, side) = obelisk.PlaceIn(task, step);
-            var (walk, work, frames) = figure.Type == Monuments.Carpenter
-                ? (Monuments.CarpenterImage, Monuments.BuildingImage, Monuments.BuildingFrames) : (Monuments.StonemasonImage, Monuments.CarvingImage, Monuments.CarvingFrames);
-            int image = side is { } way ? walk + way + Paths.Directions.Length * (step % Walking.Frames) : work + obelisk.SideOf(task) + Paths.Directions.Length * (step % frames);
-            return (figure, (building.X, building.Y + building.Size - 1), image, x, y);
+            return ScaffoldWorker.At(building, figure, obelisk.PlaceIn(task, step), obelisk.SideOf(task), step);
         }
     }
 }

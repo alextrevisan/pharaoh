@@ -27,7 +27,6 @@ namespace Pharaoh.Core.GameData
         public static Obelisk? OfType(int type) => All.FirstOrDefault(each => each.Type == type);
         /// <summary>The one a scenario asks for with this number, or null.</summary>
         public static Obelisk? Numbered(int number) => All.FirstOrDefault(each => each.Number == number);
-        internal static Obelisk? DrawnIn(string archive) => All.FirstOrDefault(each => each.Files.Contains(archive));
 
         private const int WholeImage = 200, BlockLoad = 100;
         private static readonly GameImage Scaffold = new("obelisk_extra", WholeImage);
@@ -88,13 +87,20 @@ namespace Pharaoh.Core.GameData
         /// <summary>Where the one with this task is after some steps, and the side he looks to if he is on his way to another place.</summary>
         public (int X, int Y, int? Side) PlaceIn(int task, int step)
         {
-            const int working = 30, walking = 20;
-            int[] sides = [3, 0, 5, 0];
-            var floor = _floors[IsForCarpenter(task) ? task : Tasks - 1 - task];
+            var (x, y, side) = Along(_floors[IsForCarpenter(task) ? task : Tasks - 1 - task], step);
+            return (_scaffold.X + _corner.X + x, _scaffold.Y + _corner.Y + y, side);
+        }
+
+        /// <summary>Someone works for a while in each place of a floor, and walks to the next one.</summary>
+        internal static (int X, int Y, int? Side) Along((int X, int Y)[] floor, int step)
+        {
+            const int working = 30, walking = 20, sides = 8;
             var (turn, passed) = (step / (working + walking) % floor.Length, step % (working + walking) - working);
             var (from, to) = (floor[turn], floor[(turn + 1) % floor.Length]);
-            var (x, y) = (_scaffold.X + _corner.X + from.X, _scaffold.Y + _corner.Y + from.Y);
-            return passed < 0 ? (x, y, null) : (x + (to.X - from.X) * passed / walking, y + (to.Y - from.Y) * passed / walking, sides[turn]);
+            if (passed < 0) return (from.X, from.Y, null);
+            // Cells are twice as wide as they are high, and north is up and to the right.
+            int side = (int)Math.Round(Math.Atan2((to.Y - from.Y) * 2, to.X - from.X) / Math.Tau * sides) + 1;
+            return (from.X + (to.X - from.X) * passed / walking, from.Y + (to.Y - from.Y) * passed / walking, (side + sides) % sides);
         }
         /// <summary>The side to look to while working there.</summary>
         public int SideOf(int task) => (IsForCarpenter(task) ? task : Tasks - 1 - task) % 2 == 0 ? 0 : 6;

@@ -73,13 +73,17 @@ namespace Pharaoh.Core.Simulation
                 return Enumerable.Range(1, Building.FoodKinds).SelectMany(food => Enumerable.Repeat(FirstFood + food - 1, PilesOf(building.GranaryStock(food))))
                     .Zip(InGranary, (image, at) => new Pile(image, at.X, at.Y)).ToArray();
 
-            if (Obelisk.OfType(building.Type) is { } obelisk) return obelisk.ScaffoldAt(building.Stage).Select(piece => new Pile(piece.Image.Index, piece.X, piece.Y, piece.Image.Archive)).ToArray();
+            if (Obelisk.OfType(building.Type) is { } obelisk) return OfScaffold(obelisk.ScaffoldAt(building.Stage));
+            if (building.Type == SunTemple.Type) return building.Level > 0 ? [] : OfScaffold(SunTemple.ScaffoldAt(building.TempleStage));
 
             var piles = new List<Pile>();
             if (OtherStocks.TryGetValue(building.Type, out var other)) Add(other, building.OtherGoods);
             if (building.Type == Shipwright) Add(OfShipwright[building.Side % OfShipwright.Length], building.Goods);
             else if (Stocks.TryGetValue(building.Type, out var stock)) Add(stock, building.Goods);
             return piles;
+
+            IReadOnlyList<Pile> OfScaffold(IEnumerable<(GameImage Image, int X, int Y)> pieces) =>
+                pieces.Select(piece => new Pile(piece.Image.Index, piece.X, piece.Y, piece.Image.Archive)).ToArray();
 
             void Add(Stock stock, int amount)
             {

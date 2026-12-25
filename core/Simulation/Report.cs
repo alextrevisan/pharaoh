@@ -92,6 +92,7 @@ namespace Pharaoh.Core.Simulation
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
             if (building.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) return AboutMonument(scene, building);
             if (Obelisk.OfType(building.Type) != null) return AboutObelisk(scene, building);
+            if (building.Type == SunTemple.Type) return AboutSunTemple(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -416,12 +417,39 @@ namespace Pharaoh.Core.Simulation
             bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
         }
 
+        private static Report AboutSunTemple(CityScene scene, Building part)
+        {
+            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noSandstone = 24,
+                clearing = 53, raising = 54, carving = 55, building = 56, complete = 57;
+            var (walking, storage) = (new Walking(scene), new Storage(scene));
+            var temples    = new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage));
+            var temple     = temples.TempleOf(part);
+            bool isCarved  = (temple.TempleWorks & TempleWorks.Obelisk) != 0;
+            bool isRaising = !isCarved && SunTemples.IsObeliskFor(temple, Monuments.Carpenter);
+            int line = SunTemples.IsDone(temple) ? complete
+                : !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : !isCarved && !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
+                : !Works(BuildingCatalog.WorkCamp) ? noPeasants
+                : isRaising && !Works(BuildingCatalog.CarpentersGuild) ? noCarpenters
+                : !isRaising && !Works(BuildingCatalog.StonemasonsGuild) ? noMasons
+                : temples.WaitsForSandstone(temple) && storage.StockOf(BuildingCatalog.Sandstone) == 0 ? noSandstone
+                : isCarved ? building
+                : (temple.TempleWorks & TempleWorks.ClearedYard) == 0 ? clearing
+                : isRaising ? raising : carving;
+            return new Report(new GameTextLine(MonumentNames, SunTemple.Number), [Line(Foreman, line)], [Line(Foreman, foreman)]);
+
+            bool Has(int type)   => scene.City.Buildings().Any(b => b.Type == type);
+            bool Works(int type) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0);
+        }
+
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>
         private static Report AboutMonument(CityScene scene, Building part)
         {
             const int name = 12, noCamp = 13, noPeasants = 17;
             var storage   = new Storage(scene);
-            var monuments = new Monuments(scene, new Walking(scene), storage, new Obelisks(scene, new Walking(scene), storage));
+            var walking   = new Walking(scene);
+            var monuments = new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage)));
             var buildings = scene.City.Buildings().ToArray();
             var door      = monuments.DoorOf(part);
             var plan      = monuments.PlanOf(door);

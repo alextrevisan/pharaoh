@@ -331,6 +331,22 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The size of the monument it is a part of.</summary>
         public byte MonumentSize   { get => Record[84]; set => Record[84] = value; }
 
+        /// <summary>Of a part of a sun temple: how far it is, up to <see cref="SunTemple.LastStage"/>.</summary>
+        public byte TempleStage    { get => Record[88]; set => Record[88] = value; }
+        /// <summary>Of the first part of a sun temple: what is ready of all of it.</summary>
+        public TempleWorks TempleWorks { get => (TempleWorks)Record[100]; set => Record[100] = (byte)value; }
+
+        /// <summary>Makes it a part of a sun temple that was just put on the map.</summary>
+        /// <param name="place">The one of the temple among the monuments of the scenario.</param>
+        public void StartTemple(int part, int place)
+        {
+            Level        = part;
+            MonumentSize = (byte)place;
+            Record[96]   = part == 0 ? (byte)1 : (byte)0;
+            Sector       = Sector.None;
+            IsFireproof  = true;
+        }
+
         /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
         public void StartPart(MonumentPlan plan, int part, GroundStage stage)
         {
