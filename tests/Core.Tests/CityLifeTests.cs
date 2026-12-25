@@ -204,6 +204,25 @@ public class CityLifeTests
         }
     }
 
+    /// <summary>A granary shows a pile for the first 600 of each food and one more for every 400, up to eight.</summary>
+    [Theory]
+    [InlineData(new int[0])]
+    [InlineData(new[] { 7 }, 7, 100)]
+    [InlineData(new[] { 7 }, 7, 600)]
+    [InlineData(new[] { 7, 7 }, 7, 601)]
+    [InlineData(new[] { 7, 7, 7 }, 7, 1400)]
+    [InlineData(new[] { 7, 7, 7, 7, 7, 7, 7, 7 }, 7, 3200)]
+    [InlineData(new[] { 4, 7, 7 }, 7, 700, 4, 100)]
+    [InlineData(new[] { 4, 4, 4, 4, 6, 6, 7, 7 }, 7, 1001, 4, 1401, 6, 601)]
+    public void GranaryShowsItsFood(int[] piles, params int[] stocks)
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Granary, 21, 6));
+        var granary = city.Buildings().Single(b => b.Type == BuildingCatalog.Granary);
+        for (int i = 0; i < stocks.Length; i += 2) granary.AddToGranary(stocks[i], stocks[i + 1]);
+        Assert.Equal(piles, Assert.Single(life.VisiblePiles()).Foods);
+    }
+
     /// <summary>Someone from the conservatory plays all the way to the stage, and whoever walks past houses finds workers for the place they left.</summary>
     [Fact]
     public void WhoeverPassesByServesTheHousesAndFindsWorkers()

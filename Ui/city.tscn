@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
 [ext_resource type="Script" path="res://Scripts/City/CityRamps.cs" id="ramps"]
+[ext_resource type="Script" path="res://Scripts/City/CityPiles.cs" id="piles"]
 [ext_resource type="Script" path="res://Scripts/City/CityHover.cs" id="hover"]
 [ext_resource type="PackedScene" path="res://Ui/palace_tip.tscn" id="palace_tip"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
@@ -62,6 +63,11 @@ y_sort_enabled = true
 unique_name_in_owner = true
 y_sort_enabled = true
 script = ExtResource("ramps")
+
+[node name="Piles" type="Node2D" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
+script = ExtResource("piles")
 
 [node name="Animations" type="Node2D" parent="Tops"]
 unique_name_in_owner = true

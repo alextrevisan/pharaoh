@@ -20,13 +20,14 @@ public partial class CityAnimations : Node2D
 	private const int YardRoof = 1369;
 	private static readonly Vector2I RoofPlace = new(-4, -42);
 
-	// Those who work in the mines, quarries and yards come from another archive. The place is that of their point of support.
+	// Those who work in the mines, quarries, yards and granaries come from another archive. The place is that of their point of support.
 	private const string People = "Data/SprAmbient.sg3";
-	private const int Keeper = 2701, Miner = 2670, FirstQuarryman = 2687, SecondQuarryman = 2694;
+	private const int Keeper = 2701, Scribe = 2646, Miner = 2670, FirstQuarryman = 2687, SecondQuarryman = 2694;
 	private static readonly (int First, Vector2I At)[] Quarrymen = [(FirstQuarryman, new(90, 17)), (SecondQuarryman, new(40, 20))];
 	private static readonly Dictionary<GameImage, (int First, Vector2I At)[]> Workers = new()
 	{
 		[Yard] = [(Keeper, new(22, 24))],
+		[new GameImage("Pharaoh_General", 2284)] = [(Scribe, new(113, 3))],
 		[new GameImage("Pharaoh_General", 925)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 928)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 931)] = Quarrymen,
@@ -112,7 +113,7 @@ public partial class CityAnimations : Node2D
 	private static Vector2 CornerOf(Vector2I size) => new(-30, (size.X + 2) / 4 - size.Y - 1);
 
 	// People are placed from the corner of the first cell, however tall the building is.
-	private static readonly Vector2 SingleCell = CornerOf(new Vector2I(58, 30));
+	internal static readonly Vector2 SingleCell = CornerOf(new Vector2I(58, 30));
 
 	private static IEnumerable<(SpriteFrames, Vector2)> LoadWorkers(GameImage image, string archive) =>
 		Workers[image].Select(worker => SGImageLoader.LoadAnimation(archive, image.Index, People, worker.First, worker.At))

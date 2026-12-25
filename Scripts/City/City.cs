@@ -34,6 +34,7 @@ public partial class City : Node2D
 	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
 	private CityRamps _ramps;
+	private CityPiles _piles;
 
 	public override void _Ready()
 	{
@@ -176,13 +177,13 @@ public partial class City : Node2D
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
 		_ramps = GetNode<CityRamps>("%Ramps");
+		_piles = GetNode<CityPiles>("%Piles");
 		_construction.FerriesJoined += _life.JoinFerries;
 		_construction.Settled += (cells, kind) =>
 		{
 			_life.OnBuilt(cells, kind);
 			Offer(); // building or undoing a monument changes what is left to build
-			_animations.Show(_terrain, _life.MovingImages()); // the roof of a storage yard does not wait for tomorrow
-			_ramps.Show(_terrain, _life.VisibleRamps());
+			ShowOverBuildings(); // the roof of a storage yard does not wait for tomorrow
 		};
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
@@ -190,11 +191,9 @@ public partial class City : Node2D
 			_construction.Forget(cells);
 			Redraw(cells);
 			_interface.AllowUndo(_construction.CanUndo);
-			_animations.Show(_terrain, _life.MovingImages());
-			_ramps.Show(_terrain, _life.VisibleRamps());
+			ShowOverBuildings();
 		};
-		_animations.Show(_terrain, _life.MovingImages());
-		_ramps.Show(_terrain, _life.VisibleRamps());
+		ShowOverBuildings();
 		_figures.Show(_terrain, _life.VisibleFigures());
 		_terrain.ShowCrops(_life.VisibleCrops());
 	}
@@ -203,6 +202,13 @@ public partial class City : Node2D
 	{
 		_terrain.Redraw(Map, cells);
 		_interface.Minimap.Redraw(Map, cells);
+	}
+
+	private void ShowOverBuildings()
+	{
+		_animations.Show(_terrain, _life.MovingImages());
+		_ramps.Show(_terrain, _life.VisibleRamps());
+		_piles.Show(_terrain, _life.VisiblePiles());
 	}
 
 	private void ShowMoney()
@@ -232,8 +238,7 @@ public partial class City : Node2D
 			if (passed is TimePassed.Month or TimePassed.Year) ShowStatus();
 			if (passed == TimePassed.Step) continue;
 			_terrain.ShowCrops(_life.VisibleCrops());
-			_animations.Show(_terrain, _life.MovingImages());
-			_ramps.Show(_terrain, _life.VisibleRamps());
+			ShowOverBuildings();
 		}
 		_figures.Show(_terrain, _life.VisibleFigures());
 	}
