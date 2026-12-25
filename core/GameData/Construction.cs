@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver, BusyBridge }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -70,7 +70,7 @@ namespace Pharaoh.Core.GameData
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
-                .Concat(Floodplain.Images).Concat(Shore.Images).Concat(StorageImages.All)
+                .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
                 .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
@@ -83,6 +83,7 @@ namespace Pharaoh.Core.GameData
         private readonly HashSet<(int X, int Y)> _touched = new();
         private BuildTool _tool;
         private BuildResult _refusal; // why the building being placed cannot be there
+        private bool _isBridgeBusy; // someone stands on a bridge to be cleared
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
 
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
@@ -143,6 +144,8 @@ namespace Pharaoh.Core.GameData
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
             if (kind.Site == Site.Crossing) return Venues.CellsOf(kind.Type).Select(cell => (cell.X, cell.Y, cell.Image, 1));
+            if (kind.Site == Site.River)
+                return BridgeFrom(tool, x, y) is { Length: > 0 } bridge ? bridge.Select(cell => (cell.X - x, cell.Y - y, Bridges.ImageOf(cell.Piece)!.Value, 1)).OrderBy(cell => cell.Item1 + cell.Item2) : [(0, 0, kind.Image, 1)];
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
             if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
@@ -175,6 +178,7 @@ namespace Pharaoh.Core.GameData
         public bool[] FreeCells(BuildTool tool, int x, int y)
         {
             var cells = CellsOf(tool, x, y).ToArray();
+            if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
@@ -229,11 +233,15 @@ namespace Pharaoh.Core.GameData
                     Cost += _models.HouseCost;
                 }
             else if (tool == BuildTool.Clear)
-                foreach (var at in Rectangle(from, to).Where(CanClear).SelectMany(Whole).Distinct().ToArray())
+            {
+                var cells = Rectangle(from, to).ToArray();
+                foreach (var at in cells.Where(CanClear).SelectMany(Whole).Distinct().ToArray())
                 {
                     ClearCell(at);
                     Cost += _models.ClearCost;
                 }
+                foreach (var at in cells.Where(at => _map.BridgeAt(at.X, at.Y) != 0)) ClearBridge(at);
+            }
             else if (tool.Kind is { } ground && BuildingCatalog.IsGround(ground.Type)) PlaceGround(ground, from, to);
             else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
             JoinRoads();
@@ -244,7 +252,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
         public BuildResult Commit()
         {
-            if (_before.Count == 0) return _refusal;
+            if (_before.Count == 0) return _isBridgeBusy ? BuildResult.BusyBridge : _refusal;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
@@ -264,6 +272,7 @@ namespace Pharaoh.Core.GameData
             Announce();
             Settled?.Invoke(built, _tool.Kind);
             if (isolated) return BuildResult.NoRoad;
+            if (_isBridgeBusy) return BuildResult.BusyBridge;
             return lots.All(HasRoadNear) ? BuildResult.Done : BuildResult.PlotsTooFar;
         }
 
@@ -291,6 +300,7 @@ namespace Pharaoh.Core.GameData
             _before.Clear();
             Cost = 0;
             _refusal = BuildResult.Blocked;
+            _isBridgeBusy = false;
         }
 
         private void Announce()
@@ -307,6 +317,21 @@ namespace Pharaoh.Core.GameData
         private static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Floodplain
             ? (terrain & ~Free) == Terrain.Floodplain
             : (terrain & ~(tool == BuildTool.Road ? Kept : Free)) == 0;
+
+        /// <summary>A bridge goes whole and for the price of one cell, unless there is someone on it.</summary>
+        private void ClearBridge((int X, int Y) at)
+        {
+            var bridge = Bridges.Whole(_map, at);
+            bool isBusy = bridge.Any(cell => IsOccupied?.Invoke(cell.X, cell.Y) == true);
+            _isBridgeBusy |= isBusy;
+            if (isBusy) return;
+            foreach (var cell in bridge)
+            {
+                var water = _map.CellAt(cell.X, cell.Y);
+                Write(cell, water with { Terrain = water.Terrain & ~Terrain.Road, Bridge = 0 }, remember: true);
+            }
+            Cost += _models.ClearCost;
+        }
 
         private bool CanClear((int X, int Y) at)
         {
@@ -359,6 +384,11 @@ namespace Pharaoh.Core.GameData
                 : (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
                 : BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
+            if (kind.Site == Site.River)
+            {
+                PlaceBridge(kind, north);
+                return;
+            }
             if (kind.Site == Site.Shore)
             {
                 PlaceOnShore(kind, north, cells);
@@ -416,6 +446,23 @@ namespace Pharaoh.Core.GameData
                 foreach (var at in cells)
                     Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, Shore.ImageOf(kind.Type, side), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
                 Cost = _models[kind.Type].Cost;
+            }
+        }
+
+        /// <summary>The bridge that the tool would build from there. What is being shown is already on the map.</summary>
+        private (int X, int Y, byte Piece)[] BridgeFrom(BuildTool tool, int x, int y) =>
+            tool == _tool && _before.ContainsKey((x, y)) ? _before.Keys.Select(at => (at.X, at.Y, _map.BridgeAt(at.X, at.Y))).Where(cell => cell.Item3 != 0).ToArray() : Bridges.From(_map, x, y);
+
+        /// <summary>A bridge costs by the cell, and leaves the water as it is.</summary>
+        private void PlaceBridge(BuildingKind kind, (int X, int Y) start)
+        {
+            var bridge = Bridges.From(_map, start.X, start.Y);
+            if (bridge.Length == 0) _refusal = BuildResult.WrongSite;
+            foreach (var (x, y, piece) in bridge)
+            {
+                var water = _map.CellAt(x, y);
+                Write((x, y), water with { Terrain = water.Terrain | Terrain.Road, Bridge = piece }, remember: true);
+                Cost += _models[kind.Type].Cost;
             }
         }
 
@@ -528,7 +575,7 @@ namespace Pharaoh.Core.GameData
         }
 
         private bool CanCross((int X, int Y) at) => _map.Contains(at.X, at.Y)
-            && ((_map.TerrainAt(at.X, at.Y) & ~Kept) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y));
+            && ((_map.TerrainAt(at.X, at.Y) & ~Kept) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y) || _map.BridgeAt(at.X, at.Y) != 0);
 
         private void Place((int X, int Y) at, Terrain what, GameImage image, byte edge = CityMap.SingleCell)
         {

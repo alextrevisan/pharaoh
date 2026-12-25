@@ -93,7 +93,7 @@ public class TerrainTiles
 	{
 		public int Width => Size.X * Frames.Length;
 		// The ground of an image is half as tall as it is wide.
-		public bool IsTall => Frames.Any(frame => frame.GetHeight() > (frame.GetWidth() + 2) / 2);
+		public bool IsTall => !CityMap.IsBridge(Image) && Frames.Any(frame => frame.GetHeight() > (frame.GetWidth() + 2) / 2);
 	}
 
 	// Tallest first, so the rows are well filled.
@@ -103,8 +103,15 @@ public class TerrainTiles
 		.Select(tile => new Tile(tile.Image, tile.Frames, InCells(tile.Frames[0].GetSize())))
 		.OrderByDescending(tile => tile.Size.Y).ToArray();
 
-	private static Image LoadPixels(GameImage image, bool topOnly = false) =>
-		SGImageLoader.LoadPixels($"Data/{image.Archive}.sg3", image.Index, topOnly);
+	// Bridges stand one cell height above the one they are in, whatever their size.
+	private static Image LoadPixels(GameImage image, bool topOnly = false)
+	{
+		var pixels = SGImageLoader.LoadPixels($"Data/{image.Archive}.sg3", image.Index, topOnly);
+		if (pixels == null || !CityMap.IsBridge(image)) return pixels;
+		var raised = Image.CreateEmpty(Cell.X, Cell.Y * 2, false, pixels.GetFormat());
+		raised.BlitRect(pixels, new Rect2I(Vector2I.Zero, pixels.GetSize()), Vector2I.Zero);
+		return raised;
+	}
 
 	private static Vector2I InCells(Vector2I pixels) =>
 		new((pixels.X + Cell.X - 1) / Cell.X, (pixels.Y + Cell.Y - 1) / Cell.Y);

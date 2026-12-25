@@ -219,10 +219,12 @@ namespace Pharaoh.Core.Simulation
         {
             var side = Paths.Directions[figure.Direction % Paths.Directions.Length];
             figure.Fine = (figure.Fine.X + side.X, figure.Fine.Y + side.Y);
+            figure.Rise();
             // Counts as being in the next cell from halfway there.
             if (figure.Progress != (Figure.CellLength + 1) / 2) return;
             figure.Previous = figure.At;
             _city.MoveFigure(figure, (figure.At.X + side.X, figure.At.Y + side.Y));
+            if (_map.BridgeAt(figure.At.X, figure.At.Y) is > 0 and var piece) figure.Climb(Bridges.HeightOf(piece));
         }
 
         /// <summary>Sets a straight line to the corner of a cell, whatever is in between.</summary>

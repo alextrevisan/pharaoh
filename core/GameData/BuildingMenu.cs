@@ -13,7 +13,7 @@ namespace Pharaoh.Core.GameData
         public const int Housing = 0, Roads = 1, ClearLand = 2, Categories = 12;
 
         // The names of these menus are among the names of the buildings, with these numbers.
-        private const int Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Monuments = 48, Temples = 96, Shrines = 150, Soldiers = Forts.Fort;
+        private const int WaterCrossings = 52, Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Monuments = 48, Temples = 96, Shrines = 150, Soldiers = Forts.Fort;
 
         private static readonly MenuEntry[][] Menus =
         [
@@ -27,7 +27,7 @@ namespace Pharaoh.Core.GameData
             [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, BuildingCatalog.Monument, BuildingCatalog.MediumMonument)],
             [One(BuildingCatalog.ScribalSchool), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
-            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
+            [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
             [One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205)],
         ];

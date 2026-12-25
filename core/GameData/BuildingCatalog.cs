@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -30,7 +30,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
         public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
-            Roadblock = 138, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
+            Roadblock = 138, LowBridge = 82, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
             Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
@@ -142,6 +142,7 @@ namespace Pharaoh.Core.GameData
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
             OnShore(Dock, 3, Sector.Industry), OnShore(FishingWharf, 2, Sector.Food), OnShore(Shipwright, 3, Sector.Industry),
+            new(LowBridge, 1, Bridges.ImageOf(1)!.Value, Sector.None, Site.River),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
             General(Police, 1, 1221, Sector.Infrastructure), General(Roadblock, 1, RoadblockImage, Sector.None, Site.Road),
             General(TaxCollector, 2, 1159, Sector.Government), General(Courthouse, 3, 1173, Sector.Government),

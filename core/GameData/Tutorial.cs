@@ -189,6 +189,7 @@ namespace Pharaoh.Core.GameData
             _ when BuildingCatalog.IsPalace(type)  => 25,
             _ when BuildingCatalog.IsMansion(type) => 26,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue => 32,
+            BuildingCatalog.LowBridge   => 28,
             BuildingCatalog.Garden      => 30,
             BuildingCatalog.Plaza       => 31,
             BuildingCatalog.Recruiter   => 36,

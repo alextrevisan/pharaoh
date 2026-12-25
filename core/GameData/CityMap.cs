@@ -25,6 +25,7 @@ namespace Pharaoh.Core.GameData
         private readonly uint[] _terrain;
         private readonly byte[] _edges;
         private readonly byte[] _random;
+        private readonly byte[] _bridges;
         private readonly int _border;
         private readonly int _imageShift;
 
@@ -34,7 +35,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Top left corner of the view when the map opens, in half cells: x - y and x + y.</summary>
         public (int Column, int Row) ViewCorner { get; }
 
-        private CityMap(int size, int climate, uint[] images, byte[] edges, uint[] terrain, byte[] random,
+        private CityMap(int size, int climate, uint[] images, byte[] edges, uint[] terrain, byte[] random, byte[] bridges,
             int viewColumn, int viewRow)
         {
             Size        = size;
@@ -44,6 +45,7 @@ namespace Pharaoh.Core.GameData
             _terrain    = terrain;
             _border     = (GridSize - size) / 2;
             _random     = random;
+            _bridges    = bridges;
             ViewCorner  = (2 * viewColumn - (GridSize + 1), viewRow - 2 * _border);
             _imageShift = ShiftOf(images);
         }
@@ -52,20 +54,20 @@ namespace Pharaoh.Core.GameData
         {
             (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
             (_border, _imageShift, Complex, Monument) = (other._border, other._imageShift, other.Complex, other.Monument);
-            (_images, _terrain, _edges, _random) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
-                (byte[])other._edges.Clone(), other._random);
+            (_images, _terrain, _edges, _random, _bridges) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
+                (byte[])other._edges.Clone(), other._random, (byte[])other._bridges.Clone());
         }
 
         /// <summary>Null if any grid has the wrong size or the map does not fit in it.</summary>
         /// <param name="viewColumn">Corner of the initial view, in cell widths from the grid edge.</param>
         /// <param name="viewRow">Same, in half cell heights.</param>
         public static CityMap? Create(int size, int climate, byte[] images, byte[] edges, byte[] terrain, byte[] random,
-            int viewColumn = 0, int viewRow = 0)
+            int viewColumn = 0, int viewRow = 0, byte[]? bridges = null)
         {
             if (images.Length != GridCells * 4 || terrain.Length != GridCells * 4 || edges.Length != GridCells
-                || random.Length != GridCells
+                || random.Length != GridCells || bridges != null && bridges.Length != GridCells
                 || size is < 1 or > GridSize) return null;
-            return new CityMap(size, climate, ToInts(images), edges, ToInts(terrain), random, viewColumn, viewRow);
+            return new CityMap(size, climate, ToInts(images), edges, ToInts(terrain), random, (byte[]?)bridges?.Clone() ?? new byte[GridCells], viewColumn, viewRow);
         }
 
         /// <summary>
@@ -94,25 +96,35 @@ namespace Pharaoh.Core.GameData
         /// <summary>Number drawn at random when the map was made, to vary how cells look.</summary>
         public byte RandomAt(int x, int y) => _random[Cell(x, y)];
 
+        /// <summary>The piece of a bridge over the water of the cell, or zero.</summary>
+        internal byte BridgeAt(int x, int y) => Contains(x, y)
+            && (TerrainAt(x, y) & (Terrain.Water | Terrain.Road | Terrain.Floodplain)) == (Terrain.Water | Terrain.Road) ? _bridges[Cell(x, y)] : (byte)0;
+
+        /// <summary>What is drawn over the water where a bridge passes, or null.</summary>
+        public GameImage? BridgeImageAt(int x, int y) => Bridges.ImageOf(BridgeAt(x, y));
+
+        public static bool IsBridge(GameImage image) => Bridges.Images.Contains(image);
+
         internal CityMap Copy() => new(this);
 
         /// <summary>The position, brought inside the grid of the map.</summary>
         internal (int X, int Y) ClosestInside(int x, int y) => (Math.Clamp(x, 0, Size - 1), Math.Clamp(y, 0, Size - 1));
 
         /// <summary>Writes the grids, in the format of the files.</summary>
-        internal void CopyTo(byte[] images, byte[] edges, byte[] terrain)
+        internal void CopyTo(byte[] images, byte[] edges, byte[] terrain, byte[] bridges)
         {
             Buffer.BlockCopy(_images, 0, images, 0, images.Length);
             Buffer.BlockCopy(_terrain, 0, terrain, 0, terrain.Length);
             _edges.CopyTo(edges, 0);
+            _bridges.CopyTo(bridges, 0);
         }
 
-        internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y));
+        internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y), _bridges[Cell(x, y)]);
 
         internal void SetCell(int x, int y, CityCell cell)
         {
             int at = Cell(x, y);
-            (_images[at], _edges[at], _terrain[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain);
+            (_images[at], _edges[at], _terrain[at], _bridges[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain, cell.Bridge);
         }
 
         internal GameImage? ImageOf(CityCell cell) => Find(cell.Image);
@@ -169,7 +181,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the map stores for a cell. The corner also tells its position in the piece it belongs to.</summary>
-    internal readonly record struct CityCell(uint Image, byte Edge, Terrain Terrain)
+    internal readonly record struct CityCell(uint Image, byte Edge, Terrain Terrain, byte Bridge = 0)
     {
         public int PieceX => Edge & 7;
         public int PieceY => (Edge >> 3) & 7;

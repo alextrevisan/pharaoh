@@ -47,7 +47,7 @@ namespace Pharaoh.Core.Simulation
 
         // In the section about land, each name has its description this many lines below.
         private const int Descriptions = 26;
-        private const int NoPeople = 0, RoadName = 16;
+        private const int NoPeople = 0, RoadName = 16, BridgeName = 21;
 
         // Section of each kind of building. Those in Rounds send someone out, and the other lines tell how often.
         private static readonly Dictionary<int, int> Sections = new()
@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutLand(CityScene scene, int x, int y)
         {
-            int name   = Name(scene.Map.TerrainAt(x, y));
+            int name   = scene.Map.BridgeAt(x, y) != 0 ? BridgeName : Name(scene.Map.TerrainAt(x, y));
             var people = PeopleReports.Around(scene, x, y);
             // The road only has a description when nobody is there to look at.
             bool isRoad = name == RoadName;

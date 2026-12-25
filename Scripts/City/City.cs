@@ -85,6 +85,7 @@ public partial class City : Node2D
 			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
 			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
+			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
@@ -123,6 +124,7 @@ public partial class City : Node2D
 			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
 			Site.Shore       => (23, "Scout along the river to find a suitable site"),
+			Site.River       => (23, "Scout along the river to find a suitable site"),
 			_                => (56, "Build Reed Gatherers near marshland."),
 		};
 		_interface.Warn(GameText.Get(Warnings, line, fallback));

@@ -36,7 +36,8 @@ public partial class CityFigures : Node2D
 			}
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
-			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * figure.Layers * LayerHeight;
+			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * (figure.Layers * LayerHeight + figure.Height);
+			sprite.ZIndex   = figure.Height > 0 ? 1 : 0; // on a bridge, over everything
 			if (figure.Standard is { } standard) ShowStandard(sprite, standard);
 			else ShowCart(sprite, figure.Cart);
 		}

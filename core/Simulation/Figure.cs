@@ -142,7 +142,28 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a soldier: in the fort, or on the way there.</summary>
         public bool IsAtRest  { get => Record[99] != 0; set => Record[99] = value ? (byte)1 : (byte)0; }
         public byte People    { get => Record[100]; set => Record[100] = value; }
-        public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }
+        /// <summary>On a bridge the files call it hidden too, and it is drawn after everything else.</summary>
+        public bool IsHidden
+        {
+            get => Record[101] != 0 && Record[119] == 0;
+            set => (Record[101], Record[119]) = value ? ((byte)1, (byte)0) : ((byte)(Record[119] == 0 ? 0 : 1), Record[119]);
+        }
+        /// <summary>How high over the ground it walks, in pixels.</summary>
+        public byte Height    { get => Record[120]; private set => Record[120] = value; }
+        private const byte StepsOverBridge = 18;
+        /// <summary>It gets into a cell with a bridge this high.</summary>
+        public void Climb(byte height) => (Record[119], Record[121]) = (StepsOverBridge, height);
+        /// <summary>A step more of the way up or down.</summary>
+        public void Rise()
+        {
+            if (Record[119] == 0)
+            {
+                if (Height > 0) Height--;
+                return;
+            }
+            Record[101] = --Record[119] == 0 ? (byte)0 : (byte)1;
+            if (Record[119] != 0) Height = (byte)(Height + Math.Sign(Record[121] - Height));
+        }
         public int Sequence   { set => Set(134, value); }
 
         public void Create()

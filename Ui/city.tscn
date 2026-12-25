@@ -53,6 +53,10 @@ unique_name_in_owner = true
 y_sort_enabled = true
 texture_filter = 1
 
+[node name="Bridges" type="TileMapLayer" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
+
 [node name="Animations" type="Node2D" parent="Tops"]
 unique_name_in_owner = true
 y_sort_enabled = true

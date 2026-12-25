@@ -76,7 +76,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Ships need water in the cell and all around it.</summary>
-        public static bool CanSail(this CityMap map, int x, int y) => map.Contains(x, y) && (map.TerrainAt(x, y) & (Terrain.Water | Terrain.Unmapped)) == Terrain.Water
+        public static bool CanSail(this CityMap map, int x, int y) => map.Contains(x, y) && (map.TerrainAt(x, y) & (Terrain.Water | Terrain.Unmapped)) == Terrain.Water && !Bridges.StopsShips(map.BridgeAt(x, y))
             && Directions.All(side => !map.Contains(x + side.X, y + side.Y) || (map.TerrainAt(x + side.X, y + side.Y) & Terrain.Water) != 0);
 
         /// <summary>The cells that touch a side of the building, clockwise from its north corner.</summary>

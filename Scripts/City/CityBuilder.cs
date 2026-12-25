@@ -189,6 +189,11 @@ public partial class CityBuilder : Node2D
 		{
 			var texture = GD.Load<Texture2D>($"vfs://{image.Archive}.sg3/{image.Index}.png");
 			var center  = new Vector2((x - y) * CellHeight, (x + y) * CellHeight / 2);
+			if (CityMap.IsBridge(image))
+			{
+				Add(texture, center - new Vector2(CellHeight, CellHeight * 3 / 2));
+				continue;
+			}
 			// The base of the picture covers the whole piece and ends at its south corner.
 			Add(texture, center + new Vector2(-size * CellHeight, size * CellHeight - CellHeight / 2 - texture.GetHeight()));
 			if (CityAnimations.RoofOver(image) is { } roof) Add(roof.Texture, center + _terrain.CenterOf(Vector2.Zero) - _terrain.MapToLocal(Vector2I.Zero) + roof.Offset);

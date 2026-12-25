@@ -15,7 +15,7 @@ namespace Pharaoh.Core.GameData
     {
         public const int StepsPerDay = 51, DaysPerMonth = 16, MonthsPerYear = 12;
 
-        private const int Images = 7, Edges = 8, TerrainChunk = 10, Random = 15, FigureChunk = 21, CityData = 28, BuildingChunk = 32;
+        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, FigureChunk = 21, CityData = 28, BuildingChunk = 32;
         private const int BuildingCount = 4000, FigureCount = 2000, RouteCount = 1000;
         private const int Step = 34, Day = 35, Month = 36, Year = 37, ViewColumn = 43, ViewRow = 44;
         private const int TotalDays = 38, TotalMonths = 39;
@@ -703,7 +703,7 @@ namespace Pharaoh.Core.GameData
 
         public void Save(string path)
         {
-            Map.CopyTo(File[Images], File[Edges], File[TerrainChunk]);
+            Map.CopyTo(File[Images], File[Edges], File[TerrainChunk], File[BridgePieces]);
             using var stream = new MemoryStream();
             File.Write(stream);
             // Only once complete, so a failure does not ruin the previous file.
@@ -717,7 +717,7 @@ namespace Pharaoh.Core.GameData
                 || Scenario.Parse(file[ScenarioChunk], file[EventsChunk]) is not { } scenario) return null;
 
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
-                file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0));
+                file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0), file[BridgePieces]);
             if (map == null) return null;
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
