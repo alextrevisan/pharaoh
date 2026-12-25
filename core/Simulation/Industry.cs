@@ -17,6 +17,7 @@ namespace Pharaoh.Core.Simulation
             ToGetGoods = (FigureAction)14, BackWithGoods = (FigureAction)15;
         private const int StepsBetweenTries = 30;
         private const int MostMaterial = 200, StrawPerLoad = 25;
+        private const int LeastStaff = 50; // percent, for a yard or granary to send anyone
         private const int MostMoved = 400; // between stores
 
         /// <summary>Someone who takes things from a storage yard or granary to where they are needed, or brings them.</summary>
@@ -167,7 +168,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public void Send(Building store)
         {
-            if (!Storage.Has(store) || store.Walker != 0 || store.Workers == 0) return;
+            if (!Storage.Has(store) || store.Walker != 0 || store.Workers * 100 / Math.Max(1, scene.Models[store.Type].Employees) < LeastStaff) return;
 
             var orders = _city.OrdersOf(store);
             for (int resource = 1; resource < StorageOrders.Resources; resource++)
@@ -177,7 +178,7 @@ namespace Pharaoh.Core.Simulation
             if (store.Type == BuildingCatalog.StorageYard)
                 foreach (int resource in stock)
                 {
-                    if (storage.StockOf(store, resource) >= Carts.Load && scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, resource))) is { } workshop
+                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, resource))) is { } workshop
                         && Take(store, resource, Carts.Load, workshop))
                     {
                         workshop.Expect(resource, true);

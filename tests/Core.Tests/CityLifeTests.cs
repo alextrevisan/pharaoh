@@ -1335,6 +1335,27 @@ public class CityLifeTests
         Assert.Equal(100, life.StockOf(23));
     }
 
+    [Theory]
+    [InlineData(2, 160, 0)] // less than half of the 6 it should have
+    [InlineData(3, 60, 60)]
+    [InlineData(6, 160, 100)]
+    public void YardsWithHalfTheirPeopleSendWhatThereIs(int workers, int stock, int sent)
+    {
+        const int reeds = 22;
+        var (city, life, construction) = MarshVillage();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.PapyrusMaker, 21, 17));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
+        Pass(life, 1); // finds the roads
+        var scene   = new CityScene(city, CityModels, new Random(1));
+        var storage = new Storage(scene);
+        var yard    = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+        city.RemoveOrders(yard); // the empty mission would let nothing in
+        storage.Add(yard, reeds, stock);
+        yard.Workers = workers;
+        new Industry(scene, new Walking(scene), storage).Send(yard);
+        Assert.Equal((sent, stock - sent), (city.Figures().Where(f => f.Type == Industry.YardMan).Sum(f => f.Amount), storage.StockOf(yard, reeds)));
+    }
+
     [Fact]
     public void TeachersUsePapyrusAndEducateTheHouses()
     {
