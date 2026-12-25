@@ -169,6 +169,23 @@ public class CivicServicesTests
         Assert.All(_city.Buildings().Where(b => b.Previous != 0), part => Assert.Equal((0, 0), (part.FireRisk, part.DamageRisk)));
     }
 
+    /// <summary>The number of who dies is used again by someone else, and the building must not wait for them.</summary>
+    [Fact]
+    public void SomeoneElseTakesThePlaceOfWhoDiesInTheStreet()
+    {
+        Build(BuildingCatalog.Architect, 20, 11);
+        Figure[] Architects() => _city.Figures().Where(f => f.Type == 8).ToArray();
+        for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);
+        var architect = Assert.Single(Architects());
+        int number = architect.Id;
+        _city.DeleteFigure(architect);
+        var other = _city.NewFigure()!.Value;
+        Assert.Equal(number, other.Id);
+        other.Type = 255; // nobody that moves
+        for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);
+        Assert.Single(Architects());
+    }
+
     /// <summary>Saves of the original have people at the door of their buildings.</summary>
     [Theory]
     [InlineData(false)]

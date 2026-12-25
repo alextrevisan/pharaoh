@@ -636,6 +636,7 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var building in _city.Buildings().Where(b => !b.IsHouse && b.HasRoad))
             {
+                building.ForgetGone(_city);
                 _labor.SendRecruiter(building);
                 _services.Send(building);
                 _hunting.Send(building);

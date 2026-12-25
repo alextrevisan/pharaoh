@@ -112,10 +112,13 @@ namespace Pharaoh.Core.Simulation
                 : flow >= slowFlow ? coming : whyNotCome + reason);
         }
 
+        private bool IsComing(Building house) =>
+            _city.Figure(house.Immigrant) is { InUse: true, Type: Figure.Immigrant } figure && figure.Home == house.Id;
+
         private void SendImmigrants(Building[] houses, int people)
         {
             // Those who died on the way leave their place to others.
-            foreach (var each in houses.Where(house => house.Immigrant != 0 && !_city.Figure(house.Immigrant).InUse))
+            foreach (var each in houses.Where(house => house.Immigrant != 0 && !IsComing(house)))
             {
                 var house = each;
                 house.Immigrant = 0;

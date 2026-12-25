@@ -74,6 +74,19 @@ namespace Pharaoh.Core.Simulation
         public int WalkerOf(int figure) => (ushort)Get(PlaceOf(figure));
         public void SetWalkerOf(int figure, int id) => Set(PlaceOf(figure), id);
         private int PlaceOf(int figure) => Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion && figure is >= Simulation.Entertainment.Juggler and <= Simulation.Entertainment.Dancer ? 158 + (figure - Simulation.Entertainment.Juggler) * 2 : 42;
+        /// <summary>Who died far from here leaves the place to another. Numbers of figures are used again, so it has to be one of its own.</summary>
+        internal void ForgetGone(SavedCity city)
+        {
+            if (IsGone(city, Walker)) Walker = 0;
+            if (IsGone(city, Recruiter)) Recruiter = 0;
+            if (Type == BuildingCatalog.Bazaar && IsGone(city, OtherBuyer)) OtherBuyer = 0;
+            if (BuildingCatalog.IsFarm(Type) && IsGone(city, StrawMan)) StrawMan = 0;
+            if (Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion)
+                for (int performer = Simulation.Entertainment.Juggler; performer <= Simulation.Entertainment.Dancer; performer++)
+                    if (IsGone(city, WalkerOf(performer))) SetWalkerOf(performer, 0);
+        }
+        private bool IsGone(SavedCity city, int figure) => figure != 0 && (!city.Figure(figure).InUse || city.Figure(figure).Building != Id);
+
         /// <summary>Who is out looking for workers, or zero.</summary>
         public int Recruiter       { get => (ushort)Get(44); set => Set(44, value); }
         /// <summary>Who is on the way to the house, or zero.</summary>
