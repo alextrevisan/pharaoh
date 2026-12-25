@@ -193,11 +193,11 @@ namespace Pharaoh.Core.Simulation
         private static int? Next(int last, Func<int, bool> isGood) => Enumerable.Range(1, Commerce.Resources - 1).Where(isGood)
             .OrderBy(resource => resource <= last).ThenBy(resource => resource).Select(resource => (int?)resource).FirstOrDefault();
 
-        /// <summary>The closest yard where it fits, better if it has more room.</summary>
+        /// <summary>The closest yard where at least a whole load fits, better if it has more room.</summary>
         private Building? YardFor(Figure docker, Building dock, int resource)
         {
             const int perEmptySpace = 8, perSharedSpace = 4;
-            return Best(docker, dock, yard => storage.CanStore(yard, resource) ? storage.SpacesOf(yard)
+            return Best(docker, dock, yard => storage.CanStore(yard, resource) && storage.RoomFor(yard, resource) >= Commerce.Load ? storage.SpacesOf(yard)
                 .Sum(space => space.Goods == 0 ? perEmptySpace : space.Stored == resource && space.Goods < Storage.Capacity ? perSharedSpace : 0) : 0);
         }
 

@@ -166,6 +166,22 @@ public class DocksTests
     }
 
     [Fact]
+    public void AShipLeavesWhenAWholeLoadFitsNowhere()
+    {
+        Build(BuildingCatalog.Dock, 20, North - 2);
+        OpenRoute();
+        _storage.Add(_yard, Bricks, 8 * Storage.Capacity - 80);
+        _city.Commerce.SetOrder(Bricks, TradeOrder.Import);
+        _city.Commerce.SetLevel(Bricks, 60);
+        Pass(2);
+        var ship = Assert.Single(FiguresOf(Ships.Ship));
+        for (int day = 0; day < 60 && ship.InUse && ship.Action != Ships.Leaving; day++) Pass(1);
+
+        Assert.False(ship.InUse && ship.Action != Ships.Leaving);
+        Assert.Equal(8 * Storage.Capacity - 80, _storage.StockOf(Bricks));
+    }
+
+    [Fact]
     public void ADockWithoutWorkersGetsNoShips()
     {
         Build(BuildingCatalog.Dock, 20, North - 2);
