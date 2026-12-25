@@ -693,14 +693,15 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        // The soil of a farm is that of its north corner.
+        // The soil of a farm shows how fertile its cells are.
         private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
             kind.Site == Site.Shore ? Shore.ImageOf(kind.Type, _map.Contains(north.X, north.Y) ? Shore.SideAt(_map, north.X, north.Y, kind.Size) ?? 0 : 0)
             : kind.Site == Site.Bank ? Lifts.ImageOf(_map.Contains(north.X, north.Y) ? Lifts.Find(_map.ImageAt(north.X, north.Y)) ?? Lifts.SideAt(_map, north.X, north.Y) ?? 0 : 0, Lifts.IsByPlain(_map, north.X, north.Y))
             : BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
 
         private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
-            : Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100);
+            : Floodplain.Soil(Enumerable.Range(0, kind.Size * kind.Size).Select(i => (X: north.X + i % kind.Size, Y: north.Y + i / kind.Size))
+                .Select(at => _map.Contains(at.X, at.Y) ? FertilityAt?.Invoke(at.X, at.Y) ?? 100 : 100).ToArray());
 
         /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
         internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>

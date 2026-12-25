@@ -80,7 +80,7 @@ public class FloodplainTests
         Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.Granary, 3, 11));
         Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
         Assert.Equal(Terrain.Building | Terrain.Floodplain, _city.Map.TerrainAt(4, 11));
-        Assert.Equal(new GameImage("Pharaoh_General", 2174), _city.Map.ImageAt(4, 11));
+        Assert.Equal(new GameImage("Pharaoh_General", 2175), _city.Map.ImageAt(4, 11));
 
         _construction.Preview(BuildTool.Clear, (5, 12), (5, 12));
         _construction.Commit();
@@ -208,6 +208,81 @@ public class FloodplainTests
         Assert.True(IsWet(4, 11) && IsWet(4, 12));
         Assert.Equal(0, _city.BuildingAt(4, 12));
         Assert.Equal(Terrain.Floodplain, _city.Map.TerrainAt(6, 12));
+    }
+
+    [Theory]
+    [InlineData(BuildingCatalog.BarleyFarm, 2242)]
+    [InlineData(BuildingCatalog.FigFarm, 2248)]
+    [InlineData(BuildingCatalog.LettuceFarm, 2260)]
+    [InlineData(BuildingCatalog.PomegranateFarm, 2266)]
+    [InlineData(BuildingCatalog.ChickpeaFarm, 2272)]
+    [InlineData(BuildingCatalog.FlaxFarm, 2278)]
+    [InlineData(BuildingCatalog.GrainFarm, 2254)]
+    public void EachFarmHasItsOwnPlants(int farm, int first)
+    {
+        Assert.Equal(new GameImage("Pharaoh_General", first), Floodplain.Crop(farm, 0));
+        Assert.Contains(Floodplain.Crop(farm, Floodplain.FullGrowth), Floodplain.Images);
+    }
+
+    [Fact]
+    public void ThePlantsOfACellStartBeforeThoseOfTheOneBeforeAreGrown()
+    {
+        var farm = Sow(progress: 700);
+        Assert.Equal([5, 5, 3, 1, 0, 0, 0, 0, 0], _life.VisibleCrops().Select(crop => crop.Image.Index - Floodplain.Crop(farm.Type, 0).Index));
+    }
+
+    [Fact]
+    public void ThePeopleOfAFarmTillItAndThenSowTheCellThatGrows()
+    {
+        Sow(progress: 300);
+        Assert.Equal((FarmWork.Tilling, (5, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Sow(progress: 1200);
+        Assert.Equal((FarmWork.Sowing, (6, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Sow(progress: 1200, workers: 0);
+        Assert.Empty(_life.VisibleFarmhands());
+    }
+
+    [Fact]
+    public void TheyReapInTheDaysBeforeTheFlood()
+    {
+        while (_city.CurrentMonth != 7 || _city.CurrentDay != 11) _life.Advance();
+        Sow(progress: 1200);
+        Assert.Equal(FarmWork.Reaping, _life.VisibleFarmhands().Single().Work);
+    }
+
+    private Building Sow(int progress, int workers = 10)
+    {
+        if (!_city.Buildings().Any()) Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        var farm = Only(BuildingCatalog.FigFarm);
+        (farm.Progress, farm.Workers) = (progress, workers);
+        return farm;
+    }
+
+    [Theory]
+    [InlineData(Beasts.Hippopotamus, 1, 12, 15831 + 1125, 15831 + 933)] // only water around
+    [InlineData(Beasts.Hippopotamus, 2, 12, 15831 + 1221, 15831 + 773)] // by the shore
+    [InlineData(Beasts.Crocodile, 1, 11, 683 + 1621, 683 + 1533)]
+    public void TheBeastsOfTheWaterRestAndSwimThere(int type, int x, int frames, int rest, int move)
+    {
+        var beast = _city.NewFigure()!.Value;
+        (beast.Type, beast.Action, beast.Source, beast.Image) = (type, (FigureAction)24, (x, 8), 9148);
+        _city.MoveFigure(beast, (x, 8));
+        var life = new CityLife(_city, Models, seed: 1);
+        Assert.InRange(beast.Image, rest, rest + 7); // whatever the file of the mission said
+
+        bool hasMoved = false, hasRested = false;
+        for (int step = 0; step < 3000; step++)
+        {
+            life.Advance();
+            Assert.True(IsWet(beast.At.X, beast.At.Y));
+            bool isDeep = beast.At is { X: 1, Y: > 0 and < Size - 1 };
+            if (isDeep != (x == 1)) continue;
+            bool isMoving = beast.Action == (FigureAction)19;
+            Assert.InRange(beast.Image, isMoving ? move : rest, (isMoving ? move : rest) + 8 * frames - 1);
+            hasMoved  |= isMoving;
+            hasRested |= !isMoving;
+        }
+        Assert.True(hasMoved && hasRested);
     }
 
     [Fact]

@@ -43,6 +43,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>From the harvest until the fields are dry again nothing grows.</summary>
         public bool IsSeason => StepOfFlood / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
 
+        /// <summary>The water is about to come, and people reap what there is.</summary>
+        public bool IsNear => Start - StepOfFlood / StepsPerCycle is > 0 and < CyclesOfReaping;
+        private const int CyclesOfReaping = 28;
+
         /// <summary>The month when the water starts to climb.</summary>
         public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
 
@@ -130,7 +134,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.BuildingAt(at.X, at.Y) is not (not 0 and var id)) return;
             var farm = _city.Building(id);
             if (Enumerable.Range(0, farm.Size * farm.Size).All(i => !IsWet((farm.X + i % farm.Size, farm.Y + i / farm.Size))))
-                scene.Show(farm, Floodplain.Soil(_city.FertilityAt(farm.X, farm.Y)));
+                scene.Show(farm, Floodplain.Soil(CityScene.SquareFrom(farm).Select(cell => (int)_city.FertilityAt(cell.X, cell.Y)).ToArray()));
         }
 
         /// <summary>Each cell of a flooded farm is drawn by itself, but remembers its place in it.</summary>

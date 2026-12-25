@@ -33,6 +33,7 @@ public partial class City : Node2D
 	private CompanyOrders _company; // the one that waits for orders
 	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
+	private CityFarmhands _farmhands;
 	private CityRamps _ramps;
 	private CityPiles _piles;
 
@@ -192,6 +193,7 @@ public partial class City : Node2D
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
+		_farmhands  = GetNode<CityFarmhands>("%Farmhands");
 		_ramps = GetNode<CityRamps>("%Ramps");
 		_piles = GetNode<CityPiles>("%Piles");
 		_construction.FerriesJoined += _life.JoinFerries;
@@ -224,6 +226,7 @@ public partial class City : Node2D
 	private void ShowFigures()
 	{
 		_figures.Show(_terrain, _life.VisibleFigures());
+		_farmhands.Show(_terrain, _life.VisibleFarmhands());
 		_interface.Minimap.Mark(_life.MinimapMarks());
 	}
 

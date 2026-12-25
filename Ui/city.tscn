@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
+[ext_resource type="Script" path="res://Scripts/City/CityFarmhands.cs" id="farmhands"]
 [ext_resource type="Script" path="res://Scripts/City/CityRamps.cs" id="ramps"]
 [ext_resource type="Script" path="res://Scripts/City/CityPiles.cs" id="piles"]
 [ext_resource type="Script" path="res://Scripts/City/CityHover.cs" id="hover"]
@@ -73,6 +74,11 @@ script = ExtResource("piles")
 unique_name_in_owner = true
 y_sort_enabled = true
 script = ExtResource("animations")
+
+[node name="Farmhands" type="Node2D" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
+script = ExtResource("farmhands")
 
 [node name="Figures" type="Node2D" parent="Tops"]
 unique_name_in_owner = true

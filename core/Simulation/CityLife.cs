@@ -13,6 +13,11 @@ namespace Pharaoh.Core.Simulation
     /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
     public readonly record struct VisibleCart(int Image, int X, int Y);
 
+    public enum FarmWork { Tilling, Sowing, Reaping }
+
+    /// <summary>Someone at work in a cell of a farm, and the side he looks to, clockwise from the north.</summary>
+    public readonly record struct Farmhand(int Farm, (int X, int Y) At, FarmWork Work, int Side);
+
     /// <summary>The standard of a company. The images are of the general archive: the badge goes over the pole, and the others on top.</summary>
     public readonly record struct VisibleStandard(int Pole, int Badge, int Flag, int Emblem);
 
@@ -40,6 +45,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Surroundings _surroundings;
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
+        private readonly Beasts _beasts;
         private readonly Shoals _shoals;
         private readonly Gathering _reeds, _wood;
         private readonly Food _food;
@@ -135,6 +141,7 @@ namespace Pharaoh.Core.Simulation
             city.CountTeams();
             city.ForgetLostTraders();
             _hunting     = new Hunting(_scene, walking);
+            _beasts      = new Beasts(_scene, walking);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
@@ -175,6 +182,7 @@ namespace Pharaoh.Core.Simulation
             _events.Ready += request => RequestReady?.Invoke(request);
             _monuments.Finished += plan => Told?.Invoke(new EventNews($"{plan.Archive}_congratulations_title", $"{plan.Archive}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
+            _beasts.Show();
             _shoals      = new Shoals(_scene);
             _shoals.Show();
             _mining      = new Mining(_scene, walking);
@@ -290,6 +298,7 @@ namespace Pharaoh.Core.Simulation
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case Food.Boy: _food.MoveBoy(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
+                    case var beast when Beasts.Has(beast): _beasts.Move(figure); break;
                     case Shoals.Shoal: _shoals.Move(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Emigrant: _immigration.MoveAway(figure); break;
@@ -416,26 +425,30 @@ namespace Pharaoh.Core.Simulation
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
                 _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height);
 
-        /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
+        /// <summary>
+        /// The plants of the farms, a cell at a time. Beside a barn each cell fills up before the next one starts, and in the
+        /// floodplain they all grow, each one some stages behind the one before.
+        /// </summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
         {
             foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
             {
+                int grown = farm.Progress / Floodplain.GrowthOfStage;
                 if (!_scene.IsOnFloodplain(farm))
                 {
-                    int grown = farm.Progress / Floodplain.GrowthOfStage;
                     for (int i = 0; i < Floodplain.Beds.Length; i++)
                         yield return ((farm.X + Floodplain.Beds[i].X, farm.Y + Floodplain.Beds[i].Y), Floodplain.CropInBed(farm.Type, grown, i));
                     continue;
                 }
-                int cells = farm.Size * farm.Size, stages = farm.Progress * cells * Floodplain.CropStages / Farming.Ripe;
-                for (int i = 0; i < cells; i++)
+                for (int i = 0; i < farm.Size * farm.Size; i++)
                 {
                     var at = (X: farm.X + i % farm.Size, Y: farm.Y + i / farm.Size);
-                    if ((_map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0) yield return (at, Floodplain.Crop(farm.Type, stages - i * Floodplain.CropStages));
+                    if ((_map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0) yield return (at, Floodplain.Crop(farm.Type, grown - i * Floodplain.StagesBehind));
                 }
             }
         }
+
+        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands();
 
         /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many steps are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Steps, RampImage Ramp)> VisibleRamps() =>

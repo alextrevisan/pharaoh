@@ -126,7 +126,7 @@ public partial class CityAnimations : Node2D
 		Workers[image].Select(worker => SGImageLoader.LoadAnimation(archive, image.Index, People, worker.First, worker.At))
 			.OfType<(Texture2D[] Frames, Vector2I At, int Pace)>().Select(found => Make(found.Frames, found.Pace, SingleCell + found.At));
 
-	private static (SpriteFrames, Vector2) Make(Texture2D[] images, int pace, Vector2 offset)
+	internal static (SpriteFrames, Vector2) Make(Texture2D[] images, int pace, Vector2 offset)
 	{
 		var frames = new SpriteFrames();
 		frames.SetAnimationSpeed("default", 1 / (PaceSeconds * (pace + 1)));

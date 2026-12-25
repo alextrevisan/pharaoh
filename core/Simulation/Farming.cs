@@ -76,7 +76,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How the ground of a farm looks.</summary>
         public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
-            ? Floodplain.Soil(_city.FertilityAt(farm.X, farm.Y)) : Floodplain.Farmyard(farm.IsIrrigated);
+            ? Floodplain.Soil(CityScene.SquareFrom(farm).Select(at => (int)_city.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
 
         private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 
@@ -103,6 +103,32 @@ namespace Pharaoh.Core.Simulation
                 farm.Progress   = Math.Min(farm.Progress, Math.Max(0, _locusts - LocustsFeast));
             }
         }
+
+        /// <summary>Who works in the farms of the floodplain: someone tills the middle of the field and then sows cell by cell, until it is time to reap.</summary>
+        public IEnumerable<Farmhand> Farmhands()
+        {
+            if (_locusts > 0) yield break;
+            foreach (var farm in _city.Buildings().Where(b => IsOnPlain(b) && b.Workers > 0))
+            {
+                var corner = (X: farm.X, Y: farm.Y + farm.Size - 1); // what chance has for the farm is that of this cell
+                var cells  = CellsOf(farm);
+                if (cells.Any(at => (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0)) continue;
+                int random = scene.Map.RandomAt(corner.X, corner.Y);
+                if (farm.Progress < Ripe / TillingShare)
+                    yield return new Farmhand(farm.Id, cells[cells.Length / 2], FarmWork.Tilling, (_city.CurrentStep / StepsPerSide + farm.Id) % Paths.Directions.Length);
+                else if (flood.IsNear)
+                {
+                    int today = scene.Map.Contains(corner.X + _city.CurrentDay, corner.Y) ? scene.Map.RandomAt(corner.X + _city.CurrentDay, corner.Y) : random;
+                    yield return new Farmhand(farm.Id, cells[today % SidesOfWork], FarmWork.Reaping, random % SidesOfWork);
+                }
+                else
+                {
+                    int cell = farm.Progress * cells.Length / (Ripe + 1);
+                    yield return new Farmhand(farm.Id, cells[cell], FarmWork.Sowing, (random + cell) % SidesOfWork);
+                }
+            }
+        }
+        private const int TillingShare = 5, StepsPerSide = 8, SidesOfWork = 7;
 
         /// <summary>The farms out of the floodplain harvest when the time of their crop comes, unless the last load is still on the way.</summary>
         public void Reap(Building farm)

@@ -15,7 +15,7 @@ namespace Pharaoh.Core.GameData
         // The first image of the plants of each farm.
         private static readonly Dictionary<int, int> Crops = new()
         {
-            [BuildingCatalog.GrainFarm] = 2242, [BuildingCatalog.FigFarm] = 2248, [BuildingCatalog.BarleyFarm] = 2254,
+            [BuildingCatalog.BarleyFarm] = 2242, [BuildingCatalog.FigFarm] = 2248, [BuildingCatalog.GrainFarm] = 2254,
             [BuildingCatalog.LettuceFarm] = 2260, [BuildingCatalog.PomegranateFarm] = 2266, [BuildingCatalog.ChickpeaFarm] = 2272,
             [BuildingCatalog.FlaxFarm] = 2278,
         };
@@ -68,8 +68,10 @@ namespace Pharaoh.Core.GameData
             return new GameImage(Archive, corners != 0 && Corners.TryGetValue(corners, out int shore) ? shore : OpenWater + random % WaterKinds);
         }
 
-        /// <summary>The ground of a farm, darker the more fertile it is.</summary>
-        public static GameImage Soil(int fertility) => new(Buildings, FirstSoil + Math.Clamp(fertility * (Soils - 1) / 100, 0, Soils - 1));
+        /// <summary>The ground of a farm, darker the more fertile its cells are on average.</summary>
+        public static GameImage Soil(IReadOnlyCollection<int> fertilities) =>
+            new(Buildings, FirstSoil + Math.Clamp((fertilities.Sum(fertility => fertility + 1) / fertilities.Count + 1) / FertilityPerSoil, 0, Soils - 1));
+        private const int FertilityPerSoil = 14;
 
         public static bool IsSoil(GameImage? image) => image is { Archive: Buildings, Index: >= FirstSoil and < FirstSoil + Soils };
 
@@ -94,10 +96,11 @@ namespace Pharaoh.Core.GameData
             return Crop(farm, stage < StagesOfBed ? stage : Stages - 1);
         }
 
-        public static int CropStages => Stages;
+        /// <summary>In a farm of the floodplain, the plants of a cell are always this many stages behind those of the cell before.</summary>
+        public const int StagesBehind = 2;
 
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstDry, Kinds * Stages).Concat(Enumerable.Range(OpenWater, LastWater - OpenWater + 1)).Select(index => new GameImage(Archive, index))
-                .Concat(Enumerable.Range(FirstSoil, Soils).Concat(Crops.Values.SelectMany(first => Enumerable.Range(first, Stages))).Select(index => new GameImage(Buildings, index)));
+                .Concat(Enumerable.Range(FirstSoil, Soils).Select(index => new GameImage(Buildings, index))).Concat(Crops.Keys.SelectMany(farm => Enumerable.Range(0, Stages).Select(stage => Crop(farm, stage))));
     }
 }
