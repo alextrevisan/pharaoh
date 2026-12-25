@@ -181,6 +181,26 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void StagesMoveOnlyDuringTheirShows()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, PlaceBandstand(construction));
+        var stages = city.Buildings().Where(b => Venues.Has(b.Type)).ToArray();
+        var first  = stages[0];
+        Assert.Empty(Moving());
+        first.DaysOfMusic = 5;
+        first.Workers     = 0;
+        Assert.Empty(Moving()); // nobody opens it
+        first.Workers = 8;
+        Assert.Equal(stages[..2].Select(b => b.Id), Moving());
+        (first.DaysOfMusic, first.DaysOfJugglers) = (0, 5);
+        Assert.Equal([stages[2].Id], Moving());
+
+        IEnumerable<int> Moving() =>
+            life.MovingImages().Select(each => city.BuildingAt(each.At.X, each.At.Y)).Where(id => stages.Any(b => b.Id == id)).Distinct().Order();
+    }
+
+    [Fact]
     public void BandstandHasThreeStagesAndGoesAwayWhole()
     {
         var (city, _, construction) = Village();

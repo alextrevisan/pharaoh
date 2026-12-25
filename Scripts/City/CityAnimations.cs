@@ -20,9 +20,10 @@ public partial class CityAnimations : Node2D
 	private const int YardRoof = 1369;
 	private static readonly Vector2I RoofPlace = new(-4, -42);
 
-	// Those who work in the mines, quarries, yards and granaries come from another archive. The place is that of their point of support.
+	// Those who work in the mines, quarries, yards and granaries, and the performers, come from another archive. The place is that of their point of support.
 	private const string People = "Data/SprAmbient.sg3";
 	private const int Keeper = 2701, Scribe = 2646, Miner = 2670, FirstQuarryman = 2687, SecondQuarryman = 2694;
+	private const int Dancer = 103, Juggler = 139, Drummer = 190, Harpist = 202;
 	private static readonly (int First, Vector2I At)[] Quarrymen = [(FirstQuarryman, new(90, 17)), (SecondQuarryman, new(40, 20))];
 	private static readonly Dictionary<GameImage, (int First, Vector2I At)[]> Workers = new()
 	{
@@ -35,6 +36,12 @@ public partial class CityAnimations : Node2D
 		[new GameImage("Pharaoh_General", 926)] = [(Miner, new(54, 15))],
 		[new GameImage("Pharaoh_General", 927)] = [(Miner, new(54, 15))],
 		[new GameImage("Pharaoh_General", 930)] = [(Miner, new(54, 15))],
+		[new GameImage("Pharaoh_General", 1069)] = [(Dancer, new(108, 1))],
+		[new GameImage("Pharaoh_General", 1070)] = [(Harpist, new(82, 14))],
+		[new GameImage("Pharaoh_General", 1094)] = [(Juggler, new(29, 14))],
+		[new GameImage("Pharaoh_General", 1095)] = [(Drummer, new(52, -3))],
+		[new GameImage("Pharaoh_General", 1098)] = [(Harpist, new(20, 0))],
+		[new GameImage("Pharaoh_General", 1099)] = [(Dancer, new(64, 0))],
 	};
 
 	private readonly Dictionary<Vector2I, (GameImage Image, AnimatedSprite2D[] Sprites)> _shown = new();

@@ -460,8 +460,18 @@ namespace Pharaoh.Core.Simulation
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
             select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0);
 
-        private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) && (building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
-            || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 && HasOther(building) || building.Progress > 0));
+        private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry)
+            && (Venues.Has(building.Type) ? HasShow(building)
+                : building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
+                    || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 && HasOther(building) || building.Progress > 0));
+
+        /// <summary>Whether someone is performing on this stage. The first stage of the venue has the people and the shows of all of them.</summary>
+        private bool HasShow(Building stage) => _scene.StagesOf(stage) is [{ Workers: > 0 } first, ..] && stage.Type switch
+        {
+            BuildingCatalog.Booth     => first.DaysOfJugglers,
+            BuildingCatalog.Bandstand => first.DaysOfMusic,
+            _                         => first.DaysOfDance,
+        } > 0;
 
         private static bool HasOther(Building building) => building.Type != BuildingCatalog.Brickworks || building.OtherGoods > 0;
 
