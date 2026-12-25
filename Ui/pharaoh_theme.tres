@@ -18,6 +18,7 @@
 [ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalYellow.fnt" id="font_yellow"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="goal_box"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/267-269.png" id="build_item"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="build_item_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/260.png" id="grabber"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/21.png" id="left"]
@@ -221,15 +222,13 @@ texture_margin_right = 16.0
 texture_margin_bottom = 4.0
 axis_stretch_horizontal = 1
 
-[sub_resource type="StyleBoxFlat" id="build_item_hover"]
-bg_color = Color(0.976, 0.729, 0.525, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.698, 0.176, 0.082, 1)
-shadow_color = Color(0.965, 0.753, 0.584, 1)
-shadow_size = 1
+[sub_resource type="StyleBoxTexture" id="build_item_hover"]
+texture = ExtResource("build_item_hover")
+texture_margin_left = 16.0
+texture_margin_top = 4.0
+texture_margin_right = 16.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 1
 
 [sub_resource type="StyleBoxFlat" id="row_hover"]
 bg_color = Color(0, 0, 0, 0)

@@ -16,7 +16,7 @@ namespace Pharaoh.Core.GameData
         private const string Archive = "mastaba";
         private const int StakeImage = 379, FirstBase = 359, InnerBase = 371, InnerBases = 8;
         private const int NorthEnd = 207, SouthEnd = 205, ImagesPerLayer = 8, Side = 296, Door = 310;
-        private const int FirstDirt = 2747, DirtImages = 8, EntryImage = 2438;
+        private const int FirstDirt = 201, DirtImages = 8, EntryImage = 2438;
 
         /// <summary>The part with the door. The mouse holds the mastaba by it.</summary>
         public static readonly (int X, int Y) Handle = (2, 4);
@@ -31,7 +31,7 @@ namespace Pharaoh.Core.GameData
         public static int Blocks => Parts.Select((_, part) => LayersOf(part)).Sum();
 
         /// <summary>The ground a peasant has worked on.</summary>
-        public static GameImage Dirt(int random) => new("Pharaoh_General", FirstDirt + random % DirtImages);
+        public static GameImage Dirt(int random) => new("Pharaoh_Terrain", FirstDirt + random % DirtImages);
 
         /// <summary>The paved ground before the first bricks. The images of the border go clockwise from the north side.</summary>
         public static GameImage Base(int x, int y, int random)

@@ -25,7 +25,7 @@ public partial class BuildMenu : VBoxContainer
 		Clear();
 		foreach (var entry in entries)
 			if (entry.Items.Count == 0) AddBuilding(entry.Type);
-			else Add(entry.Type, ">", () =>
+			else Add(entry.Type, "", () =>
 			{
 				Clear();
 				foreach (int type in entry.Items) AddBuilding(type);
