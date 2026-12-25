@@ -128,6 +128,8 @@ namespace Pharaoh.Core.Simulation
         public byte DaysDevolving  { get => Record[132]; set => Record[132] = value; }
         /// <summary>How people in the house feel, from 0 to 100.</summary>
         public int Spirits         { get => (sbyte)Record[194]; set => Record[194] = (byte)value; }
+        /// <summary>For how many times it had nothing to eat when the mood changed.</summary>
+        public byte Hunger         { get => Record[188]; set => Record[188] = value; }
         /// <summary>Months until people come back after a disease or the frogs drove them out.</summary>
         public int MonthsShut      { get => GetInt(240); set => SetInt(240, value); }
         /// <summary>The people died of a disease, and nobody lives there yet.</summary>

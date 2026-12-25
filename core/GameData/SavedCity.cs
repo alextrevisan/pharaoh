@@ -38,7 +38,7 @@ namespace Pharaoh.Core.GameData
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
-        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720;
+        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
@@ -110,6 +110,15 @@ namespace Pharaoh.Core.GameData
         /// <summary>Times that malaria and plague broke out.</summary>
         internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
         internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
+
+        /// <summary>One of the numbers about what people feel and do.</summary>
+        internal int this[PeopleFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
+
+        /// <summary>How people feel, from 0 to 100.</summary>
+        public int Mood => this[PeopleFact.Mood];
+
+        /// <summary>Those who live in huts only change their mood every other time.</summary>
+        internal bool IsTimeForSlums { get => File[CityData][SlumsAt] != 0; set => File[CityData][SlumsAt] = value ? (byte)1 : (byte)0; }
 
         /// <summary>Marks a milestone of the population, from 0. False if it was marked before.</summary>
         internal bool Reach(int milestone)
@@ -510,6 +519,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>Direction of the next step of the path.</summary>
         internal byte RouteDirection(Figure figure) => File[Routes][figure.Route * RouteSize + figure.RouteStep];
 
+        /// <summary>Places for people in all the houses that can be reached.</summary>
+        internal int Room => Get(CityData, RoomAt);
+
         internal void SetHousing(int capacity, int room)
         {
             Set(CityData, CapacityAt, capacity);
@@ -671,6 +683,16 @@ namespace Pharaoh.Core.GameData
     {
         MonthsSince = 36196, ChosenGod = 36552, ChosenSize = 36556, Size = 36560, MonthsLeft = 36564, God = 36568,
         Cost = 36572, Beer = 36584, LacksBeer = 36588, Joy = 36608, Glow = 36612,
+    }
+
+    /// <summary>
+    /// Where the city keeps what people feel and how that makes them come or leave. The flow is a percentage of the
+    /// most that may come in a day, or leave if it is negative.
+    /// </summary>
+    internal enum PeopleFact
+    {
+        Mood = 18920, LastMood = 36624, Complaint = 36632, Wages = 30176, UsualWages = 30180,
+        FewLeaving = 28872, FewComing = 28876, Refused = 28928, Flow = 28932, DaysToLeave = 28940, DaysToCome = 28944,
     }
 
     /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>

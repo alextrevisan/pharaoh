@@ -45,7 +45,7 @@ public class FloodplainTests
         file.Mission  = 2;
         file[75][1032 + 7 * 2] = 1; // otherwise it would be the first mission
         _city         = SavedCity.From(file)!;
-        _city.Funds   = 9000;
+        (_city.Funds, _city.Health) = (9000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
         _construction.Settled += _life.OnBuilt;

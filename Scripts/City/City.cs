@@ -126,7 +126,7 @@ public partial class City : Node2D
 	private void SetUpLife()
 	{
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
-			difficulty: SettingsManager.Instance.Difficulty);
+			difficulty: SettingsManager.Instance.Difficulty, taxes: TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(SettingsManager.Instance.Difficulty))));
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_interface.Report(Game, _life);

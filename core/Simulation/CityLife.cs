@@ -50,6 +50,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Events _events;
         private readonly Gods _gods;
         private readonly Health _health;
+        private readonly Mood _mood;
         private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
@@ -59,6 +60,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
         internal Health Health => _health;
+        internal Mood Mood => _mood;
         public Festivals Festivals { get; }
 
         /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
@@ -69,14 +71,19 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city has a building of this type.</summary>
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type);
 
-        /// <summary>The table of reasons tells how the news of the events explain each other.</summary>
-        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty)
+        /// <summary>
+        /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
+        /// </summary>
+        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty, TaxTolerance? taxes = null)
         {
             _city  = city;
             _map   = city.Map;
             _scene = new CityScene(city, models, seed is { } fixedSeed ? new Random(fixedSeed) : new Random());
             var walking  = new Walking(_scene);
             _immigration = new Immigration(_scene, walking);
+            _immigration.Warned += line => Warned?.Invoke(line);
+            _mood        = new Mood(_scene, taxes ?? TaxTolerance.None, difficulty);
+            _mood.Warned += line => Warned?.Invoke(line);
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
             _services    = new Services(_scene, walking, _fires);
@@ -194,6 +201,7 @@ namespace Pharaoh.Core.Simulation
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
+                    case Figure.Emigrant: _immigration.MoveAway(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
                     case Health.Plagued: _health.Move(figure); break;
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
@@ -204,6 +212,7 @@ namespace Pharaoh.Core.Simulation
             {
                 case GodsStep:
                     _gods.Update();
+                    if (_city.CurrentDay is Mood.FirstDay or Mood.SecondDay) _mood.Update();
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
                 case ForgetStep: _labor.ForgetHouses(); break;

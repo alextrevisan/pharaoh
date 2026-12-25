@@ -59,6 +59,9 @@ namespace Pharaoh.Core.GameData
 
         internal void Add(Entry entry, int amount) => this[Places[(int)entry].This] += amount;
 
+        /// <summary>Percentage of the people whose houses pay taxes.</summary>
+        internal int ShareOfTaxpayers => this[RegisteredAt + 24];
+
         internal void SetTaxed(int people, int nobles, int others, int otherNobles)
         {
             int[] values = [people, nobles, others, otherNobles, Share(people, others), Share(nobles, otherNobles), Share(people + nobles, others + otherNobles)];
