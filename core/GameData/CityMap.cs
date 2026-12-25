@@ -232,6 +232,8 @@ namespace Pharaoh.Core.GameData
         Dune       = 0x2000000,
         /// <summary>A road that comes back when the flood is over.</summary>
         SunkenRoad = 0x8000000,
+        /// <summary>Of the rocks, those of a cliff.</summary>
+        Cliff      = 0x20000000,
         /// <summary>The site of a monument until its ground is ready. The original draws nothing there without it.</summary>
         OpenSite   = 0x10000000,
     }

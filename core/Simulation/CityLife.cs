@@ -46,6 +46,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
         private readonly Beasts _beasts;
+        private readonly Overlays _overlays;
         private readonly Shoals _shoals;
         private readonly Gathering _reeds, _wood;
         private readonly Food _food;
@@ -142,6 +143,7 @@ namespace Pharaoh.Core.Simulation
             city.ForgetLostTraders();
             _hunting     = new Hunting(_scene, walking);
             _beasts      = new Beasts(_scene, walking);
+            _overlays    = new Overlays(_scene);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
@@ -418,7 +420,7 @@ namespace Pharaoh.Core.Simulation
 
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             from figure in _city.Figures()
-            where !figure.IsHidden && figure.Image > FirstSprite
+            where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure)
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
@@ -431,7 +433,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
         {
-            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
+            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && _overlays.IsKept(b)))
             {
                 int grown = farm.Progress / Floodplain.GrowthOfStage;
                 if (!_scene.IsOnFloodplain(farm))
@@ -448,29 +450,45 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands();
+        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm)));
 
         /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many steps are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Steps, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps().Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.StepsUnder(each.Part), each.Ramp));
+            _monuments.Ramps().Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.StepsUnder(each.Part), each.Ramp));
 
         /// <summary>How many steps of a monument are under what the cell shows.</summary>
         public static int StepsUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.StepsUnder(city.Building(id)) : 0;
 
-        /// <summary>The piles of goods of each building that shows them, at the cell that has its image.</summary>
+        /// <summary>What the map shows of the city.</summary>
+        public Overlay Overlay => _overlays.Current;
+        /// <summary>The monuments are at their height, and not flat like other hidden buildings.</summary>
+        public bool ShowsMonuments => _overlays.IsWholeCity;
+        /// <summary>The images that the overlays put on the ground.</summary>
+        public static IEnumerable<GameImage> OverlayImages => Overlays.Images;
+        /// <summary>Changes the overlay, and gives the cells that look different.</summary>
+        public IReadOnlyCollection<(int X, int Y)> Choose(Overlay overlay) => _overlays.Choose(overlay);
+        /// <summary>The cells that the overlay shows in another way since the last time.</summary>
+        public IReadOnlyCollection<(int X, int Y)> TakeOverlayChanges() => _overlays.IsWholeCity ? [] : _overlays.Refresh();
+        /// <summary>What the cell draws, or null if another one draws it.</summary>
+        public GameImage? ImageAt(int x, int y) => _overlays.ImageAt(x, y);
+        /// <summary>What the mouse tells over a cell because of the overlay, or null.</summary>
+        public OverlayTip? TipAt(int x, int y) => _map.Contains(x, y) ? _overlays.TipAt(x, y) : null;
+
+        /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
-            from building in _city.Buildings()
-            where building.InUse
+            (from building in _city.Buildings()
+            where building.InUse && _overlays.IsKept(building)
             let piles = Piles.Of(building)
             where piles.Count > 0
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y)
-            select (at, piles);
+            select (At: at, Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
+                .Select(group => (group.Key, (IReadOnlyList<Pile>)group.SelectMany(each => each.Piles).ToArray()));
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> MovingImages() =>
             from building in _city.Buildings()
-            where building.InUse && !building.IsHouse && IsMoving(building)
+            where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
             select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0);

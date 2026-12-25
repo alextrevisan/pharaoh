@@ -111,6 +111,12 @@ namespace Pharaoh.Core.Simulation
             accounts.Uncollected += Due(others) + Due(otherNobles);
             accounts.SetTaxed(PeopleIn(people), PeopleIn(nobles), PeopleIn(others), PeopleIn(otherNobles));
 
+            foreach (var each in people.Concat(nobles))
+            {
+                var house = each;
+                house.PaidThisYear += house.Population * scene.Models.House(house.Level).Tax * accounts.TaxRate * (10000 / 100 / TaxedPart);
+            }
+
             static int PeopleIn(Building[] houses) => houses.Sum(house => house.Population);
         }
 
@@ -132,6 +138,11 @@ namespace Pharaoh.Core.Simulation
         {
             var accounts = _city.Accounts;
             accounts.TurnYear();
+            foreach (var each in _city.Buildings().Where(b => b.IsHouse))
+            {
+                var house = each;
+                house.PaidThisYear = 0;
+            }
             _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
             _city[PeopleFact.WagesThisYear] = 0;
             _city.Family.TurnYear();

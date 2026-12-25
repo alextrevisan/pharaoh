@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 
 namespace pharaoh.Scripts.City;
 
@@ -27,6 +28,8 @@ public partial class CityTerrain : TileMapLayer
 
 	/// <summary>How many steps of a monument are under what the cell shows.</summary>
 	public System.Func<int, int, int> StepsUnder { private get; set; } = (_, _) => 0;
+	/// <summary>What each cell draws, or null if another one draws it. An overlay changes it.</summary>
+	public System.Func<int, int, GameImage?> ImageOf { private get; set; }
 	private TerrainTiles _tiles;
 
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
@@ -74,11 +77,12 @@ public partial class CityTerrain : TileMapLayer
 		var pieces = cells.Where(cell => map.IsDrawn(cell.X, cell.Y) && map.ImageAt(cell.X, cell.Y) != null)
 			.Select(cell => (Cell: cell, Image: map.ImageAt(cell.X, cell.Y).Value)).ToArray();
 
+		ImageOf ??= (x, y) => map.IsDrawn(x, y) ? map.ImageAt(x, y) : null;
 		Clear();
 		_tops.Clear();
 		_bridges.Clear();
 		_fronts.Clear();
-		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images).Concat(MonumentPlan.ImagesOf(map.Monument)));
+		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)));
 		TileSet = _tops.TileSet = _bridges.TileSet = _fronts.TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
 			if (_tiles.Find(image) is { } tile)
@@ -108,7 +112,7 @@ public partial class CityTerrain : TileMapLayer
 	{
 		foreach (var (x, y) in cells)
 		{
-			var tile = map.IsDrawn(x, y) && map.ImageAt(x, y) is { } image ? _tiles.Find(image) : null;
+			var tile = ImageOf(x, y) is { } image ? _tiles.Find(image) : null;
 			foreach (var layer in new[] { this, _gaps })
 				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at);
 				else layer.EraseCell(new Vector2I(x, y));
@@ -126,7 +130,7 @@ public partial class CityTerrain : TileMapLayer
 
 	private void ShowFront(CityMap map, Vector2I cell)
 	{
-		if (map.ImageAt(cell.X, cell.Y) is { } image && Gatehouse.OverPeople(image) is { } front && _tiles.Find(front) is { } tile) _fronts.SetCell(cell, _tiles.SourceId, tile);
+		if (map.ImageAt(cell.X, cell.Y) is { } image && (ImageOf(cell.X, cell.Y) ?? image) == image && Gatehouse.OverPeople(image) is { } front && _tiles.Find(front) is { } tile) _fronts.SetCell(cell, _tiles.SourceId, tile);
 		else _fronts.EraseCell(cell);
 	}
 

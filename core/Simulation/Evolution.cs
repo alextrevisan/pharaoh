@@ -92,6 +92,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Line of the section about houses that says what the house needs.</summary>
         public static int TextFor(Building house, BuildingModels models, int luxuries) => FirstReason + (int)ReasonOf(house, models, luxuries);
 
+        /// <summary>It lacks something that its level needs, and goes down soon.</summary>
+        public static bool IsLosing(Building house, BuildingModels models, int luxuries) =>
+            ReasonOf(house, models, luxuries) is < Reason.Unpleasant or Reason.LostLuxuries or Reason.LostSecondLuxury;
+
         private static Reason ReasonOf(Building house, BuildingModels models, int luxuries)
         {
             var model = models.House(house.Level);

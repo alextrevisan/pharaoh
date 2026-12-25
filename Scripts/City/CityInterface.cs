@@ -31,6 +31,7 @@ public partial class CityInterface : Control
 	public event Action CategoryChanged;
 	/// <summary>Chose a building, by type.</summary>
 	public event Action<int> BuildingPicked;
+	public event Action<Overlay> OverlayPicked;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
 	/// <summary>The player wants to see a cell of the city.</summary>
@@ -92,6 +93,7 @@ public partial class CityInterface : Control
 
 		_buildMenu  = GetNode<BuildMenu>("%BuildMenu");
 		_buildMenu.Picked += type => BuildingPicked?.Invoke(type);
+		_buildMenu.OverlayPicked += overlay => OverlayPicked?.Invoke(overlay);
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
@@ -104,7 +106,7 @@ public partial class CityInterface : Control
 
 		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () => ShowPanel(false));
 		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
-		OnPressed("%OverlaysButton", 11, "Select a city overlay report", NotAvailable);
+		OnPressed("%OverlaysButton", 11, "Select a city overlay report", ToggleOverlays);
 		OnPressed("%WorldMap", 42, "Go to the map of the world", OpenKingdom);
 		OnPressed("%OverseersButton", 41, "Visit your overseers", () => Visit(_lastOverseer));
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
@@ -154,6 +156,17 @@ public partial class CityInterface : Control
 		warning.Text = text;
 		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(WarningSeconds);
 	}
+
+	private void ToggleOverlays()
+	{
+		bool isOpen = _buildMenu.Visible && Category < 0;
+		Select(-1);
+		if (!isOpen) _buildMenu.OpenOverlays();
+	}
+
+	/// <summary>The button has the name of the overlay that is on.</summary>
+	public void ShowOverlay(Overlay overlay) =>
+		GetNode<Label>("%Overlays").Text = overlay == Overlay.Normal ? GameText.Get(6, 4, "Overlays") : BuildMenu.NameOf(overlay);
 
 	/// <summary>Chooses the building category, or none with -1.</summary>
 	public void Select(int category)

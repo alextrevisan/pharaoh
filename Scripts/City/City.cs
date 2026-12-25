@@ -21,6 +21,14 @@ public partial class City : Node2D
 
 	private const int Warnings = 19; // text section
 
+	// The keys of the original.
+	private static readonly Dictionary<Key, Overlay> OverlayKeys = new()
+	{
+		[Key.C] = Overlay.Crime, [Key.D] = Overlay.Damage, [Key.F] = Overlay.Fire, [Key.H] = Overlay.HiddenCliffs, [Key.T] = Overlay.Problems,
+		[Key.W] = Overlay.Water, [Key.X] = Overlay.Taxes, [Key.Y] = Overlay.Malaria, [Key.Z] = Overlay.Disease,
+	};
+	private Overlay _lastOverlay; // the space bar goes back to it
+
 	private double _time;
 	private CityTerrain _terrain;
 	private CityCamera _camera;
@@ -46,14 +54,17 @@ public partial class City : Node2D
 		_camera    = GetNode<CityCamera>("%Camera");
 		_interface = GetNode<CityInterface>("%Interface");
 
-		_terrain.StepsUnder = (x, y) => CityLife.StepsUnder(Game, x, y);
+		_terrain.StepsUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.StepsUnder(Game, x, y);
 		_terrain.ShowMap(Map);
 		_interface.Minimap.ShowMap(Game);
 		SetUpConstruction();
 		SetUpLife();
 		ShowStatus();
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
-		GetNode<CityHover>("%Hover").IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
+		var hover = GetNode<CityHover>("%Hover");
+		hover.IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
+		hover.TipAt    = at => _terrain.CellUnder(at) is var cell ? _life.TipAt(cell.X, cell.Y) : null;
+		_interface.OverlayPicked  += Show;
 		_interface.NewGame        += Leave;
 		_interface.DifficultyChosen += ChangeDifficulty;
 		_interface.Replay         += () => GameLauncher.Start(this, Again());
@@ -168,6 +179,7 @@ public partial class City : Node2D
 	{
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
 			taxes: ReadTaxTolerance(), figures: ReadFigureModels());
+		_terrain.ImageOf = _life.ImageAt;
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
@@ -237,6 +249,17 @@ public partial class City : Node2D
 		_piles.Show(_terrain, _life.VisiblePiles());
 	}
 
+	private void Show(Overlay overlay)
+	{
+		if (overlay == _life.Overlay) return;
+		_lastOverlay = overlay == Overlay.Normal ? _life.Overlay : Overlay.Normal;
+		_terrain.Redraw(Map, _life.Choose(overlay));
+		_interface.ShowOverlay(overlay);
+		_terrain.ShowCrops(_life.VisibleCrops());
+		ShowOverBuildings();
+		ShowFigures();
+	}
+
 	private void ShowMoney()
 	{
 		_interface.ShowFunds(Game.Funds);
@@ -264,6 +287,7 @@ public partial class City : Node2D
 			if (passed is TimePassed.Month or TimePassed.Year) ShowStatus();
 			if (passed == TimePassed.Step) continue;
 			_terrain.ShowCrops(_life.VisibleCrops());
+			_terrain.Redraw(Map, _life.TakeOverlayChanges());
 			ShowOverBuildings();
 		}
 		ShowFigures();
@@ -323,11 +347,19 @@ public partial class City : Node2D
 		_interface.ShowChosen(ship == null ? null : GameText.Get(184, ship.IsWarship ? 1 : 0, string.Empty).Trim());
 	}
 
+	private void PressOverlayKey(Key key)
+	{
+		if (_company != null || _ship != null) return; // for them the same keys are orders
+		if (key == Key.Space) Show(_lastOverlay);
+		else if (OverlayKeys.TryGetValue(key, out var overlay)) Show(_life.Overlay == overlay ? Overlay.Normal : overlay);
+	}
+
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		if (Map == null || _interface.HasDialog) return;
 
 		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
+		else if (@event is InputEventKey { Pressed: true, Echo: false, CtrlPressed: false, AltPressed: false } key && (key.Keycode == Key.Space || OverlayKeys.ContainsKey(key.Keycode))) PressOverlayKey(key.Keycode);
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);

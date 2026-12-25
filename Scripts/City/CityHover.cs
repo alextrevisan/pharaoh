@@ -1,11 +1,13 @@
 using System;
+using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
-/// <summary>What the mouse shows by resting over the map: the state of the city, over its palace.</summary>
+/// <summary>What the mouse shows by resting over the map: what an overlay has to tell, or the state of the city over its palace.</summary>
 public partial class CityHover : Control
 {
 	/// <summary>A name and a value for each row, in the order of <see cref="Names"/>.</summary>
@@ -17,12 +19,22 @@ public partial class CityHover : Control
 	/// <summary>Whether there is a palace at this point of the window.</summary>
 	public Func<Vector2, bool> IsPalace { get; set; } = _ => false;
 
-	// The tooltip itself comes from the scene. This only says that there is one.
-	public override string _GetTooltip(Vector2 atPosition) => IsPalace(atPosition) ? GameText.Get(Tips, Names[0], "Unemployment") : string.Empty;
+	/// <summary>What the overlay tells at this point of the window, or null.</summary>
+	public Func<Vector2, OverlayTip?> TipAt { get; set; } = _ => null;
+
+	private const int TipWidth = 240;
+
+	// The one of the palace comes from the scene. This only says that there is one.
+	public override string _GetTooltip(Vector2 atPosition) => TipAt(atPosition) is { } tip ? TextOf(tip)
+		: IsPalace(atPosition) ? GameText.Get(Tips, Names[0], "Unemployment") : string.Empty;
+
+	private static string TextOf(OverlayTip tip) => tip.Amount + string.Join("\n", tip.Lines.Select(line => GameText.Get(OverlayTip.Section, line, string.Empty)));
 
 	public override GodotObject _MakeCustomTooltip(string forText)
 	{
 		if (forText.Length == 0) return null; // Godot asks even where there is nothing to tell
+		if (forText != GameText.Get(Tips, Names[0], "Unemployment"))
+			return new Label { Text = forText, ThemeTypeVariation = "TooltipLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(TipWidth, 0) };
 		var city = City.Game;
 		string[] values = [$"{city.Unemployment}%", $"{city.Culture}", $"{city.Prosperity}", $"{city.Monument}", $"{city.Kingdom}", $"{city.Accounts.TaxRate}%"];
 		var tip = PalaceTip.Instantiate<Control>();

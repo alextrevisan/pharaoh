@@ -224,6 +224,10 @@ namespace Pharaoh.Core.Simulation
         public byte Magistrate     { get => Record[112]; set => Record[112] = value; }
         /// <summary>The part of the treasury that thieves find in the place.</summary>
         public int Money           { get => GetInt(184); set => SetInt(184, value); }
+        /// <summary>What the house paid in taxes this year, in ten thousandths.</summary>
+        public int PaidThisYear    { get => GetInt(140); set => SetInt(140, value); }
+        public int TaxesPaid       => (PaidThisYear + 5000) / 10000;
+        public byte Zookeeper      { get => Record[134]; set => Record[134] = value; }
         /// <summary>Months until the malaria of a house nearby gets there, or zero.</summary>
         public int MonthsToMalaria { get => GetInt(236); set => SetInt(236, value); }
         public int WaterDistance   { get => GetInt(244); set => SetInt(244, value); }
