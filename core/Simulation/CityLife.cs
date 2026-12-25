@@ -394,6 +394,9 @@ namespace Pharaoh.Core.Simulation
             Taught?.Invoke(lesson);
         }
 
+        /// <summary>The figures that the minimap marks.</summary>
+        public IEnumerable<((int X, int Y) At, MinimapMark Mark)> MinimapMarks() => MinimapFigures.In(_city);
+
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite

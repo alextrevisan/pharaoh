@@ -47,7 +47,7 @@ public partial class City : Node2D
 
 		_terrain.StepsUnder = (x, y) => CityLife.StepsUnder(Game, x, y);
 		_terrain.ShowMap(Map);
-		_interface.Minimap.ShowMap(Map);
+		_interface.Minimap.ShowMap(Game);
 		SetUpConstruction();
 		SetUpLife();
 		ShowStatus();
@@ -196,6 +196,7 @@ public partial class City : Node2D
 		_construction.Settled += (cells, kind) =>
 		{
 			_life.OnBuilt(cells, kind);
+			_interface.Minimap.Redraw(Game, cells); // only now the cells know what is on them
 			Offer(); // building or undoing a monument changes what is left to build
 			ShowOverBuildings(); // the roof of a storage yard does not wait for tomorrow
 		};
@@ -208,14 +209,20 @@ public partial class City : Node2D
 			ShowOverBuildings();
 		};
 		ShowOverBuildings();
-		_figures.Show(_terrain, _life.VisibleFigures());
+		ShowFigures();
 		_terrain.ShowCrops(_life.VisibleCrops());
 	}
 
 	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
 	{
 		_terrain.Redraw(Map, cells);
-		_interface.Minimap.Redraw(Map, cells);
+		_interface.Minimap.Redraw(Game, cells);
+	}
+
+	private void ShowFigures()
+	{
+		_figures.Show(_terrain, _life.VisibleFigures());
+		_interface.Minimap.Mark(_life.MinimapMarks());
 	}
 
 	private void ShowOverBuildings()
@@ -254,7 +261,7 @@ public partial class City : Node2D
 			_terrain.ShowCrops(_life.VisibleCrops());
 			ShowOverBuildings();
 		}
-		_figures.Show(_terrain, _life.VisibleFigures());
+		ShowFigures();
 	}
 
 	/// <summary>Cuts pieces out of what the city looks like now, around people and animals.</summary>

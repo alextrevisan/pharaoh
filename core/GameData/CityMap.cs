@@ -88,6 +88,9 @@ namespace Pharaoh.Core.GameData
         /// </summary>
         public bool IsDrawn(int x, int y) => IsInside(x, y) && (_edges[Cell(x, y)] & DrawnFlag) != 0;
 
+        /// <summary>How many cells wide is the piece that this cell, the one at its left corner, draws.</summary>
+        internal int PieceSize(int x, int y) => (_edges[Cell(x, y)] >> 3 & 7) + 1;
+
         /// <summary>Null if the cell is outside the map or uses an unknown file.</summary>
         public GameImage? ImageAt(int x, int y) =>
             IsInside(x, y) ? Find(_images[Cell(x, y)]) : null;

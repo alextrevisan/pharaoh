@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
@@ -23,39 +24,69 @@ public partial class MinimapView : Control
 	private Image _pixels;
 	private readonly Dictionary<int, Image> _dots = new();
 
+	private static readonly Color Own = Color.Color8(247, 0, 0);
+	// One for each climate, to stand out from its land.
+	private static readonly Color[] Enemies = [Color.Color8(24, 0, 255), Color.Color8(123, 0, 0), Color.Color8(8, 0, 123)];
+	private Control _marks;
+	private Color _enemy;
+	private IReadOnlyList<((int X, int Y) At, MinimapMark Mark)> _figures = [];
+
 	public override void _Ready()
 	{
 		_land = GetNode<TextureRect>("%Land");
 		_view = GetNode<ReferenceRect>("%View");
+		_marks = GetNode<Control>("%Marks");
+		_marks.Draw += DrawMarks;
 	}
 
-	public void ShowMap(CityMap map)
+	public void ShowMap(SavedCity city)
 	{
+		var map = city.Map;
 		_columnOffset = map.Size - 1;
+		_enemy = Enemies[Math.Clamp(map.Climate, 0, Enemies.Length - 1)];
 		// Each dot is 2 pixels wide, and the last one starts at column 2 * (Size - 1).
 		_pixels = Image.CreateEmpty(map.Size * 2, map.Size * 2 - 1, false, Image.Format.Rgba8);
 		for (int y = 0; y < map.Size; y++)
 			for (int x = 0; x < map.Size; x++)
-				if (map.IsInside(x, y)) DrawCell(map, x, y);
+				if (map.IsInside(x, y)) DrawCell(city, x, y);
 		_used         = _pixels.GetUsedRect();
 		_land.Texture = ImageTexture.CreateFromImage(_pixels);
 		_land.Size    = _pixels.GetSize();
 	}
 
 	/// <summary>Updates the cells that changed in the displayed map.</summary>
-	public void Redraw(CityMap map, IEnumerable<(int X, int Y)> cells)
+	public void Redraw(SavedCity city, IEnumerable<(int X, int Y)> cells)
 	{
-		foreach (var (x, y) in cells) DrawCell(map, x, y);
+		foreach (var (x, y) in cells) DrawCell(city, x, y);
 		((ImageTexture)_land.Texture).Update(_pixels);
 	}
 
-	private void DrawCell(CityMap map, int x, int y)
+	private void DrawCell(SavedCity city, int x, int y)
 	{
-		var terrain = map.TerrainAt(x, y);
-		if (map.IsFerryLane(x, y)) terrain &= ~Terrain.Road;
-		int number = Minimap.ImageOf(terrain, map.RandomAt(x, y));
-		if (!_dots.TryGetValue(number, out var dot)) _dots[number] = dot = LoadDot(number);
-		if (dot != null) _pixels.BlitRect(dot, new Rect2I(0, 0, 2, 1), new Vector2I(x - y + _columnOffset, x + y));
+		foreach (var (number, right, down) in Minimap.DotsAt(city, x, y))
+		{
+			if (!_dots.TryGetValue(number, out var dot)) _dots[number] = dot = LoadDot(number);
+			// The corners of the diamond of a building belong to its neighbors.
+			if (dot != null) _pixels.BlendRect(dot, new Rect2I(Vector2I.Zero, dot.GetSize()), new Vector2I(x - y + _columnOffset + right, x + y + down));
+		}
+	}
+
+	/// <summary>Marks where these figures are, and no others.</summary>
+	public void Mark(IEnumerable<((int X, int Y) At, MinimapMark Mark)> figures)
+	{
+		_figures = figures.ToArray();
+		_marks.QueueRedraw();
+	}
+
+	private void DrawMarks()
+	{
+		foreach (var ((x, y), mark) in _figures)
+			_marks.DrawRect(new Rect2(x - y + _columnOffset, x + y, 2, 1), mark switch
+			{
+				MinimapMark.Enemy => _enemy,
+				MinimapMark.Beast => Colors.Black,
+				_                 => Own,
+			});
 	}
 
 	/// <summary>Marks the area in view, in half cells, and scrolls the minimap to keep it in the middle.</summary>
