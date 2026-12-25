@@ -201,6 +201,39 @@ public class EventsTests
         Assert.Equal(["route_opened_title", "route_closed_title", "route_opened_title"], _news.Select(each => each.Title));
     }
 
+    [Fact]
+    public void ACityThatStartsTradingHasTheGoodsOfTheMapOfTheKingdom()
+    {
+        const int linen = 17, pottery = 13, clay = 11;
+        int size = _city.File[142].Length / 200;
+        foreach (var (route, kind, image, made, bought) in new[] { (Neighbor, 3, 13787, pottery, Papyrus), (Stranger, 6, 13813, linen, clay) })
+        {
+            BitConverter.TryWriteBytes(_city.File[50].AsSpan(route * 106 + 86), (short)(route + 10));
+            var place = _city.File[142].AsSpan((route + 10) * size, size);
+            BitConverter.TryWriteBytes(place[12..], (short)image);
+            (place[0], place[1], place[24], place[25], place[30], place[52]) = (1, 1, (byte)kind, 7, (byte)made, (byte)bought);
+        }
+        _city.File[50][Stranger * 106 + 6 + Papyrus] = 0;
+        _city.Commerce.SetOrder(Papyrus, TradeOrder.Export);
+        Add(EventKind.CityStatus, 1, (Route, Stranger), (Subtype, (int)CityChange.NewRoute));
+        Add(EventKind.CityStatus, 2, (Route, Neighbor), (Subtype, (int)CityChange.LostRoute));
+        PassMonths(1);
+        Assert.Equal((true, false, true), (Find(Stranger).Sells(linen), Find(Stranger).Sells(clay), Find(Stranger).Buys(clay)));
+        Assert.Equal((5, 13796), Place(Stranger));
+        Assert.Equal(TradeOrder.Export, _city.Commerce.OrderOf(Papyrus)); // the neighbour still buys it
+        PassMonths(1);
+        Assert.False(Find(Neighbor).Sells(pottery) || Find(Neighbor).Buys(Papyrus));
+        Assert.Equal((4, 13805), Place(Neighbor));
+        Assert.Equal(TradeOrder.None, _city.Commerce.OrderOf(Papyrus));
+
+        // Games saved without the goods get them.
+        _city.File[50].AsSpan(Stranger * 106 + 6, 72).Clear();
+        _city.Commerce.MendGoods();
+        Assert.True(Find(Stranger).Sells(linen));
+
+        (int, int) Place(int route) => (_city.File[142][(route + 10) * size + 24], BitConverter.ToInt16(_city.File[142], (route + 10) * size + 12));
+    }
+
     private TradeCity Find(int route) => _city.Commerce.Cities.Single(city => city.Route == route);
 
     [Fact]

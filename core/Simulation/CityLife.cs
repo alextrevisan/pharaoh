@@ -153,6 +153,7 @@ namespace Pharaoh.Core.Simulation
             city.CountTeams();
             city.ForgetLostTraders();
             city.MendCells();
+            city.Commerce.MendGoods();
             _hunting     = new Hunting(_scene, walking);
             _beasts      = new Beasts(_scene, walking, _combat);
             _overlays    = new Overlays(_scene);

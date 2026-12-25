@@ -605,8 +605,7 @@ namespace Pharaoh.Core.Simulation
                 _ => null,
             };
             if (next is not { } kind) return;
-            city.Kind = kind;
-            if (!city.CanTrade) _city.Commerce.SetOpen(city, false);
+            _city.Commerce.ChangeKind(city, kind);
             Tell(each);
         }
 

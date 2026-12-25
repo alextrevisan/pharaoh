@@ -173,6 +173,81 @@ namespace Pharaoh.Core.GameData
             if (at < _file[KingdomMap].Length) _file[KingdomMap][at] = value ? (byte)1 : (byte)0;
         }
 
+        // What each city of the map of the kingdom sells and buys, and what it is.
+        private const int MapImageAt = 12, MapKindAt = 24, MapNameAt = 25;
+        internal const int MadeAt = 30, MostMade = 14, BoughtAt = 52, MostBought = 8;
+        private static readonly byte[] ForeignImages =
+        [
+            11, 11, 14, 9, 11, 11, 9, 15, 11, 14, 11, 14, 1, 14, 16, 9, 11, 11, 9, 11, 11, 16,
+            11, 9, 14, 11, 0, 5, 11, 11, 11, 4, 11, 11, 11, 11, 2, 12, 11, 11, 11, 11, 3, 14,
+            11, 9, 11, 11, 11, 9, 10, 11, 11, 11, 15, 11, 9, 4, 4, 11, 11, 14, 11, 11, 4, 4,
+        ];
+
+        /// <summary>
+        /// The city starts or stops trading, or goes to another side. Only while it trades does the list have its goods, which
+        /// always are in the map of the kingdom.
+        /// </summary>
+        internal void ChangeKind(TradeCity city, CityKind kind)
+        {
+            city.Kind = kind;
+            if (!city.CanTrade) SetOpen(city, false);
+            int size = ObjectSize, at = city.MapObject * size;
+            if (at < 0 || at + size > _file[KingdomMap].Length || _file[KingdomMap][at] == 0) return;
+            var place = _file[KingdomMap].AsSpan(at, size);
+            int image = ReadInt16LittleEndian(place[MapImageAt..]);
+            int shift = image >= FirstCityImage + OtherNumbering ? OtherNumbering : 0;
+            place[MapKindAt] = (byte)kind;
+            WriteInt16LittleEndian(place[MapImageAt..], (short)(shift + ImageOf(kind, place[MapNameAt])));
+            FillGoods(city, place);
+            ForgetOrders();
+        }
+
+        /// <summary>Cities that began to trade in games saved before their goods were filled in get them.</summary>
+        internal void MendGoods()
+        {
+            foreach (var city in Partners.ToArray())
+                if (!Enumerable.Range(1, Resources - 1).Any(resource => city.Sells(resource) || city.Buys(resource))) ChangeKind(city, city.Kind);
+        }
+
+        private static void FillGoods(TradeCity city, ReadOnlySpan<byte> place)
+        {
+            var made = place.Slice(MadeAt, MostMade);
+            var bought = place.Slice(BoughtAt, MostBought);
+            for (int resource = 1; resource < Resources; resource++)
+                city.SetGoods(resource, city.CanTrade && bought.Contains((byte)resource), city.CanTrade && made.Contains((byte)resource));
+        }
+
+        /// <summary>Nothing is left to import or to export with nobody to do it with.</summary>
+        private void ForgetOrders()
+        {
+            for (int resource = 1; resource < Resources; resource++)
+            {
+                var others = Partners.Where(city => city.IsOpen && QuotaOf(city, resource) > 0);
+                bool isLost = OrderOf(resource) switch
+                {
+                    TradeOrder.Import or TradeOrder.ImportAsNeeded => !others.Any(city => city.Sells(resource)),
+                    TradeOrder.Export or TradeOrder.ExportSurplus  => !others.Any(city => city.Buys(resource)),
+                    _                                              => false,
+                };
+                if (isLost) SetOrder(resource, TradeOrder.None);
+            }
+        }
+
+        /// <summary>The picture of a city by its kind. Foreign ones have their own, by the name of the city.</summary>
+        private static int ImageOf(CityKind kind, int name)
+        {
+            return FirstCityImage + kind switch
+            {
+                CityKind.PharaohTrading  => 36,
+                CityKind.Pharaoh         => 37,
+                CityKind.EgyptianTrading => 6,
+                CityKind.Egyptian        => 24,
+                CityKind.ForeignTrading  => ForeignImages[Math.Min(name, ForeignImages.Length - 1)],
+                CityKind.Foreign         => 17 + ForeignImages[Math.Min(name, ForeignImages.Length - 1)],
+                _                        => 0,
+            };
+        }
+
         private static int OnRoute(TradeCity city, int resource) => (city.Route * Resources + resource) * 4;
         private int Get(int at) => ReadInt16LittleEndian(_file[CityData].AsSpan(at));
         private void Set(int at, int value) => WriteInt16LittleEndian(_file[CityData].AsSpan(at), (short)value);
@@ -203,6 +278,8 @@ namespace Pharaoh.Core.GameData
 
         public bool Buys(int resource)  => Record[BuysAt + resource] != 0;
         public bool Sells(int resource) => Record[SellsAt + resource] != 0;
+        internal void SetGoods(int resource, bool buys, bool sells) =>
+            (Record[BuysAt + resource], Record[SellsAt + resource]) = (buys ? (byte)1 : (byte)0, sells ? (byte)1 : (byte)0);
 
         /// <summary>Days until it may send another caravan.</summary>
         internal int Delay { get => ReadInt16LittleEndian(Record[DelayAt..]); set => WriteInt16LittleEndian(Record[DelayAt..], (short)value); }
