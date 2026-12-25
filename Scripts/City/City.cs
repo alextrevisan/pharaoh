@@ -66,7 +66,7 @@ public partial class City : Node2D
 	private void SetUpConstruction()
 	{
 		_models = BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(SettingsManager.Instance.Difficulty)));
-		_construction = new Construction(Map, _models, Game);
+		_construction = new Construction(Map, _models, Game) { FertilityAt = Game.FertilityAt };
 		_construction.Changed += Redraw;
 
 		_builder = GetNode<CityBuilder>("%Builder");
@@ -111,6 +111,7 @@ public partial class City : Node2D
 			Site.NearWater   => (19, "Build Clay Pits close to water"),
 			Site.NearRock    => (20, "Build this next to rocky areas"),
 			Site.NearOre     => (20, "Build this next to rocky areas"),
+			Site.Road        => (64, "You can only build Roadblocks on roads"),
 			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
 			_                => (56, "Build Reed Gatherers near marshland."),
@@ -141,6 +142,7 @@ public partial class City : Node2D
 		{
 			_life.OnBuilt(cells, kind);
 			Offer(); // building or undoing a monument changes what is left to build
+			_animations.Show(_terrain, _life.MovingImages()); // the roof of a storage yard does not wait for tomorrow
 		};
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>

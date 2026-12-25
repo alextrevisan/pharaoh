@@ -17,7 +17,8 @@ public partial class CityBuilder : Node2D
 
 	private CityTerrain _terrain;
 	private Construction _construction;
-	private Sprite2D _ghost;
+	private Node2D _ghost;
+	private (int X, int Y, GameImage Image, int Size)[] _drawn = [];
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
 	private Label _cost;
@@ -50,7 +51,7 @@ public partial class CityBuilder : Node2D
 
 	public override void _Ready()
 	{
-		_ghost   = GetNode<Sprite2D>("%Ghost");
+		_ghost   = GetNode<Node2D>("%Ghost");
 		_blocked = GetNode<Polygon2D>("%Blocked");
 		_free    = GetNode<Polygon2D>("%Free");
 		_cells   = GetNode<Node2D>("%Cells");
@@ -162,8 +163,8 @@ public partial class CityBuilder : Node2D
 
 	private void Refresh()
 	{
-		var image = _tool is { } tool ? Construction.GhostOf(tool) : null;
-		bool shown = _at != null && image != null;
+		var ghost  = _tool is { } tool && _at is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
+		bool shown = ghost.Length > 0;
 		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
 		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
 		bool fits  = shown && free.All(cell => cell);
@@ -175,16 +176,24 @@ public partial class CityBuilder : Node2D
 		if (_at is not { } at) return;
 
 		Position = _terrain.MapToLocal(at);
-		if (image is { } picture)
-		{
-			_ghost.Texture = GD.Load<Texture2D>($"vfs://{picture.Archive}.sg3/{picture.Index}.png");
-			// The base of the picture covers the whole building, whose north corner is under the mouse.
-			var size = _ghost.Texture.GetSize();
-			_ghost.Offset = cells.Length > 1
-				? new Vector2(0, Mathf.Sqrt(cells.Length) * CellHeight - CellHeight / 2 - size.Y / 2)
-				: Vector2.Zero;
-		}
+		if (isDrawn && !ghost.SequenceEqual(_drawn)) Draw(ghost);
 		_cost.Text     = _construction?.Cost.ToString();
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;
+	}
+
+	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost)
+	{
+		_drawn = ghost;
+		foreach (var old in _ghost.GetChildren()) old.Free();
+		foreach (var (x, y, image, size) in ghost)
+		{
+			var texture = GD.Load<Texture2D>($"vfs://{image.Archive}.sg3/{image.Index}.png");
+			var center  = new Vector2((x - y) * CellHeight, (x + y) * CellHeight / 2);
+			// The base of the picture covers the whole piece and ends at its south corner.
+			Add(texture, center + new Vector2(-size * CellHeight, size * CellHeight - CellHeight / 2 - texture.GetHeight()));
+			if (CityAnimations.RoofOver(image) is { } roof) Add(roof.Texture, center + _terrain.CenterOf(Vector2.Zero) - _terrain.MapToLocal(Vector2I.Zero) + roof.Offset);
+		}
+
+		void Add(Texture2D texture, Vector2 at) => _ghost.AddChild(new Sprite2D { Texture = texture, Centered = false, Position = at });
 	}
 }

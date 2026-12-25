@@ -65,7 +65,7 @@ script = ExtResource("figures")
 unique_name_in_owner = true
 script = ExtResource("builder")
 
-[node name="Ghost" type="Sprite2D" parent="Builder"]
+[node name="Ghost" type="Node2D" parent="Builder"]
 unique_name_in_owner = true
 visible = false
 modulate = Color(0.1, 1, 0.12, 1)

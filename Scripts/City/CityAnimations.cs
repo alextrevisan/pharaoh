@@ -6,7 +6,7 @@ using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
-/// <summary>What moves over the buildings, such as flames and people at work, one AnimatedSprite2D each.</summary>
+/// <summary>What moves over the buildings, such as flames and people at work, with an AnimatedSprite2D for each one.</summary>
 public partial class CityAnimations : Node2D
 {
 	// Each pace is this much slower than the one before.
@@ -18,60 +18,104 @@ public partial class CityAnimations : Node2D
 	// The roof of a storage yard is not in the image of its first cell, nor among the frames of it. The place was measured.
 	private static readonly GameImage Yard = new("Pharaoh_General", 1352);
 	private const int YardRoof = 1369;
-	private static readonly Vector2I RoofPlace = new(-2, -39);
+	private static readonly Vector2I RoofPlace = new(-4, -42);
 
-	private readonly Dictionary<Vector2I, (GameImage Image, AnimatedSprite2D Sprite)> _shown = new();
-	private readonly Dictionary<GameImage, (SpriteFrames Frames, Vector2 Offset)?> _animations = new();
+	// Those who work in the mines, quarries and yards come from another archive. The places were measured in the original.
+	private const string People = "Data/SprAmbient.sg3";
+	private const int Keeper = 2702, Miner = 2671, FirstQuarryman = 2688, SecondQuarryman = 2695;
+	private static readonly Dictionary<GameImage, (int First, Vector2I At)[]> Workers = new()
+	{
+		[Yard] = [(Keeper, new(11, -15))],
+		[new GameImage("Pharaoh_General", 925)] = [(FirstQuarryman, new(76, 14)), (SecondQuarryman, new(27, 5))],
+		[new GameImage("Pharaoh_General", 926)] = [(Miner, new(29, 4))],
+		[new GameImage("Pharaoh_General", 927)] = [(Miner, new(29, 4))],
+		[new GameImage("Pharaoh_General", 930)] = [(Miner, new(29, 4))],
+	};
+
+	private readonly Dictionary<Vector2I, (GameImage Image, AnimatedSprite2D[] Sprites)> _shown = new();
+	private readonly Dictionary<GameImage, (SpriteFrames Frames, Vector2 Offset)[]> _animations = new();
 
 	/// <summary>Runs the animations of these images, and no others.</summary>
-	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image)> images)
+	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> images)
 	{
 		var gone = _shown.Keys.ToHashSet();
-		foreach (var ((x, y), image) in images)
+		foreach (var ((x, y), image, hasWorkers) in images)
 		{
 			var cell = new Vector2I(x, y);
-			if (Find(image) is not { } animation) continue;
-			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image)
+			if (Find(image, hasWorkers) is not { Length: > 0 } animations) continue;
+			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image && shown.Sprites.Length == animations.Length)
 			{
 				gone.Remove(cell);
 				continue;
 			}
-			if (gone.Remove(cell)) shown.Sprite.QueueFree();
-			var sprite = new AnimatedSprite2D
-			{
-				SpriteFrames = animation.Frames,
-				Centered     = false,
-				Position     = terrain.CenterOf(cell) + new Vector2(0, OverBuilding),
-				Offset       = animation.Offset - new Vector2(0, OverBuilding),
-			};
-			AddChild(sprite);
-			sprite.Play();
-			// Otherwise the flames of a building would all move together.
-			sprite.Frame  = (x * 7 + y * 3) % animation.Frames.GetFrameCount("default");
-			_shown[cell] = (image, sprite);
+			if (gone.Remove(cell)) Free(shown.Sprites);
+			_shown[cell] = (image, animations.Select(animation => Play(animation, terrain.CenterOf(cell), x * 7 + y * 3)).ToArray());
 		}
 		foreach (var cell in gone)
 		{
-			_shown[cell].Sprite.QueueFree();
+			Free(_shown[cell].Sprites);
 			_shown.Remove(cell);
 		}
 	}
 
-	private (SpriteFrames Frames, Vector2 Offset)? Find(GameImage image)
+	private AnimatedSprite2D Play((SpriteFrames Frames, Vector2 Offset) animation, Vector2 center, int start)
 	{
-		if (_animations.TryGetValue(image, out var known)) return known;
-		if (image == Yard && SGImageLoader.LoadImage($"Data/{image.Archive}.sg3", YardRoof) is { } roof)
-			return _animations[image] = Make(([roof], RoofPlace, 0, new Vector2I(58, 30)));
-		return _animations[image] = SGImageLoader.LoadAnimation($"Data/{image.Archive}.sg3", image.Index) is { } found ? Make(found) : null;
+		var sprite = new AnimatedSprite2D
+		{
+			SpriteFrames = animation.Frames,
+			Centered     = false,
+			Position     = center + new Vector2(0, OverBuilding),
+			Offset       = animation.Offset - new Vector2(0, OverBuilding),
+		};
+		AddChild(sprite);
+		sprite.Play();
+		// Otherwise the flames of a building would all move together.
+		sprite.Frame = start % animation.Frames.GetFrameCount("default");
+		return sprite;
 	}
+
+	private static void Free(AnimatedSprite2D[] sprites)
+	{
+		foreach (var sprite in sprites) sprite.QueueFree();
+	}
+
+	private (SpriteFrames Frames, Vector2 Offset)[] Find(GameImage image, bool hasWorkers)
+	{
+		if (_animations.TryGetValue(image, out var known)) return image == Yard && !hasWorkers ? known[^1..] : known;
+		string archive = $"Data/{image.Archive}.sg3";
+		if (RoofOver(image) is { } roof)
+		{
+			// Whoever works there stands under the roof.
+			_animations[image] = [..LoadWorkers(image, archive), (OfOne(roof.Texture), roof.Offset)];
+			return Find(image, hasWorkers);
+		}
+		if (Workers.ContainsKey(image)) return _animations[image] = LoadWorkers(image, archive).ToArray();
+		return _animations[image] = SGImageLoader.LoadAnimation(archive, image.Index) is { } found ? [Make(found)] : [];
+	}
+
+	/// <summary>What stands over an image even with nobody there, and its corner from the middle of the cell. Null for the others.</summary>
+	public static (Texture2D Texture, Vector2 Offset)? RoofOver(GameImage image) =>
+		image == Yard && SGImageLoader.LoadImage($"Data/{image.Archive}.sg3", YardRoof) is { } roof ? (roof, CornerOf(new Vector2I(58, 30)) + RoofPlace) : null;
+
+	private static SpriteFrames OfOne(Texture2D texture)
+	{
+		var frames = new SpriteFrames();
+		frames.AddFrame("default", texture);
+		return frames;
+	}
+
+	// An image starts at the left of its cell, which is in the middle row of the building, and ends half a building below.
+	private static Vector2 CornerOf(Vector2I size) => new(-30, (size.X + 2) / 4 - size.Y - 1);
+
+	private static IEnumerable<(SpriteFrames, Vector2)> LoadWorkers(GameImage image, string archive) =>
+		Workers[image].Select(worker => SGImageLoader.LoadAnimation(archive, image.Index, People, worker.First, worker.At))
+			.OfType<(Texture2D[], Vector2I, int, Vector2I)>().Select(Make);
 
 	private static (SpriteFrames, Vector2) Make((Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size) animation)
 	{
 		var frames = new SpriteFrames();
 		frames.SetAnimationSpeed("default", 1 / (PaceSeconds * (animation.Pace + 1)));
 		foreach (var frame in animation.Frames) frames.AddFrame("default", frame);
-		// The image starts at the left of its cell, which is in the middle row of the building, and ends half a building below.
-		var corner = new Vector2(-30, (animation.Size.X + 2) / 4 - animation.Size.Y);
-		return (frames, corner + animation.At);
+		return (frames, CornerOf(animation.Size) + animation.At);
 	}
 }

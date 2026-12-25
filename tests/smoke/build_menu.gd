@@ -76,6 +76,12 @@ func run() -> void:
 	click(dry)
 	check("a well needs groundwater", tile(dry) == ground and funds() == start and ui.get_node("%Warnings").get_child_count() == 1)
 	var grass := Vector2i(33, 45)
+	var over := InputEventMouseMotion.new()
+	over.position = root.canvas_transform * terrain.map_to_local(grass)
+	over.global_position = over.position
+	root.push_input(over, true)
+	var picture: Sprite2D = city.get_node("%Ghost").get_child(0)
+	check("the well under the mouse stands on its cell", city.get_node("%Ghost").visible and picture.position == Vector2(-30, 15 - picture.texture.get_height()))
 	ground = tile(grass)
 	click(grass)
 	check("on the grass it is built and paid", tile(grass) != ground and funds() == start - 5)

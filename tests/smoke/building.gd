@@ -63,7 +63,7 @@ func run() -> void:
 	ui = city.get_node("%Interface")
 	var camera: Camera2D = city.get_node("%Camera")
 	camera.notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
-	var ghost: Sprite2D = city.get_node("%Ghost")
+	var ghost: Node2D = city.get_node("%Ghost")
 	var blocked: Polygon2D = city.get_node("%Blocked")
 	var cost: Label = city.get_node("%Cost")
 

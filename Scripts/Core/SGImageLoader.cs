@@ -72,6 +72,19 @@ namespace Pharaoh.Scripts.Core
 			}
 		}
 
+		/// <summary>The same for the images whose frames are in another archive, where the image says only how many and how slow.</summary>
+		public static (Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I at)
+		{
+			lock (_sgFileCache)
+			{
+				if (LoadPixelsLocked(sgPath, imageIndex) == null) return null;
+				var image  = _sgFileCache[sgPath].Images[imageIndex];
+				var frames = Enumerable.Range(first, image.AnimationFrames)
+					.Select(index => ToTexture(LoadPixelsLocked(framesPath, index))).OfType<Texture2D>().ToArray();
+				return frames.Length == 0 ? null : (frames, at, image.AnimationPace, new Vector2I(image.Width, image.Height));
+			}
+		}
+
 		/// <summary>
 		/// Loads an image by its address vfs://File.sg3/group/index.png.
 		/// </summary>
