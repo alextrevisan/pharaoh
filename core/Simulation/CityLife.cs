@@ -627,6 +627,23 @@ namespace Pharaoh.Core.Simulation
             return isDone;
         }
 
+        /// <summary>The monuments that the scenario asks for.</summary>
+        public IReadOnlyList<MonumentStanding> MonumentsAsked => _monuments.Standing();
+
+        /// <summary>The most loads of a burial provision that can be sent now.</summary>
+        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockOf(resource) / Carts.Load);
+
+        /// <summary>Sends loads of a burial provision from the storage yards to the tombs. False if there is nothing to send.</summary>
+        public bool Bury(int resource, int loads) => Changing(() =>
+        {
+            loads = Math.Min(loads, MostToBury(resource));
+            if (loads <= 0) return false;
+            _storage.TakeFromYards(resource, loads * Carts.Load);
+            _city.Provisions.Add(resource, loads);
+            _monuments.Rate();
+            return true;
+        });
+
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
             && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum));

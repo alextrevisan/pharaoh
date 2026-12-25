@@ -111,6 +111,12 @@ func run() -> void:
 	check("a festival needs a square", temples.get_child(-1).get_node("%Message").text.contains("Festival Square"))
 	temples.get_child(-1).free()
 
+	window.get_node("%Tabs/Monuments").pressed.emit()
+	await settle()
+	var monuments: Control = window.get_node("%Report").get_child(-1)
+	check("the mission asks for a mastaba and for nothing to bury", monuments.get_node("%Monuments").get_child(0).visible and not monuments.get_node("%Monuments").get_child(1).visible and monuments.get_node("%Nothing").text != "")
+	check("nobody began it", monuments.get_node("%Monuments").get_child(0).get_node("First").text.begins_with("Work on this mastaba"))
+
 	window.get_node("%Tabs/Ratings").pressed.emit()
 	await settle()
 	check("the ratings of a new city", find.call("Kingdom").get_node("Value").text == "50" and find.call("Culture").get_node("Value").text == "0")
@@ -122,6 +128,18 @@ func run() -> void:
 	window.get_node("%Leave").pressed.emit()
 	await settle()
 	check("the last tab leaves", not ui.HasDialog)
+
+	ui = await open(10)
+	ui.get_node("%Overseers").index_pressed.emit(12)
+	await settle()
+	monuments = ui.get_node("%Dialogs").get_child(0).get_node("%Report").get_child(-1)
+	check("the pyramid wants five provisions", monuments.get_node("%Provisions").get_child_count() == 5)
+	check("with how much is missing", monuments.get_node("%Provisions").get_child(0).get_node("Missing").text == "1000 Pottery" and monuments.get_node("%Provisions").get_child(4).get_node("Missing").text == "15 blocks of granite")
+	monuments.get_node("%Provisions").get_child(0).pressed.emit()
+	await settle()
+	check("nothing goes from empty yards", monuments.get_child(-1).get_node("%Message").text.contains("enough goods"))
+	ui.get_node("%Dialogs").get_child(0).get_node("%Leave").pressed.emit()
+	await settle()
 
 	ui = await open(0)
 	ui.get_node("%Overseers").index_pressed.emit(3)

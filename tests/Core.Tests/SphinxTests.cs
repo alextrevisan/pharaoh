@@ -86,7 +86,7 @@ public class SphinxTests
             most = Math.Max(most, life.VisibleFigures().Count(figure => figure.Perch != null));
             if (city.SphinxStage == 9) halfway = city.Monument;
         }
-        Assert.Equal((16, 20, 10), (city.SphinxStage, city.Monument, halfway));
+        Assert.Equal((16, 20, 13), (city.SphinxStage, city.Monument, halfway));
         Assert.Equal(["sphinx_congratulations"], news);
         Assert.InRange(most, 2, 3);
         Assert.Superset(new HashSet<string> { "45", "46", "47", "48" }, reports);

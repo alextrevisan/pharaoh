@@ -34,6 +34,8 @@ namespace Pharaoh.Core.Simulation
         protected abstract int Sandstone { get; }
         /// <summary>What it is worth for the rating of the monuments.</summary>
         public abstract int Points { get; }
+        /// <summary>The number that scenarios ask for it with.</summary>
+        public abstract int NumberOf(Building whole);
 
         public abstract bool IsDone(Building whole);
         /// <summary>From 0 to 100.</summary>
@@ -81,8 +83,7 @@ namespace Pharaoh.Core.Simulation
                 if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                 foreach (var at in CityScene.SquareFrom(part)) City.SetBuildingAt(at.X, at.Y, part.Id);
             }
-            int left = Sandstone;
-            foreach (var yard in Yards()) left -= storage.Take(yard, BuildingCatalog.Sandstone, left);
+            storage.TakeFromYards(BuildingCatalog.Sandstone, Sandstone);
             return parts;
         }
 

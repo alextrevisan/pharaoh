@@ -339,13 +339,11 @@ namespace Pharaoh.Core.Simulation
                 _city.Accounts.Add(Entry.Requests, amount);
             }
             else
-                foreach (var yard in Yards().ToArray()) amount -= storage.Take(yard, request.Item, amount);
+                storage.TakeFromYards(request.Item, amount);
             request.State      = request.IsOverdue ? EventState.SentLate : EventState.Sent;
             request.MonthsLeft = scene.Random.Next(LongestTravel) + 1;
             return true;
         }
-
-        private IEnumerable<Building> Yards() => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard);
 
         // ---- Requests for troops
 

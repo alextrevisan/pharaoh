@@ -7,7 +7,7 @@ public class MonumentsTests
 {
     [Theory]
     [InlineData(18, 55, 5, 9)]
-    [InlineData(19, 121, 6, 11)]
+    [InlineData(19, 121, 5, 11)]
     public void PeasantsAndBricklayersBuildAMastaba(int number, int blocks, int halfway, int finished)
     {
         const int bricks = 12, east = 22, north = 14;

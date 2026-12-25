@@ -113,6 +113,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The luxuries made here and those of the cities we buy from.</summary>
         public int KindsOfLuxuries => Commerce.KindsOfLuxuries(Buildings().Any(b => b.Type == BuildingCatalog.Jeweler));
         public Family Family { get; }
+        public BurialProvisions Provisions { get; }
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
@@ -123,6 +124,7 @@ namespace Pharaoh.Core.GameData
             Accounts    = new Accounts(file[CityData]);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
+            Provisions  = new BurialProvisions(file[ScenarioChunk]);
         }
 
         /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>

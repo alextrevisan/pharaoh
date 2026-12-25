@@ -83,8 +83,7 @@ namespace Pharaoh.Core.Simulation
             _city.Funds -= cost;
             _city.Accounts.Add(Entry.Requests, cost);
             if (size == FestivalSize.Grand)
-                foreach (var yard in _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray())
-                    beer -= _storage.Take(yard, Building.Beer, beer);
+                _storage.TakeFromYards(Building.Beer, beer);
             return true;
         }
 

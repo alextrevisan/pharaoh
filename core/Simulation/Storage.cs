@@ -125,6 +125,14 @@ namespace Pharaoh.Core.Simulation
             return amount - left;
         }
 
+        /// <summary>Takes it from one yard after another. Returns how much there was.</summary>
+        public int TakeFromYards(int resource, int amount)
+        {
+            int left = amount;
+            foreach (var yard in _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray()) left -= Take(yard, resource, left);
+            return amount - left;
+        }
+
         /// <summary>The spaces have the road of their tower.</summary>
         public void ShareRoad(Building tower)
         {

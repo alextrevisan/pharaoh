@@ -22,11 +22,12 @@ namespace Pharaoh.Core.Simulation
     {
         internal static bool HasGoals(Scenario goals) => !goals.OpenPlay && goals is not { HousingCount: 0, Population: null };
 
-        /// <summary>Every goal was met.</summary>
+        /// <summary>Every goal was met. Where monuments count, what the mission wants in the tombs must be there too.</summary>
         public static bool IsWon(SavedCity city)
         {
             var goals = city.Scenario;
             if (!HasGoals(goals)) return false;
+            if (goals.Monument != null && !city.Provisions.AreComplete) return false;
             return city.Population >= (goals.Population ?? 0)
                 && city.Culture >= (goals.Culture ?? 0) && city.Prosperity >= (goals.Prosperity ?? 0)
                 && city.Monument >= (goals.Monument ?? 0) && city.Kingdom >= (goals.Kingdom ?? 0)

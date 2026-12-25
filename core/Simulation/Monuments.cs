@@ -690,34 +690,48 @@ namespace Pharaoh.Core.Simulation
         public static int LayersUnder(SavedCity city, Building building) => building.Type != BuildingCatalog.Monument ? 0
             : MonumentPlan.Of(city.Map.Monument, building.MonumentSize)?.LayersBelow(building.Step) ?? building.Step * MonumentPlan.Layers;
 
-        /// <summary>The rating of the finished ones, and half of what the others add once they are halfway up.</summary>
+        /// <summary>From 0 to 100. Leveling the ground is a twentieth of the work.</summary>
+        internal int ProgressOf(Building door)
+        {
+            const int leveling = 5, allCells = 4;
+            var (plan, parts) = (PlanOf(door), PartsOf(door));
+            if (IsDone(door)) return 100;
+            if (IsBeingLeveled(door))
+                return parts.Sum(part => part.Stage <= (byte)GroundStage.Finished ? allCells : System.Numerics.BitOperations.PopCount(part.ReadyCells)) * leveling / (parts.Count * allCells);
+            return Math.Min(99, (plan.Blocks - door.BlocksLeft) * (100 - leveling) / plan.Blocks + leveling);
+        }
+
+        private IEnumerable<(int Number, int Points, int Progress, Building Whole)> Begun()
+        {
+            foreach (var door in Doors()) yield return (PlanOf(door).Number, PlanOf(door).Points, ProgressOf(door), door);
+            foreach (var building in obelisks.All)
+                if (Obelisk.OfType(building.Type) is { } obelisk) yield return (obelisk.Number, obelisk.Points, building.Stage, building);
+            foreach (var each in works)
+                foreach (var whole in each.All) yield return (each.NumberOf(whole), each.Points, each.ProgressOf(whole), whole);
+            if (sphinxes.Whole is { } sphinx) yield return (Sphinx.Number, Sphinx.Points, sphinxes.Progress, sphinx);
+        }
+
+        /// <summary>How far each monument that the scenario asks for has come.</summary>
+        internal IReadOnlyList<MonumentStanding> Standing()
+        {
+            var begun = Begun().ToList();
+            var all   = new List<MonumentStanding>();
+            foreach (int number in _city.Scenario.Monuments)
+            {
+                int at = begun.FindIndex(each => each.Number == number);
+                all.Add(at < 0 ? new MonumentStanding(number, null, default) : new MonumentStanding(number, begun[at].Progress, (begun[at].Whole.X, begun[at].Whole.Y)));
+                if (at >= 0) begun.RemoveAt(at);
+            }
+            return all;
+        }
+
+        /// <summary>Each monument counts for as much as is done of it, and what was sent to the tombs counts too.</summary>
         internal void Rate()
         {
-            int done = 0, half = 0;
-            foreach (var door in Doors())
-            {
-                var plan = PlanOf(door);
-                if (IsDone(door)) done += plan.Points;
-                else if (door.BlocksLeft < plan.Blocks / 2) half += plan.Points;
-            }
-            foreach (var building in obelisks.All)
-            {
-                int points = Obelisk.OfType(building.Type)!.Points;
-                if (building.Stage == Obelisk.Carved) done += points;
-                else if (building.Stage > Obelisk.Raised) half += points;
-            }
-            foreach (var each in works)
-                foreach (var whole in each.All)
-                {
-                    if (each.IsDone(whole)) done += each.Points;
-                    else if (each.ProgressOf(whole) > 50) half += each.Points;
-                }
-            if (sphinxes.Progress == 100) done += Sphinx.Points;
-            else if (sphinxes.Progress > 50) half += Sphinx.Points;
-            int least = RatingOf(done), most = RatingOf(done + half);
-            _city.Monument = Math.Max(_city.Monument, least + (most - least + 1) / 2);
-
-            static int RatingOf(int points) => Math.Min(100, (int)(6.32 * Math.Sqrt(points) + 0.5));
+            var begun    = Begun().ToArray();
+            int points   = _city.Provisions.Points + begun.Sum(each => each.Points * each.Progress / 100);
+            double value = 6.32 * Math.Sqrt(points) + 0.5 - (begun.Any(each => each.Progress < 100) ? 1 : 0);
+            _city.Monument = Math.Clamp((int)value, 0, 100);
         }
 
         /// <summary>Layers of blocks under someone's feet.</summary>

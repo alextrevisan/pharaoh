@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/MonumentsReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="MonumentsReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Advice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 34.0
+offset_right = 600.0
+offset_bottom = 54.0
+mouse_filter = 2
+theme_type_variation = &"DarkLabel"
+
+[node name="ProvisionInset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 53.0
+offset_right = 608.0
+offset_bottom = 277.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Provisions" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 38.0
+offset_top = 58.0
+offset_right = 598.0
+offset_bottom = 272.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Nothing" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 84.0
+offset_top = 140.0
+offset_right = 600.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="MonumentInset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 38.0
+offset_top = 282.0
+offset_right = 598.0
+offset_bottom = 410.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Monuments" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 38.0
+offset_top = 282.0
+offset_right = 598.0
+offset_bottom = 408.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Monument0" type="Button" parent="Monuments"]
+visible = false
+custom_minimum_size = Vector2(560, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="First" type="Label" parent="Monuments/Monument0"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 554.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="Second" type="Label" parent="Monuments/Monument0"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 20.0
+offset_right = 554.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="Monument1" type="Button" parent="Monuments"]
+visible = false
+custom_minimum_size = Vector2(560, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="First" type="Label" parent="Monuments/Monument1"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 554.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="Second" type="Label" parent="Monuments/Monument1"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 20.0
+offset_right = 554.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="Monument2" type="Button" parent="Monuments"]
+visible = false
+custom_minimum_size = Vector2(560, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="First" type="Label" parent="Monuments/Monument2"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 554.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="Second" type="Label" parent="Monuments/Monument2"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 20.0
+offset_right = 554.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"

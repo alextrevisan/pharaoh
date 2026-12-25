@@ -32,8 +32,7 @@ namespace Pharaoh.Core.Simulation
             var obelisk = Obelisk.OfType(building.Type)!;
             building.Level = scene.Map.SiteOf(obelisk);
             building.Stage = Obelisk.Unbuilt;
-            int left = obelisk.Granite;
-            foreach (var yard in Yards()) left -= storage.Take(yard, BuildingCatalog.Granite, left);
+            storage.TakeFromYards(BuildingCatalog.Granite, obelisk.Granite);
         }
 
         /// <summary>One that nobody has worked on yet gives the granite back when it goes.</summary>

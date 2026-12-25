@@ -18,6 +18,7 @@ namespace Pharaoh.Core.Simulation
         protected override int PartCount => SunTemple.Parts.Count;
         protected override int Sandstone => SunTemple.Sandstone;
         public override int Points       => SunTemple.Points;
+        public override int NumberOf(Building temple) => SunTemple.Number;
 
         public override bool IsDone(Building temple) => (temple.TempleWorks & TempleWorks.Foretemple) != 0;
 

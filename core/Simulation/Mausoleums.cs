@@ -17,6 +17,7 @@ namespace Pharaoh.Core.Simulation
         protected override int PartCount => Mausoleum.Parts.Count;
         protected override int Sandstone => Mausoleum.Sandstone;
         public override int Points       => Mausoleum.Points;
+        public override int NumberOf(Building whole) => KindOf(whole)?.Number ?? 0;
 
         private static MausoleumCell CellOf(Building part) => Mausoleum.Parts[part.Level];
         private Building WallOf(Building whole, int piece) => City.Building(whole.Id + piece);

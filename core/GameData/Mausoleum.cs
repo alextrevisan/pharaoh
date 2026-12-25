@@ -37,7 +37,7 @@ namespace Pharaoh.Core.GameData
     {
         internal const int Pieces = 4, PieceSize = 4, StonesOfPiece = 16;
         /// <summary>The sandstone that it takes to begin.</summary>
-        internal const int Sandstone = 24000;
+        public const int Sandstone = 24000;
         internal const int Points = 5;
         /// <summary>The numbers in the menu of those that the saved games tell apart by the scenario only.</summary>
         private const int OtherKinds = 10000;
