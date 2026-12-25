@@ -94,6 +94,7 @@ namespace Pharaoh.Core.Simulation
             if (Obelisk.OfType(building.Type) != null) return AboutObelisk(scene, building);
             if (building.Type == SunTemple.Type) return AboutSunTemple(scene, building);
             if (building.Type == Sphinx.Type) return AboutSphinx(scene);
+            if (building.Type == BuildingCatalog.Mausoleum) return AboutMausoleum(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -442,10 +443,10 @@ namespace Pharaoh.Core.Simulation
                 clearing = 53, raising = 54, carving = 55, building = 56, complete = 57;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
             var temples    = new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage));
-            var temple     = temples.TempleOf(part);
+            var temple     = temples.WholeOf(part);
             bool isCarved  = (temple.TempleWorks & TempleWorks.Obelisk) != 0;
             bool isRaising = !isCarved && SunTemples.IsObeliskFor(temple, Monuments.Carpenter);
-            int line = SunTemples.IsDone(temple) ? complete
+            int line = temples.IsDone(temple) ? complete
                 : !Has(BuildingCatalog.WorkCamp) ? noCamp
                 : !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
                 : !isCarved && !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
@@ -462,13 +463,35 @@ namespace Pharaoh.Core.Simulation
             bool Works(int type) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0);
         }
 
+        private static Report AboutMausoleum(CityScene scene, Building part)
+        {
+            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noSandstone = 24, building = 59, complete = 60;
+            var (walking, storage) = (new Walking(scene), new Storage(scene));
+            var mausoleums = new Mausoleums(scene, walking, storage, new Sleds(scene, walking, storage));
+            var whole      = mausoleums.WholeOf(part);
+            bool needsMasons = (whole.MausoleumWorks & MausoleumWorks.Walls) == 0, needsCarpenters = Mausoleums.NeedsScaffolds(whole);
+            int line = mausoleums.IsDone(whole) ? complete
+                : !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : needsMasons && !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : needsCarpenters && !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
+                : !Works(BuildingCatalog.WorkCamp) ? noPeasants
+                : needsMasons && !Works(BuildingCatalog.StonemasonsGuild) ? noMasons
+                : needsCarpenters && !Works(BuildingCatalog.CarpentersGuild) ? noCarpenters
+                : mausoleums.WaitsForSandstone(whole) && storage.StockOf(BuildingCatalog.Sandstone) == 0 ? noSandstone
+                : building;
+            return new Report(new GameTextLine(MonumentNames, Mausoleum.All[0].Number), [Line(Foreman, line)], [Line(Foreman, foreman)]); // the three have the same name
+
+            bool Has(int type)   => scene.City.Buildings().Any(b => b.Type == type);
+            bool Works(int type) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0);
+        }
+
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>
         private static Report AboutMonument(CityScene scene, Building part)
         {
             const int name = 12, noCamp = 13, noPeasants = 17;
             var storage   = new Storage(scene);
             var walking   = new Walking(scene);
-            var monuments = new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage)), new Sphinxes(scene, walking));
+            var monuments = Monuments.Of(scene, walking, storage);
             var buildings = scene.City.Buildings().ToArray();
             var door      = monuments.DoorOf(part);
             var plan      = monuments.PlanOf(door);

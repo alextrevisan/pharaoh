@@ -113,8 +113,9 @@ public partial class City : Node2D
 			if (result == BuildResult.ObeliskUnderWay) _interface.Warn(GameText.Get(Warnings, 86, "You may only build one obelisk at a time"));
 			if (result == BuildResult.NoSandstoneForSunTemple) _interface.Warn(GameText.Get(Warnings, 88, "You need 220 blocks of sandstone to build a sun temple"));
 			if (result == BuildResult.SunTempleUnderWay) _interface.Warn(GameText.Get(Warnings, 89, "You can only have one sun temple under construction at a time"));
+			if (result == BuildResult.NoSandstoneForMausoleum) _interface.Warn(GameText.Get(Warnings, 188, "You need 240 blocks of sandstone to build a mausoleum"));
 			if (result == BuildResult.NoWayToWater) _interface.Warn(GameText.Get(Warnings, 212, "Monument's causeway must lead to water"));
-			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed is SunTemple.Type or Sphinx.Type || Obelisk.OfType(placed) != null)) _builder.Tool = null;
+			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed is SunTemple.Type or Sphinx.Type || Obelisk.OfType(placed) != null || Mausoleum.OfType(placed) != null)) _builder.Tool = null;
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
@@ -138,7 +139,7 @@ public partial class City : Node2D
 		_interface.BuildingPicked += type =>
 		{
 			_builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
-			if (type != SunTemple.Type || _life.HasInYards(BuildingCatalog.Sandstone)) return;
+			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasInYards(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));
 			if (!_life.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
 		};
@@ -209,6 +210,7 @@ public partial class City : Node2D
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.WhyNoObelisk = _life.WhyNoObelisk;
 		_construction.WhyNoSunTemple = _life.WhyNoSunTemple;
+		_construction.HasSandstoneForMausoleum = () => _life.HasSandstoneForMausoleum;
 		_construction.HasAllDocks = () => _life.HasAllDocks;
 		_construction.HasAllWarshipWharves = () => _life.HasAllWarshipWharves;
 		_construction.LoneFerryAt = _life.LoneFerryAt;

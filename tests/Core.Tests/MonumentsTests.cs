@@ -428,21 +428,21 @@ public class MonumentsTests
         var looks   = new HashSet<GameImage?>();
         int brought = 0, pieces = 0;
         bool wasOnScaffold = false;
-        for (int day = 0; day < 5 * 12 * 16 && !SunTemples.IsDone(Temple()); day++)
+        for (int day = 0; day < 5 * 12 * 16 && !temples.IsDone(Temple()); day++)
         {
             int before = Stock();
             Run();
             brought += Math.Max(0, before - Stock());
             looks.Add(city.Map.ImageAt(x - 3, y - 4));
-            pieces = Math.Max(pieces, SunTemple.ScaffoldAt(Temple().TempleStage).Count());
+            pieces = Math.Max(pieces, SunTemple.ScaffoldAt(Temple().PartStage).Count());
             wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
             var works = Temple().TempleWorks;
             // One thing after the other.
-            if ((works & TempleWorks.Obelisk) == 0) Assert.Equal(0, Part(TemplePart.Vestibule).TempleStage);
-            if ((works & TempleWorks.Vestibule) == 0) Assert.Equal(0, Part(TemplePart.SideWall).TempleStage);
-            if ((works & (TempleWorks.Walls | TempleWorks.Yard)) != (TempleWorks.Walls | TempleWorks.Yard)) Assert.Equal(0, Part(TemplePart.Foretemple).TempleStage);
+            if ((works & TempleWorks.Obelisk) == 0) Assert.Equal(0, Part(TemplePart.Vestibule).PartStage);
+            if ((works & TempleWorks.Vestibule) == 0) Assert.Equal(0, Part(TemplePart.SideWall).PartStage);
+            if ((works & (TempleWorks.Walls | TempleWorks.Yard)) != (TempleWorks.Walls | TempleWorks.Yard)) Assert.Equal(0, Part(TemplePart.Foretemple).PartStage);
         }
-        Assert.True(SunTemples.IsDone(Temple()), $"{temples.ProgressOf(Temple())}% {Temple().TempleWorks} {Temple().TempleStage} {Report()}");
+        Assert.True(temples.IsDone(Temple()), $"{temples.ProgressOf(Temple())}% {Temple().TempleWorks} {Temple().PartStage} {Report()}");
         Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Monument, pieces, looks.Count, wasOnScaffold));
         Assert.Equal(["sun_temple_congratulations"], news);
         Assert.Equal("57", Report());

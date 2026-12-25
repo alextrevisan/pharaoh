@@ -106,7 +106,8 @@ namespace Pharaoh.Core.GameData
             : Obelisk.OfType(type) is { } obelisk ? Asked.Contains(obelisk.Number)
             : type == SunTemple.Type ? Asked.Contains(SunTemple.Number)
             : type == Sphinx.Type ? Asked.Contains(Sphinx.Number)
-            : type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild && Asked.Any(number => number is SunTemple.Number or Sphinx.Number || Obelisk.Numbered(number) != null) ? true
+            : Mausoleum.OfType(type) is { } mausoleum ? Asked.Contains(mausoleum.Number)
+            : type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild && Asked.Any(number => number is SunTemple.Number or Sphinx.Number || Obelisk.Numbered(number) != null || Mausoleum.Has(number)) ? true
             : type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild ? Asked.Any(number => MonumentPlan.Numbered(number)?.Guilds.Contains(type) == true)
             : type == BuildingCatalog.CarpentersGuild ? Asked.Any(number => MonumentPlan.Numbered(number) is Pyramid)
             : type == BuildingCatalog.ArtisansGuild ? Asked.Any(number => number is >= FirstTomb and <= LastTomb)

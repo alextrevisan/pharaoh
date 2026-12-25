@@ -147,7 +147,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The files with the images of the complex and the monument of the city.</summary>
         internal string Complex { get; set; } = GameImage.Complexes[0];
         public string Monument { get; internal set; } = "mastaba";
-        internal string[] Site { get; set; } = GameImage.SiteOf([], 0);
+        internal string[] Site { get; set; } = GameImage.SiteOf([]);
         /// <summary>The place of an obelisk that is not carved yet among the monuments of the scenario, or -1.</summary>
         internal int SiteOf(Obelisk obelisk) => Array.IndexOf(Site, obelisk.FileAt(Obelisk.Unbuilt));
         internal void ShowSite(int place, string file) => Site[place] = file;

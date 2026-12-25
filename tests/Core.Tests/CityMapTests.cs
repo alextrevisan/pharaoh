@@ -143,8 +143,10 @@ public class CityMapTests
             (1, 0, 15769, 0x40, 8), (2, 0, 15775, 0x40, 8), (3, 0, 15778, 0x40, 8));
         Assert.Equal((new("sphinx1a", 201), new("sphinx1d", 201), new GameImage("sphinx_extra", 202)), (map.ImageAt(1, 0), map.ImageAt(2, 0), map.ImageAt(3, 0)));
 
-        map.Site = GameImage.SiteOf([34, 27], 2);
-        Assert.Equal((new("maus2_3a", 201), new("maus2_3d", 201), new GameImage("mausoleum2_extra", 202)), (map.ImageAt(1, 0), map.ImageAt(2, 0), map.ImageAt(3, 0)));
-        Assert.Equal(["obelisk_extra", "sun_temple_extra"], new[] { 22, 24 }.Select(monument => GameImage.SiteOf([monument], 0)[4]));
+        map.Site = GameImage.SiteOf([34, 27]);
+        Assert.Equal((new("maus2_1a", 201), new("maus2_1d", 201), new GameImage("mausoleum2_extra", 202)), (map.ImageAt(1, 0), map.ImageAt(2, 0), map.ImageAt(3, 0)));
+        map.ShowSite(3, Mausoleum.Numbered(27)!.FileAt(3, 2)); // each piece goes on by itself
+        Assert.Equal((new("maus2_1a", 201), new GameImage("maus2_3d", 201)), (map.ImageAt(1, 0), map.ImageAt(2, 0)));
+        Assert.Equal(["obelisk_extra", "sun_temple_extra"], new[] { 22, 24 }.Select(monument => GameImage.SiteOf([monument])[4]));
     }
 }

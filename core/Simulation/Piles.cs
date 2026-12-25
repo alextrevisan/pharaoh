@@ -74,7 +74,7 @@ namespace Pharaoh.Core.Simulation
                     .Zip(InGranary, (image, at) => new Pile(image, at.X, at.Y)).ToArray();
 
             if (Obelisk.OfType(building.Type) is { } obelisk) return OfScaffold(obelisk.ScaffoldAt(building.Stage));
-            if (building.Type == SunTemple.Type) return building.Level > 0 ? [] : OfScaffold(SunTemple.ScaffoldAt(building.TempleStage));
+            if (building.Type == SunTemple.Type) return building.Level > 0 ? [] : OfScaffold(SunTemple.ScaffoldAt(building.PartStage));
 
             var piles = new List<Pile>();
             if (OtherStocks.TryGetValue(building.Type, out var other)) Add(other, building.OtherGoods);

@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoWayToWater }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -118,6 +118,8 @@ namespace Pharaoh.Core.GameData
         public Func<Obelisk, BuildResult?>? WhyNoObelisk { get; set; }
         /// <summary>Why the city cannot build a sun temple now, or null.</summary>
         public Func<BuildResult?>? WhyNoSunTemple { get; set; }
+        /// <summary>The city has the sandstone that a mausoleum takes to begin.</summary>
+        public Func<bool>? HasSandstoneForMausoleum { get; set; }
 
         public Func<bool>? HasAllDocks { get; set; }
         /// <summary>There is no room for the warships of another wharf.</summary>
@@ -168,6 +170,8 @@ namespace Pharaoh.Core.GameData
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
             if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
+            if (Mausoleum.OfType(kind.Type) is { } mausoleum)
+                return Mausoleum.Parts.Take(Mausoleum.Pieces).Select((part, piece) => (part.X, part.Y, mausoleum.PieceAt(piece, 0), part.Size));
             return [(0, 0, ImageOf(kind, (x, y)), kind.Size)];
         }
 
@@ -192,6 +196,12 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Type == SunTemple.Type)
             {
                 foreach (var part in SunTemple.Parts)
+                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
+                yield break;
+            }
+            if (Mausoleum.OfType(tool.Kind?.Type ?? 0) != null)
+            {
+                foreach (var part in Mausoleum.Parts)
                     for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
                 yield break;
             }
@@ -545,6 +555,12 @@ namespace Pharaoh.Core.GameData
                 else PlaceSunTemple(north);
                 return;
             }
+            if (Mausoleum.OfType(kind.Type) != null)
+            {
+                if (HasSandstoneForMausoleum?.Invoke() == false) _refusal = BuildResult.NoSandstoneForMausoleum;
+                else PlaceMausoleum(north);
+                return;
+            }
             if (kind.Type == Sphinx.Type)
             {
                 for (int i = 0; i < Sphinx.Pieces; i++) PutSquare((north.X + i * Sphinx.PieceSize, north.Y), Sphinx.PieceSize, Sphinx.OnSite(i), Terrain.Building);
@@ -770,12 +786,30 @@ namespace Pharaoh.Core.GameData
                 }
                 foreach (var at in Rectangle((west, north), (west + size - 1, north + size - 1)))
                 {
-                    SplitPiece(at);
                     bool isStaked = kind is TemplePart.Vestibule or TemplePart.Foretemple or (>= TemplePart.NorthCorner and <= TemplePart.WestCorner)
                         && (at.X == west || at.X == west + size - 1) && (at.Y == north || at.Y == north + size - 1);
-                    Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
+                    MarkPart(at, isStaked);
                 }
             }
+        }
+
+        /// <summary>The floors of the four pieces are there from the start, and stakes mark the corners of the yard.</summary>
+        private void PlaceMausoleum((int X, int Y) north)
+        {
+            for (int i = 0; i < Mausoleum.Parts.Count; i++)
+            {
+                var part = Mausoleum.Parts[i];
+                var at   = (X: north.X + part.X, Y: north.Y + part.Y);
+                if (i < Mausoleum.Pieces) PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
+                else MarkPart(at, part.IsStaked);
+            }
+        }
+
+        // A cell that the works have not come to yet.
+        private void MarkPart((int X, int Y) at, bool isStaked)
+        {
+            SplitPiece(at);
+            Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
         }
 
         // The soil of a farm shows how fertile its cells are.

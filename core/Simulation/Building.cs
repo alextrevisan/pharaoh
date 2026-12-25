@@ -321,26 +321,30 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of the way into a monument: its first part.</summary>
         public int Site            { get => Get(18); set => Set(18, value); }
 
-        /// <summary>How far a mausoleum is, in its first part: 0 the floor, 1 the walls and 2 all of it.</summary>
-        public int MausoleumStage
-        {
-            get
-            {
-                uint done = ReadUInt32LittleEndian(Record[88..]);
-                return done < 0xff || (Record[100] & 0x10) == 0 ? 0 : done < 0xffff ? 1 : 2;
-            }
-        }
-        /// <summary>The size of the monument it is a part of.</summary>
+        /// <summary>The size of the monument it is a part of, or the place of the whole among those of the scenario.</summary>
         public byte MonumentSize   { get => Record[84]; set => Record[84] = value; }
 
-        /// <summary>Of a part of a sun temple: how far it is, up to <see cref="SunTemple.LastStage"/>.</summary>
-        public byte TempleStage    { get => Record[88]; set => Record[88] = value; }
+        /// <summary>Of a piece of a mausoleum: its stones that are laid, each one a bit.</summary>
+        public uint Stones         { get => ReadUInt32LittleEndian(Record[88..]); set => WriteUInt32LittleEndian(Record[88..], value); }
+        /// <summary>Of the first piece of a mausoleum: what is ready of all of it.</summary>
+        internal MausoleumWorks MausoleumWorks { get => (MausoleumWorks)Record[100]; set => Record[100] = (byte)value; }
+        /// <summary>Of a part of a mausoleum: it goes from north to south, as the map was turned when it was built.</summary>
+        public bool IsTurned       => Record[112] % 4 == 2;
+        /// <summary>Of a part of a mausoleum: where the north corner of the whole is.</summary>
+        public void SetOrigin(int x, int y)
+        {
+            WriteInt32LittleEndian(Record[104..], x);
+            WriteInt32LittleEndian(Record[108..], y);
+        }
+
+        /// <summary>Of a part of a sun temple, or of the yard of a mausoleum: how far it is, up to <see cref="SunTemple.LastStage"/>.</summary>
+        public byte PartStage      { get => Record[88]; set => Record[88] = value; }
         /// <summary>Of the first part of a sun temple: what is ready of all of it.</summary>
         public TempleWorks TempleWorks { get => (TempleWorks)Record[100]; set => Record[100] = (byte)value; }
 
-        /// <summary>Makes it a part of a sun temple that was just put on the map.</summary>
-        /// <param name="place">The one of the temple among the monuments of the scenario.</param>
-        public void StartTemple(int part, int place)
+        /// <summary>Makes it a part of a sun temple or a mausoleum that was just put on the map.</summary>
+        /// <param name="place">The one of the whole among the monuments of the scenario.</param>
+        public void StartInSite(int part, int place)
         {
             Level        = part;
             MonumentSize = (byte)place;

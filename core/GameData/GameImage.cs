@@ -30,16 +30,15 @@ namespace Pharaoh.Core.GameData
         internal const string Site = "site";
         private const int SiteFirst = 15768, SitePieces = 4, ImagesOfPiece = 2, FirstOfFile = 200;
 
-        /// <summary>The files of the pieces of a site and of its ground.</summary>
-        /// <param name="stage">How far a mausoleum is: 0 the floor, 1 the walls and 2 all of it.</param>
-        internal static string[] SiteOf(IEnumerable<int> asked, int stage)
+        /// <summary>The files of the pieces of a site, as it is when the works begin, and of its ground.</summary>
+        internal static string[] SiteOf(IEnumerable<int> asked)
         {
             string[] sphinx = ["sphinx1a", "sphinx1b", "sphinx1c", "sphinx1d"];
             return asked.FirstOrDefault(monument => monument is >= 21 and <= 27) switch
             {
                 22 or 23                       => [.. sphinx.Select((file, piece) => Obelisk.Numbered(asked.ElementAtOrDefault(piece))?.FileAt(Obelisk.Unbuilt) ?? file), "obelisk_extra"],
                 SunTemple.Number               => [.. sphinx.Select((file, piece) => asked.ElementAtOrDefault(piece) == SunTemple.Number ? SunTemple.RoughFile : file), "sun_temple_extra"],
-                var mausoleum and >= 25        => [.. "abcd".Select(piece => $"maus{mausoleum - 25}_{stage + 1}{piece}"), $"mausoleum{mausoleum - 25}_extra"],
+                var number and >= 25           => [.. Enumerable.Range(0, SitePieces).Select(piece => Mausoleum.Numbered(number)!.FileAt(piece, 0)), Mausoleum.Numbered(number)!.Extra],
                 _                              => [.. sphinx, "sphinx_extra"],
             };
         }

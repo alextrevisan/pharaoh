@@ -62,6 +62,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Obelisks _obelisks;
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
+        private readonly Mausoleums _mausoleums;
         private readonly Sphinxes _sphinxes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
@@ -161,8 +162,9 @@ namespace Pharaoh.Core.Simulation
             _obelisks    = new Obelisks(_scene, walking, _storage);
             _sleds       = new Sleds(_scene, walking, _storage);
             _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
+            _mausoleums  = new Mausoleums(_scene, walking, _storage, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _sunTemples, _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums], _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -205,6 +207,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate("sphinx");
+            };
+            _mausoleums.Finished += () =>
+            {
+                _monuments.Rate();
+                Congratulate("mausoleum");
             };
             _sunTemples.Finished += () =>
             {
@@ -622,7 +629,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
-            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild);
+            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum));
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -630,6 +637,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What keeps the city from building a sun temple now, or null.</summary>
         public BuildResult? WhyNoSunTemple() => _sunTemples.UnderWay != null ? BuildResult.SunTempleUnderWay : _sunTemples.HasSandstone ? null : BuildResult.NoSandstoneForSunTemple;
+        public bool HasSandstoneForMausoleum => _mausoleums.HasSandstone;
         /// <summary>There is some of it in the storage yards.</summary>
         public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;
 
@@ -698,6 +706,11 @@ namespace Pharaoh.Core.Simulation
                 _sphinxes.Build(cells);
                 return;
             }
+            if (Mausoleum.OfType(placed?.Type ?? 0) != null)
+            {
+                _mausoleums.Build(cells);
+                return;
+            }
             if (placed?.Type == SunTemple.Type)
             {
                 _sunTemples.Build(cells);
@@ -730,6 +743,11 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == Sphinx.Type)
             {
                 _sphinxes.Remove(building);
+                return;
+            }
+            if (building.Type == BuildingCatalog.Mausoleum)
+            {
+                _mausoleums.Remove(building);
                 return;
             }
             if (building.Type == SunTemple.Type)

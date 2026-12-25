@@ -810,18 +810,16 @@ namespace Pharaoh.Core.GameData
             if (map == null) return null;
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
-            map.Site     = GameImage.SiteOf(scenario.Monuments, StageOfMausoleum(city));
+            map.Site     = GameImage.SiteOf(scenario.Monuments);
             foreach (var building in city.Buildings())
                 if (Obelisk.OfType(building.Type) is { } obelisk) map.ShowSite(building.Level, obelisk.FileAt(building.Stage));
-                else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.TempleStage));
+                else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.PartStage));
                 else if (building.Type == Sphinx.Type) map.ShowSite(Sphinx.PieceOf(building), Sphinx.FileAt(Sphinx.PieceOf(building), city.SphinxStage));
+                else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces } && Mausoleums.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
+                    map.ShowSite(building.Level, mausoleum.FileAt(building.Level, Mausoleum.StageOf(building.Stones, (city.Building(building.Id - building.Level).MausoleumWorks & Mausoleum.ScaffoldOf(building.Level)) != 0)));
             if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
             return city;
         }
-
-        // What the first part keeps of the work done, each bit a block of the walls and of the roof, and a mark of the finished ones.
-        private static int StageOfMausoleum(SavedCity city) =>
-            city.Buildings().Where(b => b.Type == BuildingCatalog.Mausoleum && b.Level == 0).Select(b => b.MausoleumStage).FirstOrDefault();
 
         // A mission is a saved game, almost always from an earlier version.
         private static SaveFile? ReadMission(string path, int mission)
