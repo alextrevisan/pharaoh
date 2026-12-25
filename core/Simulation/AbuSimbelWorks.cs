@@ -188,7 +188,7 @@ namespace Pharaoh.Core.Simulation
                 CliffAct.Join    => (joining, frames, sides),
                 CliffAct.Measure => (measuring, frames, sides),
                 CliffAct.Carve   => (Monuments.CarvingImage, Monuments.CarvingFrames, sides),
-                CliffAct.Wait    => (Monuments.WaitingMasonImage, 1, sides),
+                CliffAct.Wait    => (isCarpenter ? Monuments.CarpenterImage + 10 : Monuments.WaitingMasonImage, 1, sides),
                 _                 => (isCarpenter ? Monuments.CarpenterImage : Monuments.StonemasonImage, Walking.Frames, sides),
             };
         }

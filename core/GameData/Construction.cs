@@ -881,7 +881,14 @@ namespace Pharaoh.Core.GameData
                 return;
             }
             for (int i = 0; i < monument.Parts.Count; i++)
-                PutSquare((handle.X + monument.Parts[i].X, handle.Y + monument.Parts[i].Y), monument.Parts[i].Size, monument.ImageAt(i, 0), Terrain.Building);
+            {
+                var part = monument.Parts[i];
+                var (west, north) = (handle.X + part.X, handle.Y + part.Y);
+                if (monument.FirstStage == 0) PutSquare((west, north), part.Size, monument.ImageAt(i, 0)!.Value, Terrain.Building);
+                else
+                    foreach (var at in Rectangle((west, north), (west + part.Size - 1, north + part.Size - 1))) // people may walk there
+                        Place(at, Terrain.OpenSite, monument.HasStake(i, (at.X - west, at.Y - north)) ? monument.StakeImage : _map.ImageAt(at.X, at.Y)!.Value);
+            }
             if (!monument.OwnsDoor) return;
             var door = (X: handle.X + monument.Door.X, Y: handle.Y + monument.Door.Y);
             SplitPiece(door);

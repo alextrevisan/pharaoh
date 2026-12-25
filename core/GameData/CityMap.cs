@@ -152,8 +152,11 @@ namespace Pharaoh.Core.GameData
         internal int SiteOf(Obelisk obelisk) => Array.IndexOf(Site, obelisk.FileAt(Obelisk.Unbuilt));
         internal void ShowSite(int place, string file) => Site[place] = file;
         // The files of the monuments of Alexandria, by the name that those of all the stages share.
-        private readonly Dictionary<string, string> _stages = AlexandrianMonument.All.ToDictionary(each => AlexandrianMonument.SharedFile(each.FileAt(0))!, each => each.FileAt(0));
-        internal void ShowStage(AlexandrianMonument monument, int stage) => _stages[AlexandrianMonument.SharedFile(monument.FileAt(0))!] = monument.FileAt(stage);
+        private readonly Dictionary<string, string> _stages = AlexandrianMonument.All.SelectMany(each => each.FilesAt(0)).ToDictionary(each => each.Name, each => each.File);
+        internal void ShowStage(AlexandrianMonument monument, int stage)
+        {
+            foreach (var (name, file) in monument.FilesAt(stage)) _stages[name] = file;
+        }
 
         private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
         {

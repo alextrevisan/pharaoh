@@ -5,8 +5,9 @@ using System.Linq;
 namespace Pharaoh.Core.GameData
 {
     /// <summary>
-    /// A monument of Alexandria: the Pharos lighthouse or the Caesareum. Each stage of the works shows all of it from another
-    /// file, and takes a mason with some sleds of stone and sometimes a carpenter, one of them at a time.
+    /// A monument of Alexandria: the Pharos lighthouse, the Library or the Caesareum. Each stage of the works shows it from other
+    /// files, and takes a mason with some sleds of stone and sometimes a carpenter, one of them at a time. Peasants clear the
+    /// ground of the Library before.
     /// </summary>
     public sealed class AlexandrianMonument
     {
@@ -37,40 +38,68 @@ namespace Pharaoh.Core.GameData
         internal (int X, int Y) Door { get; private init; }
         /// <summary>The door is a cell of the monument, on the ground.</summary>
         internal bool OwnsDoor { get; private init; }
-        /// <summary>The stage that takes granite and not marble, if any.</summary>
-        private int GraniteStage { get; init; } = -1;
-        private string File { get; init; } = "";
+        /// <summary>What it takes from a stage on. It is marble if this does not say.</summary>
+        private (int From, int Material)[] Materials { get; init; } = [];
+        /// <summary>The first stage for masons. Before it, peasants clear the ground of each part.</summary>
+        internal int FirstStage { get; private init; }
+        /// <summary>The one of each part when it is put on the map.</summary>
+        internal int StartStage => FirstStage == 0 ? 0 : 1;
+        /// <summary>The part that the places of the workers are measured from.</summary>
+        internal int Anchor { get; private init; }
+        private Source[] Sources { get; init; } = [];
+        /// <summary>What each part shows, if it is not an image of its own from the first stage on.</summary>
+        private Look[]? Looks { get; init; }
         private Task[] Tasks { get; init; } = [];
         private (int X, int Y) Corner { get; init; }
         private (int X, int Y)[] Places { get; init; } = [];
 
         private const int FirstImage = 200;
 
+        /// <summary>Files with the same images in other stages. Their names end in a number, but the first one may have none.</summary>
+        /// <param name="From">The first stage of each one, or null if there is one for every stage.</param>
+        private sealed record Source(string Name, int[]? From = null, bool IsFirstBare = false)
+        {
+            public string At(int stage)
+            {
+                int file = From == null ? stage + 1 : Math.Max(1, From.Count(first => stage >= first));
+                return file == 1 && IsFirstBare ? Name : Name + file;
+            }
+        }
+
+        /// <param name="From">The first stage that shows the image. Before it there is only bare ground.</param>
+        /// <param name="Stake">The cell of the part with a stake until its ground is cleared, if any.</param>
+        private sealed record Look(int Source, int Image, int From, (int X, int Y)? Stake = null);
+
         /// <summary>The last stage, when nobody works there any more.</summary>
         public int Finished => Tasks[^1].Stage + 1;
         /// <summary>From 0 to 100.</summary>
-        public int ProgressOf(int stage) => (stage + 1) * 100 / (Finished + 1);
-        public int MaterialAt(int stage) => stage == GraniteStage ? BuildingCatalog.Granite : BuildingCatalog.Marble;
-        public bool Takes(int material) => material == BuildingCatalog.Marble || material == BuildingCatalog.Granite && GraniteStage >= 0;
+        public int ProgressOf(int stage) => FirstStage > 0 ? stage * 100 / Finished : (stage + 1) * 100 / (Finished + 1);
+        public int MaterialAt(int stage) => Materials.LastOrDefault(each => stage >= each.From) is { Material: > 0 } found ? found.Material : BuildingCatalog.Marble;
+        public bool Takes(int material) => Enumerable.Range(FirstStage, Finished - FirstStage).Any(stage => MaterialAt(stage) == material);
         internal Task? TaskFor(int stage, bool isForCarpenter) => Tasks.FirstOrDefault(task => task.Stage == stage && task.IsForCarpenter == isForCarpenter);
 
         // ---- Images.
 
-        /// <summary>The number of an image is the same for all the stages, and the map knows the file.</summary>
-        internal string FileAt(int stage) => $"{File}{stage + 1}";
-        internal GameImage ImageAt(int part, int stage) => new(FileAt(stage), FirstImage + part);
-        public GameImage Rough => ImageAt(0, 0);
+        /// <summary>The files of a stage. The number of an image is the same in all those with one name, and the map knows which one it is.</summary>
+        internal IEnumerable<(string Name, string File)> FilesAt(int stage) => Sources.Select(source => (source.Name, source.At(stage)));
+        /// <summary>Null while the part shows only ground.</summary>
+        internal GameImage? ImageAt(int part, int stage) => Looks == null ? new(Sources[0].At(stage), FirstImage + part)
+            : Looks[part] is var look && stage >= look.From ? new(Sources[look.Source].At(stage), look.Image) : null;
+        /// <summary>It marks some corners of the ground to clear.</summary>
+        internal GameImage StakeImage => new(Sources[^1].At(0), FirstImage);
+        internal bool HasStake(int part, (int X, int Y) cell) => Looks?[part].Stake == cell;
+        public GameImage Rough => ImageAt(0, 0) ?? StakeImage;
         /// <summary>The name that its files share, if the file is of one of them.</summary>
-        internal static string? SharedFile(string file) => All.FirstOrDefault(each => file.StartsWith(each.File))?.File;
-        internal bool Has(GameImage image) => image.Archive.StartsWith(File);
+        internal static string? SharedFile(string file) => All.SelectMany(each => each.Sources).FirstOrDefault(source => file.StartsWith(source.Name))?.Name;
 
         /// <summary>All that the works may show on the map.</summary>
         public static IEnumerable<GameImage> ImagesFor(IEnumerable<int> asked) => All.Where(each => asked.Contains(each.Number)).SelectMany(each =>
-            Enumerable.Range(0, each.Finished + 1).SelectMany(stage => Enumerable.Range(0, each.Parts.Count).Select(part => each.ImageAt(part, stage))));
+            Enumerable.Range(0, each.Finished + 1).SelectMany(stage => Enumerable.Range(0, each.Parts.Count).Select(part => each.ImageAt(part, stage))).OfType<GameImage>()
+                .Concat(each.Looks == null ? [] : [each.StakeImage]).Distinct());
 
         // ---- Where the workers are.
 
-        /// <summary>Where the one who does a task is after some steps, in pixels from the left corner of the first part, and what he does there.</summary>
+        /// <summary>Where the one who does a task is after some steps, in pixels from the left corner of its anchor, and what he does there.</summary>
         internal (int X, int Y, CliffAct Act, int Side) PlaceIn(Task task, int step)
         {
             int leg = task.Starts[task.Stage % task.Starts.Count];
@@ -111,7 +140,7 @@ namespace Pharaoh.Core.GameData
 
         public static AlexandrianMonument Pharos { get; } = new()
         {
-            Type = BuildingCatalog.Pharos, Number = 28, Points = 8, Sleds = 3, Message = "lighthouse", File = "LtHouse", IsOnRock = true,
+            Type = BuildingCatalog.Pharos, Number = 28, Points = 8, Sleds = 3, Message = "lighthouse", Sources = [new("LtHouse")], IsOnRock = true,
             Parts = [(0, 0, 6)], Door = (2, 6), OwnsDoor = true, Corner = (181, 115),
             Places =
             [
@@ -139,9 +168,67 @@ namespace Pharaoh.Core.GameData
             ],
         };
 
+        public static AlexandrianMonument Library { get; } = new()
+        {
+            Type = BuildingCatalog.GreatLibrary, Number = 29, Points = 12, Sleds = 2, Message = "alex_library", FirstStage = 3, Anchor = 6,
+            Materials = [(16, BuildingCatalog.Copper), (20, BuildingCatalog.Marble)],
+            Sources =
+            [
+                new("LibMaina", [4, 7, 10, 13, 17]), new("LibMainb", [5, 8, 11, 14, 18]), new("LibMainc", [6, 9, 12, 15, 19]), new("LibExtra", [16, 20], IsFirstBare: true),
+            ],
+            Parts =
+            [
+                (-3, -4, 1), (2, -4, 1), (-3, -3, 6), (-2, 3, 4), (-2, -7, 4), (-3, 3, 1), (2, 3, 1), (-4, -2, 1), (3, -2, 1), (-5, -1, 2), (3, -1, 2), (-4, 1, 1), (3, 1, 1),
+                (-5, 4, 3), (2, 4, 3), (-5, -7, 3), (2, -7, 3), (3, 2, 2), (-5, 2, 2), (-5, -4, 2), (3, -4, 2), (-5, 1, 1), (4, 1, 1), (-5, -2, 1), (4, -2, 1),
+            ],
+            Looks =
+            [
+                new(3, 223, 16), new(3, 225, 16), new(1, 200, 5), new(0, 200, 4), new(2, 200, 6), new(3, 204, 20), new(3, 204, 20), new(3, 204, 21), new(3, 204, 21),
+                new(3, 215, 16), new(3, 217, 16), new(3, 206, 21), new(3, 206, 21), new(3, 201, 21, (0, 2)), new(3, 201, 21, (2, 2)), new(3, 219, 16, (0, 0)), new(3, 221, 16, (2, 0)),
+                new(3, 202, 21), new(3, 202, 21), new(3, 211, 16), new(3, 213, 16), new(3, 205, 21), new(3, 205, 21), new(3, 207, 16), new(3, 209, 16),
+            ],
+            Door = (0, 7), Corner = (-52, 287),
+            Places =
+            [
+                (-95, -230), (-91, -272), (-29, -318), (8, -262), (25, -290), (-61, -305), (62, -378), (101, -306), (133, -404), (225, -368), (-7, -359), (71, -284), (41, -395), (-6, -323), (230, -438), (276, -386),
+                (307, -454), (260, -425), (250, -395), (316, -402), (270, -383), (270, -462), (-106, -294), (14, -266), (-1, -297), (-4, -330), (-20, -320), (-35, -228), (-37, -291), (11, -393), (30, -354), (119, -383),
+                (119, -454), (122, -319), (162, -350), (174, -396), (243, -399), (253, -399), (269, -336), (112, -268), (342, -401), (346, -445), (289, -471), (254, -487), (209, -450), (391, -420), (-58, -225), (-47, -284),
+                (-22, -288), (3, -299), (-23, -305), (125, -267), (123, -330), (169, -336), (211, -351), (-38, -356), (-30, -408), (274, -364), (270, -427), (308, -385), (305, -446), (396, -431), (310, -481), (256, -496),
+                (149, -437), (167, -479), (191, -281), (225, -264), (435, -373), (372, -409), (405, -440), (267, -512), (224, -482), (180, -507), (-41, -407), (-12, -388), (-14, -247), (-23, -319), (62, -362), (43, -395),
+                (100, -381), (183, -390), (232, -420), (188, -476), (139, -452), (86, -452), (256, -448), (352, -500), (319, -528), (-132, -280), (175, -285), (188, -327), (238, -303), (447, -414), (355, -446), (374, -464),
+                (260, -516), (183, -554), (-40, -446), (10, -426), (-156, -281), (-153, -345), (-7, -207), (111, -208), (-18, -221), (-198, -274), (222, -284), (-54, -350), (-238, -329), (62, -174), (474, -387),            ],
+            Tasks =
+            [
+                new(3, false, 500, "0>0x0*50:1 0>1w7*50:2 1>1v0*100:3 1>2w0*50:4 2>2v4*50:5 2>3w2*50:6 3>3v6*50:7 3>1v5*80:8 1>2v7*80:4"),
+                new(4, false, 900, "0>0x0*50:1 0>104w1*50:2 104>7w0*75:4,5,4 6>8w0*50:11,7 7>6v7*90:9,9,9 7>9w0*50:12,8 8>6v5*70:9 8>9v4*150:8,8,12 9>7v6*150:10,4 6>6v2*75:3 7>7v7*75:5 8>8v3*50:6,7 9>9v5*50:8"),
+                new(5, false, 750, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>15w7*50:11,11,7 14>15w2*50:11,11,6 14>16w1*50:12,12,7 15>14w6*50:13,4,5 15>16v7*60:12,12,8 16>14v5*60:10,10,4 16>15v4*70:11,11,6 14>14v0*60:13,13,4 15>15v7*60:6,7 16>16v2*60:8,9 14>16v2*100:8,9,12"),
+                new(6, false, 600, "0>0x0*50:1,2,2 0>1w7*50:10,15,4 0>104w1*50:3 104>3w0*50:12,17,7 1>5w0*50:14,19,20 2>5w5*30:19,14,20 2>4w2*50:13,18,8 3>4w7*50:18,13,9 4>2w6*50:16,11,5 4>3w4*50:12,12,17 1>1v2*50:4,15,15 2>2m4*50:5,6,16 3>3v6*50:7,17 4>4m4*50:8,18,9 5>5m2*50:19,20 1>5m6*100:14,19 2>5m3*75:19,14 3>4m6*75:8,13,9 4>2m4*75:5,11,6 5>1m2*75:4,10,4 5>2m3*75:16,11,6"),
+                new(6, true, 400, "0>0x0*10:1 0>104w1*50:2 104>3w0*50:3 3>3b6*70:4 3>3j4*80:5 3>4w7*30:6 4>2w6*40:7 2>2b4*60:8 2>2j3*60:7"),
+                new(7, false, 1100, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>9m6*100:4 9>8v4*140:5 8>12m3*110:6 12>10m2*100:7 10>13v1*130:8 13>11m0*140:9 11>11x0*50:9"),
+                new(7, true, 450, "0>0x0*10:1 0>104w1*50:2 104>106w0*100:3 106>9w7*50:7 9>8w6*50:5 8>8b4*50:6 8>8j4*50:6 9>9b5*50:8 9>9j5*50:4"),
+                new(8, false, 900, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>19w0*60:10 16>17w5*50:8 17>16w1*50:11,4,11 17>14w5*50:7 14>21m2*80:12,13 17>18c1*50:14 18>17c1*50:5,6 19>16m5*80:11,11,11 16>21v0*60:12,13 21>16m0*60:11,11,11 21>14v6*80:7 18>20m0*50:15,9,9 20>18m0*50:14"),
+                new(8, true, 500, "0>0x0*10:1 0>104w1*50:2 104>106w0*80:3 106>19w0*60:4 19>19b0*60:5 19>19j0*80:4"),
+                new(9, false, 700, "0>0x0*50:1 0>105w6*50:2 105>22w0*50:3 22>22m2*80:4 22>105w4*50:5 105>0w2*80:6 0>23w0*80:7 23>23v2*80:8 23>23m6*80:9 23>28w5*40:10 28>28v4*80:11 28>28m6*80:10"),
+                new(9, true, 200, "0>0x0*10:1 0>27w1*30:2 27>27b0*80:3 27>27j0*80:2"),
+                new(10, false, 1300, "0>0x0*50:1 0>105w7*40:2 105>29w0*100:3 29>29m2*80:4 29>30w2*30:5 30>30m6*80:6 30>33w2*30:7 33>33m3*100:8 33>31w7*50:9 31>32c1*50:10 32>32m7*80:11 32>31c1*50:12 31>34w2*50:13 34>35c0*50:14 35>35v0*100:15 35>35m0*150:14"),
+                new(10, true, 750, "0>0x0*10:1 0>105w6*50:2 105>107w0*80:3 107>107b2*80:4 107>107j2*80:5 107>105w4*80:6 105>27w2*80:7 27>39w0*100:8 39>39b0*80:9 39>39j0*80:8"),
+                new(11, false, 900, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>40w0*60:4 40>40m6*50:5 40>45w0*50:6 45>41w6*50:7 41>41m4*50:8 41>42w6*60:9 42>42m4*50:10 42>43w5*40:11 43>43v2*50:12 43>43m2*50:13 43>44w4*50:14 44>44v2*50:15 44>44m2*50:14"),
+                new(11, true, 800, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>40w0*60:4 40>40b6*50:5 40>40j6*80:6 40>45w0*50:7 45>41w6*50:8 41>42w6*60:9 42>43w6*40:10 43>44w4*50:11 44>44b2*50:12 44>44j2*50:11"),
+                new(12, false, 600, "0>0x0*50:1 0>46w1*30:2 46>47c1*50:3 47>48w0*30:4 48>49v0*50:5 49>47w4*30:6 47>50v7*100:7 50>50m0*60:8 50>50v7*60:7"),
+                new(13, false, 1200, "0>0x0*50:1 0>104w2*60:2 104>51w0*80:3 51>52c1*80:4 52>53v7*80:5 53>54v7*80:6 54>53m6*80:7 53>52m6*80:8 52>51c1*80:9 51>104w4*80:10 104>0w6*60:11 0>105w6*60:12 105>55w0*80:13 55>56c1*80:14 56>56v1*80:15 56>56m1*80:14"),
+                new(14, false, 1000, "0>0x0*50:1 0>104w1*50:2 104>106w0*80:3 106>57w0*60:4 57>58c1*60:5 58>58v6*50:6 58>57c1*60:7 57>59w0*30:8 59>60c1*60:9 60>60v6*50:10 60>59c1*60:11 59>61w0*50:12 61>62w6*50:13 62>62m4*60:14 62>63w6*30:15 63>63m2*40:16 63>64w4*50:17 64>65c0*60:18 65>65v2*50:19 65>65m2*50:18"),
+                new(15, false, 1000, "0>0x0*50:1 0>104w1*50:2 104>66w0*80:3 66>66v0*50:4 66>67v2*60:5 67>68v0*200:6 68>69v6*70:6"),
+                new(16, false, 760, "0>0x0*50:1 0>89w7*50:2 89>89v0*90:3 89>89m0*90:4 89>76w2*50:5 76>76v4*90:6 76>76m4*90:7 76>77c1*70:8 77>78v6*90:9 78>77v6*90:8"),
+                new(17, false, 690, "0>0x0*50:1 0>76w0*50:2 76>77c1*70:3 77>78w0*60:4 78>79w7*30:5 79>80v0*80:6 80>81v7*80:7 81>82v6*80:8 82>83w6*30:9 83>84v6*80:10 84>85v7*80:10"),
+                new(18, false, 580, "0>0x0*50:1 0>76w0*50:2 76>77c1*70:3 77>78w0*60:4 78>80w0*30:5 80>81w1*40:6 81>82w0*40:7 82>86w7*40:8 86>87v6*80:9 87>88w6*40:10 88>72v6*80:11 72>72x0*50:11"),
+                new(19, false, 600, "0>0x0*50:1 0>104w1*50:2 104>90w0*80:3 90>91c1*50:4 91>92v0*80:5 92>93v6*130:6 93>94v0*80:7 94>95w0*20:8 95>95v4*80:8"),
+                new(20, false, 430, "0>0x0*50:1 0>100w6*50:2 100>101v7*90:3 101>100w3*50:4 100>0w2*50:5 0>102w1*50:6 102>103v1*90:6"),
+            ],
+        };
+
         public static AlexandrianMonument Caesareum { get; } = new()
         {
-            Type = BuildingCatalog.Caesareum, Number = 30, Points = 10, Sleds = 2, Message = "caesareum", File = "caesareum", GraniteStage = 18,
+            Type = BuildingCatalog.Caesareum, Number = 30, Points = 10, Sleds = 2, Message = "caesareum", Sources = [new("caesareum")], Materials = [(18, BuildingCatalog.Granite)],
             Parts = [(-7, -7, 5), (-7, -2, 5), (-7, 3, 5), (-2, -7, 5), (-2, -2, 5), (-2, 3, 5), (3, -7, 5), (3, -2, 5), (3, 3, 5)], Door = (1, 8), Corner = (154, 397),
             Places =
             [
@@ -183,7 +270,7 @@ namespace Pharaoh.Core.GameData
             ],
         };
 
-        public static IReadOnlyList<AlexandrianMonument> All { get; } = [Pharos, Caesareum];
+        public static IReadOnlyList<AlexandrianMonument> All { get; } = [Pharos, Library, Caesareum];
         public static AlexandrianMonument? OfType(int type) => All.FirstOrDefault(each => each.Type == type);
         public static AlexandrianMonument? Numbered(int number) => All.FirstOrDefault(each => each.Number == number);
     }

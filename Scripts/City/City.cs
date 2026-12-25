@@ -145,6 +145,7 @@ public partial class City : Node2D
 			{
 				if (!_life.HasInYards(BuildingCatalog.Marble)) _interface.Warn(GameText.Get(Warnings, 240, "This monument needs marble"));
 				if (alexandrian.Takes(BuildingCatalog.Granite) && !_life.HasInYards(BuildingCatalog.Granite)) _interface.Warn(GameText.Get(Warnings, 246, "This monument needs granite"));
+				if (alexandrian.Takes(BuildingCatalog.Copper) && !_life.HasInYards(BuildingCatalog.Copper)) _interface.Warn(GameText.Get(Warnings, 239, "This monument needs copper"));
 			}
 			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasInYards(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));

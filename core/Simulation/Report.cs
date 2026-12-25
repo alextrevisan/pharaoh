@@ -461,7 +461,7 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutAlexandrian(CityScene scene, Building part)
         {
-            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noGranite = 25, noMarble = 26, marbleIsKept = 101, graniteIsKept = 102, noWay = 149;
+            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noGranite = 25, noMarble = 26, noCopper = 29, marbleIsKept = 101, graniteIsKept = 102, copperIsKept = 104, noWay = 149;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
             var works = new AlexandrianWorks(scene, walking, storage, new Sleds(scene, walking, storage));
             var whole = works.WholeOf(part);
@@ -469,13 +469,19 @@ namespace Pharaoh.Core.Simulation
             int stage = whole.PartStage;
             int progress = kind == AlexandrianMonument.Pharos
                 ? stage switch { 0 => 133, 1 => 134, < 4 => 135, 4 => 136, < 7 => 137, 7 => 138, 8 => 139, _ => 140 }
+                : kind == AlexandrianMonument.Library
+                ? stage switch { < 3 => 114, < 6 => 115, < 9 => 116, < 12 => 117, < 16 => 118, < 20 => 119, 20 => 120, _ => 121 }
                 : stage switch { 0 => 123, < 6 => 124, < 9 => 125, < 12 => 126, < 14 => 127, < 17 => 128, 17 => 129, 18 => 130, _ => 131 };
             int line = AlexandrianWorks.IsDone(whole) ? progress
                 : AlexandrianWorks.RoadTo(whole) == null ? noWay
-                : works.MissingFor(whole) is { } material && (scene.City.Commerce.IsStockpiled(material) || storage.StockOf(material) < Sleds.Units) ? material == BuildingCatalog.Granite
-                    ? scene.City.Commerce.IsStockpiled(material) ? graniteIsKept : noGranite : scene.City.Commerce.IsStockpiled(material) ? marbleIsKept : noMarble
-                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Has(BuildingCatalog.WorkCamp) ? noCamp
-                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Works(BuildingCatalog.WorkCamp, Farming.Peasant) ? noPeasants
+                : works.MissingFor(whole) is { } material && (scene.City.Commerce.IsStockpiled(material) || storage.StockOf(material) < Sleds.Units) ? (material, scene.City.Commerce.IsStockpiled(material)) switch
+                {
+                    (BuildingCatalog.Granite, var isKept) => isKept ? graniteIsKept : noGranite,
+                    (BuildingCatalog.Copper, var isKept)  => isKept ? copperIsKept : noCopper,
+                    (_, var isKept)                       => isKept ? marbleIsKept : noMarble,
+                }
+                : (AlexandrianWorks.IsClearing(whole) || AlexandrianWorks.Needs(whole, Monuments.Stonemason)) && !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : (AlexandrianWorks.IsClearing(whole) || AlexandrianWorks.Needs(whole, Monuments.Stonemason)) && !Works(BuildingCatalog.WorkCamp, Farming.Peasant) ? noPeasants
                 : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
                 : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Works(BuildingCatalog.StonemasonsGuild, Monuments.Stonemason) ? noMasons
                 : AlexandrianWorks.Needs(whole, Monuments.Carpenter) && !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
