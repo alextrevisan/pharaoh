@@ -6,14 +6,17 @@ using static Pharaoh.Core.GameData.BuildingCatalog;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>A pile of goods over a building: number in the general images and place from the corner of the cell that shows the building.</summary>
-    public readonly record struct Pile(int Image, int X, int Y);
+    /// <summary>A pile of goods over a building, or the mark of what emptied a house: the image and its place from the corner of the cell that shows the building.</summary>
+    public readonly record struct Pile(int Image, int X, int Y, string Archive = "Pharaoh_General");
 
     /// <summary>What a building shows of the goods that it holds.</summary>
     internal static class Piles
     {
         /// <summary>One image for each load, up to the last one. Each has everything that is there.</summary>
         private readonly record struct Stock(int First, int Last, int X, int Y);
+
+        // Over the houses that nobody dares to live in.
+        private static readonly Pile Skull = new(1714, 18, -32), Frogs = new(834, 18, -32, "Expansion");
 
         // First image of each resource.
         private const int Papyrus = 1526, Beer = 1504, Linen = 1509, Gems = 1514, Weapons = 1498, Wood = 1516, Copper = 1531, Straw = 1496,
@@ -58,6 +61,7 @@ namespace Pharaoh.Core.Simulation
 
         public static IReadOnlyList<Pile> Of(Building building)
         {
+            if (building.IsHouse) return building.Misfortune switch { Misfortune.Sickness => [Skull], Misfortune.Frogs => [Frogs], _ => [] };
             if (building.Type == Granary)
                 return Enumerable.Range(1, Building.FoodKinds).SelectMany(food => Enumerable.Repeat(FirstFood + food - 1, PilesOf(building.GranaryStock(food))))
                     .Zip(InGranary, (image, at) => new Pile(image, at.X, at.Y)).ToArray();

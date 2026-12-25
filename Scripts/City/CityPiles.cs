@@ -6,10 +6,9 @@ using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
-/// <summary>The goods that the buildings hold, with a Sprite2D for each pile.</summary>
+/// <summary>The goods that the buildings hold and the marks of the empty houses, with a Sprite2D for each pile.</summary>
 public partial class CityPiles : Node2D
 {
-	private const string Archive = "Data/Pharaoh_General.sg3";
 	// Enough to come after the building itself, and before what is in the next row.
 	private const float OverBuilding = 0.5f;
 
@@ -42,7 +41,7 @@ public partial class CityPiles : Node2D
 		foreach (var pile in piles)
 			node.AddChild(new Sprite2D
 			{
-				Texture  = SGImageLoader.LoadImage(Archive, pile.Image),
+				Texture  = SGImageLoader.LoadImage($"Data/{pile.Archive}.sg3", pile.Image),
 				Centered = false,
 				Offset   = CityAnimations.SingleCell + new Vector2(pile.X, pile.Y - OverBuilding),
 			});

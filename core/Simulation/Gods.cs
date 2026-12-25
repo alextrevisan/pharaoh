@@ -354,7 +354,10 @@ namespace Pharaoh.Core.Simulation
             {
                 left -= house.Population;
                 if (left < 0) return;
-                if (Toss()) health.Empty(house, FrogsMonths);
+                if (!Toss()) continue;
+                var fled = house;
+                health.Empty(fled, FrogsMonths);
+                fled.Misfortune = Misfortune.Frogs;
             }
         }
 

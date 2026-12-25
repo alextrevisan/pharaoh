@@ -188,7 +188,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in _city.Buildings().Where(b => b.IsHouse && b.MonthsShut > 0))
             {
                 var house = each;
-                if (--house.MonthsShut == 0) house.IsSick = false;
+                if (--house.MonthsShut == 0) house.Misfortune = Misfortune.None;
             }
         }
 

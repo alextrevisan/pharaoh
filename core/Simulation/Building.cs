@@ -4,6 +4,9 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
 {
+    /// <summary>Why nobody lives in a house for some months.</summary>
+    internal enum Misfortune : byte { None = 0, Sickness = 1, Frogs = 2 }
+
     /// <summary>What a water lift does: it has no water, it has some to raise, or raises it.</summary>
     internal enum LiftState : byte { Dry = 0, Working = 1, Ready = 2 }
 
@@ -209,7 +212,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Months until people come back after a disease or the frogs drove them out.</summary>
         public int MonthsShut      { get => GetInt(240); set => SetInt(240, value); }
         /// <summary>The people died of a disease, and nobody lives there yet.</summary>
-        public bool IsSick         { get => Record[135] != 0; set => Record[135] = value ? (byte)1 : (byte)0; }
+        public bool IsSick         { get => Misfortune == Misfortune.Sickness; set => Misfortune = value ? Misfortune.Sickness : Misfortune.None; }
+        /// <summary>What drove the people out of the house.</summary>
+        public Misfortune Misfortune { get => (Misfortune)Record[135]; set => Record[135] = (byte)value; }
         /// <summary>The risks grow every month, and at the worst one the people die.</summary>
         public const int WorstRisk = 1000;
         public int MalariaRisk     { get => GetInt(232); set => SetInt(232, Math.Clamp(value, 0, WorstRisk)); }

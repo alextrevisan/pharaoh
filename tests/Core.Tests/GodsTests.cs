@@ -112,6 +112,7 @@ public class GodsTests
         house.Population = 7;
         _life.Gods.Act(Gods.Bast, Deed.Displeasure);
         Assert.Equal((0, 2, 993), (house.Population, house.MonthsShut, _city.Population));
+        Assert.Equal(Misfortune.Sickness, house.Misfortune);
         Assert.Equal([294], _messages);
     }
 

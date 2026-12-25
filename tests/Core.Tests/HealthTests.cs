@@ -97,6 +97,17 @@ public class HealthTests
         Assert.Equal(50 - 45 + 2 * 15 + 16 - 1, house.MalariaRisk);
     }
 
+    [Theory]
+    [InlineData(Misfortune.Sickness, "Pharaoh_General", 1714)]
+    [InlineData(Misfortune.Frogs, "Expansion", 834)]
+    internal void AMarkOverAHouseShowsWhatEmptiedIt(Misfortune misfortune, string archive, int image)
+    {
+        var house = AddHouse(5);
+        Assert.Empty(Piles.Of(house));
+        house.Misfortune = misfortune;
+        Assert.Equal((archive, image), (Piles.Of(house).Single().Archive, Piles.Of(house).Single().Image));
+    }
+
     [Fact]
     public void DiseaseKillsAHouseForSomeMonths()
     {
@@ -107,9 +118,11 @@ public class HealthTests
         Assert.Equal([Disaster.Disease], _disasters);
         Assert.Equal((0, true, 0, 1995), (house.Population, house.IsSick, house.DiseaseRisk, _city.Population));
         Assert.Equal((5, false), (neighbour.Population, neighbour.IsSick));
+        Assert.Equal([(house.X, house.Y)], _life.VisiblePiles().Select(mark => mark.At)); // the skull
 
         _life.Health.TurnMonth();
         Assert.Equal((0, false), (house.MonthsShut, house.IsSick));
+        Assert.Empty(_life.VisiblePiles());
     }
 
     [Fact]
