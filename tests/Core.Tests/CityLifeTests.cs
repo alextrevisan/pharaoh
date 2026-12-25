@@ -204,6 +204,49 @@ public class CityLifeTests
         }
     }
 
+    /// <summary>Someone from the conservatory plays all the way to the stage, and whoever walks past houses finds workers for the place they left.</summary>
+    [Fact]
+    public void WhoeverPassesByServesTheHousesAndFindsWorkers()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Conservatory, 16, 7));
+        var school = city.Buildings().Single(b => b.Type == BuildingCatalog.Conservatory);
+        for (int i = 0; i < 20 * SavedCity.StepsPerDay && school.Workers == 0; i++) life.Advance();
+        var musician = city.NewFigure()!.Value;
+        (musician.Type, musician.Action, musician.Building, musician.At) = (16, (FigureAction)10, school.Id, (12, 10));
+        musician.Progress  = Figure.CellLength - 1;
+        school.HousesFound = 10;
+        int before = city.Buildings().Count(b => b is { IsHouse: true, Musicians: > 0 });
+        life.Advance();
+        Assert.Equal(0, before);
+        Assert.Contains(city.Buildings(), b => b is { IsHouse: true, Musicians: > 0 });
+        Assert.True(school.HousesFound > 10);
+    }
+
+    /// <summary>Most places are content with few houses, and those that send someone to the streets wait for them before looking for workers.</summary>
+    [Theory]
+    [InlineData(BuildingCatalog.Physician, 60, false, false)]
+    [InlineData(BuildingCatalog.Physician, 40, false, true)]
+    [InlineData(BuildingCatalog.Physician, 40, true, false)]
+    [InlineData(BuildingCatalog.Granary, 90, false, true)]
+    public void LooksForWorkersWhenItKnowsFewHouses(int type, int houses, bool isOut, bool looks)
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, Place(construction, type, 16, 10 - BuildingCatalog.Find(type)!.Size));
+        var place = city.Buildings().Single(b => b.Type == type);
+        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        foreach (var figure in city.Figures().Where(f => f.Building == place.Id).ToArray()) city.DeleteFigure(figure);
+        (place.Recruiter, place.Walker, place.HousesFound) = (0, 0, houses);
+        if (isOut)
+        {
+            var someone = city.NewFigure()!.Value;
+            (someone.Type, someone.Building) = (255, place.Id); // nobody that moves
+            place.Walker = someone.Id;
+        }
+        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.Equal(looks, place.Recruiter != 0);
+    }
+
     [Fact]
     public void MusiciansAndHealersServeTheHouses()
     {

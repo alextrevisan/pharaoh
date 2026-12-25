@@ -40,8 +40,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a house, from 0. Goes along with the type.</summary>
         public int Level           { get => Get(18); set => Set(18, value); }
         public int Sequence        { get => Get(22); set => Set(22, value); }
-        /// <summary>Inhabited houses its recruiters walked past lately, up to 300.</summary>
+        /// <summary>Inhabited houses that whoever left it walked past lately, up to 300. Each cell of a house counts.</summary>
         public int HousesFound     { get => Get(24); set => Set(24, value); }
+        private const int MostHouses = 300;
+        public void Find(int houses) => HousesFound = Math.Min(MostHouses, HousesFound + houses);
         /// <summary>Its part of all the houses found by its sector, out of 10000.</summary>
         public int ShareOfHouses   { get => Get(26); set => Set(26, value); }
         public int Population      { get => Get(28); set => Set(28, value); }

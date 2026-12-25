@@ -17,6 +17,7 @@ namespace Pharaoh.Core.Simulation
         public const FigureAction Performing = (FigureAction)12;
         private const FigureAction ToStage = (FigureAction)10;
         private const byte DaysOfShow = 32;
+        private const int Reach = 2;
 
         /// <summary>Those who learn in a school and perform on some kinds of stages.</summary>
         private sealed record Performer(int School, int Figure, int Image, Pace Pace, params int[] Stages);
@@ -108,6 +109,7 @@ namespace Pharaoh.Core.Simulation
         {
             var school = _city.Building(performer.Building);
             bool lost  = !school.InUse || !Performers.ContainsKey(school.Type);
+            if (!lost && Walking.IsAtCrossing(performer)) Entertain(performer, school);
             if (!lost && walking.Walk(performer))
             {
                 Walking.Animate(performer, Performers[school.Type].Image);
@@ -126,6 +128,19 @@ namespace Pharaoh.Core.Simulation
                 }
             }
             _city.DeleteFigure(performer);
+        }
+
+        /// <summary>The houses on the way to the stage enjoy it as much as those on the walks of the stage.</summary>
+        private void Entertain(Figure performer, Building school)
+        {
+            foreach (var (found, cells) in scene.CellsAround(performer.At, Reach).Where(found => found.Building is { IsHouse: true, Population: > 0 }))
+            {
+                var house = found;
+                school.Find(cells);
+                if (performer.Type == Juggler) house.Jugglers = Services.Full;
+                else if (performer.Type == Musician) house.Musicians = Services.Full;
+                else house.Dancers = Services.Full;
+            }
         }
 
         private static void CountShows(Building stage) =>

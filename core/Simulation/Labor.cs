@@ -13,9 +13,15 @@ namespace Pharaoh.Core.Simulation
     {
         private const int Working = 60; // percentage of the adults
         private const int FirstWorkingAge = 20, LastWorkingAge = 49;
-        private const int MostHouses = 300, FewHouses = 100;
+        private const int FewHouses = 50, FewHousesForSome = 100;
         private const int RoamLength = 384, RecruiterImage = 10591;
         private const int WholeShare = 10000;
+
+        private static readonly HashSet<int> NeedsMoreHouses =
+        [
+            BuildingCatalog.Police, BuildingCatalog.Architect, BuildingCatalog.Firehouse, BuildingCatalog.Courthouse, BuildingCatalog.StorageYard,
+            BuildingCatalog.Granary, BuildingCatalog.Recruiter, BuildingCatalog.Academy, BuildingCatalog.HuntingLodge,
+        ];
 
         // When there are too few and the player set no priorities: how many each sector takes at a time.
         private static readonly (Sector Sector, int Workers)[] Turns =
@@ -98,7 +104,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Sends someone to look for houses, unless there is one out already or enough houses are known.</summary>
         public void SendRecruiter(Building building)
         {
-            if (_city.Population == 0 || building.HousesFound > FewHouses || building.Recruiter != 0 || EmployeesOf(building) == 0
+            if (_city.Population == 0 || building.HousesFound > (NeedsMoreHouses.Contains(building.Type) ? FewHousesForSome : FewHouses)
+                || building.Recruiter != 0 || Services.IsWaiting(building) || EmployeesOf(building) == 0
                 || walking.Appear(Figure.Recruiter, building.Road, FigureAction.Roaming) is not { } figure) return;
             building.Recruiter = figure.Id;
             figure.Image = RecruiterImage;
@@ -114,7 +121,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (Walking.IsAtCrossing(figure))
-                building.HousesFound = Math.Min(MostHouses, building.HousesFound + HousesAround(figure.At)
+                building.Find(HousesAround(figure.At)
                     // With no way to the first road, the original looks around twice before setting out.
                     * (figure is { Action: FigureAction.Roaming, IsWandering: true, RoamLength: 0 } ? 2 : 1));
             if (!walking.Patrol(figure, building, FigureAction.Roaming))

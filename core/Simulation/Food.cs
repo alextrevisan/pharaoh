@@ -264,8 +264,11 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (Walking.IsAtCrossing(trader)) // on the way back too
-                foreach (var house in scene.BuildingsAround(trader.At.X, trader.At.Y, 1, Reach).Where(b => b is { IsHouse: true, Population: > 0 }))
+                foreach (var (house, cells) in scene.CellsAround(trader.At, Reach).Where(found => found.Building is { IsHouse: true, Population: > 0 }))
+                {
+                    bazaar.Find(cells);
                     Sell(bazaar, house);
+                }
             if (walking.Patrol(trader, bazaar, FigureAction.Roaming)) Walking.Animate(trader, TraderImage);
             else
             {
