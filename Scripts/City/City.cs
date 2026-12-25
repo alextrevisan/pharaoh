@@ -367,7 +367,7 @@ public partial class City : Node2D
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
-			else if (_interface.Category >= 0) _interface.Select(-1);
+			else if (_interface.CloseMenu()) return;
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
 				Inform(cell);
 		}
@@ -379,7 +379,7 @@ public partial class City : Node2D
 		{
 			if (_builder.Cancel()) return;
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
-			else if (_interface.Category >= 0) _interface.Select(-1);
+			else if (_interface.CloseMenu()) return;
 			else Leave();
 		}
 	}

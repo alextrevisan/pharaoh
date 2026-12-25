@@ -80,6 +80,7 @@ public partial class CityInterface : Control
 	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
 	private BuildMenu _buildMenu;
+	private OverlayList _overlays;
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
 	private TextureButton[][] _categories;
@@ -93,7 +94,9 @@ public partial class CityInterface : Control
 
 		_buildMenu  = GetNode<BuildMenu>("%BuildMenu");
 		_buildMenu.Picked += type => BuildingPicked?.Invoke(type);
-		_buildMenu.OverlayPicked += overlay => OverlayPicked?.Invoke(overlay);
+		_overlays = GD.Load<PackedScene>("res://Ui/overlay_menu.tscn").Instantiate<OverlayList>();
+		_buildMenu.AddSibling(_overlays);
+		_overlays.Picked += overlay => OverlayPicked?.Invoke(overlay);
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
@@ -159,14 +162,14 @@ public partial class CityInterface : Control
 
 	private void ToggleOverlays()
 	{
-		bool isOpen = _buildMenu.Visible && Category < 0;
+		bool isOpen = _overlays.Visible;
 		Select(-1);
-		if (!isOpen) _buildMenu.OpenOverlays();
+		_overlays.Visible = !isOpen;
 	}
 
 	/// <summary>The button has the name of the overlay that is on.</summary>
 	public void ShowOverlay(Overlay overlay) =>
-		GetNode<Label>("%Overlays").Text = overlay == Overlay.Normal ? GameText.Get(6, 4, "Overlays") : BuildMenu.NameOf(overlay);
+		GetNode<Label>("%Overlays").Text = overlay == Overlay.Normal ? GameText.Get(6, 4, "Overlays") : OverlayList.NameOf(overlay);
 
 	/// <summary>Chooses the building category, or none with -1.</summary>
 	public void Select(int category)
@@ -178,7 +181,16 @@ public partial class CityInterface : Control
 		if (category >= 0 && category < Pictures.Length) GetNode<TextureRect>("%Picture").Texture = Pictures[category];
 		if (category > BuildingMenu.ClearLand) _buildMenu.Open(BuildingMenu.For(category, _isAllowed), _priceOf);
 		else _buildMenu.Close();
+		_overlays.Hide();
 		CategoryChanged?.Invoke();
+	}
+
+	/// <summary>Closes the menu that is open and puts the tool away. False if there was nothing to close.</summary>
+	public bool CloseMenu()
+	{
+		if (Category < 0 && !_overlays.Visible) return false;
+		Select(-1);
+		return true;
 	}
 
 	/// <summary>Tells which buildings the city may have now, and what they cost.</summary>
@@ -252,12 +264,16 @@ public partial class CityInterface : Control
 		AreaChanged?.Invoke();
 	}
 
-	/// <summary>The menu stays beside whichever panel is open.</summary>
+	/// <summary>The menus stay beside whichever panel is open.</summary>
 	private void PlaceBuildMenu()
 	{
 		float width = _buildMenu.OffsetRight - _buildMenu.OffsetLeft;
-		_buildMenu.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft - MenuGap;
+		float right = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
+		_buildMenu.OffsetRight = right - MenuGap;
 		_buildMenu.OffsetLeft  = _buildMenu.OffsetRight - width;
+
+		width = _overlays.OffsetRight - _overlays.OffsetLeft;
+		(_overlays.OffsetLeft, _overlays.OffsetRight) = (right - width, right);
 	}
 
 	/// <summary>Opens the information panel over the city. Time stops until it closes.</summary>
