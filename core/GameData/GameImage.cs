@@ -80,6 +80,7 @@ namespace Pharaoh.Core.GameData
             // The complex of the city.
             (Complexes[0],      15792, 15829, 15592),
             ("TombThut",        24226, 24386, 24026),
+            ("AbuSimbel",       24387, 24456, 24187),
             ("TombTut",         24457, 24641, 24257),
             ("TombSeti",        24642, 24866, 24442),
             ("TombRam",         24867, 25139, 24667),

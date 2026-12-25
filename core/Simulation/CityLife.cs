@@ -64,6 +64,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SunTemples _sunTemples;
         private readonly Mausoleums _mausoleums;
         private readonly RoyalTombs _tombs;
+        private readonly AbuSimbelWorks _abuSimbel;
         private readonly Sphinxes _sphinxes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
@@ -165,8 +166,9 @@ namespace Pharaoh.Core.Simulation
             _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
             _mausoleums  = new Mausoleums(_scene, walking, _storage, _sleds);
             _tombs       = new RoyalTombs(_scene, walking, _storage, _sleds);
+            _abuSimbel   = new AbuSimbelWorks(_scene, walking, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs], _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel], _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -219,6 +221,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate(tomb == RoyalTomb.Small ? "smalltomb" : tomb == RoyalTomb.Medium ? "medtomb" : tomb == RoyalTomb.Large ? "largetomb" : "grandtomb");
+            };
+            _abuSimbel.Finished += () =>
+            {
+                _monuments.Rate();
+                Congratulate("abu_simbel");
             };
             _sunTemples.Finished += () =>
             {
@@ -473,11 +480,11 @@ namespace Pharaoh.Core.Simulation
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
                 _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height)).Concat(OnScaffold());
 
-        // Whoever works on an obelisk or a sphinx is not in any cell.
+        // Whoever works on an obelisk, a sphinx or a scaffold is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()
         {
             if (!_overlays.IsWholeCity) yield break;
-            var workers = _sphinxes.OnStone();
+            var workers = _sphinxes.OnStone().Concat(_abuSimbel.OnScaffold());
             if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } onScaffold) workers = workers.Append(onScaffold);
             foreach (var worker in workers)
                 yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
@@ -514,9 +521,9 @@ namespace Pharaoh.Core.Simulation
 
         public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm)));
 
-        /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
+        /// <summary>The ramps and scaffolds of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps().Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.LayersUnder(_city, each.Part), each.Ramp));
+            _monuments.Ramps().Concat(_abuSimbel.Scaffolds()).Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.LayersUnder(_city, each.Part), each.Ramp));
 
         /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
         public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.LayersUnder(city, city.Building(id)) : 0;
@@ -656,7 +663,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
             && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum))
-            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb));
+            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild);
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -743,6 +750,11 @@ namespace Pharaoh.Core.Simulation
                 _tombs.Build(tomb, cells);
                 return;
             }
+            if (placed?.Type == AbuSimbel.Type)
+            {
+                _abuSimbel.Build(cells);
+                return;
+            }
             if (placed?.Type == SunTemple.Type)
             {
                 _sunTemples.Build(cells);
@@ -785,6 +797,11 @@ namespace Pharaoh.Core.Simulation
             if (RoyalTomb.OfType(building.Type) != null)
             {
                 _tombs.Remove(building);
+                return;
+            }
+            if (building.Type == AbuSimbel.Type)
+            {
+                _abuSimbel.Remove(building);
                 return;
             }
             if (building.Type == SunTemple.Type)

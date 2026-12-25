@@ -398,6 +398,16 @@ namespace Pharaoh.Core.Simulation
             Record[156] = (byte)look;
         }
 
+        // ---- Of a part of Abu Simbel.
+
+        /// <summary>The piece of work that the whole is at, which every part knows.</summary>
+        internal int CliffStage   { get => ReadInt32LittleEndian(Record[84..]); set => WriteInt32LittleEndian(Record[84..], value); }
+        /// <summary>Of the first part: who works there, or zero.</summary>
+        internal int CliffWorker  { get => ReadInt32LittleEndian(Record[92..]); set => WriteInt32LittleEndian(Record[92..], value); }
+        /// <summary>Of the first part: a scaffold stands.</summary>
+        internal bool HasScaffold(int scaffold) => Record[97 + scaffold] != 0;
+        internal void SetScaffold(int scaffold, bool stands) => Record[97 + scaffold] = stands ? (byte)1 : (byte)0;
+
         /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
         public void StartPart(MonumentPlan plan, int part, GroundStage stage)
         {

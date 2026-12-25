@@ -205,6 +205,12 @@ namespace Pharaoh.Core.GameData
                     for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
                 yield break;
             }
+            if (tool.Kind?.Type == AbuSimbel.Type)
+            {
+                foreach (var part in AbuSimbel.Parts)
+                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
+                yield break;
+            }
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb)
             {
                 foreach (var part in tomb.Parts)
@@ -243,6 +249,9 @@ namespace Pharaoh.Core.GameData
             }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
+            if (tool.Kind?.Type == AbuSimbel.Type)
+                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                    && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
             if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
@@ -274,6 +283,13 @@ namespace Pharaoh.Core.GameData
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             bool crosses = VenueAt(tool.Kind.Type, x, y) != null && (tool.Kind.Type != BuildingCatalog.FestivalSquare || IsWideCrossing(x, y, tool.Kind.Size));
             return cells.Select(at => crosses && (HasRoad(at) ? IsRoadOrPreview(at) && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 : IsFree(tool, at.X, at.Y))).ToArray();
+        }
+
+        // The cells come part by part.
+        private static bool IsOnTerrace(int cell)
+        {
+            int first = AbuSimbel.Parts.Take(AbuSimbel.Terrace).Sum(part => part.Size * part.Size);
+            return cell >= first && cell < first + AbuSimbel.Parts[AbuSimbel.Terrace].Size * AbuSimbel.Parts[AbuSimbel.Terrace].Size;
         }
 
         /// <summary>A tomb goes in a cliff, and its entrance beside it, where people can come to it.</summary>
@@ -559,6 +575,17 @@ namespace Pharaoh.Core.GameData
                 foreach (var piece in Gatehouse.PiecesOf(_tool.IsTurned, Patron))
                     PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
                 Cost = _models[kind.Type].Cost;
+                return;
+            }
+            if (kind.Type == AbuSimbel.Type)
+            {
+                if (!FreeCells(_tool, north.X, north.Y).All(free => free))
+                {
+                    _refusal = cells.Where((at, i) => !IsOnTerrace(i)).All(at => Cliffs.Has(_map, at.X, at.Y)) ? BuildResult.NoWayIn : BuildResult.NotInCliff;
+                    return;
+                }
+                for (int i = 0; i < AbuSimbel.Parts.Count; i++)
+                    PutSquare((north.X + AbuSimbel.Parts[i].X, north.Y + AbuSimbel.Parts[i].Y), AbuSimbel.Parts[i].Size, AbuSimbel.ImageOf(i, 0), Terrain.Building);
                 return;
             }
             if (RoyalTomb.OfType(kind.Type) is { } tomb)

@@ -96,6 +96,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == Sphinx.Type) return AboutSphinx(scene);
             if (building.Type == BuildingCatalog.Mausoleum) return AboutMausoleum(scene, building);
             if (RoyalTomb.OfType(building.Type) != null) return AboutTomb(scene, building);
+            if (building.Type == AbuSimbel.Type) return AboutAbuSimbel(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -436,6 +437,25 @@ namespace Pharaoh.Core.Simulation
 
             bool Has(int guild)        => scene.City.Buildings().Any(b => b.Type == guild);
             bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+        }
+
+        private static Report AboutAbuSimbel(CityScene scene, Building part)
+        {
+            const int foreman = 12, noMasonsGuild = 14, noCarpentersGuild = 16, noMasons = 18, noCarpenters = 20, working = 141, complete = 142, noWay = 149;
+            var walking = new Walking(scene);
+            var works   = new AbuSimbelWorks(scene, walking, new Sleds(scene, walking, new Storage(scene)));
+            var whole   = works.WholeOf(part);
+            int line = AbuSimbelWorks.IsDone(whole) ? complete
+                : works.RoadTo(whole) == null ? noWay
+                : AbuSimbelWorks.Needs(whole, Monuments.Stonemason) ? WhatIsMissing(BuildingCatalog.StonemasonsGuild, Monuments.Stonemason, noMasonsGuild, noMasons)
+                : WhatIsMissing(BuildingCatalog.CarpentersGuild, Monuments.Carpenter, noCarpentersGuild, noCarpenters);
+            return new Report(new GameTextLine(MonumentNames, AbuSimbel.Number), [Line(Foreman, line)], [Line(Foreman, foreman)]);
+
+            int WhatIsMissing(int guild, int worker, int noGuild, int nobody)
+            {
+                var guilds = scene.City.Buildings().Where(b => b.Type == guild).ToArray();
+                return guilds.Length == 0 ? noGuild : guilds.All(b => b.Workers == 0) && !scene.City.Figures().Any(f => f.Type == worker) ? nobody : working;
+            }
         }
 
         private static Report AboutSunTemple(CityScene scene, Building part)
