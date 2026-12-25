@@ -70,6 +70,31 @@ public class WoodAndBricksTests
         }
     }
 
+    [Fact]
+    public void AWoodCutterThatLosesItsMenSendsOthers()
+    {
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
+        Days(3);
+        foreach (var man in _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray()) _city.DeleteFigure(man); // killed by the enemy
+        Assert.Equal(0, Only(BuildingCatalog.WoodCutter).Team);
+
+        Days(3);
+
+        Assert.Equal(3, _city.Figures().Count(f => f.Type == Crop.Trees.Gatherer));
+    }
+
+    [Fact]
+    public void TheTeamsAreCountedAgainWhenACityIsLoaded()
+    {
+        Build(BuildingCatalog.WoodCutter, 20, 11);
+        var house = Only(BuildingCatalog.WoodCutter);
+        house.Team = 3; // an older version forgot to take away the dead
+
+        _ = new CityLife(_city, Models, seed: 1);
+
+        Assert.Equal(0, Only(BuildingCatalog.WoodCutter).Team);
+    }
+
     private static byte[] AllFlags()
     {
         var scenario = new byte[2000];

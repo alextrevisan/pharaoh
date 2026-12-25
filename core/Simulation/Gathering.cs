@@ -11,8 +11,8 @@ namespace Pharaoh.Core.Simulation
     /// <param name="Growth">The least it grows in a day.</param>
     internal sealed record Crop(int House, int Gatherer, Terrain Ground, int Load, int Growth, int WalkImage, int CutImage, int CarryImage, int CutFrames)
     {
-        public static readonly Crop Reeds = new(BuildingCatalog.ReedGatherer, 90, Terrain.Marsh, Load: 50, Growth: 25, 2819, 2915, 3035, CutFrames: 15);
-        public static readonly Crop Trees = new(BuildingCatalog.WoodCutter, 75, Terrain.Tree, Load: 25, Growth: 35, 5163, 5267, 5363, CutFrames: 12);
+        public static readonly Crop Reeds = new(BuildingCatalog.ReedGatherer, Gathering.ReedCutter, Terrain.Marsh, Load: 50, Growth: 25, 2819, 2915, 3035, CutFrames: 15);
+        public static readonly Crop Trees = new(BuildingCatalog.WoodCutter, Gathering.TreeCutter, Terrain.Tree, Load: 25, Growth: 35, 5163, 5267, 5363, CutFrames: 12);
     }
 
     /// <summary>The reeds of the marshes or the trees of the woods, which grow back slowly, and those who cut them.</summary>
@@ -20,6 +20,7 @@ namespace Pharaoh.Core.Simulation
     {
         /// <summary>What a cell has when it can be cut.</summary>
         public const byte Grown = 255;
+        public const int TreeCutter = 75, ReedCutter = 90;
 
         private const FigureAction Choosing = (FigureAction)8, Going = (FigureAction)9, Cutting = (FigureAction)10, Carrying = (FigureAction)11;
         private const int ReedTeam = 5, FullHouse = 500;
@@ -96,7 +97,7 @@ namespace Pharaoh.Core.Simulation
                 case Choosing:
                     if (figure.Wait++ < ChoosingTime) return;
                     if (Closest(figure.At) is { } place && (place == figure.At || walking.Enter(figure, place))) figure.Action = Going;
-                    else Retire(figure, house);
+                    else _city.DeleteFigure(figure);
                     return;
                 case Going:
                     if (walking.Walk(figure)) Walking.Animate(figure, crop.WalkImage);
@@ -107,7 +108,7 @@ namespace Pharaoh.Core.Simulation
                     if (figure.Wait++ < CuttingTime) return;
                     if ((scene.Map.TerrainAt(figure.At.X, figure.At.Y) & crop.Ground) != 0) Set(figure.At, 0);
                     if (walking.Head(figure, house.Road)) figure.Action = Carrying;
-                    else Retire(figure, house);
+                    else _city.DeleteFigure(figure);
                     return;
                 case Carrying:
                     if (walking.Walk(figure))
@@ -116,7 +117,7 @@ namespace Pharaoh.Core.Simulation
                         return;
                     }
                     house.Goods += crop.Load;
-                    Retire(figure, house);
+                    _city.DeleteFigure(figure);
                     return;
             }
         }
@@ -125,12 +126,6 @@ namespace Pharaoh.Core.Simulation
         {
             _city.ClearRoute(figure);
             (figure.Action, figure.Wait) = (action, 0);
-        }
-
-        private void Retire(Figure figure, Building house)
-        {
-            house.Team = Math.Max(0, house.Team - 1);
-            _city.DeleteFigure(figure);
         }
 
         /// <summary>The closest cell with something to cut, walking from there, or null. Nobody walks through trees, but gatherers get to the first ones.</summary>

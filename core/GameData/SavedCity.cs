@@ -604,9 +604,28 @@ namespace Pharaoh.Core.GameData
 
         internal void DeleteFigure(Figure figure)
         {
+            if (HasTeam(figure.Type) && figure.Building > 0)
+            {
+                var house = Building(figure.Building);
+                house.Team = Math.Max(0, house.Team - 1); // whatever happened to them, another may leave
+            }
             Lift(figure);
             ClearRoute(figure);
             figure.Delete();
+        }
+
+        /// <summary>Those that a building sends out several at a time: hunters, and those who cut trees or reeds.</summary>
+        private static bool HasTeam(int figure) => figure is Hunting.Hunter or Gathering.TreeCutter or Gathering.ReedCutter;
+
+        /// <summary>Counts who is out for each building. Older versions did not take away those who died.</summary>
+        internal void CountTeams()
+        {
+            var teams = Figures().Where(figure => HasTeam(figure.Type)).GroupBy(figure => figure.Building).ToDictionary(team => team.Key, team => team.Count());
+            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.WoodCutter or BuildingCatalog.ReedGatherer))
+            {
+                var house = each;
+                house.Team = teams.GetValueOrDefault(house.Id);
+            }
         }
 
         /// <summary>Stores the person's path. False if it is too long or there is no room.</summary>
