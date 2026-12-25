@@ -113,10 +113,10 @@ namespace Pharaoh.Core.Simulation
                 _city.DeleteFigure(figure);
                 return;
             }
-            if (figure.Action == FigureAction.Roaming && Walking.IsAtCrossing(figure))
+            if (Walking.IsAtCrossing(figure))
                 building.HousesFound = Math.Min(MostHouses, building.HousesFound + HousesAround(figure.At)
                     // With no way to the first road, the original looks around twice before setting out.
-                    * (figure is { IsWandering: true, RoamLength: 0 } ? 2 : 1));
+                    * (figure is { Action: FigureAction.Roaming, IsWandering: true, RoamLength: 0 } ? 2 : 1));
             if (!walking.Patrol(figure, building, FigureAction.Roaming))
             {
                 building.Recruiter = 0;

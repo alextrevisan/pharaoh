@@ -235,20 +235,32 @@ namespace Pharaoh.Core.GameData
         internal IEnumerable<Building> Buildings() =>
             Enumerable.Range(1, BuildingCount - 1).Select(Building).Where(building => building.InUse);
 
-        /// <summary>A free record already initialized, or null if there is no room for another.</summary>
-        internal Building? NewBuilding()
+        /// <summary>
+        /// Free records with numbers in a row, or null if there is no room for them. The original finds the first part of
+        /// a monument from the number of any other.
+        /// </summary>
+        internal Building[]? NewBuildings(int count)
         {
+            int free = 0;
             for (int id = 1; id < BuildingCount; id++)
             {
+                free = Building(id).InUse ? 0 : free + 1;
+                if (free == count) return Enumerable.Range(id - count + 1, count).Select(Start).ToArray();
+            }
+            return null;
+
+            Building Start(int id)
+            {
                 var building = Building(id);
-                if (building.InUse) continue;
                 building.Create();
                 building.Sequence = Next(BuildingSequence);
                 Set(LastBuilding, 0, Math.Max(Get(LastBuilding), id));
                 return building;
             }
-            return null;
         }
+
+        /// <summary>A free record already initialized, or null if there is no room for another.</summary>
+        internal Building? NewBuilding() => NewBuildings(1)?[0];
 
         internal int BuildingAt(int x, int y) =>
             BinaryPrimitives.ReadUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2));

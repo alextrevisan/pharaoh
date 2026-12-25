@@ -57,8 +57,8 @@ namespace Pharaoh.Core.Simulation
             if (model.Water > 0 && house is { HasWell: false, Water: 0 }) return Reason.NoWater;
             if (model.Water > 1 && house.Water == 0) return Reason.NoCarrier;
             if (house.Entertainment < model.Entertainment) return Reason.NoEntertainment;
-            if (model.Foods > 0 && house.BazaarAccess == 0) return Reason.NoBazaar;
-            if (house.Foods < model.Foods) return house.Foods == 0 ? Reason.NoFood : Reason.FewFoods;
+            if (model.Foods > 0 && house.Foods == 0) return Reason.NoFood;
+            if (house.Foods < model.Foods) return Reason.FewFoods;
             if (house.Education < model.Education) return Reason.NoSchool;
             if (house.GoodStock(Building.Pottery) < model.Pottery) return Reason.NoPottery;
             if (house.Gods < model.Religion) return Reason.NoTemple;
@@ -90,6 +90,9 @@ namespace Pharaoh.Core.Simulation
         {
             const int houses = 127, buildings = 28, neighbour = 102, isHarmful = 103, reach = 6;
             int text = TextFor(house, scene.Models);
+            // Without food, it matters whether there is anywhere to buy it.
+            if (text is FirstReason + (int)Reason.NoFood or FirstReason + (int)Reason.NoFood + ToDevolve && !scene.City.Buildings().Any(b => b.Type == BuildingCatalog.Bazaar))
+                text += Reason.NoBazaar - Reason.NoFood;
             if (text is not (FirstReason + (int)Reason.Unpleasant or FirstReason + (int)Reason.Falling)) return [new ReportLine(new GameTextLine(houses, text))];
             var worst = scene.City.Buildings()
                 .Where(b => !b.IsHouse && b.Id != house.Id && scene.Models[b.Type].Desirability.Value < 0

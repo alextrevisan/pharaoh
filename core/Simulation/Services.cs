@@ -95,7 +95,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (figure.Type == Fires.Marshal && fires.Fight(figure)) return;
             if (figure.Action != round.Roaming && figure.Action != round.Returning) return; // something not known yet
-            if (figure.Action == round.Roaming && Walking.IsAtCrossing(figure)) Serve(figure.At, round.Serve);
+            if (Walking.IsAtCrossing(figure)) Serve(figure.At, round.Serve); // on the way back too
             if (walking.Patrol(figure, building, round.Roaming)) Walking.Animate(figure, round.Image);
             else
             {

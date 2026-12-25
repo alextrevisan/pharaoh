@@ -77,6 +77,7 @@ namespace Pharaoh.Core.Simulation
             _events      = new Events(_scene, _storage, _ratings, reasons);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
+            _monuments.Finished += () => Told?.Invoke(new EventNews("mastaba_congratulations_title", "mastaba_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);

@@ -69,8 +69,10 @@ namespace Pharaoh.Core.GameData
             return new CityMap(size, climate, ToInts(images), edges, ToInts(terrain), random, viewColumn, viewRow);
         }
 
-        /// <summary>Like <see cref="IsInside"/>, but accepts any position.</summary>
-        public bool Contains(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && IsInside(x, y);
+        /// <summary>
+        /// Like <see cref="IsInside"/>, but accepts any position. The original keeps no image for the roads under a stage.
+        /// </summary>
+        public bool Contains(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && (IsInside(x, y) || (TerrainAt(x, y) & Terrain.Road) != 0);
 
         /// <summary>The cell is part of the playable map.</summary>
         public bool IsInside(int x, int y) => _images[Cell(x, y)] != 0;

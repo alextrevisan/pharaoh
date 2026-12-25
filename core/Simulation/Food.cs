@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         // What a bazaar has before it goes for more. Only food goes up to the second one.
         private const int LowStock = 50, EnoughFood = 600;
         private const int TraderLength = 384, Reach = 2;
-        private const int FullAccess = 96, StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
+        private const int StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
 
         /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
         private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =
@@ -190,7 +190,7 @@ namespace Pharaoh.Core.Simulation
                 _city.DeleteFigure(trader);
                 return;
             }
-            if (trader.Action == FigureAction.Roaming && Walking.IsAtCrossing(trader))
+            if (Walking.IsAtCrossing(trader)) // on the way back too
                 foreach (var house in scene.BuildingsAround(trader.At.X, trader.At.Y, 1, Reach).Where(b => b is { IsHouse: true, Population: > 0 }))
                     Sell(bazaar, house);
             if (walking.Patrol(trader, bazaar, FigureAction.Roaming)) Walking.Animate(trader, TraderImage);
@@ -204,7 +204,6 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The house stocks as many kinds of food as the next level needs, enough for two months.</summary>
         private void Sell(Building bazaar, Building house)
         {
-            house.BazaarAccess = FullAccess;
             int kinds = scene.Models.House(house.Level + 1).Foods, most = StockPerPerson * Math.Max(house.HighestPopulation, house.Population);
             var foods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) > 0)
                 .OrderByDescending(food => house.FoodStock(food) > 0).ThenByDescending(bazaar.BazaarStock).Take(kinds);

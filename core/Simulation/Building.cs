@@ -106,10 +106,9 @@ namespace Pharaoh.Core.Simulation
 
         // Only houses have what follows. The services go down one a day since the last visit.
         public bool HasWell        { get => Record[63] != 0; set => Record[63] = value ? (byte)1 : (byte)0; }
-        public byte BazaarAccess   { get => Record[110]; set => Record[110] = value; }
         /// <summary>Days it still remembers the last tax collector.</summary>
         public byte TaxCoverage    { get => Record[78]; set => Record[78] = value; }
-        public byte Dentist        => Record[116];
+        public byte Dentist        => Record[117];
         public byte Water          { get => Record[119]; set => Record[119] = value; }
         public byte Jugglers       { get => Record[108]; set => Record[108] = value; }
         public byte Musicians      { get => Record[109]; set => Record[109] = value; }
@@ -118,7 +117,7 @@ namespace Pharaoh.Core.Simulation
         public byte School         { get => Record[115]; set => Record[115] = value; }
         public byte Education      { get => Record[129]; private set => Record[129] = value; }
         public byte Health         { get => Record[130]; private set => Record[130] = value; }
-        public byte Physician      { get => Record[117]; set => Record[117] = value; }
+        public byte Physician      { get => Record[110]; set => Record[110] = value; }
         public byte Apothecary     { get => Record[118]; set => Record[118] = value; }
         /// <summary>How many gods the house can worship.</summary>
         public byte Gods           { get => Record[131]; private set => Record[131] = value; }
@@ -183,6 +182,11 @@ namespace Pharaoh.Core.Simulation
         public byte ReadyCells     { get => Record[91]; set => Record[91] = value; }
         /// <summary>Of the first part: the blocks that the whole monument still needs.</summary>
         public int BlocksLeft      { get => Get(200); set => Set(200, value); }
+
+        /// <summary>Of the first part: the end of the works was told.</summary>
+        public bool IsAnnounced    { get => Record[128] != 0; set => Record[128] = value ? (byte)1 : (byte)0; }
+        /// <summary>Of the way into a monument: its first part.</summary>
+        public int Site            { get => Get(18); set => Set(18, value); }
 
         /// <summary>Makes it a part of a small mastaba that has just been marked on the ground.</summary>
         public void StartPart(int part, byte stage)

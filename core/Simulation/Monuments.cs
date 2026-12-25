@@ -34,6 +34,8 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        public event Action? Finished;
+
         /// <summary>Makes the parts of a mastaba that was just marked on the map.</summary>
         public void Build(IReadOnlyCollection<(int X, int Y)> cells)
         {
@@ -41,10 +43,12 @@ namespace Pharaoh.Core.Simulation
             if (site.Length != Mastaba.Columns * Mastaba.Rows) return;
             var (west, north) = (site.Min(at => at.X), site.Min(at => at.Y));
 
+            if (_city.NewBuildings(Mastaba.Parts.Count) is not { } parts) return;
+
             Building? last = null;
             for (int i = 0; i < Mastaba.Parts.Count; i++)
             {
-                if (_city.NewBuilding() is not { } part) return;
+                var part = parts[i];
                 part.Create(BuildingCatalog.Monument, west + Mastaba.Parts[i].X, north + Mastaba.Parts[i].Y, Mastaba.PartSize, scene.Map);
                 part.StartPart(i, LevelingStage);
                 if (last is { } previous)
@@ -65,7 +69,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (_city.NewBuilding() is not { } entry) return;
                 entry.Create(BuildingCatalog.MonumentEntry, x, y, 1, scene.Map);
-                entry.Level = 1;
+                entry.Site = parts[0].Id;
                 _city.SetBuildingAt(x, y, entry.Id);
             }
 
@@ -412,7 +416,10 @@ namespace Pharaoh.Core.Simulation
             scene.Show(part, Mastaba.Bricks(part.Level, part.Layers));
             door.BlocksLeft--;
             Rate();
-            if (door.BlocksLeft > 0 || EntryOf(door) is not { } entry) return;
+            if (door.BlocksLeft > 0) return;
+            door.IsAnnounced = true;
+            Finished?.Invoke();
+            if (EntryOf(door) is not { } entry) return;
 
             // Nobody needs the way in anymore.
             scene.Remove(_city.Building(_city.BuildingAt(entry.X, entry.Y)));

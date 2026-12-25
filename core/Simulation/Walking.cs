@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     internal class Walking(CityScene scene)
     {
         private const int Frames = 12;
-        private const int RoamReach = 8, RoadSearch = 6;
+        private const int RoamReach = 8, RoadSearch = 6, DoorReach = 2;
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
@@ -114,14 +114,16 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>
-        /// Wanders and then comes back to the building. False once back. The action after roaming is always returning.
+        /// Wanders and then comes back by the shortest way, not to where it left from but to the first road around the
+        /// building. That is what sends walkers all the way around a loop. False once back. The action after roaming is
+        /// always returning.
         /// </summary>
         public bool Patrol(Figure figure, Building building, FigureAction roaming)
         {
             if (figure.Action != roaming) return Walk(figure);
             if (Roam(figure)) return true;
             figure.Action = roaming + 1;
-            return building.HasRoad && Head(figure, building.Road, onRoads: true);
+            return Paths.ClosestRoad(_map, building.X, building.Y, building.Size, DoorReach) is { } door && Head(figure, door, onRoads: true);
         }
 
         /// <summary>The figure is in the middle of a cell, about to choose where to go.</summary>

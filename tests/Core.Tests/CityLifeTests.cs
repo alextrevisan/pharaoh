@@ -378,7 +378,7 @@ public class CityLifeTests
             var changed = house;
             changed.FireRisk = 50;
         }
-        Days(25);
+        Days(45); // out one way, and then the other
         Assert.All(_city.Buildings().Where(b => b.IsHouse && b.X < 14), house => Assert.True(house.FireRisk < 50));
         Assert.Equal(0, _city.Building(Only(167).Id).DaysSinceWalker);
     }
@@ -443,10 +443,10 @@ public class CityLifeTests
         Days(15);
         var house = _city.Building(_city.BuildingAt(14, 9));
         house.FireRisk = 1000;
-        for (int i = 0; i < 40 && _city.Buildings().All(b => b.Type != BuildingCatalog.BurningRuin); i++)
+        for (int i = 0; i < 40 * SavedCity.StepsPerDay && _city.Buildings().All(b => b.Type != BuildingCatalog.BurningRuin); i++)
         {
             if (house.IsHouse) house.FireRisk = 1000; // whatever the marshals do
-            Days(1);
+            _life.Advance();
         }
         Assert.Contains(_city.Buildings(), b => b.Type == BuildingCatalog.BurningRuin);
         Days(12);
@@ -671,6 +671,43 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void WalkersComeBackToTheFirstRoadAroundTheBuilding()
+    {
+        // Between two parallel streets joined at the ends, it leaves by one and has to go around to come back by the other.
+        var (city, life, construction) = Village();
+        construction.Preview(BuildTool.Road, (20, 5), (28, 5));
+        construction.Commit();
+        construction.Preview(BuildTool.Road, (28, 5), (28, 10));
+        construction.Commit();
+        construction.Preview(BuildTool.Road, (22, 7), (22, 9));
+        construction.Commit();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Firehouse, 23, 6));
+        var scene   = new CityScene(city, CityModels, new Random(1));
+        var walking = new Walking(scene);
+        var post    = city.Buildings().Single(b => b.Type == BuildingCatalog.Firehouse);
+        post.Road   = (22, 7);
+        var walker  = walking.Appear(10, post.Road, FigureAction.Roaming)!.Value;
+        walking.StartRoaming(walker, post, 200);
+
+        for (int step = 0; step < 5000 && walking.Patrol(walker, post, FigureAction.Roaming); step++)
+        {
+        }
+        Assert.Equal((22, 5), walker.At); // the north corner, and not where it left from
+    }
+
+    [Fact]
+    public void WalkersCrossTheStagesOfTheOriginal()
+    {
+        // The original stores no image under a stage in the middle of a road.
+        var (city, _, _) = Village();
+        var file = city.File;
+        BitConverter.TryWriteBytes(file[7].AsSpan(((10 + Border) * CityMap.GridSize + 14 + Border) * 4), 0);
+        var map = SavedCity.From(file)!.Map;
+        Assert.False(map.IsInside(14, 10));
+        Assert.Equal(6, Paths.Find(map, (11, 10), (17, 10), onRoads: true)!.Count());
+    }
+
+    [Fact]
     public void PeasantsAndBricklayersBuildAMastaba()
     {
         const int bricks = 12, east = 22, north = 14;
@@ -685,7 +722,15 @@ public class CityLifeTests
         construction.Undo();
         Assert.DoesNotContain(city.Buildings(), b => b.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry);
 
+        // The parts have numbers in a row, even when there are a few free ones before.
+        var between = city.NewBuildings(3)!;
+        between[0].Delete();
         Mark();
+        Assert.Equal(Enumerable.Range(Door().Id, 10), city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Id));
+        Assert.Equal(Door().Id, city.Buildings().Single(b => b.Type == BuildingCatalog.MonumentEntry).Site);
+        foreach (var each in between) each.Delete();
+        var news = new List<string>();
+        life.Told += each => news.Add(each.Text);
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WorkCamp, 18, 14));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 18, 18));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
@@ -709,6 +754,8 @@ public class CityLifeTests
             if (Door().BlocksLeft == 26) Assert.Equal(5, city.Monument);
         }
         Assert.Equal((0, 9), (Door().BlocksLeft, city.Monument));
+        Assert.True(Door().IsAnnounced);
+        Assert.Equal(["mastaba_congratulations"], news);
         Assert.InRange(city.BricksMissing, 400, 12800 - 27 * 400);
         Assert.InRange(brought, 55 * 200, 58 * 200 + 400);
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);

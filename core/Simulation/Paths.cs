@@ -89,7 +89,7 @@ namespace Pharaoh.Core.Simulation
             for (int reach = 1; reach <= most; reach++)
                 for (int row = y - reach; row < y + size + reach; row++)
                     for (int column = x - reach; column < x + size + reach; column++)
-                        if (map.Contains(column, row) && (map.TerrainAt(column, row) & Terrain.Road) != 0) return (column, row);
+                        if (map.Contains(column, row) && (map.TerrainAt(column, row) & (Terrain.Road | Terrain.Water)) == Terrain.Road) return (column, row);
             return null;
         }
     }
