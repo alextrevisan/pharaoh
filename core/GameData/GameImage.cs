@@ -24,16 +24,43 @@ namespace Pharaoh.Core.GameData
         };
 
         /// <summary>
-        /// The number that an image of an old file has now. The monuments came before the complexes, and the images of
-        /// the figures after both.
+        /// Stands for the files that the sphinxes, the obelisks, the sun temples and the mausoleums share: here the index
+        /// is the place among the images of all of them.
+        /// </summary>
+        internal const string Site = "site";
+        private const int SiteFirst = 15768, SitePieces = 4, ImagesOfPiece = 2, FirstOfFile = 200;
+
+        /// <summary>The files of the pieces of a site and of its ground.</summary>
+        /// <param name="stage">How far a mausoleum is: 0 the floor, 1 the walls and 2 all of it.</param>
+        internal static string[] SiteOf(IEnumerable<int> asked, int stage)
+        {
+            string[] sphinx = ["sphinx1a", "sphinx1b", "sphinx1c", "sphinx1d"];
+            return asked.FirstOrDefault(monument => monument is >= 21 and <= 27) switch
+            {
+                22 or 23                       => [.. sphinx, "obelisk_extra"],
+                24                             => [.. sphinx, "sun_temple_extra"],
+                var mausoleum and >= 25        => [.. "abcd".Select(piece => $"maus{mausoleum - 25}_{stage + 1}{piece}"), $"mausoleum{mausoleum - 25}_extra"],
+                _                              => [.. sphinx, "sphinx_extra"],
+            };
+        }
+
+        /// <summary>The image in its own file, of one of a site.</summary>
+        internal GameImage In(string[] site) => Index < SitePieces * ImagesOfPiece
+            ? new(site[Index / ImagesOfPiece], FirstOfFile + Index % ImagesOfPiece)
+            : new(site[SitePieces], FirstOfFile + Index - SitePieces * ImagesOfPiece);
+
+        /// <summary>
+        /// The number that an image of an old file has now. The monuments came before the sites and the complexes, and there
+        /// were more images before those of the expansion.
         /// </summary>
         internal static long Renumbered(long old) => old switch
         {
-            >= OldMonument and < OldComplex            => old - OldMonument + 23936,
-            >= OldComplex and < OldComplex + Moved     => old - Moved,
-            _                                          => old,
+            >= OldMonument and < OldSite     => old - OldMonument + 23936,
+            >= OldSite and < OldEmpire       => old - (OldSite - OldMonument),
+            >= OldExpansion and < OldExpansion + 700 => old - 152,
+            _                                => old,
         };
-        private const int OldMonument = 15768, OldComplex = 16023, Moved = 228;
+        private const int OldMonument = 15768, OldSite = 15996, OldEmpire = 16058, OldExpansion = 23388;
 
         // The original numbers the images of all files in sequence, and the maps store that number.
         // These are the files the maps use: first and last number, and what is missing to get the index.
@@ -41,11 +68,13 @@ namespace Pharaoh.Core.GameData
         [
             ("Pharaoh_General", 11907, 14452, 11707),
             ("Pharaoh_Terrain", 14453, 15767, 14253),
-            ("Expansion",       23388, 23935, 23188),
+            ("Expansion",       23236, 23935, 23036),
             // The images of the monument of the city, over the last ones of the file before.
             ("mastaba",         23936, 24163, 23736),
+            // The four great pieces and the ground of the site that the city has.
+            (Site,              SiteFirst, 15791, SiteFirst),
             // The complex of the city.
-            (Complexes[0],      15795, 15829, 15595),
+            (Complexes[0],      15792, 15829, 15592),
         ];
 
         /// <summary>Null if the number does not belong to one of the known files.</summary>

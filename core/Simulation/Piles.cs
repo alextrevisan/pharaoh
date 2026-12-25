@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private readonly record struct Stock(int First, int Last, int X, int Y);
 
         // Over the houses that nobody dares to live in.
-        private static readonly Pile Skull = new(1714, 18, -32), Frogs = new(834, 18, -32, "Expansion");
+        private static readonly Pile Skull = new(1714, 18, -32), Frogs = new(242, 18, -32, "Expansion");
 
         // First image of each resource.
         private const int Papyrus = 1526, Beer = 1504, Linen = 1509, Gems = 1514, Weapons = 1498, Wood = 1516, Copper = 1531, Straw = 1496,

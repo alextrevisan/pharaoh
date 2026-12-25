@@ -54,7 +54,7 @@ namespace Pharaoh.Core.GameData
         private CityMap(CityMap other)
         {
             (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
-            (_border, _imageShift, Complex, Monument) = (other._border, other._imageShift, other.Complex, other.Monument);
+            (_border, _imageShift, Complex, Monument, Site) = (other._border, other._imageShift, other.Complex, other.Monument, other.Site);
             (_images, _terrain, _edges, _random, _bridges) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
                 (byte[])other._edges.Clone(), other._random, (byte[])other._bridges.Clone());
         }
@@ -147,11 +147,13 @@ namespace Pharaoh.Core.GameData
         /// <summary>The files with the images of the complex and the monument of the city.</summary>
         internal string Complex { get; set; } = GameImage.Complexes[0];
         public string Monument { get; internal set; } = "mastaba";
+        internal string[] Site { get; set; } = GameImage.SiteOf([], 0);
 
         private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
         {
             { Archive: "mastaba" } monument                         => monument with { Archive = Monument },
             { } complex when complex.Archive == GameImage.Complexes[0] => complex with { Archive = Complex },
+            { Archive: GameImage.Site } site                        => site.In(Site),
             var other                                               => other,
         };
 

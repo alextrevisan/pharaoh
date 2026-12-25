@@ -316,6 +316,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of the way into a monument: its first part.</summary>
         public int Site            { get => Get(18); set => Set(18, value); }
 
+        /// <summary>How far a mausoleum is, in its first part: 0 the floor, 1 the walls and 2 all of it.</summary>
+        public int MausoleumStage
+        {
+            get
+            {
+                uint done = ReadUInt32LittleEndian(Record[88..]);
+                return done < 0xff || (Record[100] & 0x10) == 0 ? 0 : done < 0xffff ? 1 : 2;
+            }
+        }
         /// <summary>The size of the monument it is a part of.</summary>
         public byte MonumentSize   { get => Record[84]; set => Record[84] = value; }
 

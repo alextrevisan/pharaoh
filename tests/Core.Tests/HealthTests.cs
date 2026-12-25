@@ -99,7 +99,7 @@ public class HealthTests
 
     [Theory]
     [InlineData(Misfortune.Sickness, "Pharaoh_General", 1714)]
-    [InlineData(Misfortune.Frogs, "Expansion", 834)]
+    [InlineData(Misfortune.Frogs, "Expansion", 242)]
     internal void AMarkOverAHouseShowsWhatEmptiedIt(Misfortune misfortune, string archive, int image)
     {
         var house = AddHouse(5);

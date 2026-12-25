@@ -60,7 +60,7 @@ public class CityMapTests
     [Fact]
     public void ImagesFromOtherArchives()
     {
-        var map = Map((0, 0, 14470, 0x40, 0), (1, 0, 14049, 0x40, 0x40), (2, 0, 23928, 0x40, 2), (3, 0, 99, 0x40, 8));
+        var map = Map((0, 0, 14470, 0x40, 0), (1, 0, 14049, 0x40, 0x40), (2, 0, 23776, 0x40, 2), (3, 0, 99, 0x40, 8));
 
         Assert.Equal(new GameImage("Pharaoh_General", 2342), map.ImageAt(1, 0));
         Assert.Equal(new GameImage("Expansion", 740), map.ImageAt(2, 0));
@@ -121,9 +121,10 @@ public class CityMapTests
         int Get(int cell) => BitConverter.ToInt32(images, cell * 4);
         for (int cell = 10; cell < 50; cell++) Set(cell, water + 539); // most of it, from an old editor
         Set(1, 16395);       // the pavement of a pyramid
-        Set(2, 16023 + 539); // the first piece of a complex
+        Set(2, 16020 + 539); // the first piece of a complex
+        Set(3, 23928 + 539); // rocks of the expansion
         CityMap.Renumber(images);
-        Assert.Equal((0, 24024, 15795, water), (Get(0), Get(1), Get(2), Get(10)));
+        Assert.Equal((0, 24024, 15792, 23776, water), (Get(0), Get(1), Get(2), Get(3), Get(10)));
     }
 
     [Fact]
@@ -131,7 +132,19 @@ public class CityMapTests
     {
         Assert.Equal(["mudbrick_pyramid", "bent_pyramid", "stepped_pyramid", "Pyramid", "mastaba", "Pyramid"],
             new[] { new[] { 22, 22, 3 }, [2], [9, 18], [15], [19], [] }.Select(GameImage.MonumentsOf));
-        Assert.Equal(15795, new GameImage("Temple_bast", 200).ToNumber());
+        Assert.Equal(15792, new GameImage("Temple_bast", 200).ToNumber());
         Assert.Equal(24024, new GameImage("mudbrick_pyramid", 288).ToNumber());
+    }
+
+    [Fact]
+    public void TheMausoleumsTakeThePlaceOfTheSphinxes()
+    {
+        var map = Map((0, 0, 14470, 0x40, 0), (0, 1, 14470, 0x40, 0), (0, 2, 14470, 0x40, 0), (0, 3, 14470, 0x40, 0),
+            (1, 0, 15769, 0x40, 8), (2, 0, 15775, 0x40, 8), (3, 0, 15778, 0x40, 8));
+        Assert.Equal((new("sphinx1a", 201), new("sphinx1d", 201), new GameImage("sphinx_extra", 202)), (map.ImageAt(1, 0), map.ImageAt(2, 0), map.ImageAt(3, 0)));
+
+        map.Site = GameImage.SiteOf([34, 27], 2);
+        Assert.Equal((new("maus2_3a", 201), new("maus2_3d", 201), new GameImage("mausoleum2_extra", 202)), (map.ImageAt(1, 0), map.ImageAt(2, 0), map.ImageAt(3, 0)));
+        Assert.Equal(["obelisk_extra", "sun_temple_extra"], new[] { 22, 24 }.Select(monument => GameImage.SiteOf([monument], 0)[4]));
     }
 }

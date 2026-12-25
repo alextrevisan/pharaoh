@@ -43,7 +43,9 @@ namespace Pharaoh.Core.GameData
         public const int FirstTemple = 60, FirstComplex = 65, FirstShrine = 140, Gods = 5;
 
         /// <summary>Each part of a monument, and the way into the site.</summary>
-        public const int Monument = 183, MonumentEntry = 215;
+        public const int Monument = 183, MonumentEntry = 215, Mausoleum = 222;
+        /// <summary>The workshops of the royal tombs.</summary>
+        public const int ArtisansGuild = 231, LampMaker = 232, PaintMaker = 233, HennaFarm = 224;
         /// <summary>Of the menus only: a medium mastaba has the same number as a small one everywhere else.</summary>
         public const int MediumMonument = 10183;
 
