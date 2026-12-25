@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River, ThickWall }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -35,6 +35,7 @@ namespace Pharaoh.Core.GameData
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
+            Wall = 169, Tower = 173, Gatehouse = 202,
             CopperMine = 217, GemMine = 162, GraniteQuarry = 216, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
@@ -52,7 +53,7 @@ namespace Pharaoh.Core.GameData
         public const int FirstMansion = 77, LastMansion = 79;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
-        public static bool IsGround(int type) => type is Garden or Plaza;
+        public static bool IsGround(int type) => type is Garden or Plaza or Wall;
 
         public static bool IsFarm(int type) => type is FigFarm or >= BarleyFarm and <= ChickpeaFarm;
 
@@ -163,11 +164,12 @@ namespace Pharaoh.Core.GameData
             Monumental(Mastaba.Small), Monumental(Mastaba.Medium),
             General(Weaponsmith, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
             General(94, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
+            General(Wall, 1, Walls.Alone.Index), General(Tower, 2, 2338, Sector.Military, Site.ThickWall), General(Gatehouse, GameData.Gatehouse.TowerSize, 2332),
             General(Forts.Infantry, Forts.Size, Forts.Image.Index), General(Forts.Archers, Forts.Size, Forts.Image.Index), General(Forts.Charioteers, Forts.Size, Forts.Image.Index),
         ];
 
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
-        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers)).ToDictionary(kind => kind.Image);
+        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers or Gatehouse)).ToDictionary(kind => kind.Image);
 
         public static IEnumerable<BuildingKind> All => Kinds;
 

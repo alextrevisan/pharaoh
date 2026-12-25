@@ -107,6 +107,12 @@ public class TerrainTiles
 	private static Image LoadPixels(GameImage image, bool topOnly = false)
 	{
 		var pixels = SGImageLoader.LoadPixels($"Data/{image.Archive}.sg3", image.Index, topOnly);
+		if (pixels != null && Gatehouse.ShiftOf(image) is > 0 and var shift)
+		{
+			var shifted = Image.CreateEmpty(pixels.GetWidth() + shift, pixels.GetHeight(), false, pixels.GetFormat());
+			shifted.BlitRect(pixels, new Rect2I(Vector2I.Zero, pixels.GetSize()), new Vector2I(shift, 0));
+			return shifted;
+		}
 		if (pixels == null || !CityMap.IsBridge(image)) return pixels;
 		var raised = Image.CreateEmpty(Cell.X, Cell.Y * 2, false, pixels.GetFormat());
 		raised.BlitRect(pixels, new Rect2I(Vector2I.Zero, pixels.GetSize()), Vector2I.Zero);

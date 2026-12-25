@@ -20,8 +20,6 @@ namespace Pharaoh.Core.Simulation
         private const int FirstRuns = 32, OldAge = 45, MostLost = 48, Panic = 10;
         private const int StepsPerHit = 4, HitsToTear = 10, HitsForWall = 200, HitsForTower = 400;
         private const int RandomKind = 4, AttackKinds = 4;
-        private const int Tower = 202;
-        private const Terrain Gate = (Terrain)0x8000, Wall = (Terrain)0x4000;
 
         // By difficulty, in percent.
         private static readonly int[] SizeOf = [40, 60, 80, 100, 120];
@@ -142,23 +140,22 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Someone can stand there, and there is no building.</summary>
         public bool IsFree(int x, int y) => Passage((x, y)) == 0 && _city.BuildingAt(x, y) == 0;
 
-        /// <summary>Zero where an army walks, and what it takes to tear down what is there: 1 for a building, 3 a wall and 4 a tower. Null if it cannot pass.</summary>
+        /// <summary>Zero where an army walks, and what it takes to tear down what is there: 1 for a building, 3 a wall and 4 a tower or a gatehouse. Null if it cannot pass.</summary>
         private int? Passage((int X, int Y) at)
         {
             if (!scene.Map.Contains(at.X, at.Y)) return null;
             var terrain = scene.Map.TerrainAt(at.X, at.Y);
             if ((terrain & Terrain.Unmapped) != 0) return null;
-            if ((terrain & Gate) != 0) return 4;
+            if ((terrain & Terrain.Gate) != 0) return 4;
             if (scene.Map.IsFerryLane(at.X, at.Y)) return null;
             if ((terrain & Terrain.Road) != 0) return 0;
-            if ((terrain & Wall) != 0) return 3;
+            if ((terrain & Terrain.Wall) != 0) return 3;
             if ((terrain & Terrain.Building) != 0)
             {
                 int id   = _city.BuildingAt(at.X, at.Y);
                 int type = id == 0 ? 0 : _city.Building(id).Type;
                 return type switch
                 {
-                    Tower                      => 4,
                     Forts.Ground or Forts.Fort => 0,
                     _ when Lasting.Contains(type) => null,
                     _                          => 1,
@@ -371,7 +368,7 @@ namespace Pharaoh.Core.Simulation
             if (hits <= kind switch { 4 => HitsForTower, 3 => HitsForWall, _ => HitsToTear }) return true;
             _hits.Remove(next.At);
             if (_city.BuildingAt(next.At.X, next.At.Y) is not 0 and var id) fires.Raze(WholeOf(_city.Building(id), next.At));
-            else scene.SetCell(next.At, scene.Map.CellAt(next.At.X, next.At.Y) with { Terrain = Terrain.Rubble });
+            else fires.Ruin(next.At);
             return true;
         }
 

@@ -67,6 +67,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Army _army;
         private readonly Combat _combat;
         private readonly Invasions _invasions;
+        private readonly Sentries _sentries;
         private readonly Fleets _fleets;
         private int _monthsWithoutComplaint;
 
@@ -91,6 +92,9 @@ namespace Pharaoh.Core.Simulation
 
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type));
 
+        /// <summary>The god whose statues the gatehouses have, from 0: the patron or, if there is none, the first that people know.</summary>
+        public int Patron => Enumerable.Range(0, BuildingCatalog.Gods).OrderByDescending(god => _city.Permissions.RoleOf(god)).First();
+
         public bool HasAllForts => _army.HasAllForts;
         public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
         public bool HasAllWarshipWharves => _city.Buildings().Count(b => b.Type == BuildingCatalog.WarshipWharf) >= Shore.MostWarshipWharves;
@@ -113,6 +117,8 @@ namespace Pharaoh.Core.Simulation
             _combat      = new Combat(_scene, walking, figures ?? FigureModels.Default);
             _army        = new Army(_scene, walking, _combat);
             _army.Warned += line => Warned?.Invoke(line);
+            _sentries    = new Sentries(_scene, walking, _combat);
+            _army.Guard  = _sentries.Send;
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
             _invasions   = new Invasions(_scene, walking, _combat, _fires, difficulty);
@@ -251,6 +257,7 @@ namespace Pharaoh.Core.Simulation
                     case Crime.Thief: _crime.Move(figure); break;
                     case Army.Standard: _army.Wave(figure); break;
                     case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
+                    case Sentries.Sentry: _sentries.Move(figure); break;
                     case Hunting.Hunter: _hunting.Move(figure); break;
                     case Reeds.Gatherer: _reeds.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
@@ -542,6 +549,7 @@ namespace Pharaoh.Core.Simulation
                 if (id != 0 || !built) continue;
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _immigration.CreateLot(x, y);
+                else if (Gatehouse.Find(_map, x, y) is { } gate) CreateGatehouse(gate);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
                     Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
             }
@@ -576,6 +584,14 @@ namespace Pharaoh.Core.Simulation
             if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, Floodplain.Soil(_city.FertilityAt(x, y)));
             for (int row = 0; row < kind.Size; row++)
                 for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
+        }
+
+        private void CreateGatehouse((int X, int Y, bool IsTurned) gate)
+        {
+            if (_city.NewBuilding() is not { } building) return;
+            building.Create(BuildingCatalog.Gatehouse, gate.X, gate.Y, Gatehouse.TowerSize, _map);
+            building.Side = gate.IsTurned ? 1 : 0;
+            foreach (var at in CityScene.SquareFrom(building)) _city.SetBuildingAt(at.X, at.Y, building.Id);
         }
 
         /// <summary>Granaries and storage yards take what the mission makes and what other cities may sell.</summary>

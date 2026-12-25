@@ -34,6 +34,9 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        /// <summary>Sends someone to a tower, which comes before the companies. False if there is no need.</summary>
+        public Func<Building, bool>? Guard { private get; set; }
+
         /// <summary>The line of a warning about a new fort.</summary>
         public event Action<int>? Warned;
 
@@ -121,6 +124,7 @@ namespace Pharaoh.Core.Simulation
             if (++recruiter.DaysOfTraining <= days) return;
             recruiter.DaysOfTraining = 0;
 
+            if (Guard?.Invoke(recruiter) == true) return;
             var waiting = _city.OwnCompanies().Where(c => CanArm(recruiter, c.Wanted)).ToArray();
             if (waiting.Length == 0) return;
             var next = waiting.OrderByDescending(c => c.Wanted).ThenBy(c => Distance(_city.Building(c.Fort), recruiter)).First();

@@ -116,6 +116,14 @@ public partial class CityBuilder : Node2D
 	{
 		if (_tool == null || _construction == null) return;
 
+		if (@event is InputEventKey { Keycode: Key.R, Pressed: true, Echo: false } && _tool.Value.Turned() is var turned && turned != _tool)
+		{
+			_tool = turned;
+			Preview();
+			Refresh();
+			GetViewport().SetInputAsHandled();
+		}
+
 		if (@event is InputEventMouseMotion motion) Point(motion.Position);
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
 		{

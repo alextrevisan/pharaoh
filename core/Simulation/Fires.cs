@@ -56,6 +56,7 @@ namespace Pharaoh.Core.Simulation
             var cells = scene.GroundOf(building);
             scene.Remove(building);
             foreach (var at in cells) LeaveRubble(at);
+            scene.JoinWalls(cells);
         }
 
         private void Collapse(Building building)
@@ -88,6 +89,13 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The part of a dock that is not on land. A flooded farm is.</summary>
         private bool IsOnWater((int X, int Y) at) => (scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water;
+
+        /// <summary>What was in the cell falls, and is not a building.</summary>
+        public void Ruin((int X, int Y) at)
+        {
+            LeaveRubble(at);
+            scene.JoinWalls([at]);
+        }
 
         private void LeaveRubble((int X, int Y) at) =>
             scene.SetCell(at, IsOnWater(at) ? Shore.WaterAt(scene.Map, at) : new CityCell(scene.Map.NumberOf(Ruins.Rubble(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Rubble));

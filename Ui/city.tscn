@@ -67,6 +67,11 @@ unique_name_in_owner = true
 y_sort_enabled = true
 script = ExtResource("figures")
 
+[node name="Fronts" type="TileMapLayer" parent="Tops"]
+unique_name_in_owner = true
+y_sort_enabled = true
+y_sort_origin = 7
+
 [node name="Builder" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("builder")

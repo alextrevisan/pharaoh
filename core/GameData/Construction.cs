@@ -12,16 +12,21 @@ namespace Pharaoh.Core.GameData
 
         private readonly Action _action;
 
-        private BuildTool(Action action, BuildingKind? kind = null) => (_action, Kind) = (action, kind);
+        private BuildTool(Action action, BuildingKind? kind = null, bool isTurned = false) => (_action, Kind, IsTurned) = (action, kind, isTurned);
 
         public static readonly BuildTool House = new(Action.House), Road = new(Action.Road), Clear = new(Action.Clear);
         public static BuildTool For(BuildingKind kind) => new(Action.Building, kind);
 
         /// <summary>Null for houses, roads and clearing.</summary>
         public BuildingKind? Kind { get; }
+
+        /// <summary>A gatehouse goes along the other axis of the map.</summary>
+        public bool IsTurned { get; }
+        /// <summary>The same the other way, if it makes a difference.</summary>
+        public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -71,7 +76,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
-                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
+                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
         private readonly CityMap _original;
@@ -96,6 +101,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
         public Func<int, int, bool>? IsOccupied { get; set; }
+
+        /// <summary>The god whose statues the gatehouses have, from 0.</summary>
+        public int Patron { get; set; }
 
         /// <summary>Tells whether the city has a building of this type.</summary>
         public Func<int, bool>? HasBuilding { get; set; }
@@ -146,6 +154,7 @@ namespace Pharaoh.Core.GameData
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
             if (kind.Site == Site.Crossing) return Venues.CellsOf(kind.Type).Select(cell => (cell.X, cell.Y, cell.Image, 1));
+            if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
             if (kind.Site == Site.River)
                 return BridgeFrom(tool, x, y) is { Length: > 0 } bridge ? bridge.Select(cell => (cell.X - x, cell.Y - y, Bridges.ImageOf(cell.Piece)!.Value, 1)).OrderBy(cell => cell.Item1 + cell.Item2) : [(0, 0, kind.Image, 1)];
             if (kind.Type == BuildingCatalog.StorageYard)
@@ -160,6 +169,11 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind is { } fort && Forts.Has(fort.Type))
             {
                 foreach (var cell in Forts.Cells) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
+            {
+                foreach (var cell in Gatehouse.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
                 yield break;
             }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
@@ -181,6 +195,11 @@ namespace Pharaoh.Core.GameData
         {
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
+            bool isPreview = tool == _tool;
+            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+            if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
+                return cells.Select(at => isPreview && _before.ContainsKey(at) || IsOccupied?.Invoke(at.X, at.Y) != true
+                    && (_map.Contains(at.X, at.Y) && HasNothing(_map.TerrainAt(at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsPlainRoad(at))).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
@@ -254,6 +273,7 @@ namespace Pharaoh.Core.GameData
             else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
             JoinRoads();
             JoinBeauties();
+            JoinWalls();
             Announce();
         }
 
@@ -274,12 +294,14 @@ namespace Pharaoh.Core.GameData
             _treasury.Pay(Cost);
             // The original does not allow undoing a clearing.
             _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
-            bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Any(HasRoadBeside);
+            bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(HasRoadBeside);
+            bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
             var built = _before.Keys.ToArray();
             _before = new();
             Cost    = 0;
             Announce();
             Settled?.Invoke(built, _tool.Kind);
+            if (isLone) return BuildResult.NoWall;
             if (isolated) return BuildResult.NoRoad;
             if (_isBridgeBusy) return BuildResult.BusyBridge;
             return lots.All(HasRoadNear) ? BuildResult.Done : BuildResult.PlotsTooFar;
@@ -351,6 +373,7 @@ namespace Pharaoh.Core.GameData
         private bool CanClear((int X, int Y) at)
         {
             var rest = _map.TerrainAt(at.X, at.Y) & ~Kept;
+            if ((rest & (Terrain.Wall | Terrain.Gate)) != 0) return true;
             return rest switch
             {
                 Terrain.Tree or Terrain.Rubble or Terrain.Garden => true,
@@ -382,10 +405,12 @@ namespace Pharaoh.Core.GameData
         private void PlaceGround(BuildingKind kind, (int X, int Y) from, (int X, int Y) to)
         {
             bool isPlaza = kind.Type == BuildingCatalog.Plaza;
+            bool isWall  = kind.Type == BuildingCatalog.Wall;
+            if (isWall) to = Walls.EndOf(from, to);
             foreach (var at in Rectangle(from, to).Where(at => isPlaza ? IsPavedRoad(at) : IsFree(_tool, at.X, at.Y)).ToArray())
             {
                 if (isPlaza) SetImage(at, kind.Image);
-                else Place(at, Terrain.Garden, kind.Image);
+                else Place(at, isWall ? Walls.Ground : Terrain.Garden, kind.Image);
                 Cost += _models[kind.Type].Cost;
             }
             if (isPlaza && Cost == 0) _refusal = BuildResult.WrongSite;
@@ -427,6 +452,22 @@ namespace Pharaoh.Core.GameData
                 if (!IsPlainRoad(north)) _refusal = BuildResult.WrongSite;
                 if (!FreeCells(_tool, north.X, north.Y)[0]) return;
                 Place(north, Terrain.Building | Terrain.Road, kind.Image);
+                Cost = _models[kind.Type].Cost;
+                return;
+            }
+            if (kind.Site == Site.ThickWall)
+            {
+                if (!cells.All(at => Walls.Has(_map, at.X, at.Y))) _refusal = BuildResult.WrongSite;
+                if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
+                PutSquare(north, kind.Size, kind.Image, Terrain.Building | Terrain.Gate);
+                Cost = _models[kind.Type].Cost;
+                return;
+            }
+            if (kind.Type == BuildingCatalog.Gatehouse)
+            {
+                if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
+                foreach (var piece in Gatehouse.PiecesOf(_tool.IsTurned, Patron))
+                    PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
                 Cost = _models[kind.Type].Cost;
                 return;
             }
@@ -588,14 +629,14 @@ namespace Pharaoh.Core.GameData
 
         private void PlaceFort((int X, int Y) north)
         {
-            Put(north, Forts.Size, Forts.Image);
-            Put((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage);
+            PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
+            PutSquare((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage, Terrain.Building);
+        }
 
-            void Put((int X, int Y) corner, int size, GameImage image)
-            {
-                foreach (var at in Rectangle(corner, (corner.X + size - 1, corner.Y + size - 1)))
-                    Place(at, Terrain.Building, image, CityMap.EdgeOf(at.X - corner.X, at.Y - corner.Y, size));
-            }
+        private void PutSquare((int X, int Y) corner, int size, GameImage image, Terrain what)
+        {
+            foreach (var at in Rectangle(corner, (corner.X + size - 1, corner.Y + size - 1)))
+                Place(at, what, image, CityMap.EdgeOf(at.X - corner.X, at.Y - corner.Y, size));
         }
 
         /// <summary>
@@ -703,7 +744,7 @@ namespace Pharaoh.Core.GameData
 
         private void ClearCell((int X, int Y) at)
         {
-            if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.Road)) == (Terrain.Building | Terrain.Road))
+            if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.Road | Terrain.Gate)) == (Terrain.Building | Terrain.Road))
             {
                 Write(at, new CityCell(_map.NumberOf(RoadFor(_map, at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building), remember: true);
                 return;
@@ -730,6 +771,7 @@ namespace Pharaoh.Core.GameData
             Venues.Find(_map, at.X, at.Y) is { } venue ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y))
             : Forts.Find(_map, at.X, at.Y) is { } fort ? Forts.Cells.Select(cell => (fort.X + cell.X, fort.Y + cell.Y))
             : TowerOf(at) is { } tower ? Rectangle(tower, (tower.X + YardSize - 1, tower.Y + YardSize - 1))
+            : Gatehouse.Find(_map, at.X, at.Y) is { } gate ? Gatehouse.CellsOf(gate.IsTurned).Select(cell => (gate.X + cell.X, gate.Y + cell.Y))
             : (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 ? Piece(at) : [at];
 
         private const int YardSize = 3;
@@ -770,6 +812,12 @@ namespace Pharaoh.Core.GameData
             var near = _before.Keys.SelectMany(at => Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
                 .Distinct().Where(IsPlainRoad).ToArray();
             foreach (var at in near) SetImage(at, RoadFor(_map, at));
+        }
+
+        /// <summary>Walls are drawn according to what is around them.</summary>
+        private void JoinWalls()
+        {
+            foreach (var (at, image) in Walls.Outdated(_map, _before.Keys).ToArray()) SetImage(at, image);
         }
 
         /// <summary>Gardens and plazas are drawn again when there is one more or one less.</summary>

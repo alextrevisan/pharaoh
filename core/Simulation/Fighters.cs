@@ -52,6 +52,7 @@ namespace Pharaoh.Core.Simulation
             Army.Archer         => 4483,
             Army.Infantryman    => 4683,
             Army.Charioteer     => 4851,
+            Sentries.Sentry     => 4075,
             Crime.Thief         => ThiefWalk,
             Bedouin             => Ambient + 257,
             EgyptianArcher      => Egyptian + 110,

@@ -57,6 +57,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
@@ -181,7 +182,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var (kind, line) in new[]
                      {
                          (Terrain.Road, RoadName), (Terrain.Floodplain, 29), (Terrain.Water, 13), (Terrain.Rock, 12), (Terrain.Tree, 11),
-                         (Terrain.Marsh, 31), (Terrain.Rubble, 18), (Terrain.Garden, 22),
+                         (Terrain.Wall, 34), (Terrain.Marsh, 31), (Terrain.Rubble, 18), (Terrain.Garden, 22),
                          (Terrain.Meadow, 35), (Terrain.Dune, 32),
                      })
                 if ((terrain & kind) != 0) return line;
@@ -234,6 +235,7 @@ namespace Pharaoh.Core.Simulation
                         Line(section, staff == 0 || building.Goods == 0 ? 2 : 3)],
             };
             if (type == BuildingCatalog.Recruiter) return report with { Text = AboutTraining(scene, building, section, staff) };
+            if (type == BuildingCatalog.Tower) return report with { Text = [Line(section, staff == 0 ? 2 : Sentries.HasGuard(scene.City, building) ? 3 : 4)], Below = [Line(section, 1)] };
             if (Offices.Contains(type)) return report with { Text = [Line(section, staff == 0 ? 2 : 3)] };
             if (type == BuildingCatalog.TaxCollector || BuildingCatalog.IsPalace(type))
             {
@@ -320,7 +322,7 @@ namespace Pharaoh.Core.Simulation
             const int weapons = 2, chariots = 13, nobodyWorks = 3, noRequests = 4, withoutWeapons = 5, withWeapons = 9;
             int pace = staff switch { >= 100 => 0, >= 50 => 1, >= 25 => 2, _ => 3 };
             int line = staff == 0 ? nobodyWorks
-                : scene.City.OwnCompanies().All(company => company.Wanted == Recruit.None) ? noRequests
+                : scene.City.OwnCompanies().All(company => company.Wanted == Recruit.None) && !Sentries.WithoutGuard(scene.City).Any() ? noRequests
                 : (recruiter.Goods > 0 ? withWeapons : withoutWeapons) + pace;
             var stock = new ReportLine(recruiter.Goods / Carts.Load, new GameTextLine(section, weapons)) { Resource = BuildingCatalog.Weapons };
             return recruiter.Chariots == 0 ? [stock, Line(section, line)]

@@ -213,10 +213,15 @@ namespace Pharaoh.Core.GameData
         Groundwater = 0x80,
         Meadow     = 0x800,
         Rubble     = 0x1000,
+        Wall       = 0x4000,
+        /// <summary>Towers and gatehouses.</summary>
+        Gate       = 0x8000,
         Floodplain = 0x10000,
         Marsh      = 0x40000,
         /// <summary>Shows black on the minimap. The meaning is not known yet.</summary>
         Unmapped   = 0x80000,
+        /// <summary>What a wall is made of. There were mud ones too.</summary>
+        Brick      = 0x800000,
         Dune       = 0x2000000,
         /// <summary>A road that comes back when the flood is over.</summary>
         SunkenRoad = 0x8000000,

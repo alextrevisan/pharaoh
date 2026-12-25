@@ -34,9 +34,8 @@ namespace Pharaoh.Core.Simulation
             }
             if (building.Type is Forts.Fort or Forts.Ground) Disband(building);
             if (building.IsHouse) City.RemovePeople(building.Population, Random);
-            for (int y = building.Y; y < building.Y + building.Size; y++)
-                for (int x = building.X; x < building.X + building.Size; x++)
-                    if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
+            foreach (var (x, y) in SquareFrom(building))
+                if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
             if (building.Type == BuildingCatalog.FestivalSquare)
             {
                 City.Square = null;
@@ -72,10 +71,11 @@ namespace Pharaoh.Core.Simulation
 
         private bool IsNotRoad((int X, int Y) at) => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0;
 
-        /// <summary>The cells of a building, with the spaces of a storage yard.</summary>
+        /// <summary>The cells of a building, with the spaces of a storage yard and the passage of a gatehouse.</summary>
         public static (int X, int Y)[] SquareFrom(Building building)
         {
             var (x, y) = (building.X, building.Y);
+            if (building.Type == BuildingCatalog.Gatehouse) return Gatehouse.CellsOf(isTurned: building.Side == 1).Select(cell => (x + cell.X, y + cell.Y)).ToArray();
             int size = building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size;
             return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
         }
@@ -164,6 +164,12 @@ namespace Pharaoh.Core.Simulation
 
         public void ShowHouse(Building house) =>
             Show(house, HouseImages.For(house.Type - Building.FirstHouse, house.Size, Map.RandomAt(house.X, house.Y)));
+
+        /// <summary>Draws again the walls around cells that changed.</summary>
+        public void JoinWalls(IEnumerable<(int X, int Y)> cells)
+        {
+            foreach (var (at, image) in Walls.Outdated(Map, cells).ToArray()) SetCell(at, Map.CellAt(at.X, at.Y) with { Image = Map.NumberOf(image) });
+        }
 
         /// <summary>The cells changed since the last time.</summary>
         public (int X, int Y)[] TakeTouched()

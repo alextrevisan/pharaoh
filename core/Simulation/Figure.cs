@@ -189,6 +189,15 @@ namespace Pharaoh.Core.Simulation
             Record[101] = --Record[119] == 0 ? (byte)0 : (byte)1;
             if (Record[119] != 0) Height = (byte)(Height + Math.Sign(Record[121] - Height));
         }
+        private const byte WallHeight = 18, StepsInside = 24, StepsOnWall = 10;
+        /// <summary>It is over a wall, or still behind the parapet of the tower it came out of.</summary>
+        public void StandOnWall()
+        {
+            if (Record[64] > 0) Record[64]--;
+            (Record[101], Record[119], Record[120], Record[121]) = (1, Record[64] > 0 ? (byte)0 : StepsOnWall, WallHeight, WallHeight);
+        }
+        /// <summary>It is in a building, and stays hidden for a while after it leaves.</summary>
+        public void GetInside() => (Record[64], Record[101], Record[119]) = (StepsInside, 1, 0);
         public int Sequence   { set => Set(134, value); }
 
         public void Create()

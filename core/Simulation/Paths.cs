@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>Walking paths across the map, on or off the roads.</summary>
     internal static class Paths
     {
-        private const Terrain Obstacles = Terrain.Tree | Terrain.Rock | Terrain.Water | Terrain.Building | Terrain.Dune;
+        private const Terrain Obstacles = Terrain.Tree | Terrain.Rock | Terrain.Water | Terrain.Building | Terrain.Dune | Terrain.Wall;
 
         /// <summary>The eight directions in the original's order, clockwise from north.</summary>
         public static readonly (int X, int Y)[] Directions =
