@@ -6,6 +6,7 @@ const PANELS := {
 	"options_dialog": "%Panel",
 	"sound_options": "%Panel",
 	"speed_options": "%Panel",
+	"game_settings": "%Panel",
 	"difficulty_options": "%Panel",
 	"family_registry": "%Panel",
 	"enter_family_name": "%Panel",

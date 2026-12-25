@@ -214,6 +214,18 @@ func run() -> void:
 	await settle()
 	check("canceling restores the speed", settings.GameSpeed == 100)
 	settings.GameSpeed = 10
+	var options: PopupMenu = ui.get_node("%Options")
+	check("the game settings are in the options", options.get_item_text(options.item_count - 1) == "Game settings")
+	for ending in ["%Cancel", "%Ok"]:
+		options.index_pressed.emit(options.item_count - 1)
+		await settle()
+		var choices := ui.get_node("%Dialogs").get_child(0)
+		check("water carriers wander unless told otherwise", not choices.get_node("%WaterCarriers").button_pressed)
+		choices.get_node("%WaterCarriers").button_pressed = true
+		choices.get_node(ending).pressed.emit()
+		await settle()
+		check("%s of the game settings" % ending, settings.ForcedWaterCarriers == (ending == "%Ok") and not ui.HasDialog)
+	check("the choice is kept", FileAccess.get_file_as_string("user://settings.json").contains('"ForcedWaterCarriers":true'))
 
 	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
 	var game := FileAccess.get_file_as_string("user://game_folder.txt").strip_edges()

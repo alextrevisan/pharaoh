@@ -64,6 +64,9 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        /// <summary>Those who leave a water supply go all the way around its block instead of wandering.</summary>
+        public bool ForcesWaterCarriers { get; set; }
+
         public static bool Has(int figure) => Figures.Contains(figure);
 
         /// <summary>Whoever it has is out, and until then it does not look for workers either. The large stages do.</summary>
@@ -101,7 +104,8 @@ namespace Pharaoh.Core.Simulation
             building.SetWalkerOf(figure.Type, figure.Id);
             building.Goods -= round.Material;
             figure.Image    = round.Image;
-            walking.StartRoaming(figure, building, round.Length);
+            if (ForcesWaterCarriers && building.Type == BuildingCatalog.WaterSupply) walking.StartCircuit(figure, building);
+            else walking.StartRoaming(figure, building, round.Length);
         }
 
         public void Move(Figure figure)

@@ -220,6 +220,8 @@ public partial class CityInterface : Control
 			}
 	}
 
+	private const int NoText = int.MaxValue; // of the items that the original does not have
+
 	private void SetUpMenus()
 	{
 		// Text section and items, in the order they appear.
@@ -230,7 +232,8 @@ public partial class CityInterface : Control
 		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
 			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
-			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
+			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable),
+			(NoText, "Game settings", () => Open("game_settings")));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
 			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),
 			(7, "About", NotAvailable));

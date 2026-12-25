@@ -24,7 +24,7 @@ public class CityLifeTests
         + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n"
         + "177,Carpenters Guild,{,50,-6,1,1,4,8,20,0,0,0,}\n179,Stonemasons Guild,{,150,-6,1,1,4,12,0,5,0,0,}\n"
         + "178,Bricklayers Guild,{,100,-6,1,1,4,10,10,10,0,0,}\n199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n"
-        + "206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
+        + "180,Water Supply,{,30,0,0,0,0,5,0,0,0,0,}\n206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
         + "207,Small Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n208,Large Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
@@ -925,6 +925,49 @@ public class CityLifeTests
         {
         }
         Assert.Equal((22, 5), walker.At); // the north corner, and not where it left from
+    }
+
+    [Fact]
+    public void AForcedWaterCarrierGoesAroundTheWholeBlockEachTime()
+    {
+        // A block of 12 by 6 cells with a street that leaves it, where wanderers would get lost.
+        var (city, life, construction) = Village();
+        foreach (var (from, to) in new[] { ((20, 16), (32, 16)), ((32, 10), (32, 16)) })
+        {
+            construction.Preview(BuildTool.Road, from, to);
+            construction.Commit();
+        }
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 25, 11));
+        var supply  = city.Buildings().Single(b => b.Type == BuildingCatalog.WaterSupply);
+        var walking = new Walking(new CityScene(city, CityModels, new Random(1)));
+        var around  = new HashSet<(int, int)>(Enumerable.Range(20, 13).SelectMany(x => new[] { (x, 10), (x, 16) }).Concat(Enumerable.Range(10, 7).SelectMany(y => new[] { (20, y), (32, y) })));
+        var firsts  = new HashSet<(int, int)>();
+        supply.Road = (25, 10);
+        for (int time = 0; time < 2; time++)
+        {
+            var carrier = walking.Appear(87, supply.Road, FigureAction.Roaming)!.Value;
+            walking.StartCircuit(carrier, supply);
+            var seen = new List<(int, int)>();
+            while (walking.Patrol(carrier, supply, FigureAction.Roaming))
+                if (seen.Count == 0 || seen[^1] != carrier.At) seen.Add(carrier.At);
+            Assert.Equal(around, seen.ToHashSet());
+            Assert.Equal(around.Count + 1, seen.Count); // each cell once, and the first one again
+            firsts.Add(seen[1]);
+        }
+        Assert.Equal(2, firsts.Count); // to one side and then to the other
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WaterCarriersAreForcedOnlyWhenThePlayerWants(bool isForced)
+    {
+        var (city, life, construction) = Village();
+        life.ForcesWaterCarriers = isForced;
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 22, 11));
+        var carriers = () => city.Figures().Where(f => f.Type == 87).ToArray();
+        for (int step = 0; step < 100 * SavedCity.StepsPerDay && carriers().Length == 0; step++) life.Advance();
+        Assert.Equal(isForced, carriers().Single().LongestRoam > 384);
     }
 
     [Fact]

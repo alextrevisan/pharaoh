@@ -23,6 +23,9 @@ public partial class SettingsManager : Node
         set => _difficulty = Mathf.Clamp(value, 0, Core.Difficulty.Highest);
     }
 
+    /// <summary>The water carriers go all the way around their block instead of wandering, as they do in the original.</summary>
+    public bool ForcedWaterCarriers { get; set; }
+
     public SoundSettings Sound { get; private set; } = new();
 
     private int _gameSpeed = Core.GameSpeed.Default;
@@ -58,6 +61,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            ForcedWaterCarriers = ForcedWaterCarriers,
         };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
@@ -81,6 +85,7 @@ public partial class SettingsManager : Node
                 Sound = data.Sound ?? new SoundSettings();
                 GameSpeed = data.GameSpeed;
                 ScrollSpeed = data.ScrollSpeed;
+                ForcedWaterCarriers = data.ForcedWaterCarriers;
             }
         }
         catch
@@ -96,5 +101,6 @@ public partial class SettingsManager : Node
         public SoundSettings Sound { get; set; } = new();
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;
         public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
+        public bool ForcedWaterCarriers { get; set; }
     }
 }

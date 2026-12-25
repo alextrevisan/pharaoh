@@ -106,6 +106,9 @@ namespace Pharaoh.Core.Simulation
         public int Patron => Enumerable.Range(0, BuildingCatalog.Gods).OrderByDescending(god => _city.Permissions.RoleOf(god)).First();
 
         public bool HasAllForts => _army.HasAllForts;
+        /// <summary>A choice of the player, which the original does not have. See <see cref="Services.ForcesWaterCarriers"/>.</summary>
+        public bool ForcesWaterCarriers { get => _services.ForcesWaterCarriers; set => _services.ForcesWaterCarriers = value; }
+
         public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
         public bool HasAllWarshipWharves => _city.Buildings().Count(b => b.Type == BuildingCatalog.WarshipWharf) >= Shore.MostWarshipWharves;
 

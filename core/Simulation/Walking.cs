@@ -10,6 +10,7 @@ namespace Pharaoh.Core.Simulation
     {
         internal const int Frames = 12;
         private const int RoamReach = 8, RoadSearch = 6, DoorReach = 2;
+        private const int LongestCircuit = 1500; // in steps, and from there it takes the shortest way back
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
@@ -132,6 +133,50 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>
+        /// The other way to serve the streets, which the original does not have: all the way around the block of the
+        /// building, always turning to its side, instead of wandering. Each time it leaves in another direction.
+        /// </summary>
+        public void StartCircuit(Figure figure, Building building)
+        {
+            var at     = figure.At;
+            var middle = (X: 2 * (building.X - at.X) + building.Size - 1, Y: 2 * (building.Y - at.Y) + building.Size - 1); // in halves of a cell
+            // How much the building is to the right of who leaves in that direction. It is the most along its wall.
+            int ToTheRight(int way) => Paths.Directions[way].X * middle.Y - Paths.Directions[way].Y * middle.X;
+            var ways = Enumerable.Range(0, 4).Select(i => (building.RoamDirection + 2 * i) & 6)
+                .Where(way => IsRoad(at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y, passesRoadblocks: false))
+                .OrderBy(way => Math.Abs(ToTheRight(way)) <= building.Size).ToArray();
+
+            int direction          = ways.FirstOrDefault(building.RoamDirection & 6);
+            building.RoamDirection = (direction + 2) & 6;
+            figure.Building        = building.Id;
+            figure.Direction       = (byte)direction;
+            figure.TurnSide        = (sbyte)(ToTheRight(direction) < 0 ? -2 : 2);
+            figure.RoamLength      = figure.CellsRoamed = 0;
+            figure.LongestRoam     = LongestCircuit;
+            figure.IsWandering     = true;
+        }
+
+        /// <summary>Whoever left on a circuit finishes it, even in another game.</summary>
+        private static bool IsOnCircuit(Figure figure) => figure.LongestRoam == LongestCircuit;
+
+        private static bool IsBackFromCircuit(Figure figure) =>
+            IsOnCircuit(figure) && IsAtCrossing(figure) && figure.CellsRoamed > 0 && figure.At == figure.Source;
+
+        /// <summary>To the side of the building if it can, or else ahead, to the other side, or back.</summary>
+        private byte? FollowCircuit(Figure figure)
+        {
+            int[] turns = [figure.TurnSide, 0, -figure.TurnSide, 4];
+            foreach (int turn in turns)
+            {
+                int way = (figure.Direction + turn) & 6;
+                if (!IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: false)) continue;
+                figure.CellsRoamed = (byte)Math.Min(byte.MaxValue, figure.CellsRoamed + 1);
+                return (byte)way;
+            }
+            return null;
+        }
+
+        /// <summary>
         /// Advances a wanderer. False when it has walked enough, or when it has nowhere to go. As in the original, at a
         /// crossing the way depends on the random number of the cell and on how many cells it has walked.
         /// </summary>
@@ -148,7 +193,7 @@ namespace Pharaoh.Core.Simulation
             }
 
             if (figure.Progress < Figure.CellLength - 1) figure.Progress++;
-            else if (ChooseWay(figure) is { } direction) Turn(figure, direction);
+            else if ((IsOnCircuit(figure) ? FollowCircuit(figure) : ChooseWay(figure)) is { } direction) Turn(figure, direction);
             else return false;
             Step(figure);
             return true;
@@ -162,6 +207,7 @@ namespace Pharaoh.Core.Simulation
         public bool Patrol(Figure figure, Building building, FigureAction roaming)
         {
             if (figure.Action != roaming) return Walk(figure);
+            if (IsBackFromCircuit(figure)) return false;
             if (Roam(figure)) return true;
             figure.Action = roaming + 1;
             return Paths.ClosestRoad(_map, building.X, building.Y, building.Size, DoorReach) is { } door && Head(figure, door, onRoads: true);

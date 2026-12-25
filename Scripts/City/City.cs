@@ -297,6 +297,7 @@ public partial class City : Node2D
 		_time = Math.Min(_time + delta * 1000, MaxLag);
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
+		_life.ForcesWaterCarriers = SettingsManager.Instance.ForcedWaterCarriers;
 		for (; _time >= step; _time -= step)
 		{
 			var passed = _life.Advance();
