@@ -74,7 +74,7 @@ public partial class CityInterface : Control
 	private readonly Queue<Action> _news = new();
 	private CityLife _life;
 	private SavedCity _city;
-	private Plaque _plaque; // of the company that waits for orders
+	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
 	private BuildMenu _buildMenu;
 	private Func<int, bool> _isAllowed = _ => false;
@@ -272,15 +272,24 @@ public partial class CityInterface : Control
 		panel.Open(company, onMove);
 	}
 
-	/// <summary>Names the company that waits for the player to choose where it goes, or nobody if it is null.</summary>
-	public void ShowCompany(CompanyOrders company)
+	/// <summary>Opens the panel of a ship over the city. The player may have to say where it goes.</summary>
+	public void Inform(ShipOrders ship, Action onPlaceNeeded)
+	{
+		var panel = GD.Load<PackedScene>("res://Ui/ship_panel.tscn").Instantiate<ShipPanel>();
+		_dialogs.AddChild(panel);
+		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
+		panel.Open(ship, onPlaceNeeded);
+	}
+
+	/// <summary>Names who waits for the player to choose where it goes, or nobody if it is null.</summary>
+	public void ShowChosen(string name)
 	{
 		_plaque?.QueueFree();
 		_plaque = null;
-		if (company == null) return;
+		if (name == null) return;
 		_plaque = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
 		GetNode<Control>("%Warnings").AddChild(_plaque);
-		_plaque.Text = GameText.Get(138, company.Name, string.Empty).Trim('"');
+		_plaque.Text = name;
 	}
 
 	/// <summary>Explains what is new in one of the first missions, when it starts.</summary>

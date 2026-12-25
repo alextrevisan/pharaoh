@@ -1,0 +1,58 @@
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>What the player sees of a ship of the city, and what it may be told to do.</summary>
+    public sealed class ShipOrders
+    {
+        // The hull in percent, from the strongest.
+        private static readonly int[] Hulls = [90, 70, 50, 30, 15];
+
+        private readonly SavedCity _city;
+        private readonly Navy _navy;
+        private readonly int _number, _type;
+
+        internal ShipOrders(SavedCity city, Navy navy, Figure ship) => (_city, _navy, _number, _type) = (city, navy, ship.Id, ship.Type);
+
+        private Figure Ship => _city.Figure(_number);
+
+        /// <summary>It did not sink meanwhile.</summary>
+        public bool Exists    => Ship.InUse && Ship.Type == _type;
+        public bool IsWarship => _type == Navy.Warship;
+        /// <summary>From 0, very strong, to 5, weak.</summary>
+        public int Hull
+        {
+            get
+            {
+                int percent = Ship.Life * 100 / System.Math.Max(1, Ship.MostLife), tier = 0;
+                while (tier < Hulls.Length && percent <= Hulls[tier]) tier++;
+                return tier;
+            }
+        }
+        /// <summary>From 0, rested, to 2, exhausted.</summary>
+        public int Fatigue    => Ship.CrewState;
+        /// <summary>It may be told to go somewhere.</summary>
+        public bool Obeys     => Exists && Navy.Obeys(Ship) && Ship.Action != Navy.InRepair;
+
+        /// <summary>What it is doing, or null if that is none of the orders.</summary>
+        public ShipOrder? Current => Ship.Action switch
+        {
+            Navy.Holding  => ShipOrder.Hold,
+            Navy.Engaging => ShipOrder.Engage,
+            Navy.Seeking  => ShipOrder.Seek,
+            Navy.ToRepair or Navy.InRepair => ShipOrder.Repair,
+            Navy.ToWharf  => ShipOrder.Return,
+            _             => null,
+        };
+
+        public bool CanTake(ShipOrder order) => Exists && _navy.CanTake(Ship, order);
+
+        public void Give(ShipOrder order)
+        {
+            if (Exists) _navy.Give(Ship, order);
+        }
+
+        /// <summary>Goes there, or after the enemy in the cell. False if it cannot.</summary>
+        public bool Send(int x, int y) => Exists && _navy.Send(Ship, x, y);
+    }
+}

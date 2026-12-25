@@ -31,7 +31,7 @@ namespace Pharaoh.Core.GameData
         public const int BurningRuin = 99;
         public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             Roadblock = 138, LowBridge = 82, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
-            Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, Ferry = 136, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
+            Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, TransportWharf = 181, WarshipWharf = 182, Ferry = 136, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
@@ -59,7 +59,7 @@ namespace Pharaoh.Core.GameData
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
             Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29;
-        public const int Weapons = 10, Chariot = 28;
+        public const int Weapons = 10, Wood = 20, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -109,7 +109,7 @@ namespace Pharaoh.Core.GameData
         public static bool IsMansion(int type) => type is >= FirstMansion and <= LastMansion;
 
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
-        public static int? SupplyOf(int type) => type == Recruiter ? Weapons : MaterialOf(type);
+        public static int? SupplyOf(int type) => type switch { Recruiter => Weapons, Shipwright => Wood, _ => MaterialOf(type) };
 
         /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
         public static int? GodOf(int type) => type switch
@@ -142,6 +142,7 @@ namespace Pharaoh.Core.GameData
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
             OnShore(Dock, 3, Sector.Industry), OnShore(FishingWharf, 2, Sector.Food), OnShore(Shipwright, 3, Sector.Industry),
+            OnShore(TransportWharf, 2, Sector.Military), OnShore(WarshipWharf, 3, Sector.Military),
             OnShore(Ferry, FerryLanes.LandingSize, Sector.Infrastructure),
             new(LowBridge, 1, Bridges.ImageOf(1)!.Value, Sector.None, Site.River),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),

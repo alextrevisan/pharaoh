@@ -58,6 +58,30 @@ texture_margin_right = 16.0
 texture_margin_bottom = 16.0
 axis_stretch_horizontal = 1
 
+[sub_resource type="StyleBoxTexture" id="picture"]
+content_margin_left = 1.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+texture = ExtResource("button")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="picture_pressed"]
+content_margin_left = 1.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+texture = ExtResource("button_pressed")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+
 [sub_resource type="StyleBoxTexture" id="goal_box"]
 texture = ExtResource("goal_box")
 texture_margin_left = 16.0
@@ -401,6 +425,13 @@ BuildItem/styles/focus = SubResource("empty")
 BuildItem/styles/hover = SubResource("build_item_hover")
 BuildItem/styles/normal = SubResource("build_item")
 BuildItem/styles/pressed = SubResource("build_item_hover")
+PictureButton/base_type = &"Button"
+PictureButton/colors/icon_disabled_color = Color(1, 1, 1, 1)
+PictureButton/styles/disabled = SubResource("picture")
+PictureButton/styles/hover = SubResource("picture_pressed")
+PictureButton/styles/hover_pressed = SubResource("picture_pressed")
+PictureButton/styles/normal = SubResource("picture")
+PictureButton/styles/pressed = SubResource("picture_pressed")
 MenuPlaque/base_type = &"Button"
 MenuPlaque/styles/disabled = SubResource("menu")
 MenuPlaque/styles/focus = SubResource("empty")

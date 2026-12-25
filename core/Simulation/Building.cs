@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, RecruiterLevel = 8, RecruiterOther = 14;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -94,12 +94,13 @@ namespace Pharaoh.Core.Simulation
         public int Side            { get => Record[170]; set => Record[170] = (byte)value; }
         public bool HasRiver       { get => Record[53] != 0; set => Record[53] = value ? (byte)1 : (byte)0; }
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
-        /// <summary>Of a fishing wharf: the boat that a shipwright made for it, which should be the one there, and what it brought.</summary>
+        /// <summary>Of a wharf: the boat that a shipwright made for it, which should be the one there, and what a fishing one brought.</summary>
         public int OrderedBoat     { get => (ushort)Get(182); set => Set(182, value); }
         public bool HasCatch       { get => Record[50] != 0; set => Record[50] = value ? (byte)1 : (byte)0; }
         public int Catches         { get => Get(100); set => Set(100, value); }
-        /// <summary>Of a shipwright: what it is building or repairing, or zero.</summary>
+        /// <summary>Of a shipwright: what it is building or repairing, or zero, and the number of the queue of ships to repair, from 1.</summary>
         public int Order           { get => (ushort)Get(180); set => Set(180, value); }
+        public byte RepairQueue    { get => Record[203]; set => Record[203] = value; }
         /// <summary>Of a dock: its three dockers, and the one whose turn it is to load or unload the ship.</summary>
         public int Docker(int place) => (ushort)Get(174 + 2 * place);
         public void SetDocker(int place, int figure) => Set(174 + 2 * place, figure);
@@ -278,6 +279,7 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Weaponsmith) Level = WeaponsmithLevel;
             if (type == BuildingCatalog.Weaver) Level = WeaverLevel;
             if (type == BuildingCatalog.Jeweler) Level = JewelerLevel;
+            if (type == BuildingCatalog.Shipwright) Level = ShipwrightLevel;
             if (type == BuildingCatalog.Recruiter)
             {
                 Level = RecruiterLevel;

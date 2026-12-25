@@ -5,7 +5,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// The fishing boats. A shipwright builds one for each wharf without a boat. It goes to the closest place with fish,
+    /// The fishing boats, one for each wharf. It goes to the closest place with fish,
     /// comes back with a load, and only leaves again when someone has taken the load away.
     /// </summary>
     internal class Fishing(CityScene scene, Walking walking, Industry industry)
@@ -17,21 +17,13 @@ namespace Pharaoh.Core.Simulation
         private const int SailingImage = 7696, FishingImage = 7728, SinkingImage = 7800, StillImage = 7811;
         private const int Frames = 12, StepsPerImage = 3, FishingFrames = 9;
         private const int StepsToLeave = 50, StepsToFish = 200, WidestSearch = 5;
-        private const int NewLife = 50;
-        /// <summary>What an order of a shipwright has besides the type of the boat, and the work that a boat takes.</summary>
-        private const int ToBuild = 0x1000, OrderedType = 0xfff;
-        public const int BoatProgress = 160;
 
         private readonly SavedCity _city = scene.City;
 
-        /// <summary>A day passes in the wharves and shipwrights.</summary>
+        /// <summary>A day passes in the wharves.</summary>
         public void Work()
         {
-            foreach (var each in _city.Buildings().Where(b => b.HasRoad && b.Type is BuildingCatalog.FishingWharf or BuildingCatalog.Shipwright).ToArray())
-            {
-                if (each.Type == BuildingCatalog.FishingWharf) Unload(each);
-                else Build(each);
-            }
+            foreach (var wharf in _city.Buildings().Where(b => b.HasRoad && b.Type == BuildingCatalog.FishingWharf).ToArray()) Unload(wharf);
         }
 
         private void Unload(Building wharf)
@@ -40,50 +32,11 @@ namespace Pharaoh.Core.Simulation
             (wharf.HasCatch, wharf.Catches) = (false, 0);
         }
 
-        private void Build(Building shipwright)
-        {
-            if (shipwright.Order == 0)
-            {
-                if (LacksBoats()) shipwright.Order = ToBuild | Boat;
-                return;
-            }
-            if (shipwright.Order != (ToBuild | Boat)) return; // warships and their repairs, in saves of the original
-            if (Waiting() is not { } wharf)
-            {
-                (shipwright.Order, shipwright.Progress) = (0, 0);
-                return;
-            }
-            shipwright.Progress += StaffOf(shipwright) switch { >= 100 => 10, >= 75 => 8, >= 50 => 6, >= 25 => 4, > 0 => 2, _ => 0 };
-            if (shipwright.Progress < BoatProgress) return;
-            shipwright.Progress = 0;
-            if (Shore.BerthOf(scene.Map, shipwright.X, shipwright.Y, shipwright.Size) is not { } berth || walking.Appear(Boat, berth, New) is not { } boat) return;
-            boat.IsBoat   = true;
-            boat.Building = wharf.Id;
-            (boat.Life, boat.MostLife) = (NewLife, NewLife);
-            Stay(boat);
-            wharf.OrderedBoat = boat.Id;
-            shipwright.Order  = 0;
-        }
-
         private int StaffOf(Building building) => building.Workers * 100 / Math.Max(1, scene.Models[building.Type].Employees);
-
-        /// <summary>There are more wharves at work than boats, counting those that are being built.</summary>
-        private bool LacksBoats()
-        {
-            var wharves = _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && b.Workers > 0).ToArray();
-            int boats   = wharves.Count(HasBoat) + _city.Buildings().Count(b => b.Type == BuildingCatalog.Shipwright && b.Workers > 0 && b.Order == (ToBuild | Boat));
-            return boats < wharves.Length;
-        }
-
-        private Building? Waiting() =>
-            _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && !HasBoat(b)).Cast<Building?>().FirstOrDefault();
-
-        private bool HasBoat(Building wharf) => wharf.OrderedBoat != 0 && IsOf(_city.Figure(wharf.OrderedBoat), wharf);
-        private static bool IsOf(Figure boat, Building wharf) => boat is { InUse: true, Type: Boat } && boat.Building == wharf.Id;
 
         /// <summary>What the boat of a wharf is doing, or null if there is none.</summary>
         public static FigureAction? DoingOf(SavedCity city, Building wharf) =>
-            wharf.OrderedBoat != 0 && city.Figure(wharf.OrderedBoat) is var boat && IsOf(boat, wharf) ? boat.Action : null;
+            wharf.OrderedBoat != 0 && city.Figure(wharf.OrderedBoat) is var boat && Shipwrights.IsBoatOf(boat, wharf) ? boat.Action : null;
 
         public void Move(Figure boat)
         {
@@ -217,6 +170,6 @@ namespace Pharaoh.Core.Simulation
             else Stay(boat);
         }
 
-        private static void Stay(Figure boat) => boat.Image = StillImage + boat.Facing;
+        public static void Stay(Figure boat) => boat.Image = StillImage + boat.Facing;
     }
 }

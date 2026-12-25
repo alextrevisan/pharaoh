@@ -83,6 +83,16 @@ namespace Pharaoh.Core.Simulation
             return true;
         }
 
+        /// <summary>The same for who goes faster or slower than people, with the pace in twelfths of theirs. False when the path ends.</summary>
+        public bool Walk(Figure figure, int pace)
+        {
+            const int usual = 12;
+            int step = _city.CurrentStep;
+            for (int i = step * pace / usual; i < (step + 1) * pace / usual; i++)
+                if (!Walk(figure)) return false;
+            return true;
+        }
+
         /// <summary>Walks into the cell next to it that another figure has just left. False if it is already there.</summary>
         public bool Trail(Figure figure, (int X, int Y) to)
         {

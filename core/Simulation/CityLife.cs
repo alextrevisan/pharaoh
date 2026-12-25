@@ -53,6 +53,8 @@ namespace Pharaoh.Core.Simulation
         private readonly Trade _trade;
         private readonly Ships _ships;
         private readonly Fishing _fishing;
+        private readonly Shipwrights _shipwrights;
+        private readonly Navy _navy;
         private readonly Docks _docks;
         private readonly Ferries _ferries;
         private readonly Ratings _ratings;
@@ -90,6 +92,7 @@ namespace Pharaoh.Core.Simulation
 
         public bool HasAllForts => _army.HasAllForts;
         public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
+        public bool HasAllWarshipWharves => _city.Buildings().Count(b => b.Type == BuildingCatalog.WarshipWharf) >= Shore.MostWarshipWharves;
 
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
@@ -131,6 +134,8 @@ namespace Pharaoh.Core.Simulation
             _ships       = new Ships(_scene, walking, _trade);
             _ships.Announced += message => Announced?.Invoke(message);
             _fishing     = new Fishing(_scene, walking, _industry);
+            _shipwrights = new Shipwrights(_scene, walking, _combat);
+            _navy        = new Navy(_scene, walking, _combat, _shipwrights);
             _docks       = new Docks(_scene, walking, _storage, _trade);
             _ferries     = new Ferries(_scene, walking);
             walking.Ferries = _ferries;
@@ -237,6 +242,7 @@ namespace Pharaoh.Core.Simulation
                 switch (figure.Type)
                 {
                     case var fleet when Fleets.Has(fleet): _fleets.Move(figure); break;
+                    case var ship when Navy.Has(ship): _navy.Move(figure); break;
                     case var fighter when !Hunting.IsAnimal(fighter) && fighter != Fishing.Boat && Combat.IsFighting(figure): _combat.Continue(figure); break;
                     case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
                     case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
@@ -298,6 +304,7 @@ namespace Pharaoh.Core.Simulation
                     _mining.Work();
                     _industry.Work();
                     _fishing.Work();
+                    _shipwrights.Work();
                     _ferries.Work();
                     _farming.Grow();
                     _reeds.Grow();
@@ -476,6 +483,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The company that has its fort, its standard or a soldier in the cell, or null.</summary>
         public CompanyOrders? CompanyAt(int x, int y) => _army.CompanyAt(x, y) is { } company ? new CompanyOrders(_city, _army, company) : null;
+
+        /// <summary>The ship of the city in a cell of the river, or beside it, or null.</summary>
+        public ShipOrders? ShipAt(int x, int y)
+        {
+            if (!_map.Contains(x, y) || (_map.TerrainAt(x, y) & Terrain.Water) == 0) return null;
+            return Paths.Directions.Prepend((X: 0, Y: 0)).Select(side => (X: x + side.X, Y: y + side.Y)).Where(at => _map.Contains(at.X, at.Y))
+                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(figure => Navy.Has(figure.Type) && !figure.IsHidden && figure.Action != Navy.Sinking)
+                .Select(ship => new ShipOrders(_city, _navy, ship)).FirstOrDefault();
+        }
 
         /// <summary>The companies of the city, for the military overseer.</summary>
         public IReadOnlyList<CompanyOrders> Companies => _city.OwnCompanies().Select(company => new CompanyOrders(_city, _army, company.Id)).ToArray();

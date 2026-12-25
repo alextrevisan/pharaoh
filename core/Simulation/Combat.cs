@@ -35,6 +35,7 @@ namespace Pharaoh.Core.Simulation
         public static bool IsFighting(Figure figure) => figure.Action is Fighting or Dying;
 
         private static bool IsAlive(Figure figure) => figure is { InUse: true, IsHidden: false } && figure.Action != Dying;
+        private static bool IsShip(Figure figure) => Fleets.Has(figure.Type) || Navy.Has(figure.Type);
 
         private static bool AreHostile(FigureSide one, FigureSide other) => (one, other) switch
         {
@@ -49,10 +50,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>When someone gets to a cell, they fight whoever there is against them.</summary>
         public void Meet(Figure figure)
         {
-            if (!IsAlive(figure) || IsFighting(figure) || Fleets.Has(figure.Type) || ModelOf(figure).Side is var side && side is FigureSide.None or FigureSide.Civilian) return;
+            if (!IsAlive(figure) || IsFighting(figure) || IsShip(figure) || ModelOf(figure).Side is var side && side is FigureSide.None or FigureSide.Civilian) return;
             foreach (var other in _city.FiguresAt(figure.At.X, figure.At.Y).ToArray())
             {
-                if (other.Id == figure.Id || !IsAlive(other) || Fleets.Has(other.Type) || !AreHostile(side, ModelOf(other).Side)) continue;
+                if (other.Id == figure.Id || !IsAlive(other) || IsShip(other) || !AreHostile(side, ModelOf(other).Side)) continue;
                 if (other.Action == Fighting && other.Foes >= MostFoes) continue;
                 Start(figure, other);
                 return;
@@ -166,7 +167,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Hurts someone, who may die of it. The company that did it learns, and the other one loses heart.</summary>
         private void Hurt(Figure figure, int damage, int byCompany)
         {
-            if (Fleets.Has(figure.Type))
+            if (IsShip(figure))
             {
                 figure.Life = Math.Max(0, figure.Life - Math.Max(0, damage)); // and it sinks in its next step
                 return;
@@ -217,7 +218,7 @@ namespace Pharaoh.Core.Simulation
             int shortest = reach + 1;
             foreach (var other in _city.Figures())
             {
-                if (Distance(other.At, from) >= shortest || !IsAlive(other) || other.Id == figure.Id || Fleets.Has(other.Type) && !canBeShip || !sides.Contains(ModelOf(other).Side)) continue;
+                if (Distance(other.At, from) >= shortest || !IsAlive(other) || other.Id == figure.Id || IsShip(other) && !canBeShip || !sides.Contains(ModelOf(other).Side)) continue;
                 (closest, shortest) = (other, Distance(other.At, from));
             }
             return closest;
@@ -247,12 +248,14 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>A ship throws a spear at a soldier within reach, now and then, without stopping.</summary>
-        public void Throw(Figure ship)
+        public void Throw(Figure ship) => Throw(ship, () => ClosestFoe(ship, ship.At, ModelOf(ship).Range, FigureSide.Soldier));
+
+        /// <summary>The same with who each ship chooses. Those of the city shoot arrows.</summary>
+        public void Throw(Figure ship, Func<Figure?> choose)
         {
-            var model = ModelOf(ship);
-            if (++ship.ShotDelay <= model.Rate) return;
+            if (++ship.ShotDelay <= ModelOf(ship).Rate) return;
             ship.ShotDelay = 0;
-            if (ClosestFoe(ship, ship.At, model.Range, FigureSide.Soldier) is { } soldier) Launch(ship, soldier);
+            if (choose() is { } target) Launch(ship, target);
         }
 
         private void Launch(Figure archer, Figure target)

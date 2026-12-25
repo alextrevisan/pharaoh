@@ -93,7 +93,7 @@ public class FishingTests
         BuildPort();
         Pass(12);
         Assert.Empty(Boats);
-        Assert.InRange(Shipwright.Progress, 10, Fishing.BoatProgress - 1);
+        Assert.InRange(Shipwright.Progress, 10, Shipwrights.BoatProgress - 1);
         Pass(60);
         Assert.Equal(Wharf.Id, Assert.Single(Boats).Building);
         Assert.Equal((Boats[0].Id, Boats[0].Id), (Wharf.OrderedBoat, Wharf.Ship));

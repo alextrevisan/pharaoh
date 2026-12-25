@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -104,6 +104,8 @@ namespace Pharaoh.Core.GameData
         public Func<bool>? HasAllForts { get; set; }
 
         public Func<bool>? HasAllDocks { get; set; }
+        /// <summary>There is no room for the warships of another wharf.</summary>
+        public Func<bool>? HasAllWarshipWharves { get; set; }
 
         /// <summary>Where ships come into the map. Docks must be within their reach.</summary>
         public (int X, int Y)? RiverEntry { get; set; }
@@ -394,6 +396,7 @@ namespace Pharaoh.Core.GameData
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
             _refusal = Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
                 : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
+                : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
                 : (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
                 : BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;

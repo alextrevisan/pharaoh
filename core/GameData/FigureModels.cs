@@ -12,7 +12,8 @@ namespace Pharaoh.Core.GameData
     /// like this one, in percent.
     /// </summary>
     public readonly record struct FigureModel(FigureSide Side, int Strength, int Attack = 0, int Armor = 0, int MissileArmor = 0,
-        int MissileAttack = 0, int Range = 0, int Rate = 0, int Pace = 12, int Share = 0);
+        int MissileAttack = 0, int Range = 0, int Rate = 0, int Pace = 12, int Share = 0,
+        int Run = 0, int Stamina = 0);
 
     /// <summary>
     /// The Figure_model_*.txt tables, by type of figure and by nation of the enemy. Each line is
@@ -41,6 +42,8 @@ namespace Pharaoh.Core.GameData
             [54] = new(FigureSide.Enemy, 150, 12, 5, 6, Pace: 9, Share: 60),
             [55] = new(FigureSide.Enemy, 80, 4, 3, 4, 5, 10, 100, Share: 40),
             [56] = new(FigureSide.Enemy, 200, 15, 8, 6, 10, 8, 120, 21),
+            [77] = new(FigureSide.Soldier, 75),
+            [78] = new(FigureSide.Soldier, 300, 100, 0, 0, 15, 8, 30, Run: 4, Stamina: 800),
             [88] = new(FigureSide.Soldier, 20, 5),
             [92] = new(FigureSide.Enemy, 100),
             [93] = new(FigureSide.Enemy, 100, 100, 3, 4, 15, 8, 45),
@@ -54,6 +57,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The speed with twice the number in the table.</summary>
         public static int TwiceAsFast(int pace) => Paces[Math.Clamp(2 * Array.IndexOf(Paces, pace), 0, Paces.Length - 1)];
+
+        /// <summary>The speed of those who are tired, which is 40% of the number in the table.</summary>
+        public static int Tired(int pace) => Paces[Math.Max(0, Array.IndexOf(Paces, pace)) * 40 / 100];
 
         public static FigureModels Default { get; } = new();
 
@@ -92,7 +98,8 @@ namespace Pharaoh.Core.GameData
                     .TakeWhile(part => int.TryParse(part, out _)).Select(int.Parse).ToArray();
                 if (numbers.Length < 10 || !found.Add(type)) continue;
                 (isEnemies ? models._enemies : models._models)[type] = new FigureModel((FigureSide)numbers[0], numbers[1], numbers[2], numbers[3], numbers[4],
-                    numbers[5], numbers[6], numbers[7], Paces[Math.Clamp(numbers[8], 0, Paces.Length - 1)], numbers[9]);
+                    numbers[5], numbers[6], numbers[7], Paces[Math.Clamp(numbers[8], 0, Paces.Length - 1)], numbers[9],
+                    numbers.ElementAtOrDefault(10), numbers.ElementAtOrDefault(11));
             }
             return models;
         }

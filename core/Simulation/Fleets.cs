@@ -16,8 +16,9 @@ namespace Pharaoh.Core.Simulation
         public const FigureAction Sinking = Combat.Dying, Waiting = (FigureAction)8, Hunting = (FigureAction)10, Landing = (FigureAction)13,
             Patrolling = (FigureAction)17, Leaving = (FigureAction)18;
         private const int MostPeople = 150, PeopleInShip = 16, StepsPerPlace = 10, WarshipPlaces = 25 * StepsPerPlace, TransportPlaces = 40 * StepsPerPlace;
-        private const int UsualPace = 12, Frames = 12, StepsPerImage = 3;
-        private const int ShortestPatrol = 75, PatrolSpread = 30, StepsToChase = 50, StepsBetweenBlows = 15, MonthsHere = 4;
+        private const int Frames = 12, StepsPerImage = 3;
+        private const int ShortestPatrol = 75, PatrolSpread = 30, StepsToChase = 50, MonthsHere = 4;
+        public const int StepsBetweenBlows = 15;
         // How much of a blow is lost by the angle between the two boats, in eighths of a turn.
         private static readonly int[] Softening = [5, 3, 1, 2, 4, 2, 1, 3];
 
@@ -31,6 +32,11 @@ namespace Pharaoh.Core.Simulation
         public static bool IsWarship(int type)   => type is Warship or EgyptianWarship;
         public static bool IsTransport(int type) => type is Transport or EgyptianTransport;
         public static bool Has(int type)         => IsWarship(type) || IsTransport(type);
+        /// <summary>The warships of the enemy go after it.</summary>
+        private static bool IsPrey(int type)     => type is Fishing.Boat or Ships.Ship || Navy.Has(type);
+
+        /// <summary>What is left of a blow when a ship rams another.</summary>
+        public static int Soften(int attack, Figure ship, Figure other) => attack / Softening[(ship.Facing - other.Facing + Softening.Length) % Softening.Length];
 
         /// <summary>The ships of an event arrive. False if they have nowhere to come from or to go to.</summary>
         public bool Arrive(ScenarioEvent each)
@@ -55,7 +61,7 @@ namespace Pharaoh.Core.Simulation
 
             Figure? Bring(int type, int wait)
             {
-                if (Nearest(point, IsFreeWater) is not { } at || walking.Appear(type, at, Waiting) is not { } ship) return null;
+                if (Nearest(scene.Map, point, IsFreeWater) is not { } at || walking.Appear(type, at, Waiting) is not { } ship) return null;
                 ship.Oppose();
                 ship.IsBoat   = true;
                 ship.IsHidden = true;
@@ -111,7 +117,7 @@ namespace Pharaoh.Core.Simulation
                     if (--ship.Wait > 0) return false;
                     ship.Wait = 0;
                     if (!ship.HasTroops) Head(ship, _city.Scenario.RiverExit, Patrolling);
-                    else if (Nearest(ship.Landing, IsFreeWater) is not { } water || !Head(ship, water, Landing)) ship.Life = 0;
+                    else if (Nearest(scene.Map, ship.Landing, IsFreeWater) is not { } water || !Head(ship, water, Landing)) ship.Life = 0;
                     return false;
                 case Landing:
                     if (Sail(ship)) return true;
@@ -131,7 +137,7 @@ namespace Pharaoh.Core.Simulation
             ship.HasTroops = false;
             ship.Action    = Waiting;
             ship.Wait      = StepsPerPlace;
-            if (Nearest(ship.Landing, invasions.IsFree) is not { } land) return;
+            if (Nearest(scene.Map, ship.Landing, invasions.IsFree) is not { } land) return;
             ship.Wait = invasions.Land(nation == Egypt ? ArmyKind.Egyptian : ArmyKind.Foreign, people, land, attackKind, number);
             Landed?.Invoke(number);
         }
@@ -168,7 +174,7 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y) NextStop((int X, int Y) at)
         {
             var scenario = _city.Scenario;
-            var landing  = scenario.LandingPoints.Select(point => Nearest(point, scene.Map.CanSail)).FirstOrDefault();
+            var landing  = scenario.LandingPoints.Select(point => Nearest(scene.Map, point, scene.Map.CanSail)).FirstOrDefault();
             return at == scenario.RiverEntry ? landing ?? scenario.RiverExit : at == landing ? scenario.RiverExit : scenario.RiverEntry;
         }
 
@@ -184,7 +190,7 @@ namespace Pharaoh.Core.Simulation
                     _city.ClearRoute(ship);
                     return false;
                 }
-                var prey = _city.Figures().Where(f => f.Type is Fishing.Boat or Ships.Ship && f is { IsHidden: false } && f.Action != Sinking)
+                var prey = _city.Figures().Where(f => IsPrey(f.Type) && f is { IsHidden: false } && f.Action != Sinking)
                     .OrderBy(f => Combat.Distance(f.At, ship.At)).Cast<Figure?>().FirstOrDefault();
                 if (prey is not { } boat || !walking.Sail(ship, boat.At))
                 {
@@ -195,8 +201,8 @@ namespace Pharaoh.Core.Simulation
                 ship.Prey = boat.Id;
             }
             var target = _city.Figure(ship.Prey);
-            if (target.Type == Fishing.Boat) Ram(ship, target);
-            return target.Type is Fishing.Boat or Ships.Ship && Sail(ship);
+            if (target.Type != Ships.Ship) Ram(ship, target);
+            return IsPrey(target.Type) && Sail(ship);
         }
 
         private void Ram(Figure ship, Figure boat)
@@ -207,8 +213,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (Combat.Distance(ship.At, boat.At) > 1) return;
-            int turn = (ship.Facing - boat.Facing + Softening.Length) % Softening.Length;
-            boat.Life    -= combat.ModelOf(ship).Attack / Softening[turn];
+            boat.Life    -= Soften(combat.ModelOf(ship).Attack, ship, boat);
             ship.BlowWait = StepsBetweenBlows;
         }
 
@@ -225,20 +230,18 @@ namespace Pharaoh.Core.Simulation
         /// <summary>True while it has where to go.</summary>
         private bool Sail(Figure ship, bool isFast = false)
         {
-            int pace = combat.ModelOf(ship).Pace, step = _city.CurrentStep;
-            if (isFast) pace = FigureModels.TwiceAsFast(pace);
-            for (int i = step * pace / UsualPace; i < (step + 1) * pace / UsualPace; i++)
-                if (!walking.Walk(ship)) return false;
-            return true;
+            int pace = combat.ModelOf(ship).Pace;
+            return walking.Walk(ship, isFast ? FigureModels.TwiceAsFast(pace) : pace);
         }
 
         private bool IsFreeWater(int x, int y) => scene.Map.CanSail(x, y) && !_city.FiguresAt(x, y).Any();
 
-        private (int X, int Y)? Nearest((int X, int Y) to, Func<int, int, bool> isGood)
+        /// <summary>The cell of the map like that which is closest to another.</summary>
+        public static (int X, int Y)? Nearest(CityMap map, (int X, int Y) to, Func<int, int, bool> isGood)
         {
-            for (int reach = 0; reach < scene.Map.Size; reach++)
+            for (int reach = 0; reach < map.Size; reach++)
                 foreach (var at in Ring(to, reach))
-                    if (scene.Map.Contains(at.X, at.Y) && isGood(at.X, at.Y)) return at;
+                    if (map.Contains(at.X, at.Y) && isGood(at.X, at.Y)) return at;
             return null;
         }
 

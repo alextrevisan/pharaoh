@@ -191,6 +191,8 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue => 32,
             BuildingCatalog.LowBridge   => 28,
             BuildingCatalog.Ferry       => 29,
+            BuildingCatalog.WarshipWharf => 43,
+            BuildingCatalog.TransportWharf => 44,
             BuildingCatalog.Garden      => 30,
             BuildingCatalog.Plaza       => 31,
             BuildingCatalog.Recruiter   => 36,

@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -137,15 +137,27 @@ namespace Pharaoh.Core.Simulation
             };
         }
 
-        private static Report AboutShipwright(Building shipwright, Report report, int section)
+        private static Report AboutShipwright(CityScene scene, Building shipwright, Report report, int section)
         {
-            const int about = 1, production = 2, complete = 3, nothing = 4, building = 5;
-            return report with
+            const int about = 1, production = 2, complete = 3, nothing = 4, building = 5, repairing = 6, stored = 7, needsWood = 8, shipWithoutWood = 9, repairsWithoutWood = 10;
+            var shipwrights = new Shipwrights(scene, new Walking(scene), new Combat(scene, new Walking(scene), FigureModels.Default));
+            bool hasWood = shipwright.Goods >= Shipwrights.WoodPerShip;
+            bool repairs = Shipwrights.IsRepairing(shipwright);
+            int doing    = repairs ? shipwright.Goods == 0 ? repairsWithoutWood : repairing
+                : shipwright.Order != 0 ? hasWood || !Shipwrights.IsBuildingShip(shipwright) ? building : shipWithoutWood
+                : shipwrights.WaitingFor(shipwright) > 0 && shipwright.Goods == 0 ? repairsWithoutWood
+                : shipwrights.LacksShips && !hasWood ? shipWithoutWood
+                : nothing;
+            int percent = repairs ? scene.City.Figure(shipwright.Order - Shipwrights.ToRepair) is var ship ? ship.Life * 100 / Math.Max(1, ship.MostLife) : 0
+                : Math.Min(100, shipwright.Progress * 100 / Shipwrights.BoatProgress);
+            var text = new List<ReportLine>
             {
-                Text  = [new ReportLine(new GameTextLine(section, production), $"{shipwright.Progress * 100 / Fishing.BoatProgress}%", new GameTextLine(section, complete)),
-                         Line(section, shipwright.Order == 0 ? nothing : building)],
-                Below = [Line(section, about)],
+                new(new GameTextLine(section, production), $"{percent}%", new GameTextLine(section, complete)),
+                new(new GameTextLine(section, stored), shipwright.Goods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Wood },
+                Line(section, doing),
             };
+            if (doing == nothing && shipwright.Goods == 0) text.Add(Line(section, needsWood));
+            return report with { Text = text, Below = [Line(section, about)] };
         }
 
         private static ReportLine Staff(Building building, int needed) =>
@@ -253,7 +265,8 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
             if (type == BuildingCatalog.Dock) return AboutDock(scene, building, report, staff);
             if (type == BuildingCatalog.FishingWharf) return report with { Text = [Line(section, FishingLine(scene.City, building))], Below = [Line(section, 1)] };
-            if (type == BuildingCatalog.Shipwright) return AboutShipwright(building, report, section);
+            if (type == BuildingCatalog.Shipwright) return AboutShipwright(scene, building, report, section);
+            if (type is BuildingCatalog.TransportWharf or BuildingCatalog.WarshipWharf) return report with { Text = building.OrderedBoat == 0 ? [] : [Line(section, building.Ship != 0 ? 2 : 3)], Below = [Line(section, 1)] };
             if (type == BuildingCatalog.Ferry) return report with { Text = WorryAbout(scene, building) is { } worry ? [Line(section, worry)] : [] };
             if (type == BuildingCatalog.Booth)
             {

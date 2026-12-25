@@ -604,6 +604,8 @@ namespace Pharaoh.Core.GameData
         private const int FerryQueues = 137, FerryLoads = 138;
         internal FerryQueue FerryQueue(int id) => new(File[FerryQueues], id);
         internal FerryLoad FerryLoad(int id) => new(File[FerryLoads], id);
+        private const int RepairQueues = 140;
+        internal RepairQueue RepairQueue(int id) => new(File[RepairQueues], id);
 
         /// <summary>Places for people in all the houses that can be reached.</summary>
         internal int Room => Get(CityData, RoomAt);

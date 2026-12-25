@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge, BuildingCatalog.Ferry), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
-            [One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205)],
+            [One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205), One(BuildingCatalog.WarshipWharf)],
         ];
 
         /// <summary>The entries of a category that the city may build now.</summary>

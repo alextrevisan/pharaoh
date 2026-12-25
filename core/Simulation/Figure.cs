@@ -115,7 +115,21 @@ namespace Pharaoh.Core.Simulation
         public int FerryLoad  { get => ReadInt32LittleEndian(Record[284..]); set => WriteInt32LittleEndian(Record[284..], value); }
         /// <summary>Of a boat: how much it can still take, and when it was new.</summary>
         public int Life       { get => ReadInt32LittleEndian(Record[296..]); set => WriteInt32LittleEndian(Record[296..], value); }
-        public int MostLife   { set => WriteInt32LittleEndian(Record[300..], value); }
+        public int MostLife   { get => ReadInt32LittleEndian(Record[300..]); set => WriteInt32LittleEndian(Record[300..], value); }
+        /// <summary>Of a ship of the city: how it goes about its order, and the place it guards.</summary>
+        public int Mode       { get => Whole(348); set => PutWhole(348, value); }
+        public (int X, int Y) GuardedPlace { get => GetPair(332); set => SetPair(332, value); }
+        /// <summary>How many cells it went straight on, how many it needs for a full blow, and what the blows take.</summary>
+        public int StraightRun { get => Whole(308); set => PutWhole(308, value); }
+        public int LongestRun { set => PutWhole(320, value); }
+        public int Attack     { get => Whole(336); set => PutWhole(336, value); }
+        public int WeakAttack { get => Whole(344); set => PutWhole(344, value); }
+        /// <summary>If the crew is fresh, slow or resting, and for how many steps.</summary>
+        public byte CrewState { get => Record[340]; set => Record[340] = value; }
+        public int CrewSteps  { get => Whole(312); set => PutWhole(312, value); }
+        /// <summary>An event called it away.</summary>
+        public bool IsForEvent => Get(306) >= 0;
+        private void PutWhole(int at, int value) => WriteInt32LittleEndian(Record[at..], value);
         /// <summary>Of an enemy ship: the month it came, the boat it is after, and how long until it can ram again.</summary>
         public byte MonthHere { get => Record[128]; set => Record[128] = value; }
         public int Prey       { get => (ushort)Get(130); set => Set(130, value); }

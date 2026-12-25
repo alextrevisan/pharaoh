@@ -31,6 +31,7 @@ public partial class City : Node2D
 	private CityLife _life;
 	private CityFigures _figures;
 	private CompanyOrders _company; // the one that waits for orders
+	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
 
 	public override void _Ready()
@@ -84,6 +85,7 @@ public partial class City : Node2D
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
 			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
 			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
+			if (result == BuildResult.TooManyWarshipWharves) _interface.Warn(GameText.Get(Warnings, 82, "Your city has its full complement of Warship Wharves"));
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
@@ -143,6 +145,7 @@ public partial class City : Node2D
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.HasAllDocks = () => _life.HasAllDocks;
+		_construction.HasAllWarshipWharves = () => _life.HasAllWarshipWharves;
 		_construction.LoneFerryAt = _life.LoneFerryAt;
 		_construction.RiverEntry  = Game.Scenario.HasRiver ? Game.Scenario.RiverEntry : null;
 		_interface.Report(Game, _life);
@@ -233,7 +236,7 @@ public partial class City : Node2D
 		};
 	}
 
-	/// <summary>The left button picks a company, and then sends it where the next click is.</summary>
+	/// <summary>The left button picks a company or a ship, and then sends it where the next click is.</summary>
 	private bool Command(Vector2 position)
 	{
 		var cell = _terrain.CellUnder(position);
@@ -241,7 +244,18 @@ public partial class City : Node2D
 		if (_company is { Exists: true } chosen)
 		{
 			chosen.Send(cell.X, cell.Y);
-			Choose(null);
+			Choose((CompanyOrders)null);
+			return true;
+		}
+		if (_ship is { Exists: true } sailing)
+		{
+			sailing.Send(cell.X, cell.Y);
+			Choose((ShipOrders)null);
+			return true;
+		}
+		if (_life.ShipAt(cell.X, cell.Y) is { Obeys: true } ship)
+		{
+			Choose(ship);
 			return true;
 		}
 		if (_life.CompanyAt(cell.X, cell.Y) is not { Count: > 0 } company) return false;
@@ -252,7 +266,15 @@ public partial class City : Node2D
 	private void Choose(CompanyOrders company)
 	{
 		_company = company;
-		_interface.ShowCompany(company);
+		_ship    = null;
+		_interface.ShowChosen(company == null ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
+	}
+
+	private void Choose(ShipOrders ship)
+	{
+		_company = null;
+		_ship    = ship;
+		_interface.ShowChosen(ship == null ? null : GameText.Get(184, ship.IsWarship ? 1 : 0, string.Empty).Trim());
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -262,7 +284,7 @@ public partial class City : Node2D
 		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
-			if (_company != null) Choose(null);
+			if (_company != null || _ship != null) Choose((CompanyOrders)null);
 			else if (_interface.Category >= 0) _interface.Select(-1);
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
 				Inform(cell);
@@ -274,16 +296,17 @@ public partial class City : Node2D
 		else if (@event.IsActionPressed("ui_cancel"))
 		{
 			if (_builder.Cancel()) return;
-			if (_company != null) Choose(null);
+			if (_company != null || _ship != null) Choose((CompanyOrders)null);
 			else if (_interface.Category >= 0) _interface.Select(-1);
 			else Leave();
 		}
 	}
 
-	/// <summary>Forts show their company, and everything else has a report.</summary>
+	/// <summary>Forts show their company, ships the orders they may take, and everything else has a report.</summary>
 	private void Inform(Vector2I cell)
 	{
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome)) _interface.Inform(company, () => Choose(company));
+		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
 		else _interface.Inform(_life.ReportOn(cell.X, cell.Y), Views(), _life.InstructionsAt(cell.X, cell.Y));
 	}
 
