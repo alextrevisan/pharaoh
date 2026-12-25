@@ -29,6 +29,7 @@ func run() -> void:
 	s.get_node("%FolderDialog").dir_selected.emit(OS.get_environment("PHARAOH_DIR"))
 	s = await settle()
 	check("the right folder opens the splash screen", s.name == "SpashScreen")
+	check("and brings the pointer of the game", root.get_node("GameCursor").Shown == 102)
 	check("the splash screen uses the game image", s.get_node("Background").texture.get_width() == 640)
 
 	s = await open_game()

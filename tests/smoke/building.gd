@@ -118,6 +118,7 @@ func run() -> void:
 
 	choose("ClearLand")
 	move(on_screen(o))
+	check("and the pointer becomes a hoe", root.get_node("GameCursor").Shown == 130)
 	check("clearing shows nothing under the mouse", not ghost.visible and not blocked.visible)
 	drag(o, o + Vector2i(4, 5))
 	check("clearing only charges for what was there", funds() == start - 130 - 16 * 2 and undo.disabled)
@@ -127,6 +128,7 @@ func run() -> void:
 	choose("Roads")
 	drag(o, o + Vector2i(0, 2))
 	check("with the map zoomed in, builds in the right cell", funds() == start - 162 - 12 and tile(o + Vector2i(0, 1)) != tile(o + Vector2i(1, 1)))
+	check("and the usual pointer is back", root.get_node("GameCursor").Shown == 102)
 	city.get_node("%Click").stop()
 	await create_timer(0.3).timeout # the sound is still fading out
 	await settle()

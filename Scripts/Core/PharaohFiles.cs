@@ -16,6 +16,9 @@ public static class PharaohFiles
     public const string EventReasons = "auto reason phrases.txt";
     public const string Scenarios = "mission1.pak";
 
+    /// <summary>The original program. Only its mouse pointers are used.</summary>
+    public const string Program = "Pharaoh.exe";
+
     public const string MenuMusic = "Audio/Music/Setup.mp3";
 
     /// <summary>Briefing narration. The missions of the Cleopatra expansion, from 38 on, use another prefix.</summary>

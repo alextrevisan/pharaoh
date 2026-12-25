@@ -22,6 +22,7 @@ buses/gui_theme_bus="Effects"
 [autoload]
 
 CleanExit="*res://Scripts/Core/CleanExit.cs"
+GameCursor="*res://Scripts/Core/GameCursor.cs"
 SaveManager="*res://Scripts/Core/SaveManager.cs"
 SettingsManager="*res://Scripts/Core/SettingsManager.cs"
 SoundManager="*res://Scripts/Core/SoundManager.cs"

@@ -41,6 +41,7 @@ public partial class CityBuilder : Node2D
 		{
 			Cancel();
 			_tool = value;
+			GameCursor.Instance.Use(value == BuildTool.Clear ? GameCursor.Hoe : GameCursor.Pointer);
 			Refresh();
 		}
 	}
@@ -55,6 +56,8 @@ public partial class CityBuilder : Node2D
 		_cells   = GetNode<Node2D>("%Cells");
 		_cost    = GetNode<Label>("%Cost");
 	}
+
+	public override void _ExitTree() => GameCursor.Instance.Use(GameCursor.Pointer);
 
 	public void Start(CityTerrain terrain, Construction construction)
 	{
