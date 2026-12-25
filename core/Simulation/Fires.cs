@@ -14,6 +14,9 @@ namespace Pharaoh.Core.Simulation
 
         private const FigureAction GoingToFire = (FigureAction)12, AtFire = (FigureAction)13;
 
+        /// <summary>What the ground still is under a ruin or its rubble.</summary>
+        private const Terrain Ground = Terrain.Groundwater | Terrain.Meadow | Terrain.Floodplain | Terrain.Marsh | Terrain.Watered | Terrain.Dune;
+
         private const int MostRisk = 1000;
         private const int Groups = 8, HighestFactor = 5, WorkRisk = 3; // each day the risk of fire grows in one group
         private const int LongestStart = 8, BurningDays = 32, DaysBetweenSparks = 4;
@@ -83,9 +86,11 @@ namespace Pharaoh.Core.Simulation
                 ruin.IsFireproof = true;
                 ruin.DaysBurning = (byte)scene.Random.Next(1, LongestStart + 1);
                 _city.SetBuildingAt(at.X, at.Y, ruin.Id);
-                scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Burning(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Building));
+                scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Burning(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, GroundAt(at) | Terrain.Building));
             }
         }
+
+        private Terrain GroundAt((int X, int Y) at) => scene.Map.TerrainAt(at.X, at.Y) & Ground;
 
         /// <summary>The part of a dock that is not on land. A flooded farm is.</summary>
         private bool IsOnWater((int X, int Y) at) => (scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water;
@@ -98,7 +103,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private void LeaveRubble((int X, int Y) at) =>
-            scene.SetCell(at, IsOnWater(at) ? Shore.WaterAt(scene.Map, at) : new CityCell(scene.Map.NumberOf(Ruins.Rubble(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Rubble));
+            scene.SetCell(at, IsOnWater(at) ? Shore.WaterAt(scene.Map, at) : new CityCell(scene.Map.NumberOf(Ruins.Rubble(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, GroundAt(at) | Terrain.Rubble));
 
         /// <summary>The ruins burn out little by little, and now and then the fire reaches a neighbor.</summary>
         public void Burn()

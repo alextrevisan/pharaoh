@@ -111,7 +111,7 @@ namespace Pharaoh.Core.Simulation
             var terrain = _map.TerrainAt(at.X, at.Y);
             if ((terrain & Terrain.Water) != 0) return;
             if ((terrain & Terrain.Road) != 0) terrain = terrain & ~Terrain.Road | Terrain.SunkenRoad;
-            terrain &= ~Terrain.Building; // only its number stays while a farm is under water
+            terrain &= ~(Terrain.Building | Terrain.Rubble); // only the number of a farm stays while it is under water
             _city.SetFertility(at.X, at.Y, FertilityOf(Rows[at]));
             scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain | Terrain.Water));
             ShowWaterAround(at);

@@ -616,6 +616,24 @@ public class CityLifeTests
         Assert.Equal(49, house.FoodStock(8));
     }
 
+    [Theory]
+    [InlineData(Terrain.Groundwater)]
+    [InlineData(Terrain.Groundwater | Terrain.Meadow)]
+    [InlineData(Terrain.Floodplain)]
+    public void GroundUnderAFallenOrBurntBuildingStaysAsItWas(Terrain ground)
+    {
+        Build(BuildTool.House, (12, 9), (13, 9));
+        Days(10);
+        var scene = new CityScene(_city, Models, new Random(1));
+        foreach (var x in new[] { 12, 13 })
+            scene.SetCell((x, 9), _city.Map.CellAt(x, 9) with { Terrain = Terrain.Building | ground });
+        var fires = new Fires(scene, null!);
+        fires.Raze(_city.Building(_city.BuildingAt(12, 9)));
+        fires.Ignite(_city.Building(_city.BuildingAt(13, 9)));
+        Assert.Equal(ground | Terrain.Rubble, _city.Map.TerrainAt(12, 9));
+        Assert.Equal(ground | Terrain.Building, _city.Map.TerrainAt(13, 9));
+    }
+
     [Fact]
     public void FireLeavesRubbleAndTeachesAboutMarshals()
     {
