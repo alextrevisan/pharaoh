@@ -59,6 +59,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Someone is bringing one of the things it needs.</summary>
         public void Expect(int resource, bool isComing) => Record[resource == BuildingCatalog.OtherSupplyOf(Type) ? 262 : 260] = isComing ? (byte)1 : (byte)0;
         /// <summary>Of a farm: a peasant works there, and for how many days more.</summary>
+        /// <summary>Of a farm: there is an irrigation ditch close by.</summary>
+        public bool IsIrrigated    { get => Record[53] != 0; internal set => Record[53] = value ? (byte)1 : (byte)0; }
         public bool IsWorked       { set => Record[166] = value ? (byte)1 : (byte)0; }
         public byte DaysOfWork     { get => Record[167]; set => Record[167] = value; }
         /// <summary>Of a work camp or a guild: how many of its people are out. The original sends nobody else if it is wrong.</summary>
@@ -111,6 +113,8 @@ namespace Pharaoh.Core.Simulation
         public byte DaysOfJugglers { get => Record[167]; set => Record[167] = value; }
         public byte DaysOfMusic    { get => Record[168]; set => Record[168] = value; }
         public byte DaysOfDance    { get => Record[169]; set => Record[169] = value; }
+        /// <summary>The altars built in a temple complex: 0 for none, 1 for the first, 2 for the second and 3 for both.</summary>
+        public byte Altars         { get => Record[169]; set => Record[169] = value; }
         /// <summary>Of the stages of a large venue: number of its north cell, and which one has the shows.</summary>
         public int VenueCell       { set => WriteUInt16LittleEndian(Record[208..], (ushort)value); }
         public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }

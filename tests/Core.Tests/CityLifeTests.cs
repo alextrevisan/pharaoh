@@ -502,6 +502,24 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void PeopleOfTheManorsDoNotWork()
+    {
+        const int manor = 14;
+        Build(BuildTool.House, (12, 9), (15, 9));
+        Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
+        Days(25);
+        int before = _city.Workforce;
+        Assert.True(before > 0);
+        foreach (var each in _city.Buildings().Where(b => b.IsHouse))
+        {
+            var house = each;
+            house.Level = manor;
+        }
+        while (_city.CurrentStep != 26) _life.Advance();
+        Assert.Equal(0, _city.Workforce);
+    }
+
+    [Fact]
     public void HouseWithAWellGoesUpALevelAndDownWithoutIt()
     {
         Build(BuildTool.House, (12, 9), (12, 9));
@@ -884,8 +902,7 @@ public class CityLifeTests
             foreach (var piece in ghost) Assert.Equal(piece.Image, city.Map.ImageAt(x + piece.X, y + piece.Y));
             Assert.Equal(ghost.Sum(piece => piece.Size * piece.Size), Construction.CellsOf(BuildTool.For(BuildingCatalog.Find(type)!), x, y).Count());
         }
-        construction.FertilityAt = (_, _) => 50;
-        Assert.Equal(Floodplain.Soil(50), construction.GhostOf(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.GrainFarm)!), 5, 5).Single().Image);
+        Assert.Equal(Floodplain.Farmyard(isIrrigated: false), construction.GhostOf(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.GrainFarm)!), 5, 5).Single().Image);
     }
 
     [Fact]

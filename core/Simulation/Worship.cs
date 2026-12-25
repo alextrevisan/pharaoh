@@ -13,7 +13,6 @@ namespace Pharaoh.Core.Simulation
     /// <summary>What the overseer of the temples tells.</summary>
     internal static class Worship
     {
-        private const int FirstComplex = 65; // each one in several pieces, but a city has one at most
         private const int Serious = 4, Low = 40; // the anger that is worth a warning, and the mood that is worth watching
         // Lines of the section of texts about temples.
         private const int SomeWant = 9, MoreWant = 10, WantSecond = 11, WantThird = 12, TooEarly = 13, AllServed = 14;
@@ -22,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         {
             var built = city.Buildings().ToLookup(b => b.Type);
             return Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new GodStanding(city.Permissions.RoleOf(god),
-                built[FirstComplex + god].Any() ? 1 : 0, built[BuildingCatalog.FirstTemple + god].Count(), built[BuildingCatalog.FirstShrine + god].Count(),
+                built[BuildingCatalog.FirstComplex + god].Any() ? 1 : 0, built[BuildingCatalog.FirstTemple + god].Count(), built[BuildingCatalog.FirstShrine + god].Count(),
                 city.MonthsSinceFestival(god), city.DivineOf(Divine.Mood, god), city.DivineOf(Divine.Kindness, god), city.DivineOf(Divine.Anger, god))).ToArray();
         }
 

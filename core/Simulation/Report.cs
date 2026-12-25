@@ -60,7 +60,8 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.LettuceFarm] = 113, [BuildingCatalog.PomegranateFarm] = 114, [BuildingCatalog.FlaxFarm] = 115,
+            [BuildingCatalog.BarleyFarm] = 181, [BuildingCatalog.ChickpeaFarm] = 182, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.StonemasonsGuild] = 173, [BuildingCatalog.CarpentersGuild] = 171, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -244,12 +245,12 @@ namespace Pharaoh.Core.Simulation
         private static Report AboutWork(CityScene scene, Building building, Report report, int section, int staff, int[] foods)
         {
             var inset = new List<ReportLine>(report.Inset);
-            if (!BuildingCatalog.IsFarm(building.Type) && Trouble(building) is { } trouble) inset.Add(Line(Working, trouble));
+            if ((!BuildingCatalog.IsFarm(building.Type) || !scene.IsOnFloodplain(building)) && Trouble(building) is { } trouble) inset.Add(Line(Working, trouble));
             report = report with { Inset = inset };
             if (section == 0 && !BuildingCatalog.IsFarm(building.Type)) return report;
 
             int type = building.Type;
-            if (BuildingCatalog.IsFarm(type)) return AboutFarm(scene, building, report);
+            if (BuildingCatalog.IsFarm(type)) return scene.IsOnFloodplain(building) ? AboutFarm(scene, building, report) : AboutMeadowFarm(scene, building, report, section, staff);
             if (Rounds.Contains(type))
             {
                 report = report with { Text = [Line(section, building.Walker != 0 ? 2 : 3), Line(section, RoundsLine(staff))] };
@@ -439,6 +440,27 @@ namespace Pharaoh.Core.Simulation
                     new ReportLine(new GameTextLine(GrainFarms, ProductionIs), $"{farm.Progress * 100 / Farming.Ripe}%", new GameTextLine(GrainFarms, Complete),
                         new GameTextLine(GrainFarms, LandIs), $"{scene.City.FertilityAt(farm.X, farm.Y)}%", new GameTextLine(GrainFarms, Fertile)),
                     Line(GrainFarms, hasPeople ? worked : notWorked),
+                ],
+            };
+        }
+
+        /// <summary>It has workers of its own, and a month for the harvest.</summary>
+        private static Report AboutMeadowFarm(CityScene scene, Building farm, Report report, int section, int staff)
+        {
+            const int plains = 177, isIrrigated = 0, isDry = 1, nextHarvest = 14, months = 160;
+            return report with
+            {
+                Output = BuildingCatalog.ResourceOf(farm.Type),
+                Text   =
+                [
+                    new ReportLine(new GameTextLine(section, ProductionIs), $"{farm.Progress * 100 / Farming.Ripe}%", new GameTextLine(section, Complete),
+                        new GameTextLine(section, LandIs), $"{Farming.FertilityOf(scene, farm)}%", new GameTextLine(section, Fertile)),
+                    Line(section, staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine),
+                ],
+                Below  =
+                [
+                    Line(plains, farm.IsIrrigated ? isIrrigated : isDry),
+                    new ReportLine(new GameTextLine(section, nextHarvest), new GameTextLine(months, Farming.NextHarvest(farm.Type, scene.City.CurrentMonth))),
                 ],
             };
         }

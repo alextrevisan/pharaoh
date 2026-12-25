@@ -17,7 +17,8 @@ namespace Pharaoh.Core.Simulation
         public const int FirstDay = 0, SecondDay = 8;
 
         private const int Village = 200, Town = 300, NewcomersJoy = 10, OfNobody = 60;
-        private const int Most = 100, Bad = 50;
+        private const int Most = 100, Bad = 50, JoyOfBast = 10;
+        private const int ComplexOfBast = BuildingCatalog.FirstComplex + BuildingCatalog.Gods - 1;
         private const int MissionsWithoutWarnings = 2;
         private const int LongestHunger = 3;
         private const int ResidenceLevel = 10, ManorLevel = 14, HutLevel = 1;
@@ -76,6 +77,7 @@ namespace Pharaoh.Core.Simulation
 
             var inhabited = houses.Where(b => b.Population > 0).ToArray();
             int mood      = inhabited.Length > 0 ? inhabited.Sum(house => house.Spirits) / inhabited.Length : OfNobody;
+            if (inhabited.Length > 0 && _city.Buildings().Any(b => b is { Type: ComplexOfBast, Altars: >= 2 })) mood = Math.Min(Most, mood + JoyOfBast);
             // The first of the worst ones, as long as it is bad.
             var worst = new[]
                 {

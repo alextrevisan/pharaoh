@@ -72,7 +72,6 @@ namespace Pharaoh.Core.GameData
         private const int Fertility = 135, Growth = 144, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
-        private const int FirstComplex = 65;
         /// <summary>The files before this version have other numbers for some images.</summary>
         private const int CurrentImages = 160;
         // In the scenario: which monuments have their images loaded (the ones asked for), and two later additions.
@@ -707,10 +706,11 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        internal void SetWorkforce(int workforce, int employed, int needed)
+        internal void SetWorkforce(int able, int serving, int workforce, int employed, int needed)
         {
             int unemployed = workforce - employed, share = workforce > 0 ? unemployed * 100 / workforce : 0;
-            Set(CityData, WorkforceAt, workforce);
+            Set(CityData, WorkforceAt - 4, serving);
+            Set(CityData, WorkforceAt, able);
             Set(CityData, WorkforceAt + 4, workforce);
             Set(CityData, EmployedAt, employed);
             Set(CityData, EmployedAt + 4, unemployed);
@@ -719,7 +719,7 @@ namespace Pharaoh.Core.GameData
             Set(CityData, EmployedAt + 16, needed - employed);
         }
 
-        public int Workforce => Get(CityData, WorkforceAt);
+        public int Workforce => Get(CityData, WorkforceAt + 4);
         public int Employed  => Get(CityData, EmployedAt);
         /// <summary>Workers that the open buildings still lack.</summary>
         public int MissingWorkers => Get(CityData, EmployedAt + 16);
@@ -777,7 +777,7 @@ namespace Pharaoh.Core.GameData
             if (map == null) return null;
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
-            if (city.Buildings().Select(b => b.Type - FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
+            if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
             return city;
         }
 

@@ -39,7 +39,7 @@ public class MoodTests
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
         _city.Health     = 100;
-        _city.SetWorkforce(100, 93, 93); // neither too many nor too few without a job
+        _city.SetWorkforce(100, 100, 100, 93, 93); // neither too many nor too few without a job
         _life = new CityLife(_city, Models, seed: 1, taxes: Taxes);
         _life.Warned += _warnings.Add;
     }
@@ -68,15 +68,29 @@ public class MoodTests
     {
         var house = AddHouse(5);
         house.FoodsEaten = 1;
-        _city.SetWorkforce(100, 70, 70);
+        _city.SetWorkforce(100, 100, 100, 70, 70);
         _city.Accounts.TaxRate = 1;
         _city.Accounts.SetTaxed(5, 0, 0, 0); // all of them pay
         _life.Mood.Update();
         Assert.Equal(50 + 1 - 3 - 2, house.Spirits);
         _city.Accounts.TaxRate = 0;
-        _city.SetWorkforce(100, 100, 100);
+        _city.SetWorkforce(100, 100, 100, 100, 100);
         _life.Mood.Update();
         Assert.Equal(46 + 1 + 1, house.Spirits);
+    }
+
+    [Fact]
+    public void TheSecondAltarOfBastCheersTheCity()
+    {
+        AddHouse(5).FoodsEaten = 1;
+        var complex = _city.NewBuilding()!.Value;
+        complex.Create(BuildingCatalog.FirstComplex + 4, 20, 20, 3, _city.Map);
+        complex.Altars = 1;
+        _life.Mood.Update();
+        Assert.Equal(51, _city.Mood);
+        complex.Altars = 2;
+        _life.Mood.Update();
+        Assert.Equal(52 + 10, _city.Mood);
     }
 
     [Fact]

@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
         public const int BastToEntertain = 40;
 
         private const int Neutral = 50, Most = 100, BeforeLesson = 30;
-        private const int PeoplePerTemple = 750, PeoplePerShrine = 300; // half of that for the patron
+        private const int PeoplePerTemple = 750, PeoplePerShrine = 300, PeoplePerComplex = 8000; // half for the patron, but not of the complex
         private const int GoodOfFestival = 12, LongestMemory = 40;
         private const int Full = 50, Enough = 20; // of kindness or anger, for a large deed and for a small one
         private const int RecentFestival = 15, FestivalToForgive = 3;
@@ -83,16 +83,23 @@ namespace Pharaoh.Core.Simulation
             if (_city.CurrentDay == 0) TurnMonth();
         }
 
+        /// <summary>The percentage of the people that the places of a god are enough for. The patron asks for twice as many.</summary>
+        internal static int CoverageOf(SavedCity city, int god)
+        {
+            if (city.Population <= 0) return 0;
+            int share     = city.Permissions.RoleOf(god) == Permissions.Patron ? 2 : 1;
+            int temples   = city.Buildings().Count(b => b.Type == BuildingCatalog.FirstTemple + god && b.Workers > 0);
+            int shrines   = city.Buildings().Count(b => b.Type == BuildingCatalog.FirstShrine + god && b.HasRoad);
+            bool hasGreat = city.Buildings().Any(b => b.Type == BuildingCatalog.FirstComplex + god && b.Workers > 0);
+            long served   = ((long)temples * PeoplePerTemple + shrines * PeoplePerShrine) / share + (hasGreat ? PeoplePerComplex : 0);
+            return (int)Math.Min(Most, served * 100 / city.Population);
+        }
+
         /// <summary>What the temples and shrines, and the time since the last festival, are worth.</summary>
         private int Deserved(int god)
         {
             int reach = _city.Population >= Reaches[^1].People ? Neutral : Reaches.First(each => _city.Population < each.People).Reach;
-            int share = _city.Permissions.RoleOf(god) == Permissions.Patron ? 2 : 1;
-            int temples = _city.Buildings().Count(b => b.Type == BuildingCatalog.FirstTemple + god && b.Workers > 0);
-            int shrines = _city.Buildings().Count(b => b.Type == BuildingCatalog.FirstShrine + god);
-            long served = ((long)temples * PeoplePerTemple + shrines * PeoplePerShrine) / share;
-            int coverage = _city.Population <= 0 ? 0 : (int)Math.Min(Most, served * 100 / _city.Population);
-            int deserved = coverage + GoodOfFestival - Math.Min(LongestMemory, _city.MonthsSinceFestival(god));
+            int deserved = CoverageOf(_city, god) + GoodOfFestival - Math.Min(LongestMemory, _city.MonthsSinceFestival(god));
             return Math.Clamp(deserved, Neutral - reach, Neutral + reach);
         }
 

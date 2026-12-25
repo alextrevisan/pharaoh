@@ -346,9 +346,9 @@ namespace Pharaoh.Core.GameData
 
         private static bool HasNothing(Terrain terrain) => (terrain & ~Free) == 0;
 
-        /// <summary>Farms go on the floodplain and nowhere else. Roads may cross it, and nothing more.</summary>
-        private static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Floodplain
-            ? (terrain & ~Free) == Terrain.Floodplain
+        /// <summary>Only farms go on the floodplain. Roads may cross it, and nothing more.</summary>
+        private static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Farmland
+            ? (terrain & ~(Free | Terrain.Floodplain)) == 0
             : (terrain & ~(tool == BuildTool.Road ? Kept : Free)) == 0;
 
         /// <summary>A bridge goes whole and for the price of one cell, unless there is someone on it.</summary>
@@ -660,7 +660,14 @@ namespace Pharaoh.Core.GameData
         // The soil of a farm is that of its north corner.
         private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
             kind.Site == Site.Shore ? Shore.ImageOf(kind.Type, _map.Contains(north.X, north.Y) ? Shore.SideAt(_map, north.X, north.Y, kind.Size) ?? 0 : 0)
-            : BuildingCatalog.IsFarm(kind.Type) ? Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100) : kind.Image;
+            : BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
+
+        private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
+            : Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100);
+
+        /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
+        internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>
+            Enumerable.Range(0, size * size).Select(i => (X: north.X + i % size, Y: north.Y + i / size)).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
 
         private bool IsOre((int X, int Y) at) => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0
             && _map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain", Index: >= FirstOre and <= LastOre };
@@ -677,6 +684,7 @@ namespace Pharaoh.Core.GameData
                 Site.NearOre     => Rectangle((north.X - 1, north.Y - 1), (south.X + 1, south.Y + 1)).Any(IsOre),
                 Site.NearTrees   => Around(1).Any(terrain => (terrain & Terrain.Tree) != 0),
                 Site.NearMarsh   => Around(1).Any(terrain => (terrain & Terrain.Marsh) != 0),
+                Site.Farmland    => Around(1).Any(terrain => (terrain & (Terrain.Meadow | Terrain.Floodplain)) != 0),
                 _                => true,
             };
 

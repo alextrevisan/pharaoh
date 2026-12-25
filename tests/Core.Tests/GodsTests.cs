@@ -57,6 +57,17 @@ public class GodsTests
     }
 
     [Fact]
+    public void ATempleComplexIsEnoughForAWholeCity()
+    {
+        _city.Population = 16000;
+        Add(BuildingCatalog.FirstComplex + Gods.Ptah, 5);
+        Assert.Equal(0, Gods.CoverageOf(_city, Gods.Ptah)); // nobody works there
+        Add(BuildingCatalog.FirstComplex + Gods.Ptah, 10, workers: 50);
+        Add(BuildingCatalog.FirstComplex + Gods.Ptah, 15, workers: 50); // another piece of the same
+        Assert.Equal(50, Gods.CoverageOf(_city, Gods.Ptah));
+    }
+
+    [Fact]
     public void SmallCitiesAreLeftAlone()
     {
         _city.Population = 399;

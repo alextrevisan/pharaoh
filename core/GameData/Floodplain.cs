@@ -10,7 +10,7 @@ namespace Pharaoh.Core.GameData
         private const string Archive = "Pharaoh_Terrain", Buildings = "Pharaoh_General";
         private const int FirstDry = 904, Kinds = 2, Stages = 6;
         private const int OpenWater = 1157, WaterKinds = 6, LastWater = 1245;
-        private const int FirstSoil = 2169, Soils = 8;
+        private const int FirstSoil = 2169, Soils = 8, FirstFarmyard = 2198;
 
         // The first image of the plants of each farm.
         private static readonly Dictionary<int, int> Crops = new()
@@ -73,8 +73,26 @@ namespace Pharaoh.Core.GameData
 
         public static bool IsSoil(GameImage? image) => image is { Archive: Buildings, Index: >= FirstSoil and < FirstSoil + Soils };
 
+        /// <summary>A farm out of the floodplain, with its barn at the back. The land that is not irrigated is paler.</summary>
+        public static GameImage Farmyard(bool isIrrigated) => new(Buildings, isIrrigated ? FirstFarmyard : FirstFarmyard + 1);
+
+        public static bool IsFarmyard(GameImage? image) => image is { Archive: Buildings, Index: FirstFarmyard or FirstFarmyard + 1 };
+
         /// <summary>The plants of one cell of a farm, from the first stage to the last.</summary>
         public static GameImage Crop(int farm, int stage) => new(Buildings, Crops[farm] + Math.Clamp(stage, 0, Stages - 1));
+
+        /// <summary>Where the plants of a farm with a barn grow, in the order they do. The rest is the barn.</summary>
+        public static readonly (int X, int Y)[] Beds = [(0, 2), (1, 2), (2, 2), (2, 1), (2, 0)];
+
+        /// <summary>How much a farm grows for the plants of one bed to change. Each one fills up before the next one starts.</summary>
+        public const int GrowthOfStage = 100;
+        private const int StagesOfBed = 4;
+
+        public static GameImage CropInBed(int farm, int grown, int bed)
+        {
+            int stage = Math.Max(0, grown - bed * StagesOfBed);
+            return Crop(farm, stage < StagesOfBed ? stage : Stages - 1);
+        }
 
         public static int CropStages => Stages;
 

@@ -414,6 +414,13 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
             {
+                if (!_scene.IsOnFloodplain(farm))
+                {
+                    int grown = farm.Progress / Floodplain.GrowthOfStage;
+                    for (int i = 0; i < Floodplain.Beds.Length; i++)
+                        yield return ((farm.X + Floodplain.Beds[i].X, farm.Y + Floodplain.Beds[i].Y), Floodplain.CropInBed(farm.Type, grown, i));
+                    continue;
+                }
                 int cells = farm.Size * farm.Size, stages = farm.Progress * cells * Floodplain.CropStages / Farming.Ripe;
                 for (int i = 0; i < cells; i++)
                 {
@@ -620,7 +627,7 @@ namespace Pharaoh.Core.Simulation
             building.Create(kind.Type, x, y, kind.Size, _map);
             if (kind.Type == BuildingCatalog.FestivalSquare) _city.Square = (x, y);
             GiveOrders(building);
-            if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, Floodplain.Soil(_city.FertilityAt(x, y)));
+            if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, _farming.LookOf(building));
             for (int row = 0; row < kind.Size; row++)
                 for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
         }
@@ -673,6 +680,7 @@ namespace Pharaoh.Core.Simulation
                 _food.Send(building);
                 _entertainment.Send(building);
                 _farming.Send(building);
+                _farming.Reap(building);
                 _monuments.Send(building);
                 _industry.Send(building);
                 _docks.Send(building);

@@ -71,6 +71,8 @@ namespace Pharaoh.Core.Simulation
             : Venues.Has(building.Type)
             ? VenueOf(building).Where(IsNotRoad).ToArray() : SquareFrom(building);
 
+        public bool IsOnFloodplain(Building building) => Construction.IsOnFloodplain(Map, (building.X, building.Y), building.Size);
+
         private bool IsNotRoad((int X, int Y) at) => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0;
 
         /// <summary>The cells of a building, with the spaces of a storage yard and the passage of a gatehouse.</summary>

@@ -6,8 +6,8 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// Farms of the floodplain. They have no workers of their own: the work camps send peasants, each of which works for
-    /// some time. The whole harvest is made at once, before the flood.
+    /// Farms. Those of the floodplain have no workers of their own: the work camps send peasants, each of which works for
+    /// some time, and the whole harvest is made at once, before the flood. Those of the meadows are like any workplace.
     /// </summary>
     internal class Farming(CityScene scene, Walking walking, Flood flood, Industry industry, Monuments monuments)
     {
@@ -18,12 +18,20 @@ namespace Pharaoh.Core.Simulation
         private const int Employees = 10;
         private const int DaysOfWork = 96, FewDays = 48;
         private const int MostOut = 4, FarthestFarm = 40; // of a camp; in cells
-        private const int GrowthOfFertility = 16; // percentage
+        private const int GrowthOfFertility = 16, MostFertile = 99; // the most that a farm grows in a day, and with what
+        private const int IrrigatedPlain = 20, IrrigatedMeadow = 40;
         public const int Ripe = 2000;
         private const int BestHarvest = 800;
         private const int LeftByHarvest = 20;
         private const int LocustsTime = 2632, LocustsFeast = 1000; // in steps
         private const int MonthsBeforeFlood = 2;
+
+        // The months when each crop is ready out of the floodplain, counted from zero.
+        private static readonly Dictionary<int, int[]> Harvests = new()
+        {
+            [BuildingCatalog.BarleyFarm] = [1, 7], [BuildingCatalog.FlaxFarm] = [11], [BuildingCatalog.GrainFarm] = [0, 4], [BuildingCatalog.LettuceFarm] = [3],
+            [BuildingCatalog.PomegranateFarm] = [5, 10], [BuildingCatalog.ChickpeaFarm] = [3], [BuildingCatalog.FigFarm] = [8],
+        };
 
         private readonly SavedCity _city = scene.City;
         private bool _expectsLocusts;
@@ -35,19 +43,42 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
             {
                 var farm = each;
-                if (farm.DaysOfWork == 0 || flood.IsSeason)
+                if (scene.IsOnFloodplain(farm))
                 {
-                    farm.Workers = 0;
-                    farm.IsWorked = false;
-                    farm.DaysOfWork = 0;
-                    continue;
+                    if (farm.DaysOfWork == 0 || flood.IsSeason)
+                    {
+                        farm.Workers = 0;
+                        farm.IsWorked = false;
+                        farm.DaysOfWork = 0;
+                        continue;
+                    }
+                    farm.DaysOfWork--;
                 }
-                farm.DaysOfWork--;
-                farm.Progress = Math.Min(Ripe, farm.Progress + (FertilityOf(farm) * GrowthOfFertility + 50) / 100);
+                if (farm.Workers > 0) farm.Progress = Math.Min(Ripe, farm.Progress + GrowthOf(farm));
             }
         }
 
-        private int FertilityOf(Building farm) => (int)CellsOf(farm).Average(at => _city.FertilityAt(at.X, at.Y));
+        /// <summary>How much it grows in a day.</summary>
+        private int GrowthOf(Building farm) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * farm.Workers / (MostFertile * Employees));
+
+        /// <summary>How fertile the whole land of the farm is, from 1 to 99.</summary>
+        public static int FertilityOf(CityScene scene, Building farm)
+        {
+            var cells     = CellsOf(farm);
+            int fertility = cells.Sum(at => scene.City.FertilityAt(at.X, at.Y) + 1) / cells.Length + 1;
+            if (farm.IsIrrigated) fertility += scene.IsOnFloodplain(farm) ? IrrigatedPlain : IrrigatedMeadow;
+            return Math.Min(MostFertile, fertility);
+        }
+
+        /// <summary>The month of the next harvest out of the floodplain. That of this month was in its first day.</summary>
+        public static int NextHarvest(int farm, int month) =>
+            Harvests[farm].MinBy(harvest => (harvest - month - 1 + SavedCity.MonthsPerYear) % SavedCity.MonthsPerYear);
+
+        /// <summary>How the ground of a farm looks.</summary>
+        public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
+            ? Floodplain.Soil(_city.FertilityAt(farm.X, farm.Y)) : Floodplain.Farmyard(farm.IsIrrigated);
+
+        private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 
         private static (int X, int Y)[] CellsOf(Building farm)
         {
@@ -73,21 +104,40 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>The farms out of the floodplain harvest when the time of their crop comes, unless the last load is still on the way.</summary>
+        public void Reap(Building farm)
+        {
+            if (!Harvests.TryGetValue(farm.Type, out var months) || _city.CurrentDay != 0 || !months.Contains(_city.CurrentMonth)
+                || farm.Walker != 0 || scene.IsOnFloodplain(farm)) return;
+            int amount = AmountOf(farm);
+            farm.Progress = 0;
+            if (amount > 0) Deliver(farm, amount);
+        }
+
+        private static int AmountOf(Building farm) => BestHarvest / 100 * (farm.Progress * 100 / Ripe);
+
+        private void Deliver(Building farm, int amount)
+        {
+            industry.SendLoad(farm, amount);
+            if (farm.Type == BuildingCatalog.GrainFarm && _city.Permissions.UsesStraw) industry.SendStraw(farm);
+        }
+
+        /// <summary>The farms of the floodplain, just before the water comes.</summary>
         public void Harvest()
         {
             bool isDouble = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0;
             _city.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
-            foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)).ToArray())
+            foreach (var each in _city.Buildings().Where(IsOnPlain).ToArray())
             {
                 var farm   = each;
-                int amount = BestHarvest / 100 * (farm.Progress * 100 / Ripe);
+                int amount = AmountOf(farm);
                 if (isDouble) amount *= 2;
                 farm.Progress = 0;
                 if (amount == 0) continue;
                 if (farm is { HasRoad: true, Walker: 0 }) industry.SendLoad(farm, amount);
                 if (farm is { HasRoad: true, Type: BuildingCatalog.GrainFarm } && _city.Permissions.UsesStraw) industry.SendStraw(farm);
                 foreach (var at in CellsOf(farm)) _city.SetFertility(at.X, at.Y, _city.FertilityAt(at.X, at.Y) * LeftByHarvest / 100);
-                scene.Show(farm, Floodplain.Soil(_city.FertilityAt(farm.X, farm.Y)));
+                scene.Show(farm, LookOf(farm));
             }
         }
 
@@ -115,7 +165,7 @@ namespace Pharaoh.Core.Simulation
         private Building? FarmFor(Building camp, HashSet<int> expected)
         {
             if (flood.IsSeason || _locusts > 0) return null;
-            var farms = _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && b is { HasRoad: true, DaysOfWork: < FewDays }
+            var farms = _city.Buildings().Where(b => IsOnPlain(b) && b is { HasRoad: true, DaysOfWork: < FewDays }
                 && !expected.Contains(b.Id) && DistanceTo(b) <= FarthestFarm).ToArray();
             if (farms.Length == 0) return null;
             var ways = Paths.DistancesFrom(scene.Map, camp.Road, onRoads: true, Crossing.Ferry);
@@ -129,7 +179,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (flood.IsSeason) return false;
             var expected = _city.Figures().Where(f => f.Type == Peasant).Select(f => f.Target).ToHashSet();
-            return _city.Buildings().Any(b => BuildingCatalog.IsFarm(b.Type) && !expected.Contains(b.Id));
+            return _city.Buildings().Any(b => IsOnPlain(b) && !expected.Contains(b.Id));
         }
 
         public void Move(Figure peasant)

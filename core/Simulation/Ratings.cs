@@ -13,7 +13,6 @@ namespace Pharaoh.Core.Simulation
         private const int Most = 100;
         private const int LateProgress = 2, KingdomOfOpenPlay = 50;
         private const int MonthsPerProsperity = 3;
-        private const int PeoplePerTemple = 750, PeoplePerPatronTemple = 375;
         private const int PupilsPerSchool = 300, ReadersPerLibrary = 800, OldestPupil = 13;
         private const int LastShantyLevel = 3, FirstManorLevel = 14;
         private const int MostShanties = 95, ManyManors = 10;
@@ -152,13 +151,12 @@ namespace Pharaoh.Core.Simulation
         private int Visited(Func<Building, bool> isVisited) =>
             ShareOfPeople(_city.Buildings().Where(b => b.IsHouse && isVisited(b)).Sum(b => b.Population));
 
-        /// <summary>The average of the gods the city knows. The patron asks for twice as many temples.</summary>
+        /// <summary>The average of the gods the city knows.</summary>
         private int Worship()
         {
             var gods = Enumerable.Range(0, BuildingCatalog.Gods).Where(god => _city.Permissions.RoleOf(god) != 0).ToArray();
             if (gods.Length == 0) return 0;
-            return gods.Sum(god => ShareOfPeople((_city.Permissions.RoleOf(god) == Permissions.Patron ? PeoplePerPatronTemple : PeoplePerTemple)
-                * _city.Buildings().LongCount(b => b.Type == BuildingCatalog.FirstTemple + god && b.Workers > 0))) / gods.Length;
+            return gods.Sum(god => Gods.CoverageOf(_city, god)) / gods.Length;
         }
 
         /// <summary>How much it goes up or down, and the line about what holds it back the most, or zero.</summary>

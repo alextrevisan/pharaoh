@@ -133,6 +133,7 @@ public partial class City : Node2D
 			Site.NearWater   => (19, "Build Clay Pits close to water"),
 			Site.NearRock or Site.NearAnyRock => (20, "Build this next to rocky areas"),
 			Site.NearOre     => (20, "Build this next to rocky areas"),
+			Site.Farmland    => (18, "Build farms on meadow (look for yellow grass)"),
 			Site.Road        => (64, "You can only build Roadblocks on roads"),
 			Site.Crossing when kind.Type == BuildingCatalog.FestivalSquare => (213, "Build the Festival Square over a road intersection"),
 			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),

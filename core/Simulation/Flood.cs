@@ -32,12 +32,15 @@ namespace Pharaoh.Core.Simulation
         private Dictionary<(int X, int Y), int> Rows => _rows ??= FindRows();
 
         private int StepOfYear => (_city.CurrentMonth * DaysPerMonth + _city.CurrentDay) * StepsPerDay + _city.CurrentStep;
+        private const int StepsPerYear = SavedCity.MonthsPerYear * DaysPerMonth * StepsPerDay;
+        // A late flood leaves in the first days of the next year, and until then they belong to the year before.
+        private int StepOfFlood => StepOfYear < End * StepsPerCycle + StepsPerCycle - StepsPerYear ? StepOfYear + StepsPerYear : StepOfYear;
         private int Start => _city.River(River.Season) * 105 / 100 + 15;
         private int Harvest => Start - CyclesBeforeHarvest;
         private int End => (_city.River(River.Season) + _city.River(River.Duration)) * 105 / 100 + 15 + RowsOnTheWayBack;
 
         /// <summary>From the harvest until the fields are dry again nothing grows.</summary>
-        public bool IsSeason => StepOfYear / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
+        public bool IsSeason => StepOfFlood / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
 
         /// <summary>The month when the water starts to climb.</summary>
         public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
@@ -51,7 +54,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (_city.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
             _city.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
-            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)).ToArray())
+            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && scene.IsOnFloodplain(b)).ToArray())
             {
                 var cells = CityScene.SquareFrom(farm);
                 scene.Remove(farm);
@@ -63,7 +66,7 @@ namespace Pharaoh.Core.Simulation
         public void Advance()
         {
             if (Rows.Count == 0 || _city.River(River.Season) == 0) return;
-            int cycle = StepOfYear / StepsPerCycle, step = StepOfYear % StepsPerCycle;
+            int now = StepOfFlood, cycle = now / StepsPerCycle, step = now % StepsPerCycle;
             if (step == 0 && cycle == Harvest)
             {
                 _city.SetRiver(River.Current, _city.River(River.NextCopy));

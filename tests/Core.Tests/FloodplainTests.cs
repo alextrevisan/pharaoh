@@ -74,9 +74,9 @@ public class FloodplainTests
     private bool IsWet(int x, int y) => (_city.Map.TerrainAt(x, y) & Terrain.Water) != 0;
 
     [Fact]
-    public void FarmsGoOnTheFloodplainOnly()
+    public void OnlyFarmsGoOnTheFloodplain()
     {
-        Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.FigFarm, 10, 11));
+        Assert.Equal(BuildResult.WrongSite, Place(BuildingCatalog.FigFarm, 10, 11));
         Assert.Equal(BuildResult.Blocked, Place(BuildingCatalog.Granary, 3, 11));
         Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
         Assert.Equal(Terrain.Building | Terrain.Floodplain, _city.Map.TerrainAt(4, 11));
@@ -86,6 +86,64 @@ public class FloodplainTests
         _construction.Commit();
         Assert.Empty(_city.Buildings());
         Assert.Equal(Terrain.Floodplain, _city.Map.TerrainAt(4, 11));
+    }
+
+    // A strip of meadow beside the houses, right by the road.
+    private void GrowMeadow(int fertility)
+    {
+        for (int y = 11; y < 14; y++)
+            for (int x = 12; x < 15; x++)
+            {
+                _city.Map.SetCell(x, y, _city.Map.CellAt(x, y) with { Terrain = Terrain.Meadow });
+                _city.SetFertility(x, y, fertility);
+            }
+    }
+
+    [Fact]
+    public void FarmsGoNextToAMeadowToo()
+    {
+        GrowMeadow(50);
+        Assert.Equal(BuildResult.WrongSite, Place(BuildingCatalog.FigFarm, 16, 11)); // a cell away
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 15, 11));
+        Assert.Equal(new GameImage("Pharaoh_General", 2199), _city.Map.ImageAt(15, 11));
+    }
+
+    [Fact]
+    public void ALateFloodLeavesInTheNextYear()
+    {
+        const int latest = 255, longest = 90; // of an original city
+        BitConverter.TryWriteBytes(_city.File[147], latest);
+        BitConverter.TryWriteBytes(_city.File[147].AsSpan(4), longest);
+        BitConverter.TryWriteBytes(_city.File[147].AsSpan(8), 100);
+        while (_city.CurrentMonth != 11) Days(1);
+        Assert.True(IsWet(River, 20));
+        while (_city.CurrentMonth != 0) Days(1);
+        Days(8);
+        Assert.False(IsWet(River, 20));
+    }
+
+    [Fact]
+    public void MeadowFarmsHaveWorkersAndAMonthForTheHarvest()
+    {
+        const int harvest = 8;
+        Settle();
+        GrowMeadow(50);
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 12, 11));
+        var farm = Only(BuildingCatalog.FigFarm);
+        while (_city.CurrentMonth != harvest) Days(1);
+        farm.Progress = Farming.Ripe;
+        Days(1);
+        Assert.InRange(farm.Progress, 0, 10);
+        var man = _city.Figure(farm.Walker);
+        Assert.Equal(Carts.Man, man.Type);
+        Assert.Equal(50, _city.FertilityAt(12, 11)); // the land does not get tired
+
+        int before = farm.Progress;
+        Days(10);
+        Assert.Equal((10, before + 80), (farm.Workers, farm.Progress)); // 8 a day with 52% of fertility
+        farm.IsIrrigated = true;
+        Days(1);
+        Assert.Equal(before + 80 + 14, farm.Progress); // as the original does
     }
 
     [Fact]

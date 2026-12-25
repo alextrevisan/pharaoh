@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         private const int FirstWorkingAge = 20, LastWorkingAge = 49;
         private const int FewHouses = 50, FewHousesForSome = 100;
         private const int RoamLength = 384, RecruiterImage = 10591;
-        private const int WholeShare = 10000;
+        private const int WholeShare = 10000, ManorLevel = 14;
 
         private static readonly HashSet<int> NeedsMoreHouses =
         [
@@ -33,7 +33,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         private int EmployeesOf(Building building) =>
-            building.IsHouse || BuildingCatalog.IsFarm(building.Type) || Venues.Has(building.Type) && !building.IsFirstStage
+            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage
                 ? 0 : scene.Models[building.Type].Employees;
 
         /// <summary>The houses found are forgotten little by little.</summary>
@@ -48,7 +48,7 @@ namespace Pharaoh.Core.Simulation
             var employers = _city.Buildings().Where(building => EmployeesOf(building) > 0).ToArray();
             foreach (var building in employers) building.Sector = BuildingCatalog.Find(building.Type)?.Sector ?? building.Sector;
 
-            int workforce = _city.PeopleAged(FirstWorkingAge, LastWorkingAge) * Working / 100;
+            int able = _city.PeopleAged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
             var active    = employers.Where(b => b.HousesFound > 0 && b.Sector != Sector.None).ToLookup(b => b.Sector);
             var needs     = active.ToDictionary(sector => sector.Key, sector => sector.Sum(EmployeesOf));
             var shares    = Share(needs, workforce);
@@ -56,10 +56,18 @@ namespace Pharaoh.Core.Simulation
             foreach (var sector in Turns.Select(turn => turn.Sector))
                 _city.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
                     active[sector].Sum(b => b.HousesFound), active[sector].Count());
-            _city.SetWorkforce(workforce, shares.Values.Sum(), needs.Values.Sum());
+            _city.SetWorkforce(able, serving, workforce, shares.Values.Sum(), needs.Values.Sum());
 
             foreach (var building in employers.Where(b => b.HousesFound <= 0)) building.Workers = 0;
             foreach (var sector in active) Employ(sector.ToArray(), shares[sector.Key]);
+        }
+
+        /// <summary>Nobody works in the manors and the estates: the percentage of the people that live in the other houses.</summary>
+        private int ServingShare()
+        {
+            var houses = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
+            int people = houses.Sum(house => house.Population);
+            return people == 0 ? 0 : houses.Where(house => house.Level < ManorLevel).Sum(house => house.Population) * 100 / people;
         }
 
         private Dictionary<Sector, int> Share(Dictionary<Sector, int> needs, int workforce)

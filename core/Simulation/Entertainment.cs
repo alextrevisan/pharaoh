@@ -33,7 +33,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, (int People, int[] Buildings)> Places = new()
         {
             [Juggler]  = (400, [BuildingCatalog.Booth, BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
-            [Musician] = (350, [BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
+            [Musician] = (700, [BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
             [Dancer]   = (1200, [BuildingCatalog.Pavilion]),
             [Player]   = (5000, [BuildingCatalog.SenetHouse]),
         };

@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearAnyRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River, ThickWall }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearAnyRock, NearOre, NearTrees, NearMarsh, Crossing, Farmland, PavedRoad, Road, Shore, River, ThickWall }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public int Rows { get; init; } = Size;
 
         public bool IsMonument => MonumentPlan.OfType(Type) != null;
-        public bool NeedsRoad => Sector != Sector.None || Site == Site.Floodplain;
+        public bool NeedsRoad => Sector != Sector.None || Site == Site.Farmland;
     }
 
     /// <summary>The square buildings, measured in saved games of the original. Houses are not here.</summary>
@@ -40,7 +40,7 @@ namespace Pharaoh.Core.GameData
             CopperMine = 217, GemMine = 162, GraniteQuarry = 216, StoneQuarry = 106, LimestoneQuarry = 107, SandstoneQuarry = 221, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
-        public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
+        public const int FirstTemple = 60, FirstComplex = 65, FirstShrine = 140, Gods = 5;
 
         /// <summary>Each part of a monument, and the way into the site.</summary>
         public const int Monument = 183, MonumentEntry = 215;
@@ -213,12 +213,13 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
-            Floodplain.IsSoil(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known
+            Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known
                 ? ByImage.GetValueOrDefault(known) ?? Kinds.FirstOrDefault(kind => FineImageOf(kind.Type) == known) : null;
 
         private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);
 
-        private static BuildingKind Farm(int type) => General(type, 3, 2169, Sector.None, Site.Floodplain);
+        private static BuildingKind Farm(int type) =>
+            General(type, 3, 2169, type is BarleyFarm or FlaxFarm ? Sector.Industry : Sector.Food, Site.Farmland);
 
         private static BuildingKind Monumental(MonumentPlan plan) => new(plan.Type, plan.Columns, plan.Stake) { Rows = plan.Rows };
 
