@@ -1,0 +1,202 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/FestivalDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Shader" path="res://shaders/grayscale.gdshader" id="grayscale"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/200.png" id="hall"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="yes"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="yes_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="yes_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="no"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/391.png" id="no_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/392.png" id="no_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/217.png" id="god0"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/222.png" id="chosen0"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/218.png" id="god1"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/223.png" id="chosen1"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/219.png" id="god2"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/224.png" id="chosen2"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/220.png" id="god3"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/225.png" id="chosen3"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/221.png" id="god4"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/226.png" id="chosen4"]
+
+[sub_resource type="AtlasTexture" id="hall"]
+atlas = ExtResource("hall")
+region = Rect2(120, 90, 400, 270)
+
+[sub_resource type="ShaderMaterial" id="gray"]
+shader = ExtResource("grayscale")
+
+[sub_resource type="ButtonGroup" id="gods"]
+
+[node name="FestivalDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+Unknown = SubResource("gray")
+
+[node name="Hall" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 432.0
+texture = SubResource("hall")
+expand_mode = 1
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 592.0
+offset_bottom = 368.0
+
+[node name="Title" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 8.0
+offset_right = 544.0
+offset_bottom = 40.0
+theme_type_variation = &"DarkTitleLabel"
+horizontal_alignment = 1
+
+[node name="Gods" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 22.0
+offset_top = 48.0
+offset_right = 522.0
+offset_bottom = 139.0
+mouse_filter = 2
+
+[node name="Frame" type="Panel" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 89.0
+offset_bottom = 99.0
+mouse_filter = 2
+theme_type_variation = &"ChosenFrame"
+
+[node name="Osiris" type="TextureButton" parent="Panel/Gods"]
+layout_mode = 0
+offset_left = 0.0
+offset_right = 81.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("gods")
+texture_normal = ExtResource("god0")
+texture_pressed = ExtResource("chosen0")
+
+[node name="Ra" type="TextureButton" parent="Panel/Gods"]
+layout_mode = 0
+offset_left = 100.0
+offset_right = 181.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("gods")
+texture_normal = ExtResource("god1")
+texture_pressed = ExtResource("chosen1")
+
+[node name="Ptah" type="TextureButton" parent="Panel/Gods"]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 281.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("gods")
+texture_normal = ExtResource("god2")
+texture_pressed = ExtResource("chosen2")
+
+[node name="Seth" type="TextureButton" parent="Panel/Gods"]
+layout_mode = 0
+offset_left = 300.0
+offset_right = 381.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("gods")
+texture_normal = ExtResource("god3")
+texture_pressed = ExtResource("chosen3")
+
+[node name="Bast" type="TextureButton" parent="Panel/Gods"]
+layout_mode = 0
+offset_left = 400.0
+offset_right = 481.0
+offset_bottom = 91.0
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("gods")
+texture_normal = ExtResource("god4")
+texture_pressed = ExtResource("chosen4")
+
+[node name="Common" type="Button" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 54.0
+offset_top = 168.0
+offset_right = 484.0
+offset_bottom = 194.0
+focus_mode = 0
+text = "Common festival"
+alignment = 0
+
+[node name="Lavish" type="Button" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 54.0
+offset_top = 198.0
+offset_right = 484.0
+offset_bottom = 224.0
+focus_mode = 0
+text = "Lavish festival"
+alignment = 0
+
+[node name="Grand" type="Button" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 54.0
+offset_top = 228.0
+offset_right = 484.0
+offset_bottom = 254.0
+focus_mode = 0
+text = "Grand festival"
+alignment = 0
+
+[node name="Size" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 132.0
+offset_top = 270.0
+offset_right = 300.0
+offset_bottom = 290.0
+text = "Common festival"
+
+[node name="Cancel" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 310.0
+offset_top = 268.0
+offset_right = 349.0
+offset_bottom = 294.0
+focus_mode = 0
+texture_normal = ExtResource("no")
+texture_pressed = ExtResource("no_pressed")
+texture_hover = ExtResource("no_hover")
+
+[node name="Accept" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 352.0
+offset_top = 268.0
+offset_right = 391.0
+offset_bottom = 294.0
+focus_mode = 0
+texture_normal = ExtResource("yes")
+texture_pressed = ExtResource("yes_pressed")
+texture_hover = ExtResource("yes_hover")

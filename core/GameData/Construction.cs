@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -80,6 +80,7 @@ namespace Pharaoh.Core.GameData
         private readonly HashSet<(int X, int Y)> _touched = new();
         private BuildTool _tool;
         private bool _onWrongSite; // the building being placed asks for another kind of ground
+        private bool _isTaken;     // the city already has the only one it may have
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
 
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
@@ -92,6 +93,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
         public Func<int, int, bool>? IsOccupied { get; set; }
+
+        /// <summary>Tells whether the city has a building of this type.</summary>
+        public Func<int, bool>? HasBuilding { get; set; }
 
         /// <summary>How fertile the floodplain is there, up to 100.</summary>
         public Func<int, int, int>? FertilityAt { get; set; }
@@ -162,13 +166,25 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             var venue    = Venues.CellsOf(tool.Kind.Type);
-            bool crosses = tool.Kind.Type != BuildingCatalog.Booth || IsCrossing(x, y);
+            bool crosses = tool.Kind.Type switch
+            {
+                BuildingCatalog.Booth          => IsCrossing(x, y),
+                BuildingCatalog.FestivalSquare => IsWideCrossing(x, y, tool.Kind.Size),
+                _                              => true,
+            };
             return cells.Select((at, i) => crosses && (venue[i].IsRoad ? IsRoadOrPreview(at) : IsFree(tool, at.X, at.Y))).ToArray();
         }
 
         /// <summary>Roads leave the cell to the east, to the south and to some other side.</summary>
         private bool IsCrossing(int x, int y) =>
             HasRoad((x, y)) && HasRoad((x + 1, y)) && HasRoad((x, y + 1)) && (HasRoad((x - 1, y)) || HasRoad((x, y - 1)));
+
+        /// <summary>The roads through the middle of a square go on past at least three of its sides.</summary>
+        private bool IsWideCrossing(int x, int y, int size)
+        {
+            int middle = size / 2;
+            return new[] { (x + middle, y - 1), (x + middle, y + size), (x - 1, y + middle), (x + size, y + middle) }.Count(HasRoad) >= 3;
+        }
 
         private bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
 
@@ -206,7 +222,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
         public BuildResult Commit()
         {
-            if (_before.Count == 0) return _onWrongSite ? BuildResult.WrongSite : BuildResult.Blocked;
+            if (_before.Count == 0) return _isTaken ? BuildResult.OnlyOne : _onWrongSite ? BuildResult.WrongSite : BuildResult.Blocked;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
@@ -253,6 +269,7 @@ namespace Pharaoh.Core.GameData
             _before.Clear();
             Cost = 0;
             _onWrongSite = false;
+            _isTaken     = false;
         }
 
         private void Announce()
@@ -278,7 +295,8 @@ namespace Pharaoh.Core.GameData
                 Terrain.Tree or Terrain.Rubble or Terrain.Garden => true,
                 Terrain.Road     => IsPlainRoad(at) || Beautification.IsPlaza(_map.ImageAt(at.X, at.Y)),
                 Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null || _map.IsRoadblock(at.X, at.Y),
-                Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null || TowerOf(at) != null),
+                Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null
+                    || TowerOf(at) != null || Venues.Find(_map, at.X, at.Y) != null),
                 _                => false,
             };
         }
@@ -314,6 +332,8 @@ namespace Pharaoh.Core.GameData
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
+            _isTaken = kind.Type == BuildingCatalog.FestivalSquare && HasBuilding?.Invoke(kind.Type) == true;
+            if (_isTaken) return;
             if (kind.Site == Site.Crossing)
             {
                 _onWrongSite = !FreeCells(_tool, north.X, north.Y).All(free => free);

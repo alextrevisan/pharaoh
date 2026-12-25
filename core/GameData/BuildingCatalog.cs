@@ -34,7 +34,7 @@ namespace Pharaoh.Core.GameData
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
-            SmallStatue = 41, MediumStatue = 42, LargeStatue = 43;
+            SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
@@ -105,6 +105,7 @@ namespace Pharaoh.Core.GameData
             General(Booth, 2, 1094, Sector.Entertainment, Site.Crossing), General(Bandstand, 3, 1096, Sector.Entertainment, Site.Crossing),
             General(JugglerSchool, 2, 1071, Sector.Entertainment), General(Conservatory, 3, 1070, Sector.Entertainment),
             General(35, 4, 1069, Sector.Entertainment), General(32, 4, 1100, Sector.Entertainment),
+            General(FestivalSquare, 5, Venues.FirstOfSquare, Sector.None, Site.Crossing),
             General(SmallStatue, 1, 2301), General(MediumStatue, 2, 2305), General(LargeStatue, 3, 2317),
             General(Garden, 1, Beautification.FirstGarden), General(Plaza, 1, Beautification.FirstPlaza, Sector.None, Site.PavedRoad),
             General(Apothecary, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),

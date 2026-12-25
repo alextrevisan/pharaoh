@@ -9,9 +9,13 @@ namespace Pharaoh.Core.GameData
         public bool IsRoad => (Terrain & Terrain.Road) != 0;
     }
 
-    /// <summary>Where shows happen: stages beside a crossing, whose roads go on under them.</summary>
+    /// <summary>
+    /// What is built over a crossing, whose roads go on under it: the stages where shows happen, and the square for festivals.
+    /// </summary>
     internal static class Venues
     {
+        internal const int FirstOfSquare = 2405;
+        private const int SquareSize = 5, MiddleOfSquare = SquareSize / 2;
         private const string Archive = "Pharaoh_General";
         private const Terrain Floor = Terrain.Building | Terrain.Road;
 
@@ -29,15 +33,22 @@ namespace Pharaoh.Core.GameData
             Cell(0, 2, 1095, Terrain.Building, BuildingCatalog.Bandstand), Cell(1, 2, 2387, Floor), Cell(2, 2, 1094, Terrain.Building, BuildingCatalog.Booth),
         ];
 
+        // One building. The roads cross in the middle.
+        private static readonly VenueCell[] Square = Enumerable.Range(0, SquareSize * SquareSize)
+            .Select(i => (X: i % SquareSize, Y: i / SquareSize, Image: FirstOfSquare + i))
+            .Select(at => Cell(at.X, at.Y, at.Image, at.X == MiddleOfSquare || at.Y == MiddleOfSquare ? Floor : Terrain.Building)).ToArray();
+
         // The booth last: its stage is also a part of the bandstand.
-        private static readonly (int Type, VenueCell[] Cells)[] All = [(BuildingCatalog.Bandstand, Bandstand), (BuildingCatalog.Booth, Booth)];
+        private static readonly (int Type, VenueCell[] Cells)[] All =
+            [(BuildingCatalog.FestivalSquare, Square), (BuildingCatalog.Bandstand, Bandstand), (BuildingCatalog.Booth, Booth)];
 
         public static IEnumerable<GameImage> Images => All.SelectMany(venue => venue.Cells).Select(cell => cell.Image);
 
+        /// <summary>The building is one of the stages.</summary>
         public static bool Has(int type) => type is BuildingCatalog.Booth or BuildingCatalog.Bandstand;
 
         /// <summary>From the north, row by row.</summary>
-        public static VenueCell[] CellsOf(int type) => type == BuildingCatalog.Bandstand ? Bandstand : Booth;
+        public static VenueCell[] CellsOf(int type) => All.First(venue => venue.Type == type).Cells;
 
         /// <summary>The whole venue the cell belongs to, or null.</summary>
         public static (int Type, int X, int Y)? Find(CityMap map, int x, int y)

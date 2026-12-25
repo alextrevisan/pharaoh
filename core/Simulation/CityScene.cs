@@ -36,6 +36,11 @@ namespace Pharaoh.Core.Simulation
             for (int y = building.Y; y < building.Y + building.Size; y++)
                 for (int x = building.X; x < building.X + building.Size; x++)
                     if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
+            if (building.Type == BuildingCatalog.FestivalSquare)
+            {
+                City.Square = null;
+                foreach (var at in SquareFrom(building)) FreeRoad(at);
+            }
             City.RemoveOrders(building);
             if (building.Type == BuildingCatalog.StorageYard)
                 foreach (var space in SquareFrom(building).Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
@@ -44,8 +49,11 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The cells that are lost with the building. The roads under a venue stay.</summary>
-        public (int X, int Y)[] GroundOf(Building building) => Venues.Has(building.Type)
-            ? VenueOf(building).Where(at => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0).ToArray() : SquareFrom(building);
+        public (int X, int Y)[] GroundOf(Building building) => building.Type == BuildingCatalog.FestivalSquare ? SquareFrom(building).Where(IsNotRoad).ToArray()
+            : Venues.Has(building.Type)
+            ? VenueOf(building).Where(IsNotRoad).ToArray() : SquareFrom(building);
+
+        private bool IsNotRoad((int X, int Y) at) => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0;
 
         /// <summary>The cells of a building, with the spaces of a storage yard.</summary>
         public static (int X, int Y)[] SquareFrom(Building building)
@@ -97,10 +105,16 @@ namespace Pharaoh.Core.Simulation
             foreach (var at in cells)
             {
                 City.SetBuildingAt(at.X, at.Y, 0);
-                var cell = Map.CellAt(at.X, at.Y);
-                if ((cell.Terrain & (Terrain.Road | Terrain.Building)) != (Terrain.Road | Terrain.Building)) continue;
-                SetCell(at, new CityCell(Map.NumberOf(Construction.RoadFor(Map, at)), CityMap.SingleCell, cell.Terrain & ~Terrain.Building));
+                FreeRoad(at);
             }
+        }
+
+        /// <summary>What was built over a road leaves it as it was.</summary>
+        private void FreeRoad((int X, int Y) at)
+        {
+            var cell = Map.CellAt(at.X, at.Y);
+            if ((cell.Terrain & (Terrain.Road | Terrain.Building)) != (Terrain.Road | Terrain.Building)) return;
+            SetCell(at, new CityCell(Map.NumberOf(Construction.RoadFor(Map, at)), CityMap.SingleCell, cell.Terrain & ~Terrain.Building));
         }
 
         /// <summary>The buildings that have a cell within reach of a square.</summary>

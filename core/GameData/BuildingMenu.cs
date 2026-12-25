@@ -23,7 +23,7 @@ namespace Pharaoh.Core.GameData
             [Menu(RawMaterials, 161, 217, 162, 109, 195, 108, 216), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(111), One(113), One(203), One(204),
                 Menu(Guilds, 177, BuildingCatalog.BricklayersGuild, 179)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard)],
-            [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35)],
+            [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35), One(BuildingCatalog.FestivalSquare)],
             [Menu(Shrines, 140, 141, 142, 144), Menu(Temples, 60, 61, 62, 64), Menu(Monuments, BuildingCatalog.Monument)],
             [One(BuildingCatalog.ScribalSchool), One(53)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],

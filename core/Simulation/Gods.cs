@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// towards what the temples and festivals deserve and one of the gods grows kinder or angrier. Each month one of
     /// them may act.
     /// </summary>
-    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, int difficulty)
+    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, int difficulty)
     {
         public const int Osiris = 0, Ra = 1, Ptah = 2, Seth = 3, Bast = 4;
         /// <summary>The mood of Bast for the lesson about entertainment.</summary>
@@ -117,6 +117,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var effect in Enum.GetValues<DivineEffect>())
                 if (effect < DivineEffect.StrikesEnemies && _city.MonthsOf(effect) > 0) _city.SetMonthsOf(effect, _city.MonthsOf(effect) - 1);
             foreach (int god in Known) _city.SetMonthsSinceFestival(god, _city.MonthsSinceFestival(god) + 1);
+            festivals.TurnMonth();
             foreach (var each in _city.Buildings().Where(b => b.IsHouse && b.MonthsShut > 0))
             {
                 var house = each;
@@ -201,7 +202,7 @@ namespace Pharaoh.Core.Simulation
                     _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
                     return 324;
                 default:
-                    Celebrate();
+                    festivals.HoldForBast();
                     return 325;
             }
         }
@@ -215,7 +216,7 @@ namespace Pharaoh.Core.Simulation
                     return 140;
                 case Osiris:
                     farming.ExpectLocusts();
-                    ChangeSpirits(Horror);
+                    _city.ChangeSpirits(Horror);
                     return 147;
                 case Ra:
                     switch (scene.Random.Next(9))
@@ -233,12 +234,12 @@ namespace Pharaoh.Core.Simulation
                 case Ptah when Toss(): return DestroyIndustry() ? 142 : 141;
                 case Ptah:
                     SendFrogs();
-                    ChangeSpirits(Horror);
+                    _city.ChangeSpirits(Horror);
                     return 148;
                 case Seth when Toss(): return 281; // there are no ships to sink yet
                 case Seth:
                     Hail();
-                    ChangeSpirits(Horror);
+                    _city.ChangeSpirits(Horror);
                     return 149;
                 default:
                     foreach (var house in _city.Buildings().Where(b => b.IsHouse).OrderByDescending(b => b.Level).Take(BestHouses).ToArray()) fires.Raze(house);
@@ -341,27 +342,6 @@ namespace Pharaoh.Core.Simulation
             Linen            => model.Linen,
             _                => model.Luxuries,
         };
-
-        /// <summary>A festival of Bast for all the other gods.</summary>
-        private void Celebrate()
-        {
-            const int kindness = 3, joy = 15;
-            for (int god = 0; god < Bast; god++)
-            {
-                _city.SetDivine(Divine.Mood, god, _city.DivineOf(Divine.Mood, god) + kindness);
-                _city.SetMonthsSinceFestival(god, 0);
-            }
-            ChangeSpirits(joy);
-        }
-
-        private void ChangeSpirits(int change)
-        {
-            foreach (var each in _city.Buildings().Where(b => b.IsHouse))
-            {
-                var house = each;
-                house.Spirits = Math.Clamp(house.Spirits + change, 0, Most);
-            }
-        }
 
         /// <summary>Drives people out of the best houses, up to a part of the city.</summary>
         private void SendFrogs()

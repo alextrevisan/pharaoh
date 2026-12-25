@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/TemplesReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/216.png" id="dancers"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/500.png" id="kindness"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/499.png" id="anger"]
+
+[node name="TemplesReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Kindness = ExtResource("kindness")
+Anger = ExtResource("anger")
+
+[node name="ComplexesHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 170.0
+offset_top = 30.0
+offset_right = 260.0
+offset_bottom = 64.0
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -7
+text = "Temple
+Complexes"
+horizontal_alignment = 1
+
+[node name="TemplesHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 255.0
+offset_top = 44.0
+offset_right = 320.0
+offset_bottom = 64.0
+theme_type_variation = &"DarkLabel"
+text = "Temples"
+horizontal_alignment = 1
+
+[node name="ShrinesHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 320.0
+offset_top = 44.0
+offset_right = 386.0
+offset_bottom = 64.0
+theme_type_variation = &"DarkLabel"
+text = "Shrines"
+horizontal_alignment = 1
+
+[node name="MonthsHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 380.0
+offset_top = 16.0
+offset_right = 465.0
+offset_bottom = 64.0
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -7
+text = "Months
+since
+Festival"
+horizontal_alignment = 1
+
+[node name="MoodHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 487.0
+offset_top = 44.0
+offset_right = 590.0
+offset_bottom = 64.0
+theme_type_variation = &"DarkLabel"
+text = "Appeasement"
+horizontal_alignment = 1
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 60.0
+offset_right = 608.0
+offset_bottom = 268.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Gods" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 33.0
+offset_top = 63.0
+offset_right = 606.0
+offset_bottom = 263.0
+theme_override_constants/separation = 0
+
+[node name="Advice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 268.0
+offset_right = 545.0
+offset_bottom = 318.0
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 2
+
+[node name="FestivalInset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 320.0
+offset_right = 592.0
+offset_bottom = 416.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Dancers" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 460.0
+offset_top = 322.0
+offset_right = 590.0
+offset_bottom = 414.0
+mouse_filter = 2
+texture = ExtResource("dancers")
+
+[node name="Since" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 118.0
+offset_top = 325.0
+offset_right = 400.0
+offset_bottom = 345.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Hold" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 102.0
+offset_top = 348.0
+offset_right = 402.0
+offset_bottom = 368.0
+focus_mode = 0
+
+[node name="Text" type="Label" parent="Hold"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"WhiteLabel"
+text = "Hold new festival"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Preparing" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 102.0
+offset_top = 349.0
+offset_right = 400.0
+offset_bottom = 369.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="FestivalAdvice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 56.0
+offset_top = 371.0
+offset_right = 415.0
+offset_bottom = 411.0
+theme_type_variation = &"WhiteLabel"
+autowrap_mode = 2

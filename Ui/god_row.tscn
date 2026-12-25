@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="GodRow" type="Button"]
+custom_minimum_size = Vector2(570, 40)
+focus_mode = 0
+theme = ExtResource("theme")
+theme_type_variation = &"RowButton"
+
+[node name="Name" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 70.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+text = "Osiris"
+
+[node name="Role" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 68.0
+offset_top = 2.0
+offset_right = 180.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+text = "Local Deity"
+
+[node name="Complexes" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 166.0
+offset_top = 2.0
+offset_right = 226.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Temples" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 226.0
+offset_top = 2.0
+offset_right = 286.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Shrines" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 295.0
+offset_top = 2.0
+offset_right = 355.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Months" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 355.0
+offset_top = 2.0
+offset_right = 415.0
+offset_bottom = 22.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+
+[node name="Feelings" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 418.0
+offset_top = 2.0
+offset_right = 570.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_override_constants/separation = -1
+
+[node name="Mood" type="Label" parent="Feelings"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Apathetic"
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 8.0
+offset_top = 21.0
+offset_right = 400.0
+offset_bottom = 41.0
+theme_type_variation = &"DarkLabel"
+text = "God of Agriculture and the Nile Flood"
+

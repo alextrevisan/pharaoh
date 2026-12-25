@@ -54,6 +54,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
+        public Festivals Festivals { get; }
+
+        /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
+        public IReadOnlyList<GodStanding> Worship => Simulation.Worship.Of(_city);
+        /// <summary>Line of the section of texts about temples with what the priests advise.</summary>
+        public int WorshipAdvice => Simulation.Worship.Advice(_city, _scene.Models);
+
+        /// <summary>The city has a building of this type.</summary>
+        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type);
 
         /// <summary>The table of reasons tells how the news of the events explain each other.</summary>
         public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty)
@@ -81,7 +90,9 @@ namespace Pharaoh.Core.Simulation
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, reasons);
-            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, difficulty);
+            Festivals    = new Festivals(city, _storage);
+            Festivals.Held += message => Announced?.Invoke(message);
+            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, difficulty);
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
@@ -373,6 +384,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             building.Create(kind.Type, x, y, kind.Size, _map);
+            if (kind.Type == BuildingCatalog.FestivalSquare) _city.Square = (x, y);
             GiveOrders(building);
             if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, Floodplain.Soil(_city.FertilityAt(x, y)));
             for (int row = 0; row < kind.Size; row++)

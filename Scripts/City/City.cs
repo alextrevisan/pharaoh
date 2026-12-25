@@ -77,7 +77,8 @@ public partial class City : Node2D
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
 			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));
-			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind?.Site);
+			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
+			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
@@ -103,15 +104,16 @@ public partial class City : Node2D
 		};
 	}
 
-	private void WarnAboutSite(Site? site)
+	private void WarnAboutSite(BuildingKind kind)
 	{
-		var (line, fallback) = site switch
+		var (line, fallback) = kind?.Site switch
 		{
 			Site.Groundwater => (74, "This structure needs groundwater. Build on a grassy area."),
 			Site.NearWater   => (19, "Build Clay Pits close to water"),
 			Site.NearRock    => (20, "Build this next to rocky areas"),
 			Site.NearOre     => (20, "Build this next to rocky areas"),
 			Site.Road        => (64, "You can only build Roadblocks on roads"),
+			Site.Crossing when kind.Type == BuildingCatalog.FestivalSquare => (213, "Build the Festival Square over a road intersection"),
 			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
 			_                => (56, "Build Reed Gatherers near marshland."),
@@ -126,6 +128,7 @@ public partial class City : Node2D
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
 			difficulty: SettingsManager.Instance.Difficulty);
 		_construction.IsOccupied = _life.IsOccupied;
+		_construction.HasBuilding = _life.HasBuilding;
 		_interface.Report(Game, _life);
 		_life.Taught += lesson =>
 		{

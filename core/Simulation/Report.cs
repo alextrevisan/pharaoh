@@ -57,7 +57,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -91,6 +91,8 @@ namespace Pharaoh.Core.Simulation
             var report = needed == 0
                 ? new Report(title, section > 0 ? [Line(section, 1)] : [], [])
                 : new Report(title, [], [Staff(building, needed)]);
+            if (building.Type == BuildingCatalog.FestivalSquare)
+                return report with { Text = [Line(section, 1), Line(section, scene.City.FestivalOf(FestivalFact.Size) > 0 ? 3 : 2)] };
             if (needed == 0) return report;
             report = AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
             return building.Orders == 0 || !OrderLines.TryGetValue(building.Type, out int line) ? report : report with { Orders = new GameTextLine(section, line) };

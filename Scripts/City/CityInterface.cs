@@ -346,6 +346,7 @@ public partial class CityInterface : Control
 		var window = GD.Load<PackedScene>("res://Ui/overseers.tscn").Instantiate<Overseers>();
 		_dialogs.AddChild(window);
 		window.Changed += each => _lastOverseer = each;
+		window.Paid    += () => ShowFunds(_city.Funds);
 		window.MapAsked += () =>
 		{
 			window.QueueFree();

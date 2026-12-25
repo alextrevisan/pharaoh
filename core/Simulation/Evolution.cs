@@ -69,6 +69,9 @@ namespace Pharaoh.Core.Simulation
             return house.Luxuries < model.Luxuries ? Reason.NoLuxuries : null;
         }
 
+        /// <summary>Another god to worship is what the house needs to get better.</summary>
+        public static bool AsksForTemple(Building house, BuildingModels models) => Missing(house, models.House(house.Level + 1)) == Reason.NoTemple;
+
         /// <summary>The lines after the one about no entertainment are for having some, but not enough.</summary>
         private static int Shows(Building house) => house.Entertainment switch { 0 => 0, < 10 => 1, < 25 => 2, < 50 => 3, < 75 => 4, _ => 5 };
 

@@ -158,6 +158,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => 12,
             35                          => 13,
             32                          => 14,
+            BuildingCatalog.FestivalSquare => 15,
             53                          => 17,
             BuildingCatalog.WaterSupply => 18,
             49                          => 19,

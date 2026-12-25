@@ -238,6 +238,35 @@ namespace Pharaoh.Core.GameData
         internal int MonthsSinceFestival(int god) => Get(CityData, FestivalsAt + god * 4);
         internal void SetMonthsSinceFestival(int god, int months) => Set(CityData, FestivalsAt + god * 4, months);
 
+        /// <summary>Everybody at home gets happier, or sadder if it is negative.</summary>
+        internal void ChangeSpirits(int change)
+        {
+            const int most = 100;
+            foreach (var each in Buildings().Where(b => b.IsHouse))
+            {
+                var house = each;
+                house.Spirits = Math.Clamp(house.Spirits + change, 0, most);
+            }
+        }
+
+        /// <summary>One of the numbers about festivals.</summary>
+        internal int FestivalOf(FestivalFact fact) => Get(CityData, (int)fact);
+        internal void SetFestival(FestivalFact fact, int value) => Set(CityData, (int)fact, value);
+
+        private const int HasSquareAt = 37356, SquareAt = 37240;
+
+        /// <summary>The north corner of the festival square, or null if there is none.</summary>
+        internal (int X, int Y)? Square
+        {
+            get => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(HasSquareAt)) != 0 ? (Get(CityData, SquareAt), Get(CityData, SquareAt + 4)) : null;
+            set
+            {
+                BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(HasSquareAt), (short)(value != null ? 1 : 0));
+                Set(CityData, SquareAt, value?.X ?? -1);
+                Set(CityData, SquareAt + 4, value?.Y ?? -1);
+            }
+        }
+
         // Where each effect of the gods is, and whether it takes two bytes instead of four.
         private static (int At, bool IsShort) PlaceOf(DivineEffect effect) => effect switch
         {
@@ -614,6 +643,16 @@ namespace Pharaoh.Core.GameData
 
     /// <summary>What the city keeps about each god, by its place in the saved game.</summary>
     internal enum Divine { Deserved = 0, Mood = 10, Anger = 20, Kindness = 1158 }
+
+    /// <summary>
+    /// Where the city keeps what it knows about festivals. The joy and the glow are how many months the last festivals
+    /// still make the next one worth less.
+    /// </summary>
+    internal enum FestivalFact
+    {
+        MonthsSince = 36196, ChosenGod = 36552, ChosenSize = 36556, Size = 36560, MonthsLeft = 36564, God = 36568,
+        Cost = 36572, Beer = 36584, LacksBeer = 36588, Joy = 36608, Glow = 36612,
+    }
 
     /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>
     internal enum DivineEffect { DearExports, NoTrade, MoreTrade, MuchLessTrade, LessTrade, StrikesEnemies, ProtectsSoldiers, DoubleHarvest, DeadlyFlood }
