@@ -15,13 +15,21 @@ namespace Pharaoh.Core.Simulation
         private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
         private const int CyclesBeforeHarvest = 22, MostRows = 30;
         private const int PerfectFlood = 100, MostFertile = 99;
-        // From the usual flood of the place to that of a year, as seen in the original.
-        private static readonly int[] Changes = [-40, -20, 0, 20];
+        // What a year may bring over the usual flood of the place, and how often in 100 years.
+        private static readonly (int Often, int Change)[] Chances =
+            [(2, 100), (3, 80), (5, 60), (10, 40), (15, 20), (30, 0), (15, -20), (10, -40), (5, -60), (3, -80), (2, -100)];
+        private const int Rolls = 99, DailyStep = 5, GiftOfOsiris = 10;
+        private const int MonthOfForecast = 8, ForecastStep = 20;
+        // By how good it looks. The first two that are not the worst also ask to please Osiris, where people worship him.
+        private static readonly int[] Forecasts = [344, 343, 342, 347, 348, 349], ForecastsWithOsiris = [344, 345, 346, 347, 348, 349];
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
         private Dictionary<(int X, int Y), int>? _rows;
         private int? _highest;
+
+        /// <summary>What the priests expect of the next flood, once a year: the number of their message.</summary>
+        public event Action<int>? Foretold;
 
         /// <summary>The time to harvest came, some days before the water.</summary>
         public event Action? HarvestTime;
@@ -76,15 +84,13 @@ namespace Pharaoh.Core.Simulation
         {
             if (Rows.Count == 0 || _city.River(River.Season) == 0) return;
             int now = StepOfFlood, cycle = now / StepsPerCycle, step = now % StepsPerCycle;
-            if (step == 0 && cycle == Harvest)
-            {
-                _city.SetRiver(River.Current, _city.River(River.NextCopy));
-                HarvestTime?.Invoke();
-            }
-            if (step == 0 && cycle == End) Foretell();
+            if (step == 0 && cycle == Harvest) HarvestTime?.Invoke();
+            if (step == 0 && cycle == Start - 1) Settle();
             if (step == 0 && cycle == Start) Wash();
 
             int rising = cycle - Start + 1, falling = End - cycle, highest = Highest * _city.River(River.Current) / PerfectFlood;
+            if (_city.CurrentStep == 1 && !(rising >= 1 && rising <= highest)) ComeCloser();
+            if (now % StepsPerYear == MonthOfForecast * DaysPerMonth * StepsPerDay) Foretold?.Invoke(Forecast);
             if (rising >= 1 && rising <= highest) Turn(rising, step, Wet);
             // The highest rows go dry first, whatever the depth of this flood.
             if (falling >= 1 && cycle > Start + highest) Turn(falling, step, Dry);
@@ -174,11 +180,30 @@ namespace Pharaoh.Core.Simulation
                     scene.SetCell(at, _map.CellAt(at.X, at.Y) with { Image = _map.NumberOf(Floodplain.Dry(_map, at, growth + 1)) });
         }
 
-        private void Foretell()
+        // What is expected of this flood is what it will be. Whoever has a complex of Osiris gets some more.
+        private int Expected => Math.Min(PerfectFlood, _city.River(River.Next) + (HasComplexOfOsiris ? GiftOfOsiris : 0));
+        private bool HasComplexOfOsiris => _city.Buildings().Any(b => b.Type == BuildingCatalog.FirstComplex + Gods.Osiris);
+        private int Forecast => (_city.Permissions.RoleOf(Gods.Osiris) != 0 ? ForecastsWithOsiris : Forecasts)[(Expected + ForecastStep - 1) / ForecastStep];
+
+        /// <summary>What people expect gets closer to what will come, little by little.</summary>
+        private void ComeCloser()
         {
-            int next = Math.Clamp(_city.River(River.Usual) + Changes[scene.Random.Next(Changes.Length)], 0, PerfectFlood);
-            _city.SetRiver(River.Next, next);
-            _city.SetRiver(River.NextCopy, next);
+            int expected = _city.River(River.Next), coming = _city.River(River.NextCopy);
+            if (expected != coming) _city.SetRiver(River.Next, expected + Math.Clamp(coming - expected, -DailyStep, DailyStep));
+        }
+
+        /// <summary>The water is about to climb: this flood is settled, and the one of the next year is drawn.</summary>
+        private void Settle()
+        {
+            _city.SetRiver(River.Current, Expected);
+            _city.SetRiver(River.NextCopy, Math.Clamp(_city.River(River.Usual) + ChangeOf(scene.Random.Next(Rolls) + 1), 0, PerfectFlood));
+        }
+
+        internal static int ChangeOf(int roll)
+        {
+            int which = 0;
+            for (int sum = Chances[0].Often; roll >= sum; sum += Chances[which].Often) which++;
+            return Chances[which].Change;
         }
 
         private Dictionary<(int X, int Y), int> FindRows()

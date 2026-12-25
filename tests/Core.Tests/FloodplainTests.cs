@@ -117,10 +117,38 @@ public class FloodplainTests
         for (int y = 0; y < Size; y++)
             for (int x = River; x < Dry; x++) _city.SetFertility(x, y, 1);
         _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, flood);
+        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, flood);
         for (int i = 0; i < 280 * 25; i++) _life.Advance();
         Assert.Equal((first, second, last), (_city.FertilityAt(3, 20), _city.FertilityAt(4, 20), _city.FertilityAt(6, 20)));
         Assert.Equal((flood == 100, flood > 20), (IsWet(6, 20), IsWet(3, 20)));
     }
+
+    [Fact]
+    public void TheFloodIsTheOnePeopleExpectAndTheNextIsDrawnBeforeTheWaterComes()
+    {
+        int River(global::Pharaoh.Core.GameData.River fact) => _city.River(fact);
+        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, 40);
+        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, 52);
+        Days(1);
+        Assert.Equal(45, River(global::Pharaoh.Core.GameData.River.Next));
+        var messages = new List<int>();
+        _life.Announced += messages.Add;
+        Days(10);
+        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Next));
+        while (_city.CurrentMonth != 11) Days(1);
+        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Current));
+        Assert.Contains(messages, message => message is 347); // a good one
+    }
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(2, 80)]
+    [InlineData(34, 20)]
+    [InlineData(35, 0)]
+    [InlineData(64, 0)]
+    [InlineData(65, -20)]
+    [InlineData(99, -100)]
+    public void MostYearsAreAsUsualAndFewAreExtreme(int roll, int change) => Assert.Equal(change, Flood.ChangeOf(roll));
 
     [Fact]
     public void TheFloodLastsLongerWhereThePlainIsWide()
