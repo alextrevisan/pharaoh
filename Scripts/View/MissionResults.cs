@@ -10,6 +10,7 @@ public partial class MissionResults : Control
 {
 	private const int Texts = 148, Praise = 147, Levels = 153;
 	private const int PraiseWithoutMission = 37;
+	private const string LastOfPharaoh = "NEW_KINGDOM";
 
 	/// <summary>Set by the city before opening this screen.</summary>
 	public static MissionResult Result { get; set; }
@@ -33,7 +34,7 @@ public partial class MissionResults : Control
 
 	private static string Line(int text, string fallback, int value) => $"{GameText.Get(Texts, text, fallback)}  {value}";
 
-	public override void _Input(InputEvent @event)
+	public override async void _Input(InputEvent @event)
 	{
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
 		if (MissionData.Paths.Find(Result?.Mission ?? 0) is var (campaign, step))
@@ -45,6 +46,7 @@ public partial class MissionResults : Control
 				GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
 				return;
 			}
+			if (campaign.Key == LastOfPharaoh) await VideoScreen.Play(this, Videos.Ending);
 		}
 		GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 	}

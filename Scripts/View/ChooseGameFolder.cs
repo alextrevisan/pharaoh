@@ -39,5 +39,10 @@ public partial class ChooseGameFolder : Control
 		OpenGame();
 	}
 
-	private void OpenGame() => GetTree().ChangeSceneToFile("res://Ui/spash_screen.tscn");
+	private async void OpenGame()
+	{
+		Videos.Prepare();
+		await VideoScreen.Play(this, Videos.Intro);
+		GetTree().ChangeSceneToFile("res://Ui/spash_screen.tscn");
+	}
 }

@@ -72,11 +72,14 @@ public partial class ExploreHistory : Control
 
 	private void GoBack() => GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 
-	private void OnPlay()
+	private async void OnPlay()
 	{
-		if (GetNode<Control>("%CampaignMode").Visible
-			&& MissionData.Paths.Sections.FirstOrDefault(section => section.Key == Campaign) is { Steps: [{ Mission: null } first, ..] } asks
-			&& ChooseCity.GoOn(this, asks, first, savings: 0)) return;
+		if (GetNode<Control>("%CampaignMode").Visible)
+		{
+			await VideoScreen.Play(this, Videos.OfCampaign(Campaign));
+			if (MissionData.Paths.Sections.FirstOrDefault(section => section.Key == Campaign) is { Steps: [{ Mission: null } first, ..] } asks
+				&& ChooseCity.GoOn(this, asks, first, savings: 0)) return;
+		}
 
 		MissionBriefing.MissionId = _selectedMissionId;
 		MissionBriefing.Savings   = 0;

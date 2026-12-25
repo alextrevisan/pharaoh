@@ -171,6 +171,9 @@ func run() -> void:
 	key(KEY_ESCAPE, true)
 	key(KEY_ESCAPE, false)
 	s = await settle()
+	for i in 200: # the music is read behind the scenes
+		if music.playing: break
+		await process_frame
 	check("Esc returns to the menus, with the music", s.name == "FamilyHome" and music.playing)
 
 	city = await open_mission(0)

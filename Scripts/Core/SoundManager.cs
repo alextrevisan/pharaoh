@@ -56,6 +56,9 @@ public partial class SoundManager : Node
 		_music.Play();
 	}
 
+	/// <summary>Holds the music, or lets it go on from where it was.</summary>
+	public void PauseMusic(bool paused) => _music.StreamPaused = paused;
+
 	/// <summary>Fades the music out.</summary>
 	public void FadeOutMusic()
 	{
