@@ -50,8 +50,8 @@ public partial class ShipPanel : Control
 			GetNode("%Orders").AddChild(button);
 		}
 		GetNode<Label>("%HullLabel").Text = Text(HullLabel);
-		GetNode<Label>("%Hull").Text      = Text(FirstHull + ship.Hull);
-		if (ship.IsWarship) Tell("%Crew", Text(FatigueLabel), Text(FirstFatigue + ship.Fatigue));
+		GetNode<Label>("%Hull").Text      = HullOf(ship);
+		if (ship.IsWarship) Tell("%Crew", Text(FatigueLabel), FatigueOf(ship));
 		else if (ship.Aboard is { } company)
 		{
 			string kind = Text(company.Kind switch { SoldierKind.Archers => 31, SoldierKind.Charioteers => 32, _ => 33 });
@@ -63,6 +63,9 @@ public partial class ShipPanel : Control
 		}
 		AboutCurrent();
 	}
+
+	internal static string HullOf(ShipOrders ship)    => Text(FirstHull + ship.Hull);
+	internal static string FatigueOf(ShipOrders ship) => Text(FirstFatigue + ship.Fatigue);
 
 	private void Tell(string path, string label, string text)
 	{

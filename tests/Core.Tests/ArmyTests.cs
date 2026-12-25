@@ -222,8 +222,6 @@ public class ArmyTests
 
     // ---- Battles far away
 
-    private const int RouteToBattle = 3;
-
     /// <summary>A fort with 16 archers, and a request for troops that starts next month and has a battle some months later.</summary>
     private ScenarioEvent AskForTroops(int amount, int months, int monthsOfWay = 1)
     {
@@ -232,18 +230,7 @@ public class ArmyTests
         Pass(13 * StepsPerMonth, (recruiter, 10));
         Assert.Equal(Company.Most, Soldiers().Length);
 
-        var path = _city.File[143].AsSpan(RouteToBattle * 324, 324);
-        (path[0], path[320], path[322]) = (5, 1, 1);
-        BitConverter.TryWriteBytes(path[308..], monthsOfWay * 80);
-
-        var added  = _city.Events.Add(-1)!.Value;
-        var record = _city.File[136].AsSpan(4 + added.Number * 124, 124);
-        int next   = (_city.CurrentYear - _city.Scenario.StartYear) * SavedCity.MonthsPerYear + _city.CurrentMonth + 1;
-        (record[2], record[3], record[96]) = ((byte)EventKind.Request, (byte)(next % 12), (byte)RequestKind.CityUnderAttack);
-        (record[97], record[98]) = (2, 1);
-        foreach (var (at, value) in new[] { (4, EventItems.Troops), (12, amount), (20, next / 12), (28, RouteToBattle), (36, -1), (38, -1), (44, months), (52, -1), (82, -1), (84, -1) })
-            BitConverter.TryWriteBytes(record[at..], (short)value);
-        return added;
+        return KingdomCalls.Add(_city, amount, months, monthsOfWay);
     }
 
     [Theory]

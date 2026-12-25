@@ -338,6 +338,7 @@ namespace Pharaoh.Core.Simulation
             company.Goal = company.Post = at;
             var standard = _city.Figure(company.Standard);
             if (!standard.InUse || standard.Type != Standard) return;
+            standard.IsHidden = false;
             _city.MoveFigure(standard, at);
             standard.Fine = (at.X * Figure.CellLength + Figure.CellLength / 2, at.Y * Figure.CellLength + Figure.CellLength / 2);
         }
@@ -410,13 +411,18 @@ namespace Pharaoh.Core.Simulation
 
         // ---- In the service of the kingdom
 
-        /// <summary>The companies chosen by the player go to a battle far away. False if there are none.</summary>
-        public bool Depart(int battle)
+        /// <summary>The companies chosen by the player go to a battle far away: those aboard a ship if it is by sea, or else the others. False if there are none.</summary>
+        public bool Depart(int battle, bool isBySea)
         {
-            var chosen = _city.OwnCompanies().Where(company => company is { IsChosen: true, IsAway: false, IsCursed: false, Ship: 0, Count: > 0 }).ToArray();
+            var chosen = _city.OwnCompanies().Where(company => company is { IsChosen: true, IsAway: false, IsCursed: false, Count: > 0 } && company.Ship > 0 == isBySea).ToArray();
             foreach (var each in chosen)
             {
                 var company = each;
+                if (isBySea)
+                {
+                    company.Battle = battle; // the ship takes them
+                    continue;
+                }
                 Place(company, company.Home); // the standard stays
                 (company.Battle, company.Goal, company.IsHome) = (battle, _city.Scenario.Exit, false);
                 Order(company, Leaving, isAtRest: false);
@@ -462,6 +468,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var company = each;
                 (company.Battle, company.IsChosen, company.Goal) = (-1, false, company.Home);
+                if (company.Ship > 0) continue; // they come by ship
                 foreach (var member in Soldiers(company).ToArray())
                 {
                     var soldier = member;
@@ -498,6 +505,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (standard.At != ship.At) _city.MoveFigure(standard, ship.At);
                 standard.Fine = ship.Fine;
+                standard.IsHidden = ship.IsHidden;
             }
             standard.Frame     = (byte)((standard.Frame + 1) % StandardFrames);
             standard.Image     = PoleImage + StandardStates - company.Morale / PerState;

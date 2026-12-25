@@ -68,7 +68,7 @@ public partial class Overseers : Control
 		_tabs[overseer].SetPressedNoSignal(true);
 		GetNode<TextureRect>("%Icon").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + overseer}.png");
 		GetNode<Label>("%Title").Text = overseer == Political ? $"{GameText.Get(Politics, PoliticalFor, string.Empty).Trim()} {FamilyHome.FamilyName}"
-			: overseer == Military ? GameText.Get(MilitaryReport.Texts, 0, string.Empty) : GameText.Get(Menu, overseer + 1, string.Empty);
+			: GameText.Get(Menu, overseer + 1, string.Empty);
 		var place = GetNode("%Report");
 		foreach (var old in place.GetChildren()) old.QueueFree();
 		var report = Reports[overseer].Instantiate<OverseerReport>();
@@ -76,7 +76,11 @@ public partial class Overseers : Control
 		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		if (report is TemplesReport temples) temples.Paid += () => Paid?.Invoke();
 		if (report is PoliticalReport political) political.Paid += () => Paid?.Invoke();
-		if (report is MilitaryReport military) military.Visited += cell => Visited?.Invoke(cell);
+		if (report is MilitaryReport military)
+		{
+			military.Visited += cell => Visited?.Invoke(cell);
+			military.Titled  += title => GetNode<Label>("%Title").Text = title;
+		}
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
 	}

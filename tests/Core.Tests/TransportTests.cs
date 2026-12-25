@@ -28,6 +28,7 @@ public class TransportTests
         BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
         foreach (var (at, value) in new[] { (908, 0), (910, 17), (912, Size - 1), (914, 17), (948, 0), (950, 27), (952, Size - 1), (954, 27), (1042, 1), (1120, 1) })
             BitConverter.TryWriteBytes(file[75].AsSpan(at), (short)value);
+        BitConverter.TryWriteBytes(file[75], (short)-100);
         BitConverter.TryWriteBytes(file[37], -100);
         for (int y = 0; y < Size; y++)
             for (int x = 0; x < Size; x++)
@@ -184,5 +185,64 @@ public class TransportTests
         _construction.Commit();
         Assert.True(Until(() => !Ship.HasTroops && Soldiers.Length == 0, days: 2));
         Assert.True(Orders.CanTake(ShipOrder.Embark));
+    }
+
+    // ---- In the service of the kingdom
+
+    private int Call(int amount, bool isBySea)
+    {
+        int number = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea).Number;
+        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
+        Assert.Single(_life.Companies).IsChosen = true;
+        return number;
+    }
+
+    [Fact]
+    public void ACompanyAboardServesTheKingdomBySea()
+    {
+        Board();
+        int number = Call(amount: 1, isBySea: true);
+        Assert.True(_life.SendTroops());
+        Assert.Equal(number, Company.Battle);
+        Assert.True(Until(() => Ship.IsHidden));
+        Assert.True(_city.Figure(Company.Standard).IsHidden);
+        Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 150));
+        Assert.True(Until(() => !Ship.HasTroops && Company.IsHome && Soldiers.All(s => s.Action == (FigureAction)8), days: 60));
+        Assert.Equal((0, -1, 3), (Company.Ship, Company.Battle, Company.Count));
+        Assert.False(_city.Figure(Company.Standard).IsHidden);
+    }
+
+    [Fact]
+    public void ACompanyThatDiesFarAwayTakesItsShipAlong()
+    {
+        Board();
+        int number = Call(amount: 5000, isBySea: true);
+        Assert.True(_life.SendTroops());
+        Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 150));
+        Assert.Empty(Ships);
+        Assert.Empty(Soldiers);
+        Assert.Equal((0, 0, -1), (Company.Ship, Company.Count, Company.Battle));
+    }
+
+    [Fact]
+    public void OnlyThoseWhoTravelInTheRightWayGo()
+    {
+        Moor();
+        Enlist();
+        Call(amount: 1, isBySea: true);
+        Assert.False(_life.SendTroops()); // it is on land
+        Orders.Give(ShipOrder.Embark);
+        Assert.True(Orders.Send(Company.Post.X, Company.Post.Y));
+        Assert.True(Until(() => Ship.HasTroops, days: 30));
+        Assert.True(_life.SendTroops());
+    }
+
+    [Fact]
+    public void ACompanyAboardDoesNotGoToABattleOnLand()
+    {
+        Board();
+        Call(amount: 1, isBySea: false);
+        Assert.False(_life.SendTroops());
+        Assert.False(Company.IsAway);
     }
 }

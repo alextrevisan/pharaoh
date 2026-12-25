@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/City/MilitaryReport.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://Ui/company_row.tscn" id="row"]
+[ext_resource type="PackedScene" path="res://Ui/warship_row.tscn" id="ship_row"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/1630.png" id="navy"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/255.png" id="mark"]
 
 [node name="MilitaryReport" type="Control"]
@@ -14,8 +16,56 @@ mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
 Row = ExtResource("row")
+ShipRow = ExtResource("ship_row")
 
-[node name="MoraleHeader" type="Label" parent="."]
+[node name="ArmyHeaders" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="NavyHeaders" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+visible = false
+
+[node name="CrewHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 170.0
+offset_top = 54.0
+offset_right = 280.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "CrewHeader"
+
+[node name="HullHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 315.0
+offset_top = 39.0
+offset_right = 375.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "HullHeader"
+
+[node name="StrengthHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 300.0
+offset_top = 54.0
+offset_right = 390.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "StrengthHeader"
+
+[node name="MoraleHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 250.0
@@ -25,7 +75,7 @@ offset_bottom = 74.0
 theme_type_variation = &"DarkLabel"
 text = "MoraleHeader"
 
-[node name="CompanyHeader" type="Label" parent="."]
+[node name="CompanyHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 350.0
@@ -35,7 +85,7 @@ offset_bottom = 59.0
 theme_type_variation = &"DarkLabel"
 text = "CompanyHeader"
 
-[node name="ExperienceHeader" type="Label" parent="."]
+[node name="ExperienceHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 330.0
@@ -55,7 +105,7 @@ offset_bottom = 59.0
 theme_type_variation = &"DarkLabel"
 text = "GoHeader"
 
-[node name="GoCompanyHeader" type="Label" parent="."]
+[node name="GoCompanyHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 425.0
@@ -65,7 +115,7 @@ offset_bottom = 74.0
 theme_type_variation = &"DarkLabel"
 text = "GoCompanyHeader"
 
-[node name="ReturnHeader" type="Label" parent="."]
+[node name="ReturnHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 490.0
@@ -75,7 +125,7 @@ offset_bottom = 59.0
 theme_type_variation = &"DarkLabel"
 text = "ReturnHeader"
 
-[node name="FortHeader" type="Label" parent="."]
+[node name="FortHeader" type="Label" parent="ArmyHeaders"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 490.0
@@ -84,6 +134,36 @@ offset_right = 550.0
 offset_bottom = 74.0
 theme_type_variation = &"DarkLabel"
 text = "FortHeader"
+
+[node name="WarshipHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 422.0
+offset_top = 54.0
+offset_right = 482.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "WarshipHeader"
+
+[node name="NavyReturnHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 479.0
+offset_top = 39.0
+offset_right = 539.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "NavyReturnHeader"
+
+[node name="WharfHeader" type="Label" parent="NavyHeaders"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 479.0
+offset_top = 54.0
+offset_right = 554.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "WharfHeader"
 
 [node name="Dispatch" type="Button" parent="."]
 unique_name_in_owner = true
@@ -134,6 +214,29 @@ offset_right = 608.0
 offset_bottom = 341.0
 mouse_filter = 2
 theme_override_constants/separation = 0
+
+[node name="Warships" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 32.0
+offset_top = 77.0
+offset_right = 608.0
+offset_bottom = 341.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Other" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 533.0
+offset_top = 348.0
+offset_right = 616.0
+offset_bottom = 399.0
+focus_mode = 0
+theme_type_variation = &"FrameButton"
+icon = ExtResource("navy")
+icon_alignment = 1
 
 [node name="None" type="Label" parent="."]
 unique_name_in_owner = true

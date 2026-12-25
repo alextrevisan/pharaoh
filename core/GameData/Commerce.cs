@@ -124,6 +124,13 @@ namespace Pharaoh.Core.GameData
                 .Select(i => ((int)ReadUInt16LittleEndian(path.AsSpan(first + i * step)), (int)ReadUInt16LittleEndian(path.AsSpan(first + i * step + 2)))).ToArray();
         }
 
+        /// <summary>The route goes by water.</summary>
+        internal bool IsBySea(int route)
+        {
+            const int size = 324, kindAt = 320, sea = 2;
+            return route >= 0 && (route + 1) * size <= _file[KingdomPaths].Length && _file[KingdomPaths][route * size + kindAt] == sea;
+        }
+
         /// <summary>Months that troops take to the end of a route on the map of the kingdom.</summary>
         internal int MonthsTo(int route)
         {

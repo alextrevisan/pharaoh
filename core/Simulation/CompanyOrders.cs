@@ -37,6 +37,8 @@ namespace Pharaoh.Core.Simulation
         public bool IsCursed   => Company.IsCursed;
         /// <summary>It fights far away for the kingdom.</summary>
         public bool IsAway     => Company.IsAway;
+        /// <summary>It is in a transport.</summary>
+        public bool IsAboard   => Company.Ship > 0;
         /// <summary>It is one of those that go when the troops for the kingdom leave.</summary>
         public bool IsChosen   { get => Company.IsChosen; set => _army.Choose(_number, value); }
         public Formation Formation => Company.Formation;

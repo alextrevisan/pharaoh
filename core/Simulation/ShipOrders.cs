@@ -37,6 +37,21 @@ namespace Pharaoh.Core.Simulation
         /// <summary>It may be told to go somewhere.</summary>
         public bool Obeys     => Exists && Navy.Obeys(Ship) && Ship.Action != Navy.InRepair;
 
+        /// <summary>It serves the kingdom far away.</summary>
+        public bool IsAway     => Exists && Navy.IsServing(Ship);
+        /// <summary>It is one of those that go when the kingdom needs ships.</summary>
+        public bool IsChosen
+        {
+            get => Exists && Ship.IsChosen;
+            set
+            {
+                if (Exists) _navy.Choose(Ship, value);
+            }
+        }
+        /// <summary>It is at its wharf, or on the way there.</summary>
+        public bool IsBoundHome => Exists && _navy.IsBoundHome(Ship);
+        public (int X, int Y) Place => Ship.At;
+
         /// <summary>What it is doing, or null if that is none of the orders.</summary>
         public ShipOrder? Current => IsWarship ? Ship.Action switch
         {

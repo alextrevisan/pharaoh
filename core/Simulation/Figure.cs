@@ -129,6 +129,10 @@ namespace Pharaoh.Core.Simulation
         public int CrewSteps  { get => Whole(312); set => PutWhole(312, value); }
         /// <summary>An event called it away.</summary>
         public bool IsForEvent => Get(306) >= 0;
+        /// <summary>The number of that event, or -1.</summary>
+        public int Event      { get => Get(306); set => Set(306, value); }
+        /// <summary>Of a warship: the player wants it to go where the kingdom needs ships.</summary>
+        public bool IsChosen  { get => Record[2] != 0; set => Record[2] = value ? (byte)1 : (byte)0; }
         private void PutWhole(int at, int value) => WriteInt32LittleEndian(Record[at..], value);
         /// <summary>Of an enemy ship: the month it came, the boat it is after, and how long until it can ram again.</summary>
         public byte MonthHere { get => Record[128]; set => Record[128] = value; }

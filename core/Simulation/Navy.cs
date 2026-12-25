@@ -46,11 +46,6 @@ namespace Pharaoh.Core.Simulation
 
         public void Move(Figure ship)
         {
-            if (ship.IsForEvent)
-            {
-                ship.IsHidden |= ship.Action == Abroad;
-                return; // it serves the kingdom
-            }
             ship.Frame = (byte)((ship.Frame + 1) % Frames);
             var wharf  = _city.Building(ship.Building);
             bool hasWharf = Shipwrights.IsBoatOf(ship, wharf);
@@ -70,8 +65,8 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
-            if (!IsInRepair(ship) && ship.Action is not (New or Sinking) && IsBadlyHurt(ship)) SendToRepair(ship);
-            if ((ship.Type == Transport ? ActAsTransport(ship, wharf) : Act(ship, wharf)) && ship.CrewState != Resting) ship.Image = FirstImage(ship) + ship.Facing + Paths.Directions.Length * (ship.Frame / StepsPerImage);
+            if (!IsServing(ship) && !IsInRepair(ship) && ship.Action is not (New or Sinking) && IsBadlyHurt(ship)) SendToRepair(ship);
+            if ((IsServing(ship) ? Serve(ship) : ship.Type == Transport ? ActAsTransport(ship, wharf) : Act(ship, wharf)) && ship.CrewState != Resting) ship.Image = FirstImage(ship) + ship.Facing + Paths.Directions.Length * (ship.Frame / StepsPerImage);
             else Stay(ship);
         }
 
@@ -132,11 +127,13 @@ namespace Pharaoh.Core.Simulation
 
         public bool IsHome(Figure ship) => BerthOf(_city.Building(ship.Building)) == ship.At;
 
+        public bool IsBoundHome(Figure ship) => BerthOf(_city.Building(ship.Building)) == ship.Destination;
+
         private (int X, int Y)? BerthOf(Building building) => building.InUse ? Shore.BerthOf(scene.Map, building.X, building.Y, building.Size) : null;
 
         /// <summary>It takes orders now. Those that are new, abroad or too hurt do not.</summary>
         public static bool Obeys(Figure ship) =>
-            ship.InUse && Has(ship.Type) && !ship.IsForEvent && ship.Action is not (Sinking or New) && !(IsInRepair(ship) && IsBadlyHurt(ship));
+            ship.InUse && Has(ship.Type) && !IsServing(ship) && ship.Action is not (Sinking or New) && !(IsInRepair(ship) && IsBadlyHurt(ship));
 
         public bool CanTake(Figure ship, ShipOrder order) => Obeys(ship) && order switch
         {

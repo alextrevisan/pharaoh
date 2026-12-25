@@ -13,16 +13,15 @@ public partial class ConfirmDialog : Control
 	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm) =>
 		Open("res://Ui/confirm_dialog.tscn", parent, title, message, onConfirm);
 
-	/// <summary>Like Ask, in the format the original uses for deleting.</summary>
+	/// <summary>Like Ask, in the format the original uses for deleting and for notices.</summary>
 	public static ConfirmDialog AskDelete(Node parent, string title, string message, Action onConfirm) =>
 		Open("res://Ui/delete_dialog.tscn", parent, title, message, onConfirm);
 
-	/// <summary>Notice with a single OK button.</summary>
+	/// <summary>Notice with a single button.</summary>
 	public static void ShowNotice(Node parent, string title, string message)
 	{
-		var dialog = Ask(parent, title, message, () => { });
-		dialog.GetNode<Button>("%Yes").Text   = "OK";
-		dialog.GetNode<Button>("%No").Visible = false;
+		var dialog = AskDelete(parent, title, message, () => { });
+		dialog.GetNode<CanvasItem>("%No").Visible = false;
 	}
 
 	private static ConfirmDialog Open(string scene, Node parent, string title, string message, Action onConfirm)

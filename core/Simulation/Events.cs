@@ -22,7 +22,7 @@ namespace Pharaoh.Core.Simulation
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
     /// what the others trade and of the standing in the kingdom. Once a month.
     /// </summary>
-    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, Fleets fleets, Army army, EventReasons? reasons)
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, Fleets fleets, Army army, Navy navy, EventReasons? reasons)
     {
         private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
         private const int LongestTravel = 4; // in months, of what is sent
@@ -389,6 +389,7 @@ namespace Pharaoh.Core.Simulation
                 case TroopState.Winners or TroopState.Latecomers:
                     if (--request.MonthsLeft >= 1) break;
                     Announced?.Invoke(request.Troops == TroopState.Winners ? WinnersAreBack : LatecomersAreBack);
+                    navy.Return(request.Number);
                     army.Return(request.Number);
                     Close(request, request.Troops == TroopState.Winners ? Completed : TooLate);
                     break;
@@ -419,11 +420,13 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The troops against what was asked for. Seth may give them the victory.</summary>
         private bool Fight(ScenarioEvent request)
         {
-            int strength = army.StrengthAt(request.Number), spare = strength - request.Amount;
+            int strength = army.StrengthAt(request.Number) + navy.StrengthAt(request.Number), spare = strength - request.Amount;
             bool isBlessed = _city.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
             if (isBlessed) _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
             bool isWon = isBlessed || spare >= 0;
-            army.Lose(request.Number, isBlessed ? 0 : isWon ? LossesOfWinners.First(each => spare * 100 / Math.Max(1, strength) < each.Below).Losses : AllDie);
+            int losses = isBlessed ? 0 : isWon ? LossesOfWinners.First(each => spare * 100 / Math.Max(1, strength) < each.Below).Losses : AllDie;
+            navy.Lose(request.Number, losses);
+            army.Lose(request.Number, losses);
             return isWon;
         }
 
@@ -431,17 +434,26 @@ namespace Pharaoh.Core.Simulation
         private static void Close(ScenarioEvent request, int outcome) =>
             (request.Troops, request.IsActive, request.MonthsLeft) = (TroopState.Over, false, -1 - outcome);
 
-        /// <summary>Sends the companies chosen by the player to the first battle that waits for them. False if there is nobody or nowhere to go.</summary>
+        public bool IsBySea(ScenarioEvent battle) => _city.Commerce.IsBySea(battle.Route);
+
+        /// <summary>
+        /// Sends the companies and the warships chosen by the player to the first battles that wait for them, one by land and one by sea.
+        /// False if there is nobody or nowhere to go.
+        /// </summary>
         public bool SendTroops()
         {
-            foreach (var each in Battles.Where(each => each.Troops == TroopState.Waiting).Take(1).ToArray())
-            {
-                var request = each;
-                if (!army.Depart(request.Number)) return false;
-                (request.Troops, request.MonthsLeft) = (TroopState.Away, _city.Commerce.MonthsTo(request.Route));
-                return true;
-            }
-            return false;
+            bool isAnyoneSent = false;
+            foreach (bool isBySea in new[] { false, true })
+                foreach (var each in Battles.Where(each => each.Troops == TroopState.Waiting && IsBySea(each) == isBySea).Take(1).ToArray())
+                {
+                    var request = each;
+                    bool isSent = army.Depart(request.Number, isBySea);
+                    if (isBySea) isSent = navy.Depart(request.Number);
+                    if (!isSent) continue;
+                    (request.Troops, request.MonthsLeft) = (TroopState.Away, _city.Commerce.MonthsTo(request.Route));
+                    isAnyoneSent = true;
+                }
+            return isAnyoneSent;
         }
 
         /// <summary>The worst that is known about armies on the way here or already in the city.</summary>

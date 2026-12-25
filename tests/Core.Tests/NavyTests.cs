@@ -28,6 +28,7 @@ public class NavyTests
         BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
         foreach (var (at, value) in new[] { (908, 0), (910, 17), (912, Size - 1), (914, 17), (948, 0), (950, 27), (952, Size - 1), (954, 27), (1042, 1), (1118, 1) })
             BitConverter.TryWriteBytes(file[75].AsSpan(at), (short)value);
+        BitConverter.TryWriteBytes(file[75], (short)-100);
         BitConverter.TryWriteBytes(file[37], -100);
         for (int y = 0; y < Size; y++)
             for (int x = 0; x < Size; x++)
@@ -271,5 +272,80 @@ public class NavyTests
         orders.Give(ShipOrder.Return);
         Assert.Equal(0, _city.RepairQueue(Shipwright.RepairQueue - 1).Length);
         Assert.True(Until(() => Wharf.Ship == Ship.Id, days: 10));
+    }
+
+    // ---- In the service of the kingdom
+
+    private const int StepsPerMonth = 16 * SavedCity.StepsPerDay;
+
+    private ShipOrders Called(int amount, bool isBySea, out ScenarioEvent request)
+    {
+        Moored();
+        var ship = Assert.Single(_life.Warships);
+        request  = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea);
+        int number = request.Number;
+        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
+        return ship;
+    }
+
+    [Fact]
+    public void AChosenWarshipFightsFarAwayAndComesBack()
+    {
+        var ship = Called(amount: 1, isBySea: true, out var request);
+        int life = Ship.Life, number = request.Number;
+        Assert.Equal((true, false), (_life.AreTroopsNeeded(isBySea: true), _life.AreTroopsNeeded(isBySea: false)));
+        Assert.False(_life.SendTroops()); // none was chosen
+        ship.IsChosen = true;
+        Assert.True(_life.SendTroops());
+        Assert.Equal((true, number), (ship.IsAway, Ship.Event));
+        Assert.False(ship.CanTake(ShipOrder.Return));
+        Assert.False(_life.SendTroops());
+
+        Assert.True(Until(() => Ship.IsHidden));
+        Assert.Equal((Navy.Abroad, _city.Scenario.RiverEntry), (Ship.Action, Ship.At));
+        Assert.Equal(0, Wharf.Ship);
+
+        Assert.True(Until(() => _city.Events[number].Troops == TroopState.Winners, days: 100));
+        Assert.InRange(Ship.Life, 1, life - 1);
+        Assert.True(Until(() => !Ship.IsHidden, days: 60));
+        Assert.Equal((false, -1), (ship.IsChosen, Ship.Event));
+        Assert.True(Until(() => Ship.Action == Navy.Engaging));
+        Assert.Equal((false, Ship.Id), (ship.IsAway, Wharf.Ship));
+    }
+
+    [Fact]
+    public void AWarshipThatIsTooWeakSinksFarAway()
+    {
+        var ship = Called(amount: 5000, isBySea: true, out var request);
+        int number = request.Number;
+        ship.IsChosen = true;
+        Assert.True(_life.SendTroops());
+        Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 100));
+        Assert.Empty(Ships);
+        Assert.Equal((0, 0), ((int)Wharf.OrderedBoat, (int)Wharf.Ship));
+        // The wharf can have another one.
+        var shipwright = Shipwright;
+        shipwright.Goods = 200;
+        Assert.True(Until(() => Ships.Length == 1));
+    }
+
+    [Fact]
+    public void WarshipsDoNotGoToBattlesOnLand()
+    {
+        var ship = Called(amount: 1, isBySea: false, out _);
+        ship.IsChosen = true;
+        Assert.False(_life.SendTroops());
+        Assert.False(ship.IsAway);
+    }
+
+    [Fact]
+    public void AWarshipAwayIsStillAwayInASavedGame()
+    {
+        var ship = Called(amount: 1, isBySea: true, out _);
+        ship.IsChosen = true;
+        Assert.True(_life.SendTroops());
+        Assert.True(Until(() => Ship.IsHidden));
+        _ = new CityLife(_city, Models, seed: 2);
+        Assert.Equal((17 + 1, true), (_city.File[21][Ship.Id * Figure.RecordSize + 56], Ship.IsForEvent));
     }
 }

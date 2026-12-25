@@ -143,7 +143,7 @@ namespace Pharaoh.Core.Simulation
             walking.Ferries = _ferries;
             _ferries.Update();
             _ratings     = new Ratings(_scene, _finance);
-            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, reasons);
+            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, _navy, reasons);
             _fleets.Landed += _events.Disembark;
             _events.Announced += message => Announced?.Invoke(message);
             Festivals    = new Festivals(city, _storage);
@@ -500,7 +500,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The battles far away that need troops of the city, or have them.</summary>
         public IReadOnlyList<ScenarioEvent> Battles => _events.Battles.ToArray();
-        /// <summary>Sends the chosen companies to the battle that waits. False if there is nobody or nowhere to go.</summary>
+        /// <summary>A battle that needs troops of the city, and still waits for them, is by sea or by land.</summary>
+        public bool AreTroopsNeeded(bool isBySea) => _events.Battles.Any(each => each.Troops == TroopState.Waiting && _events.IsBySea(each) == isBySea);
+        public bool IsBySea(ScenarioEvent battle) => _events.IsBySea(battle);
+        /// <summary>The warships of the city, for the military overseer.</summary>
+        public IReadOnlyList<ShipOrders> Warships => ShipsOf(Navy.Warship);
+        public int TransportCount => ShipsOf(Navy.Transport).Length;
+        private ShipOrders[] ShipsOf(int type) =>
+            _city.Figures().Where(ship => ship.Type == type && ship.Action != Navy.Sinking).Select(ship => new ShipOrders(_city, _navy, _army, ship)).ToArray();
+        /// <summary>Sends the chosen companies and warships to the battles that wait. False if there is nobody or nowhere to go.</summary>
         public bool SendTroops() => _events.SendTroops();
         public Threat Threat => _events.Threat;
 
