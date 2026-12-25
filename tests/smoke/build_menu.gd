@@ -14,8 +14,9 @@ func settle() -> Node:
 	for i in 4: await process_frame
 	return current_scene
 
-func click(cell: Vector2i) -> void:
-	var at := root.canvas_transform * terrain.map_to_local(cell)
+func click(cell: Vector2i) -> void: click_at(root.canvas_transform * terrain.map_to_local(cell))
+
+func click_at(at: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	motion.global_position = at
@@ -67,7 +68,15 @@ func run() -> void:
 	ui.get_node("%Categories/Health").pressed.emit()
 	check("only the well is offered, with its price", menu.visible and menu.get_child_count() == 1
 		and menu.get_child(0).get_node("Name").text == "Well" and menu.get_child(0).get_node("Price").text == "5Db")
-	menu.get_child(0).pressed.emit()
+	var before := funds()
+	var item: Control = menu.get_child(0)
+	await settle()
+	var on_item := item.get_global_rect().get_center()
+	var under := terrain.local_to_map(terrain.to_local(root.canvas_transform.affine_inverse() * on_item))
+	var beneath := tile(under)
+	click_at(on_item)
+	check("the click that chooses a building does not reach the map", tile(under) == beneath and funds() == before
+		and ui.get_node("%Warnings").get_child_count() == 0)
 	check("choosing closes the menu", not menu.visible)
 
 	var start := funds()

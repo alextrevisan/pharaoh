@@ -53,7 +53,11 @@ public partial class BuildMenu : VBoxContainer
 		item.GetNode<Label>("Name").Text  = MonumentPlan.OfType(name) is { } plan
 			? GameText.Get(MonumentNames, plan.Number, "Monument") : GameText.Get(Names, name, $"Building {name}");
 		item.GetNode<Label>("Price").Text = price;
-		item.Pressed += run;
+		item.Pressed += () =>
+		{
+			GetViewport().SetInputAsHandled(); // the item leaves the screen while still pressed, and the city would take the click
+			run();
+		};
 		AddChild(item);
 	}
 
