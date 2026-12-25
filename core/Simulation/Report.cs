@@ -56,7 +56,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192, [BuildingCatalog.StoneQuarry] = 118, [BuildingCatalog.LimestoneQuarry] = 119, [BuildingCatalog.SandstoneQuarry] = 194,
-            [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [BuildingCatalog.CattleRanch] = 117,
+            [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.Bandstand] = 71, [BuildingCatalog.Pavilion] = 74, [BuildingCatalog.WorkCamp] = 179, [BuildingCatalog.CattleRanch] = 117,
             [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
@@ -71,7 +71,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, int> OrderLines = new() { [BuildingCatalog.StorageYard] = 2, [BuildingCatalog.Granary] = 5, [BuildingCatalog.Bazaar] = 6 };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
         // Schools say how many artists they train, and the health offices only whether they work.
-        private static readonly int[] Schools = [34, 35, BuildingCatalog.JugglerSchool], Offices = [BuildingCatalog.Physician, BuildingCatalog.Apothecary, 47, 49];
+        private static readonly int[] Schools = [BuildingCatalog.Conservatory, BuildingCatalog.DanceSchool, BuildingCatalog.JugglerSchool], Offices = [BuildingCatalog.Physician, BuildingCatalog.Apothecary, BuildingCatalog.Dentist];
         internal static readonly int[] Goods = [Building.Pottery, Building.Luxuries, Building.Linen, Building.Beer];
 
         // Below this many houses found, workers are hard to get.
@@ -83,6 +83,8 @@ namespace Pharaoh.Core.Simulation
             int id = scene.City.BuildingAt(x, y);
             if (id == 0) return AboutLand(scene, x, y);
             var building = scene.City.Building(id);
+            // The first stage answers for the whole venue.
+            if (Venues.Has(building.Type)) building = scene.StagesOf(building)[0];
             if (building.Type == BuildingCatalog.StorageSpace)
                 building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
@@ -138,6 +140,30 @@ namespace Pharaoh.Core.Simulation
                 _                   => coming,
             };
         }
+
+        // The order of the lines is not the same for every stage. Each number has a bit for each kind of show.
+        private const int Juggling = 1, Music = 2, Dance = 4;
+        private static readonly Dictionary<int, (int Closed, int[] Lines)> StageLines = new()
+        {
+            [BuildingCatalog.Booth]     = (4, [2, 3]),
+            [BuildingCatalog.Bandstand] = (6, [2, 5, 4, 3]),
+            [BuildingCatalog.Pavilion]  = (10, [2, 7, 8, 6, 9, 5, 4, 3]),
+        };
+
+        private static int ShowsLine(Building stage, int staff)
+        {
+            var (closed, lines) = StageLines[stage.Type];
+            int shows = (stage.DaysOfJugglers > 0 ? Juggling : 0) | (stage.DaysOfMusic > 0 ? Music : 0) | (stage.DaysOfDance > 0 ? Dance : 0);
+            return staff == 0 ? closed : lines[shows & lines.Length - 1];
+        }
+
+        /// <summary>For how long each show goes on. The line after the one for no show is for the days.</summary>
+        private static IEnumerable<ReportLine> AboutShows(Building stage, int section) => (stage.Type switch
+        {
+            BuildingCatalog.Booth     => new[] { (5, stage.DaysOfJugglers) },
+            BuildingCatalog.Bandstand => [(9, stage.DaysOfJugglers), (7, stage.DaysOfMusic)],
+            _                         => [(11, stage.DaysOfJugglers), (13, stage.DaysOfMusic), (15, stage.DaysOfDance)],
+        }).Select(show => show.Item2 == 0 ? Line(section, show.Item1) : new ReportLine(new GameTextLine(section, show.Item1 + 1), show.Item2, new GameTextLine(Units, 45)));
 
         private static Report AboutShipwright(CityScene scene, Building shipwright, Report report, int section)
         {
@@ -230,10 +256,10 @@ namespace Pharaoh.Core.Simulation
                 return type == BuildingCatalog.Firehouse ? report with { Below = [Line(section, 1)] } : report;
             }
             if (type == BuildingCatalog.WaterSupply || Schools.Contains(type)) return report with { Text = [Line(section, RoundsLine(staff) - 2)] };
-            if (type == BuildingCatalog.ScribalSchool) return report with
+            if (type is BuildingCatalog.ScribalSchool or BuildingCatalog.Library or BuildingCatalog.Mortuary) return report with
             {
                 Text = [new ReportLine(building.Goods, new GameTextLine(Resources, BuildingCatalog.MaterialOf(type)!.Value)) { Resource = BuildingCatalog.MaterialOf(type)!.Value },
-                        Line(section, staff == 0 || building.Goods == 0 ? 2 : 3)],
+                        Line(section, staff == 0 ? 2 : building.Goods > 0 ? 3 : type == BuildingCatalog.Mortuary ? 4 : 2)],
             };
             if (type == BuildingCatalog.Recruiter) return report with { Text = AboutTraining(scene, building, section, staff) };
             if (type == BuildingCatalog.Tower) return report with { Text = [Line(section, staff == 0 ? 2 : Sentries.HasGuard(scene.City, building) ? 3 : 4)], Below = [Line(section, 1)] };
@@ -271,11 +297,15 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Shipwright) return AboutShipwright(scene, building, report, section);
             if (type is BuildingCatalog.TransportWharf or BuildingCatalog.WarshipWharf) return report with { Text = building.OrderedBoat == 0 ? [] : [Line(section, building.Ship != 0 ? 2 : 3)], Below = [Line(section, 1)] };
             if (type == BuildingCatalog.Ferry) return report with { Text = WorryAbout(scene, building) is { } worry ? [Line(section, worry)] : [] };
-            if (type == BuildingCatalog.Booth)
+            if (Venues.Has(type)) return report with { Text = [Line(section, ShowsLine(building, staff))], Inset = [.. inset, .. AboutShows(building, section)] };
+            if (type == BuildingCatalog.SenetHouse)
             {
-                if (building.DaysOfJugglers > 0) inset.Add(new ReportLine(new GameTextLine(section, 6), building.DaysOfJugglers, new GameTextLine(Units, 45)));
-                else inset.Add(Line(section, 5));
-                return report with { Text = [Line(section, staff == 0 ? 4 : building.DaysOfJugglers > 0 ? 3 : 2)] };
+                const int noBeer = 2, plays = 3, nobody = 4, stored = 7;
+                return report with
+                {
+                    Text  = [Line(section, staff == 0 ? nobody : building.Goods == 0 ? noBeer : plays)],
+                    Inset = [.. inset, new ReportLine(new GameTextLine(section, stored), building.Goods) { Resource = BuildingCatalog.MaterialOf(type)!.Value }],
+                };
             }
 
             int staffLine = staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine;

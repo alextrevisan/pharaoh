@@ -166,10 +166,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public void Send(Building store)
         {
-            if (!Storage.Has(store) || store.Walker != 0) return;
-            if (Services.DaysBetween(store.Workers * 100 / scene.Models[store.Type].Employees) is not { } days) return;
-            if (++store.DaysSinceWalker <= days) return;
-            store.DaysSinceWalker = 0;
+            if (!Storage.Has(store) || store.Walker != 0 || store.Workers == 0) return;
 
             var orders = _city.OrdersOf(store);
             for (int resource = 1; resource < StorageOrders.Resources; resource++)

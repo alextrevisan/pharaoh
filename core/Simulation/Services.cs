@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         private const int FullService = 96, FullTaxCoverage = 50;
 
         /// <summary>Someone who patrols from a kind of building. The actions and images are those of the original.</summary>
-        private sealed record Round(int Building, int Figure, FigureAction Roaming, int Image, int Length, Action<Building> Serve)
+        private sealed record Round(int Building, int Figure, FigureAction Roaming, int Image, int Length, Pace Pace, Action<Building> Serve)
         {
             public FigureAction Returning => Roaming + 1;
             /// <summary>What is used up each time someone leaves.</summary>
@@ -24,30 +24,37 @@ namespace Pharaoh.Core.Simulation
             public Action<Building, int, HouseModel>? Cure { get; init; }
             /// <summary>What it lowers goes down once for each cell of the house within reach.</summary>
             public bool CuresByCell { get; init; }
-            /// <summary>Those who leave less often than the others.</summary>
-            public bool IsRare { get; init; }
+            /// <summary>Lowers a risk of any building, once for each of its cells within reach.</summary>
+            public Action<Building, int>? Relieve { get; init; }
         }
 
         private static readonly Round[] Rounds =
         [
-            new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, house => { if (house.IsHouse) house.Water = FullService; }),
-            new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, building => building.FireRisk = 0),
-            new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, building => building.DamageRisk = 0),
-            new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
-            new(BuildingCatalog.Bandstand, Entertainment.Musician, (FigureAction)13, Entertainment.MusicianImage, 512, house => { if (house.IsHouse) house.Musicians = FullService; }),
-            new(BuildingCatalog.Bandstand, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
-            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; })
+            new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, Pace.Water, house => { if (house.IsHouse) house.Water = FullService; }),
+            new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, Pace.Patrol, _ => { }) { Relieve = (building, amount) => building.FireRisk = Math.Max(0, building.FireRisk - amount) },
+            new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, Pace.Patrol, _ => { }) { Relieve = (building, amount) => building.DamageRisk = Math.Max(0, building.DamageRisk - amount) },
+            new(BuildingCatalog.Booth, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Jugglers = FullService; }),
+            new(BuildingCatalog.Bandstand, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Jugglers = FullService; }),
+            new(BuildingCatalog.Bandstand, Entertainment.Musician, Entertainment.Performing, Entertainment.MusicianImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Musicians = FullService; }),
+            new(BuildingCatalog.Pavilion, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Jugglers = FullService; }),
+            new(BuildingCatalog.Pavilion, Entertainment.Musician, Entertainment.Performing, Entertainment.MusicianImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Musicians = FullService; }),
+            new(BuildingCatalog.Pavilion, Entertainment.Dancer, Entertainment.Performing, Entertainment.DancerImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Dancers = FullService; }),
+            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, Pace.Healer, house => { if (house.IsHouse) house.Physician = FullService; })
                 { Cure = (house, amount, _) => house.DiseaseRisk -= amount },
-            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; })
+            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, Pace.Healer, house => { if (house.IsHouse) house.Apothecary = FullService; })
                 { Cure = (house, amount, _) => house.MalariaRisk -= amount },
-            new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
-            new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, _ => { }) { Cure = CalmDown, CuresByCell = true },
-            new(BuildingCatalog.Courthouse, 89, FigureAction.RoamingOnDuty, 10903, 640, house => { if (house.IsHouse) house.Magistrate = FullService; })
+            new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, Pace.Patrol, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
+            new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, Pace.Patrol, _ => { }) { Cure = CalmDown, CuresByCell = true },
+            new(BuildingCatalog.Courthouse, 89, FigureAction.RoamingOnDuty, 10903, 640, Pace.Patrol, house => { if (house.IsHouse) house.Magistrate = FullService; })
                 { Cure = CalmDown, CuresByCell = true },
-            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, house => { if (house.IsHouse) house.School = FullService; })
-                { Material = 10, IsRare = true },
+            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, Pace.Scholar, house => { if (house.IsHouse) house.School = FullService; })
+                { Material = 10 },
+            new(BuildingCatalog.Library, 30, FigureAction.Roaming, 10287, 384, Pace.Scholar, house => { if (house.IsHouse) house.Library = FullService; }) { Material = 20 },
+            new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = FullService; }),
+            new(BuildingCatalog.Mortuary, 34, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = FullService; }) { Material = 20 },
+            new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = FullService; }) { Material = 20 },
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
-                FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
+                FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
         private static void CalmDown(Building house, int amount, HouseModel model) => house.CrimeRisk = Math.Max(model.LeastCrime, house.CrimeRisk - amount);
 
@@ -58,39 +65,28 @@ namespace Pharaoh.Core.Simulation
 
         public static bool Has(int figure) => Figures.Contains(figure);
 
-        /// <summary>Days between one walker and the next, by the percentage of workers. Null if nobody leaves.</summary>
-        public static int? DaysBetween(int staff) => staff switch
-        {
-            >= 100 => 0,
-            >= 75  => 1,
-            >= 50  => 3,
-            >= 25  => 7,
-            > 0    => 15,
-            _      => null,
-        };
-
-        private static int? RareDaysBetween(int staff) => staff switch
-        {
-            >= 100 => 5,
-            >= 75  => 10,
-            >= 50  => 25,
-            >= 25  => 50,
-            > 0    => 100,
-            _      => null,
-        };
-
+        /// <summary>Someone leaves the building. A large stage has one for each of its shows, and a pavilion sends them all at once.</summary>
         public void Send(Building building)
         {
-            if (building.Walker != 0) return;
-            if (ByBuilding[building.Type].FirstOrDefault(each => !Venues.Has(building.Type) || Entertainment.HasShow(building, each.Figure)) is not { } round) return;
+            var rounds = ByBuilding[building.Type].Where(round => building.WalkerOf(round.Figure) == 0).ToArray();
             int needed = scene.Models[building.Type].Employees;
-            if (needed == 0 || (round.IsRare ? RareDaysBetween(building.Workers * 100 / needed) : DaysBetween(building.Workers * 100 / needed)) is not { } days) return;
-            if (++building.DaysSinceWalker <= days || building.Goods < round.Material) return;
+            if (rounds.Length == 0 || needed == 0 || rounds[0].Pace.DaysFor(building.Workers * 100 / needed) is not { } days) return;
+            if (++building.DaysSinceWalker <= days) return;
+            foreach (var round in rounds)
+            {
+                if (Venues.Has(building.Type) && !Entertainment.HasShow(building, round.Figure) || building.Goods < round.Material) continue;
+                Send(building, round);
+                if (building.Type != BuildingCatalog.Pavilion) return;
+            }
+        }
+
+        private void Send(Building building, Round round)
+        {
             building.DaysSinceWalker = 0;
             // There is nowhere to take the taxes.
             if (building.Type == BuildingCatalog.TaxCollector && !_city.Buildings().Any(b => BuildingCatalog.IsPalace(b.Type) && b.Workers > 0)) return;
             if (walking.Appear(round.Figure, building.Road, round.Roaming) is not { } figure) return;
-            building.Walker = figure.Id;
+            building.SetWalkerOf(figure.Type, figure.Id);
             building.Goods -= round.Material;
             figure.Image    = round.Image;
             walking.StartRoaming(figure, building, round.Length);
@@ -99,35 +95,46 @@ namespace Pharaoh.Core.Simulation
         public void Move(Figure figure)
         {
             var building = _city.Building(figure.Building);
-            if (!building.InUse || building.Walker != figure.Id || ByBuilding[building.Type].FirstOrDefault(each => each.Figure == figure.Type) is not { } round)
+            if (!building.InUse || building.WalkerOf(figure.Type) != figure.Id || ByBuilding[building.Type].FirstOrDefault(each => each.Figure == figure.Type) is not { } round)
             {
                 _city.DeleteFigure(figure);
                 return;
             }
             if (figure.Type == Fires.Marshal && fires.Fight(figure)) return;
+            if (round.Roaming == FigureAction.RoamingOnDuty && figure.Action is FigureAction.Waiting or FigureAction.Arriving)
+            {
+                // Saves of the original have them at the door: some are leaving, and others have just come back.
+                var (x, y) = figure.Destination;
+                if (figure.Action == FigureAction.Arriving && !CityScene.SquareFrom(building).Contains((x, y)))
+                {
+                    figure.Action = round.Roaming;
+                    walking.StartRoaming(figure, building, round.Length);
+                    return;
+                }
+                building.SetWalkerOf(figure.Type, 0);
+                _city.DeleteFigure(figure);
+                return;
+            }
             if (figure.Action != round.Roaming && figure.Action != round.Returning) return; // something not known yet
             if (Walking.IsAtCrossing(figure)) Serve(figure.At, round); // on the way back too
             if (walking.Patrol(figure, building, round.Roaming)) Walking.Animate(figure, round.Image);
             else
             {
-                building.Walker = 0;
+                building.SetWalkerOf(figure.Type, 0);
                 _city.DeleteFigure(figure);
             }
         }
 
         private void Serve((int X, int Y) at, Round round)
         {
-            foreach (var building in scene.BuildingsAround(at.X, at.Y, 1, Reach))
+            int cure = scene.Models[round.Building].Cure;
+            foreach (var (building, cells) in scene.CellsAround(at, Reach))
             {
                 round.Serve(building);
-                if (!building.IsHouse || round.Cure == null) continue;
-                int times = round.CuresByCell ? CellsNear(building.X, building.Size, at.X) * CellsNear(building.Y, building.Size, at.Y) : 1;
-                round.Cure(building, scene.Models[round.Building].Cure * times, scene.Models.House(building.Level));
+                round.Relieve?.Invoke(building, cure * cells);
+                if (building.IsHouse) round.Cure?.Invoke(building, round.CuresByCell ? cure * cells : cure, scene.Models.House(building.Level));
             }
         }
-
-        /// <summary>How many cells of a side of the building are within reach.</summary>
-        private static int CellsNear(int start, int size, int at) => Math.Min(start + size - 1, at + Reach) - Math.Max(start, at - Reach) + 1;
 
         /// <summary>Every service is forgotten little by little.</summary>
         public void Decay()

@@ -554,6 +554,7 @@ namespace Pharaoh.Core.Simulation
                 if (id != 0 || !built) continue;
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _immigration.CreateLot(x, y);
+                else if (Venues.Find(_map, x, y) is { Type: not BuildingCatalog.FestivalSquare } venue) _entertainment.Build(venue);
                 else if (Gatehouse.Find(_map, x, y) is { } gate) CreateGatehouse(gate);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
                     Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
@@ -564,11 +565,6 @@ namespace Pharaoh.Core.Simulation
 
         private void Create(BuildingKind kind, int x, int y)
         {
-            if (Venues.Has(kind.Type))
-            {
-                _entertainment.Build(x, y);
-                return;
-            }
             if (Forts.Has(kind.Type))
             {
                 _army.Build(kind, x, y);

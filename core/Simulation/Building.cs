@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14, StrawLevel = 13;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, SenetLevel = 19, MortuaryLevel = 16, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14, StrawLevel = 13;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -66,6 +66,10 @@ namespace Pharaoh.Core.Simulation
         public bool HasRoad => EntryDistance > 0;
         /// <summary>Who is out working, or zero.</summary>
         public int Walker          { get => (ushort)Get(42); set => Set(42, value); }
+        /// <summary>The same for those of a kind. Each kind of performer of a large venue has a place of its own.</summary>
+        public int WalkerOf(int figure) => (ushort)Get(PlaceOf(figure));
+        public void SetWalkerOf(int figure, int id) => Set(PlaceOf(figure), id);
+        private int PlaceOf(int figure) => Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion && figure is >= Simulation.Entertainment.Juggler and <= Simulation.Entertainment.Dancer ? 158 + (figure - Simulation.Entertainment.Juggler) * 2 : 42;
         /// <summary>Who is out looking for workers, or zero.</summary>
         public int Recruiter       { get => (ushort)Get(44); set => Set(44, value); }
         /// <summary>Who is on the way to the house, or zero.</summary>
@@ -82,10 +86,11 @@ namespace Pharaoh.Core.Simulation
         public int Output          { get => Record[67]; set => Record[67] = (byte)value; }
         /// <summary>What a workplace has done of the next load, or how much a farm has grown.</summary>
         public int Progress        { get => Get(84); set => Set(84, value); }
-        /// <summary>Of a stage: how many shows there are, and for how many days more there are jugglers and musicians.</summary>
+        /// <summary>Of a stage: how many shows there are, and for how many days more there are jugglers, musicians and dancers.</summary>
         public byte Shows          { set => Record[166] = value; }
         public byte DaysOfJugglers { get => Record[167]; set => Record[167] = value; }
         public byte DaysOfMusic    { get => Record[168]; set => Record[168] = value; }
+        public byte DaysOfDance    { get => Record[169]; set => Record[169] = value; }
         /// <summary>Of the stages of a large venue: number of its north cell, and which one has the shows.</summary>
         public int VenueCell       { set => WriteUInt16LittleEndian(Record[208..], (ushort)value); }
         public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }
@@ -97,6 +102,8 @@ namespace Pharaoh.Core.Simulation
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
         /// <summary>Of a grain farm: who takes the straw away, or zero.</summary>
         public int StrawMan        { get => (ushort)Get(182); set => Set(182, value); }
+        /// <summary>Of a bazaar: the second buyer, or zero.</summary>
+        public int OtherBuyer      { get => (ushort)Get(182); set => Set(182, value); }
         /// <summary>Of a wharf: the boat that a shipwright made for it, which should be the one there, and what a fishing one brought.</summary>
         public int OrderedBoat     { get => (ushort)Get(182); set => Set(182, value); }
         public bool HasCatch       { get => Record[50] != 0; set => Record[50] = value ? (byte)1 : (byte)0; }
@@ -144,18 +151,20 @@ namespace Pharaoh.Core.Simulation
         public bool HasWell        { get => Record[63] != 0; set => Record[63] = value ? (byte)1 : (byte)0; }
         /// <summary>Days it still remembers the last tax collector.</summary>
         public byte TaxCoverage    { get => Record[78]; set => Record[78] = value; }
-        public byte Dentist        => Record[117];
+        public byte Dentist        { get => Record[117]; set => Record[117] = value; }
         public byte Water          { get => Record[119]; set => Record[119] = value; }
         public byte Jugglers       { get => Record[108]; set => Record[108] = value; }
         public byte Musicians      { get => Record[109]; set => Record[109] = value; }
-        public byte Dancers        => Record[111];
+        public byte Dancers        { get => Record[111]; set => Record[111] = value; }
+        public byte Players        { get => Record[113]; set => Record[113] = value; }
         public byte Entertainment  { get => Record[128]; set => Record[128] = value; }
-        public byte School         { get => Record[115]; set => Record[115] = value; }
+        public byte School         { get => Record[114]; set => Record[114] = value; }
+        public byte Library        { get => Record[115]; set => Record[115] = value; }
         public byte Education      { get => Record[129]; private set => Record[129] = value; }
         public byte Health         { get => Record[130]; private set => Record[130] = value; }
         public byte Physician      { get => Record[110]; set => Record[110] = value; }
         public byte Apothecary     { get => Record[118]; set => Record[118] = value; }
-        public byte Mortuary       => Record[120];
+        public byte Mortuary       { get => Record[120]; set => Record[120] = value; }
         /// <summary>How many gods the house can worship.</summary>
         public byte Gods           { get => Record[131]; private set => Record[131] = value; }
 
@@ -225,8 +234,8 @@ namespace Pharaoh.Core.Simulation
             foreach (byte god in Record.Slice(FirstGod, BuildingCatalog.Gods))
                 if (god > 0) gods++;
             Gods = gods;
-            Education = School > 0 ? (byte)1 : (byte)0;
-            Health = Physician > 0 ? (byte)1 : (byte)0;
+            Education = (byte)((School > 0 ? 1 : 0) + (Library > 0 ? 1 : 0));
+            Health = (byte)((Physician > 0 ? 1 : 0) + (Mortuary > 0 ? 1 : 0));
         }
 
         // Only the parts of a monument have what follows.
@@ -285,7 +294,9 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Potter) Level = PotterLevel;
             if (type == BuildingCatalog.Brewery) Level = BreweryLevel;
             if (type == BuildingCatalog.PapyrusMaker) Level = PapyrusLevel;
-            if (type == BuildingCatalog.ScribalSchool) Level = SchoolLevel;
+            if (type is BuildingCatalog.ScribalSchool or BuildingCatalog.Library) Level = SchoolLevel;
+            if (type == BuildingCatalog.SenetHouse) Level = SenetLevel;
+            if (type == BuildingCatalog.Mortuary) Level = MortuaryLevel;
             if (type == BuildingCatalog.Weaponsmith) Level = WeaponsmithLevel;
             if (type == BuildingCatalog.Weaver) Level = WeaverLevel;
             if (type == BuildingCatalog.ChariotMaker) Level = ShipwrightLevel;

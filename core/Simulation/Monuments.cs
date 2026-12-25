@@ -334,20 +334,24 @@ namespace Pharaoh.Core.Simulation
         public void Send(Building guild)
         {
             if (guild.Type != BuildingCatalog.BricklayersGuild) return;
-            if (Services.DaysBetween(guild.Workers * 100 / scene.Models[guild.Type].Employees) is not { } days) return;
-            if (++guild.DaysSinceWalker <= days) return;
-            guild.DaysSinceWalker = 0;
-            if (_city.Figures().Count(f => f.Type == Bricklayer && f.Building == guild.Id) >= BricklayersPerGuild) return;
+            int staff = guild.Workers * 100 / scene.Models[guild.Type].Employees;
+            int team  = staff >= 100 ? BricklayersPerGuild : staff >= 75 ? 3 : staff >= 50 ? 2 : staff >= 25 ? 1 : 0;
+            for (int sent = _city.Figures().Count(f => f.Type == Bricklayer && f.Building == guild.Id); sent < team && SendBricklayer(guild); sent++) { }
+        }
+
+        private bool SendBricklayer(Building guild)
+        {
             foreach (var door in Doors().ToArray())
             {
                 if (IsBeingLeveled(door) || door.BlocksLeft <= BricklayersOf(door).Count() || EntryOf(door) is not { } entry) continue;
-                if (walking.Appear(Bricklayer, guild.Road, ToWork) is not { } bricklayer) return;
+                if (walking.Appear(Bricklayer, guild.Road, ToWork) is not { } bricklayer) return false;
                 bricklayer.Building = guild.Id;
                 bricklayer.Target   = door.Id;
                 bricklayer.Image    = BricklayerImage;
                 if (!walking.Head(bricklayer, entry)) _city.DeleteFigure(bricklayer);
-                return;
+                return true;
             }
+            return false;
         }
 
         public void MoveBricklayer(Figure bricklayer)

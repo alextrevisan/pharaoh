@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private const int Birds = 68, Ostrich = 69, Antelope = 70;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
-        private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50;
+        private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50, LongestDelay = 32;
         private const int RebornTime = 90; // measured: between 78 and 100
         private const int WalkImage = 3339, ShootImage = 3435, CarryImage = 3875, DeadOstrichImage = 8608;
 
@@ -24,14 +24,20 @@ namespace Pharaoh.Core.Simulation
 
         public void Send(Building lodge)
         {
-            if (lodge.Type != BuildingCatalog.HuntingLodge || lodge.Team >= Hunters) return;
-            if (Services.DaysBetween(lodge.Workers * 100 / scene.Models[lodge.Type].Employees) is not { } days) return;
-            if (++lodge.DaysSinceWalker <= days) return;
-            lodge.DaysSinceWalker = 0;
-            if (walking.Appear(Hunter, lodge.Road, Choosing) is not { } hunter) return;
+            if (lodge.Type != BuildingCatalog.HuntingLodge) return;
+            int staff = lodge.Workers * 100 / scene.Models[lodge.Type].Employees;
+            int team  = Math.Min((FullLodge - lodge.Goods) / MeatPerAnimal, staff >= 100 ? Hunters : staff >= 75 ? 2 : staff >= 25 ? 1 : 0);
+            while (lodge.Team < team && Leave(lodge)) { }
+        }
+
+        private bool Leave(Building lodge)
+        {
+            if (walking.Appear(Hunter, lodge.Road, Choosing) is not { } hunter) return false;
             hunter.Building = lodge.Id;
             hunter.Image    = WalkImage;
+            hunter.Wait     = scene.Random.Next(LongestDelay);
             lodge.Team++;
+            return true;
         }
 
         public void Move(Figure hunter)

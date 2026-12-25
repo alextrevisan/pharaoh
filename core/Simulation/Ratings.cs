@@ -14,7 +14,7 @@ namespace Pharaoh.Core.Simulation
         private const int LateProgress = 2, KingdomOfOpenPlay = 50;
         private const int MonthsPerProsperity = 3;
         private const int PeoplePerTemple = 750, PeoplePerPatronTemple = 375;
-        private const int PupilsPerSchool = 300, OldestPupil = 13;
+        private const int PupilsPerSchool = 300, ReadersPerLibrary = 800, OldestPupil = 13;
         private const int LastShantyLevel = 3, FirstManorLevel = 14;
         private const int MostShanties = 95, ManyManors = 10;
 
@@ -24,17 +24,17 @@ namespace Pharaoh.Core.Simulation
         // In the order of the advice about them. Those with no coverage are not in the city yet.
         private static readonly Service[] Culture =
         [
-            new(city => city.Stages(BuildingCatalog.Booth, 400), Most, 5, 15, 25, 40, 55, 75, 100),
-            new(city => city.Stages(BuildingCatalog.Bandstand, 350), Most, 10, 20, 30, 45, 60, 80, 100),
-            new(_ => 0, Most, 15, 25, 35, 50, 65, 85, 100),   // dancers
-            new(_ => 0, Most, 50, 55, 65, 75, 85, 95, 100),   // senet
+            new(city => city.Shows(Entertainment.Juggler), Most, 5, 15, 25, 40, 55, 75, 100),
+            new(city => city.Shows(Entertainment.Musician), Most, 10, 20, 30, 45, 60, 80, 100),
+            new(city => city.Shows(Entertainment.Dancer), Most, 15, 25, 35, 50, 65, 85, 100),
+            new(city => city.Shows(Entertainment.Player), Most, 50, 55, 65, 75, 85, 95, 100),
             new(_ => 0, Most, 70, 75, 80, 85, 90, 95, 100),   // zoo
             new(city => city.Worship(), Most, 0, 10, 25, 40, 60, 85, 100),
             new(city => city.Schools(), Most, 40, 45, 50, 60, 75, 85, 100),
-            new(_ => 0, Most, 60, 65, 70, 75, 80, 90, 100),   // libraries
+            new(city => city.Libraries(), Most, 60, 65, 70, 75, 80, 90, 100),
             new(city => city.Visited(house => house.Dentist > 0), 90, 15, 20, 25, 35, 50, 65, 100),
             new(city => city.Visited(house => house.Physician > 0), 90, 20, 25, 30, 40, 55, 70, 100),
-            new(_ => 0, Most, 35, 45, 55, 70, 85, 100, 100),  // mortuaries
+            new(city => city.Visited(house => house.Mortuary > 0), Most, 35, 45, 55, 70, 85, 100, 100),
         ];
 
         private readonly SavedCity _city = scene.City;
@@ -139,8 +139,9 @@ namespace Pharaoh.Core.Simulation
 
         private int ShareOfPeople(long people) => _city.Population <= 0 ? 0 : (int)Math.Min(Most, people * 100 / _city.Population);
 
-        private int Stages(int type, int people) => ShareOfPeople((long)people * _city.Buildings().Count(b => b.Type == type
-            && scene.StagesOf(b)[0].Workers > 0));
+        private int Shows(int performer) => Entertainment.CoverageOf(_city, performer);
+
+        private int Libraries() => ShareOfPeople((long)ReadersPerLibrary * _city.Buildings().Count(b => b.Type == BuildingCatalog.Library && b.Workers > 0));
 
         private int Schools()
         {

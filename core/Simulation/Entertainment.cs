@@ -11,86 +11,103 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Entertainment(CityScene scene, Walking walking)
     {
-        public const int Juggler = 15, JugglerImage = 7488, Musician = 16, MusicianImage = 9767;
+        public const int Juggler = 15, JugglerImage = 7488, Musician = 16, MusicianImage = 9767, Dancer = 17, DancerImage = 7384, Player = 18, PlayerImage = 22366;
 
+        /// <summary>Walking from the stage past the houses.</summary>
+        public const FigureAction Performing = (FigureAction)12;
         private const FigureAction ToStage = (FigureAction)10;
         private const byte DaysOfShow = 32;
 
-        /// <summary>Those who learn in a school and perform on a kind of stage.</summary>
-        private sealed record Performer(int School, int Figure, int Image, params int[] Stages);
+        /// <summary>Those who learn in a school and perform on some kinds of stages.</summary>
+        private sealed record Performer(int School, int Figure, int Image, Pace Pace, params int[] Stages);
 
         private static readonly Dictionary<int, Performer> Performers = new Performer[]
         {
-            new(BuildingCatalog.JugglerSchool, Juggler, JugglerImage, BuildingCatalog.Booth, BuildingCatalog.Bandstand),
-            new(BuildingCatalog.Conservatory, Musician, MusicianImage, BuildingCatalog.Bandstand),
+            new(BuildingCatalog.JugglerSchool, Juggler, JugglerImage, Pace.Healer, BuildingCatalog.Booth, BuildingCatalog.Bandstand, BuildingCatalog.Pavilion),
+            new(BuildingCatalog.Conservatory, Musician, MusicianImage, Pace.Healer, BuildingCatalog.Bandstand, BuildingCatalog.Pavilion),
+            new(BuildingCatalog.DanceSchool, Dancer, DancerImage, Pace.Dancer, BuildingCatalog.Pavilion),
         }.ToDictionary(performer => performer.School);
 
-        // How many people each stage is enough for, all kinds counting the same.
-        private static readonly (int Building, int People)[] Places = [(BuildingCatalog.Booth, 400), (33, 1200), (BuildingCatalog.Bandstand, 350), (32, 5000)];
+        // How many people each place is enough for, by what is seen there.
+        private static readonly Dictionary<int, (int People, int[] Buildings)> Places = new()
+        {
+            [Juggler]  = (400, [BuildingCatalog.Booth, BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
+            [Musician] = (350, [BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
+            [Dancer]   = (1200, [BuildingCatalog.Pavilion]),
+            [Player]   = (5000, [BuildingCatalog.SenetHouse]),
+        };
         private const int Kinds = 25; // from the sum of the percentages to the points of a house
 
-        private const int ByJugglers = 10, ByMusicians = 20, ByDancers = 30, Most = 100;
+        private const int ByJugglers = 10, ByMusicians = 20, ByDancers = 30, ByPlayers = 40, Most = 100;
 
         private readonly SavedCity _city = scene.City;
 
-        public static bool IsGoing(Figure figure) => figure.Type is Juggler or Musician && figure.Action == ToStage;
+        public static bool IsGoing(Figure figure) => figure.Type is Juggler or Musician or Dancer && figure.Action == ToStage;
 
-        /// <summary>Makes the stages of the venue drawn over this cell.</summary>
-        public void Build(int x, int y)
+        /// <summary>Makes the stages of a venue that has just been put on the map.</summary>
+        public void Build((int Type, int X, int Y) venue)
         {
-            if (Venues.Find(scene.Map, x, y) is not { } venue) return;
-            var cells  = Venues.CellsOf(venue.Type);
+            var pieces = Venues.Plan(venue.Type, (x, y) => (scene.Map.TerrainAt(venue.X + x, venue.Y + y) & Terrain.Road) != 0) ?? Venues.Usual(venue.Type);
             var stages = new List<Building>();
-            foreach (var cell in cells.Where(cell => cell.Stage != 0))
+            foreach (var piece in pieces.Where(piece => piece.Stage != 0))
             {
                 if (_city.NewBuilding() is not { } stage) break;
-                stage.Create(cell.Stage, venue.X + cell.X, venue.Y + cell.Y, 1, scene.Map);
+                stage.Create(piece.Stage, venue.X + piece.X, venue.Y + piece.Y, piece.Size, scene.Map);
                 if (stages.Count > 0)
                 {
                     var last = stages[^1];
                     (stage.Previous, last.Next) = (last.Id, stage.Id);
                 }
-                if (cells.Length > 4) stage.VenueCell = scene.Map.GridCell(venue.X, venue.Y);
+                if (venue.Type != BuildingCatalog.Booth) stage.VenueCell = scene.Map.GridCell(venue.X, venue.Y);
                 stages.Add(stage);
-                _city.SetBuildingAt(stage.X, stage.Y, stage.Id);
             }
             if (stages.Count == 0) return;
             var main = stages[0];
             if (stages.Count > 1) main.IsMainStage = true;
             // The floor belongs to the first stage.
-            foreach (var cell in cells.Where(cell => cell.Stage == 0)) _city.SetBuildingAt(venue.X + cell.X, venue.Y + cell.Y, main.Id);
+            foreach (var at in Venues.CellsOf(venue.Type)) _city.SetBuildingAt(venue.X + at.X, venue.Y + at.Y, main.Id);
+            foreach (var stage in stages)
+                for (int i = 0; i < stage.Size * stage.Size; i++) _city.SetBuildingAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
         }
 
-        public static bool HasShow(Building stage, int performer) => (performer == Juggler ? stage.DaysOfJugglers : stage.DaysOfMusic) > 0;
+        public static bool HasShow(Building stage, int performer) => DaysOf(stage, performer) > 0;
+
+        private static byte DaysOf(Building stage, int performer) => performer switch
+        {
+            Juggler  => stage.DaysOfJugglers,
+            Musician => stage.DaysOfMusic,
+            _        => stage.DaysOfDance,
+        };
 
         private static bool Performs(Performer kind, Building stage) => stage is { InUse: true, IsFirstStage: true } && kind.Stages.Contains(stage.Type);
 
+        /// <summary>The next performer goes to the closest stage without a show of its kind or, if all have one, to the closest one. The
+        /// school does not wait for the one before to get there.</summary>
         public void Send(Building school)
         {
-            if (!Performers.TryGetValue(school.Type, out var kind) || school.Walker != 0) return;
-            if (Services.DaysBetween(school.Workers * 100 / scene.Models[school.Type].Employees) is not { } days) return;
+            if (!Performers.TryGetValue(school.Type, out var kind)) return;
+            if (kind.Pace.DaysFor(school.Workers * 100 / scene.Models[school.Type].Employees) is not { } days) return;
             if (++school.DaysSinceWalker <= days) return;
             school.DaysSinceWalker = 0;
 
-            var stages = _city.Buildings().Where(b => Performs(kind, b) && b.HasRoad)
-                .OrderBy(b => kind.Figure == Juggler ? b.DaysOfJugglers : b.DaysOfMusic).ToArray();
-            if (stages.Length == 0 || walking.Appear(kind.Figure, school.Road, ToStage) is not { } performer) return;
-            foreach (var stage in stages)
+            var stages = _city.Buildings().Where(b => Performs(kind, b) && b.Workers > 0).ToArray();
+            if ((scene.Nearest(school.Road, stages.Where(b => !HasShow(b, kind.Figure))) ?? scene.Nearest(school.Road, stages)) is not { } stage) return;
+            if (walking.Appear(kind.Figure, school.Road, ToStage) is not { } performer) return;
+            if (!walking.Head(performer, stage.Road, onRoads: true))
             {
-                if (!walking.Head(performer, stage.Road, onRoads: true)) continue;
-                performer.Building = school.Id;
-                performer.Target   = stage.Id;
-                performer.Image    = kind.Image;
-                school.Walker      = performer.Id;
+                _city.DeleteFigure(performer);
                 return;
             }
-            _city.DeleteFigure(performer);
+            performer.Building = school.Id;
+            performer.Target   = stage.Id;
+            performer.Image    = kind.Image;
+            school.Walker      = performer.Id;
         }
 
         public void Move(Figure performer)
         {
             var school = _city.Building(performer.Building);
-            bool lost  = !school.InUse || school.Walker != performer.Id || !Performers.ContainsKey(school.Type);
+            bool lost  = !school.InUse || !Performers.ContainsKey(school.Type);
             if (!lost && walking.Walk(performer))
             {
                 Walking.Animate(performer, Performers[school.Type].Image);
@@ -98,12 +115,13 @@ namespace Pharaoh.Core.Simulation
             }
             if (!lost)
             {
-                school.Walker = 0;
+                if (school.Walker == performer.Id) school.Walker = 0;
                 var stage = _city.Building(performer.Target);
                 if (Performs(Performers[school.Type], stage))
                 {
                     if (performer.Type == Juggler) stage.DaysOfJugglers = DaysOfShow;
-                    else stage.DaysOfMusic = DaysOfShow;
+                    else if (performer.Type == Musician) stage.DaysOfMusic = DaysOfShow;
+                    else stage.DaysOfDance = DaysOfShow;
                     CountShows(stage);
                 }
             }
@@ -111,27 +129,32 @@ namespace Pharaoh.Core.Simulation
         }
 
         private static void CountShows(Building stage) =>
-            stage.Shows = (byte)((stage.DaysOfJugglers > 0 ? 1 : 0) + (stage.DaysOfMusic > 0 ? 1 : 0));
+            stage.Shows = (byte)((stage.DaysOfJugglers > 0 ? 1 : 0) + (stage.DaysOfMusic > 0 ? 1 : 0) + (stage.DaysOfDance > 0 ? 1 : 0));
+
+        /// <summary>The percentage of the people that the places where a performer is seen are enough for.</summary>
+        public static int CoverageOf(SavedCity city, int performer)
+        {
+            if (city.Population <= 0) return 0;
+            var (people, buildings) = Places[performer];
+            int open = city.Buildings().Count(b => buildings.Contains(b.Type) && b.Workers > 0 && (b.IsFirstStage || !Venues.Has(b.Type)));
+            return (int)Math.Min(Most, open * people * 100L / city.Population);
+        }
 
         /// <summary>A day less of each show, and what the houses think of the entertainment they get.</summary>
         public void Update()
         {
-            int points = 0;
-            var buildings = _city.Buildings().ToArray();
-            if (_city.Population > 0)
-                foreach (var (type, people) in Places)
-                    points += (int)Math.Min(100, buildings.Count(b => b.Type == type) * people * 100L / _city.Population);
-
-            foreach (var found in buildings)
+            int points = Places.Keys.Sum(performer => CoverageOf(_city, performer)) / Kinds;
+            foreach (var found in _city.Buildings().ToArray())
             {
                 var building = found;
                 if (building.IsHouse)
-                    building.Entertainment = (byte)Math.Min(Most, points / Kinds + (building.Jugglers > 0 ? ByJugglers : 0)
-                        + (building.Musicians > 0 ? ByMusicians : 0) + (building.Dancers > 0 ? ByDancers : 0));
+                    building.Entertainment = (byte)Math.Min(Most, points + (building.Jugglers > 0 ? ByJugglers : 0) + (building.Musicians > 0 ? ByMusicians : 0)
+                        + (building.Dancers > 0 ? ByDancers : 0) + (building.Players > 0 ? ByPlayers : 0));
                 else if (building.IsFirstStage)
                 {
                     if (building.DaysOfJugglers > 0) building.DaysOfJugglers--;
                     if (building.DaysOfMusic > 0) building.DaysOfMusic--;
+                    if (building.DaysOfDance > 0) building.DaysOfDance--;
                     CountShows(building);
                 }
             }

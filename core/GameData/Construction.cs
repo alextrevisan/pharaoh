@@ -153,7 +153,7 @@ namespace Pharaoh.Core.GameData
             if (tool == BuildTool.House) return [(0, 0, Lot, 1)];
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
-            if (kind.Site == Site.Crossing) return Venues.CellsOf(kind.Type).Select(cell => (cell.X, cell.Y, cell.Image, 1));
+            if (kind.Site == Site.Crossing) return (VenueAt(kind.Type, x, y) ?? Venues.Usual(kind.Type)).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size)).OrderBy(piece => piece.X + piece.Y);
             if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
             if (kind.Site == Site.River)
                 return BridgeFrom(tool, x, y) is { Length: > 0 } bridge ? bridge.Select(cell => (cell.X - x, cell.Y - y, Bridges.ImageOf(cell.Piece)!.Value, 1)).OrderBy(cell => cell.Item1 + cell.Item2) : [(0, 0, kind.Image, 1)];
@@ -218,19 +218,12 @@ namespace Pharaoh.Core.GameData
             }
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
-            var venue    = Venues.CellsOf(tool.Kind.Type);
-            bool crosses = tool.Kind.Type switch
-            {
-                BuildingCatalog.Booth          => IsCrossing(x, y),
-                BuildingCatalog.FestivalSquare => IsWideCrossing(x, y, tool.Kind.Size),
-                _                              => true,
-            };
-            return cells.Select((at, i) => crosses && (venue[i].IsRoad ? IsRoadOrPreview(at) : IsFree(tool, at.X, at.Y))).ToArray();
+            bool crosses = VenueAt(tool.Kind.Type, x, y) != null && (tool.Kind.Type != BuildingCatalog.FestivalSquare || IsWideCrossing(x, y, tool.Kind.Size));
+            return cells.Select(at => crosses && (HasRoad(at) ? IsRoadOrPreview(at) && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 : IsFree(tool, at.X, at.Y))).ToArray();
         }
 
-        /// <summary>Roads leave the cell to the east, to the south and to some other side.</summary>
-        private bool IsCrossing(int x, int y) =>
-            HasRoad((x, y)) && HasRoad((x + 1, y)) && HasRoad((x, y + 1)) && (HasRoad((x - 1, y)) || HasRoad((x, y - 1)));
+        /// <summary>The parts of a venue over the roads that are there, or null if they do not cross as they should.</summary>
+        private VenuePiece[]? VenueAt(int type, int x, int y) => Venues.Plan(type, (column, row) => HasRoad((x + column, y + row)), (column, row) => _map.RandomAt(x + column, y + row));
 
         /// <summary>The roads through the middle of a square go on past at least three of its sides.</summary>
         private bool IsWideCrossing(int x, int y, int size)
@@ -442,7 +435,7 @@ namespace Pharaoh.Core.GameData
                     _refusal = BuildResult.WrongSite;
                     return;
                 }
-                foreach (var cell in Venues.CellsOf(kind.Type)) Place((north.X + cell.X, north.Y + cell.Y), cell.Terrain, cell.Image);
+                foreach (var piece in VenueAt(kind.Type, north.X, north.Y)!) PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, piece.Terrain);
                 Cost = _models[kind.Type].Cost;
                 return;
             }

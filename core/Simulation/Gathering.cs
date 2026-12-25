@@ -66,19 +66,11 @@ namespace Pharaoh.Core.Simulation
         {
             if (house.Type != crop.House) return;
             int staff = house.Workers * 100 / scene.Models[house.Type].Employees;
-            if (crop.Ground == Terrain.Tree)
-            {
-                int room = (FullHouse - house.Goods) / crop.Load;
-                int team = Math.Min(room, staff >= 100 ? 3 : staff >= 50 ? 2 : staff > 0 ? 1 : 0);
-                if (house.Team >= team || Closest(house.Road) == null) return;
-                while (house.Team < team && Leave(house)) { }
-                return;
-            }
-            if (Services.DaysBetween(staff) is not { } days) return;
-            if (++house.DaysSinceWalker <= days) return;
-            house.DaysSinceWalker = 0;
-            if (house.Team >= ReedTeam || house.Goods + (house.Team + 1) * crop.Load > FullHouse || Closest(house.Road) == null) return;
-            Leave(house);
+            int most  = crop.Ground == Terrain.Tree ? staff >= 100 ? 3 : staff >= 50 ? 2 : staff > 0 ? 1 : 0
+                : staff >= 100 ? ReedTeam : staff >= 75 ? 4 : staff >= 50 ? 2 : staff > 0 ? 1 : 0;
+            int team = Math.Min((FullHouse - house.Goods) / crop.Load, most);
+            if (house.Team >= team || Closest(house.Road) == null) return;
+            while (house.Team < team && Leave(house)) { }
         }
 
         private bool Leave(Building house)

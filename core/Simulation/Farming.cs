@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Simulation
         public void Send(Building camp)
         {
             if (camp.Type != BuildingCatalog.WorkCamp) return;
-            if (Services.DaysBetween(camp.Workers * 100 / scene.Models[camp.Type].Employees) is not { } days) return;
+            if (Pace.Patrol.DaysFor(camp.Workers * 100 / scene.Models[camp.Type].Employees) is not { } days) return;
             if (++camp.DaysSinceWalker <= days) return;
             var expected = _city.Figures().Where(f => f.Type == Peasant).Select(f => f.Target).ToHashSet();
             var waiting  = _city.Buildings().Where(b => !flood.IsSeason && _locusts == 0 && BuildingCatalog.IsFarm(b.Type) && b.DaysOfWork < FewDays && !expected.Contains(b.Id));

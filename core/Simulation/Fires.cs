@@ -32,7 +32,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in _city.Buildings().Where(b => b.Type != BuildingCatalog.BurningRuin).ToArray())
             {
                 var building = each;
-                if (!building.InUse) continue;
+                if (!building.InUse || building.Previous != 0) continue; // the first part answers for all
                 var model = scene.Models[building.Type];
                 building.DamageRisk += model.DamageRisk;
                 if (building.DamageRisk > MostRisk)

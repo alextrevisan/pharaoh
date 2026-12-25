@@ -17,6 +17,8 @@ namespace Pharaoh.Core.Simulation
     /// <summary>What the parts of the simulation share: the city, chance and the cells to redraw.</summary>
     internal class CityScene(SavedCity city, BuildingModels models, Random random)
     {
+        private const int MostParts = 525; // of a building
+
         private readonly HashSet<(int X, int Y)> _touched = new();
 
         public SavedCity City { get; } = city;
@@ -90,16 +92,12 @@ namespace Pharaoh.Core.Simulation
             return near.Length == 0 ? null : near.MinBy(b => distances[b.Road.X, b.Road.Y]);
         }
 
-        /// <summary>The cells of the whole venue a stage belongs to.</summary>
-        private (int X, int Y)[] VenueOf(Building stage) => Venues.Find(Map, stage.X, stage.Y) is { } venue
-            ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y)).ToArray() : ScanVenue(stage);
-
-        // While it is being cleared its images are already gone, but the cells still have its numbers.
-        private (int X, int Y)[] ScanVenue(Building stage)
+        /// <summary>The cells of the whole venue a stage belongs to, which have the numbers of its stages even after they are cleared.</summary>
+        private (int X, int Y)[] VenueOf(Building stage)
         {
             var ids = StagesOf(stage).Select(part => part.Id).ToHashSet();
-            return (from y in Enumerable.Range(stage.Y - 2, 5)
-                from x in Enumerable.Range(stage.X - 2, 5)
+            return (from y in Enumerable.Range(stage.Y - 3, 7)
+                from x in Enumerable.Range(stage.X - 3, 7)
                 where Map.Contains(x, y) && ids.Contains(City.BuildingAt(x, y))
                 select (x, y)).ToArray();
         }
@@ -142,6 +140,26 @@ namespace Pharaoh.Core.Simulation
                 for (int column = x - reach; column < x + size + reach; column++)
                     if (Map.Contains(column, row) && City.BuildingAt(column, row) is not 0 and var id) ids.Add(id);
             return ids.Select(City.Building);
+        }
+
+        /// <summary>The buildings with cells within reach, and how many. The cells of every part count for the first one.</summary>
+        public IEnumerable<(Building Building, int Cells)> CellsAround((int X, int Y) at, int reach)
+        {
+            var cells = new Dictionary<int, int>();
+            for (int y = at.Y - reach; y <= at.Y + reach; y++)
+                for (int x = at.X - reach; x <= at.X + reach; x++)
+                {
+                    if (!Map.Contains(x, y) || City.BuildingAt(x, y) is not (> 0 and var id)) continue;
+                    int first = FirstPartOf(id);
+                    cells[first] = cells.GetValueOrDefault(first) + 1;
+                }
+            return cells.Select(pair => (City.Building(pair.Key), pair.Value));
+        }
+
+        private int FirstPartOf(int id)
+        {
+            for (int i = 0; i < MostParts && City.Building(id).Previous is > 0 and var previous; i++) id = previous;
+            return id;
         }
 
         /// <summary>Changes a cell, to be redrawn.</summary>

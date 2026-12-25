@@ -52,6 +52,7 @@ namespace Pharaoh.Core.GameData
         public const int FirstPalace = 187, LastPalace = 189;
         public const int CattleRanch = 194;
         public const int FirstMansion = 77, LastMansion = 79;
+        public const int SenetHouse = 32, Pavilion = 33, DanceSchool = 35, Mortuary = 47, Dentist = 49, Library = 53;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
         public static bool IsGround(int type) => type is Garden or Plaza or Wall;
@@ -113,6 +114,9 @@ namespace Pharaoh.Core.GameData
             Brickworks => Clay,
             ChariotMaker => Wood,
             CattleRanch => Straw,
+            SenetHouse => Beer,
+            Mortuary => Linen,
+            Library => Papyrus,
             _       => null,
         };
 
@@ -143,15 +147,16 @@ namespace Pharaoh.Core.GameData
         [
             // The stages. The rest of their squares is over the roads of a crossing.
             General(Booth, 2, 1094, Sector.Entertainment, Site.Crossing), General(Bandstand, 3, 1096, Sector.Entertainment, Site.Crossing),
+            General(Pavilion, 4, 1099, Sector.Entertainment, Site.Crossing),
             General(JugglerSchool, 2, 1071, Sector.Entertainment), General(Conservatory, 3, 1070, Sector.Entertainment),
-            General(35, 4, 1069, Sector.Entertainment), General(32, 4, 1100, Sector.Entertainment),
+            General(DanceSchool, 4, 1069, Sector.Entertainment), General(SenetHouse, 4, 1100, Sector.Entertainment),
             General(FestivalSquare, 5, Venues.FirstOfSquare, Sector.None, Site.Crossing),
             General(SmallStatue, 1, 2301), General(MediumStatue, 2, 2305), General(LargeStatue, 3, 2317),
             General(Garden, 1, Beautification.FirstGarden), General(Plaza, 1, Beautification.FirstPlaza, Sector.None, Site.PavedRoad),
-            General(Apothecary, 1, 1260, Sector.Health), General(47, 2, 1286, Sector.Health),
-            General(49, 1, 1273, Sector.Health), General(Physician, 2, 1299, Sector.Health),
+            General(Apothecary, 1, 1260, Sector.Health), General(Mortuary, 2, 1286, Sector.Health),
+            General(Dentist, 1, 1273, Sector.Health), General(Physician, 2, 1299, Sector.Health),
             General(WaterSupply, 2, 1344, Sector.Health, Site.Groundwater), General(Well, 1, 1340, Sector.None, Site.Groundwater),
-            General(ScribalSchool, 2, 1205, Sector.Education), General(53, 3, 1186, Sector.Education),
+            General(ScribalSchool, 2, 1205, Sector.Education), General(Library, 3, 1186, Sector.Education),
             General(60, 3, 2675, Sector.Religion), General(61, 3, 2714, Sector.Religion),
             General(62, 3, 2701, Sector.Religion), General(63, 3, 2688, Sector.Religion), General(64, 3, 2727, Sector.Religion),
             General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(143, 1, 2741), General(144, 1, 2744),

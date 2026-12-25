@@ -297,6 +297,20 @@ public class CityLifeTests
 
     private int Houses => _city.Buildings().Count();
 
+    /// <summary>Days without fires or ruins, as there is nobody to prevent them.</summary>
+    private void SafeDays(int days)
+    {
+        for (int day = 0; day < days; day++)
+        {
+            Days(1);
+            foreach (var building in _city.Buildings())
+            {
+                var safe = building;
+                (safe.FireRisk, safe.DamageRisk) = (0, 0);
+            }
+        }
+    }
+
     [Fact]
     public void FamilyWalksInAndTheLotBecomesAHouse()
     {
@@ -409,12 +423,12 @@ public class CityLifeTests
     public void MeatGoesFromTheHuntToTheHouses()
     {
         Build(BuildTool.House, (8, 8), (19, 9));
-        Days(40);
+        SafeDays(40);
         Build(Tool(BuildingCatalog.HuntingLodge), (4, 8), (4, 8));
         Build(Tool(BuildingCatalog.Granary), (4, 11), (4, 11));
         Build(Tool(BuildingCatalog.Bazaar), (12, 11), (12, 11));
         for (int i = 0; i < 3; i++) Animal((10 + i, 20));
-        Days(80);
+        SafeDays(80);
         Assert.True(Only(BuildingCatalog.Bazaar).BazaarStock(8) > 0);
         Assert.DoesNotContain(_city.Buildings(), b => b.IsHouse && b.FoodStock(8) > 0); // nobody buys without water
         foreach (var house in _city.Buildings().Where(b => b.IsHouse))
@@ -422,7 +436,7 @@ public class CityLifeTests
             var served = house;
             served.Water = 96;
         }
-        Days(40);
+        SafeDays(40);
         Assert.Contains(_city.Buildings(), b => b.IsHouse && b.FoodStock(8) > 0);
         Assert.Equal(3, _city.Figures().Count(f => f.Type == 69));
         var granary = Only(BuildingCatalog.Granary);

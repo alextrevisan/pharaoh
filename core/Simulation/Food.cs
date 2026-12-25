@@ -19,7 +19,7 @@ namespace Pharaoh.Core.Simulation
         private const int TraderImage = 1776, BuyerImage = 1672;
         private const int Load = Carts.Load, MostBought = 800, MostGoods = 400;
         // What a bazaar has before it goes for more. Only food goes up to the second one.
-        private const int LowStock = 50, EnoughFood = 600;
+        private const int LowStock = 50, EnoughFood = 600, DaysBetweenBuyers = 8;
         private const int TraderLength = 384, Reach = 2;
         private const int StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
 
@@ -115,37 +115,47 @@ namespace Pharaoh.Core.Simulation
 
         private void SendFrom(Building bazaar)
         {
-            int staff = bazaar.Workers * 100 / scene.Models[bazaar.Type].Employees;
-            if (Services.DaysBetween(staff) is not { } days || ++bazaar.DaysSinceWalker <= days) return;
-            bazaar.DaysSinceWalker = 0;
-            // Buyers and recruiters take turns.
-            if (bazaar.Recruiter == 0) SendBuyer(bazaar);
-            if (bazaar.Walker != 0 || walking.Appear(Trader, bazaar.Road, FigureAction.Roaming) is not { } trader) return;
-            bazaar.Walker = trader.Id;
-            trader.Image  = TraderImage;
-            walking.StartRoaming(trader, bazaar, TraderLength);
+            if (Pace.Bazaar.DaysFor(bazaar.Workers * 100 / scene.Models[bazaar.Type].Employees) is not { } days) return;
+            bool hasStock = Enumerable.Range(1, Building.FoodKinds).Concat(Goods.Select(good => good.Resource)).Any(resource => bazaar.BazaarStock(resource) > 0);
+            if (bazaar.Walker == 0 && hasStock)
+            {
+                if (++bazaar.DaysSinceWalker <= days) return;
+                bazaar.DaysSinceWalker = 0;
+                if (walking.Appear(Trader, bazaar.Road, FigureAction.Roaming) is { } trader)
+                {
+                    bazaar.Walker = trader.Id;
+                    trader.Image  = TraderImage;
+                    walking.StartRoaming(trader, bazaar, TraderLength);
+                }
+            }
+            // The buyers of each bazaar have their days to leave. The first one takes turns with the recruiter.
+            if (_city.CurrentDay % DaysBetweenBuyers != bazaar.Id % DaysBetweenBuyers) return;
+            if (bazaar.Recruiter == 0) bazaar.Recruiter = SendBuyer(bazaar);
+            if (bazaar.OtherBuyer == 0) bazaar.OtherBuyer = SendBuyer(bazaar);
         }
 
-        private void SendBuyer(Building bazaar)
+        /// <summary>The number of the buyer that leaves, or zero.</summary>
+        private int SendBuyer(Building bazaar)
         {
+            var expected = _city.Figures().Where(f => f.Type == Buyer && f.Building == bazaar.Id).Select(f => Building.ResourceIn(f.Wanted)).ToHashSet();
             var goods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) < EnoughFood);
             goods = goods.Concat(Goods.Where(good => bazaar.BazaarStock(good.Resource) < LowStock && IsWanted(good.Needed)).Select(good => good.Resource));
             // First what is missing, then what is about to be, and then more food.
-            foreach (int resource in goods.Where(r => _city.Accepts(bazaar, r)).OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
+            foreach (int resource in goods.Where(r => _city.Accepts(bazaar, r) && !expected.Contains(r)).OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
             {
                 if (ClosestWith(bazaar, resource) is not { } source) continue;
-                if (Start(Buyer, bazaar, source.Road, ToGranary, BuyerImage) is not { } buyer) return;
-                bazaar.Recruiter = buyer.Id;
+                if (Start(Buyer, bazaar, source.Road, ToGranary, BuyerImage) is not { } buyer) return 0;
                 buyer.Target     = source.Id;
                 buyer.Wanted     = Building.SlotOf(resource);
-                return;
+                return buyer.Id;
             }
+            return 0;
         }
 
         public void MoveBuyer(Figure buyer)
         {
             var bazaar = _city.Building(buyer.Building);
-            if (!bazaar.InUse || bazaar.Recruiter != buyer.Id)
+            if (!bazaar.InUse || bazaar.Recruiter != buyer.Id && bazaar.OtherBuyer != buyer.Id)
             {
                 _city.DeleteFigure(buyer);
                 return;
@@ -165,7 +175,8 @@ namespace Pharaoh.Core.Simulation
                 }
             }
             else if (buyer.Bought > 0) bazaar.AddToBazaar(Building.ResourceIn(buyer.Wanted), buyer.Bought);
-            bazaar.Recruiter = 0;
+            if (bazaar.OtherBuyer == buyer.Id) bazaar.OtherBuyer = 0;
+            else bazaar.Recruiter = 0;
             _city.DeleteFigure(buyer);
         }
 
