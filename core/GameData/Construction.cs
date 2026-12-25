@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoWayToWater }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -196,6 +196,14 @@ namespace Pharaoh.Core.GameData
                 for (int column = 0; column < columns; column++) yield return (x + column, y + row);
         }
 
+        /// <summary>The cells of <see cref="CellsOf"/>, and those of the causeway of a pyramid if it has one and there is room for it.</summary>
+        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => CausewayOf(tool.Kind) is not { } offset ? CellsOf(tool, x, y)
+            : CellsOf(tool, x, y).Concat((Causeway.Find(_map, (x + offset.X, y + offset.Y)) ?? []).SelectMany(piece => Causeway.CellsOf(piece.At)));
+
+        // From where the mouse holds the pyramid.
+        private static (int X, int Y)? CausewayOf(BuildingKind? kind) =>
+            kind != null && MonumentPlan.OfType(kind.Type) is Pyramid { Causeway: { } start } plan ? (start.X - plan.Handle.X, start.Y - plan.Handle.Y) : null;
+
         /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
         public bool IsFree(int x, int y) => _map.Contains(x, y)
             && (Accepts(_tool, _map.TerrainAt(x, y)) || (_tool == BuildTool.House || _tool.Kind != null) && _before.ContainsKey((x, y)));
@@ -207,6 +215,11 @@ namespace Pharaoh.Core.GameData
         /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
         public bool[] FreeCells(BuildTool tool, int x, int y)
         {
+            if (CausewayOf(tool.Kind) is { } offset)
+            {
+                var way = Causeway.Find(_map, (x + offset.X, y + offset.Y));
+                return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _before.ContainsKey(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
+            }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
             bool isPreview = tool == _tool;
@@ -529,7 +542,7 @@ namespace Pharaoh.Core.GameData
             }
             if (MonumentPlan.OfType(kind.Type) is { } plan)
             {
-                MarkSite(plan, cells);
+                MarkSite(plan, cells, (plan as Pyramid)?.Causeway);
                 return;
             }
             if (Forts.Has(kind.Type))
@@ -693,7 +706,7 @@ namespace Pharaoh.Core.GameData
         /// A monument starts as stakes in the corners of the site, whose ground stays as it is, and planks beside it,
         /// where people come in.
         /// </summary>
-        private void MarkSite(MonumentPlan plan, (int X, int Y)[] cells)
+        private void MarkSite(MonumentPlan plan, (int X, int Y)[] cells, (int X, int Y)? causeway)
         {
             var (west, north) = cells[0];
             var (east, south) = cells[^1];
@@ -703,11 +716,34 @@ namespace Pharaoh.Core.GameData
                 .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
             if (around.Where(at => IsFree(_tool, at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault() is not { } entry) return;
 
+            if (causeway is { } start)
+            {
+                if (Causeway.Find(_map, (west + start.X, north + start.Y)) is not { } way)
+                {
+                    _refusal = BuildResult.NoWayToWater;
+                    return;
+                }
+                foreach (var (corner, type) in way) MarkPiece(plan, corner, type);
+            }
+
             Place(entry, Terrain.Building | Terrain.Road, MonumentPlan.Entry);
             foreach (var at in cells)
             {
                 SplitPiece(at);
                 Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+            }
+        }
+
+        /// <summary>The pieces at both ends of a causeway have stakes on the ground, and the others nothing to see.</summary>
+        private void MarkPiece(MonumentPlan plan, (int X, int Y) corner, int type)
+        {
+            foreach (var at in Causeway.CellsOf(corner))
+            {
+                bool isInWater = (_map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0;
+                if (!isInWater) SplitPiece(at);
+                var cell = _map.CellAt(at.X, at.Y);
+                if (!isInWater && type != Causeway.Road) cell = cell with { Image = _map.NumberOf(plan.Stake), Edge = CityMap.SingleCell };
+                Write(at, cell with { Terrain = cell.Terrain | Terrain.OpenSite }, remember: true);
             }
         }
 

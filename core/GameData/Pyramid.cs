@@ -26,11 +26,11 @@ namespace Pharaoh.Core.GameData
     /// </summary>
     public sealed class Pyramid : MonumentPlan
     {
-        private const int Entrance = 2, CenterParts = 4;
+        private const int Entrance = 2, CenterParts = 4, FirstWithCauseway = 3;
         // The smoothed sides come right after the blocks, and the pyramids that bend have other blocks for the flatter part.
         private const int OuterBlocks = 192, InnerBlocks = 295, FirstTomb = 416, FlatBlocks = 303, FlatLayers = Layers / 2;
         private const int WithoutFlatBlocks = -32; // where the ground is in the only file that leaves no place for them
-        private const int FirstTrench = 380, FirstWater = 389, FirstFilled = 398, FirstSmooth = 407;
+        private const int FirstTrench = 380, FirstWater = 389, FirstFilled = 398, FirstSmooth = 407, FirstTemple = 420;
         private const int FirstInnerCorner = 8; // of the paving, after the eight of the border
 
         // The direction of a part, which orders its images and those of the ramps.
@@ -44,15 +44,20 @@ namespace Pharaoh.Core.GameData
             [new(31, 1), new(32, 2), new(33, 3), new(34, 4, 35), new(29, 5), new(27, 6), new(9, 7, 7), new(6, 8), new(5, 9), new(8, 10), new(10, 11, 12), new(13, 12)],
             [new(57, 1), new(58, 2), new(59, 3), new(60, 4), new(61, 5), new(62, 6), new(29, 7), new(27, 8), new(25, 9), new(23, 10, 21), new(20, 11), new(19, 12),
                 new(5, 13, 4), new(8, 14), new(10, 15), new(13, 16), new(14, 17, 15), new(11, 18)],
+            [new(91, 1), new(92, 2), new(93, 3), new(94, 4), new(95, 5), new(96, 6), new(62, 7, 63), new(55, 8), new(53, 9), new(51, 10), new(49, 11), new(47, 12),
+                new(20, 13), new(19, 14), new(18, 15), new(17, 16, 16), new(22, 17), new(24, 18), new(10, 19, 12), new(13, 20), new(14, 21), new(11, 22), new(9, 23, 7), new(6, 24)],
+            [new(133, 1), new(134, 2), new(135, 3), new(136, 4), new(137, 5), new(138, 6), new(96, 7), new(97, 8), new(98, 9), new(89, 10), new(87, 11), new(85, 12),
+                new(51, 13), new(49, 14), new(47, 15), new(45, 16, 43), new(42, 17), new(41, 18), new(19, 19), new(18, 20), new(17, 21), new(22, 22), new(24, 23), new(26, 24),
+                new(13, 25), new(14, 26, 15), new(11, 27), new(9, 28, 7), new(6, 29), new(5, 30)],
         ];
 
-        // The larger ones also have a temple by their side, which cannot be built yet.
+        // The two larger ones of each kind but the bent also have a causeway.
         internal static new readonly Pyramid[] All =
         [
             new(PyramidKind.Bent, 0, 1, 4, 50183), new(PyramidKind.Bent, 1, 2, 10, 60183),
-            new(PyramidKind.Mudbrick, 0, 3, 4, 70183), new(PyramidKind.Mudbrick, 1, 4, 12, 80183), new(PyramidKind.Mudbrick, 2, 5, 26, 90183),
-            new(PyramidKind.Stepped, 0, 8, 3, 20183), new(PyramidKind.Stepped, 1, 9, 9, 30183), new(PyramidKind.Stepped, 2, 10, 20, 40183),
-            new(PyramidKind.Smooth, 0, 13, 4, 100183), new(PyramidKind.Smooth, 1, 14, 12, 110183), new(PyramidKind.Smooth, 2, 15, 26, 120183),
+            new(PyramidKind.Mudbrick, 0, 3, 4, 70183), new(PyramidKind.Mudbrick, 1, 4, 12, 80183), new(PyramidKind.Mudbrick, 2, 5, 26, 90183), new(PyramidKind.Mudbrick, 3, 6, 48, 130183), new(PyramidKind.Mudbrick, 4, 7, 80, 140183),
+            new(PyramidKind.Stepped, 0, 8, 3, 20183), new(PyramidKind.Stepped, 1, 9, 9, 30183), new(PyramidKind.Stepped, 2, 10, 20, 40183), new(PyramidKind.Stepped, 3, 11, 36, 150183), new(PyramidKind.Stepped, 4, 12, 60, 160183),
+            new(PyramidKind.Smooth, 0, 13, 4, 100183), new(PyramidKind.Smooth, 1, 14, 12, 110183), new(PyramidKind.Smooth, 2, 15, 26, 120183), new(PyramidKind.Smooth, 3, 16, 48, 170183), new(PyramidKind.Smooth, 4, 17, 80, 180183),
         ];
 
         private readonly int _rings; // around the middle
@@ -114,6 +119,10 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>From the lowest.</summary>
         internal IReadOnlyList<Ramp> Ramps { get; }
+
+        /// <summary>Where the causeway starts, from the west corner, or null if it has none.</summary>
+        internal (int X, int Y)? Causeway => Size >= FirstWithCauseway ? (Columns, Rows / 2 - 1) : null;
+        internal GameImage ImageOfCauseway(int type) => new(Archive, FirstTemple + _ground + (type - GameData.Causeway.Temple) * 2);
 
         /// <summary>The corner to the northeast. The trenches are dug from it, and drained toward it.</summary>
         internal int Pivot => Parts.ToList().IndexOf((Columns - PartSize, 0));
@@ -225,6 +234,7 @@ namespace Pharaoh.Core.GameData
         protected override IEnumerable<GameImage> OwnImages =>
             Enumerable.Range(FirstBase, InnerBase - FirstBase + BlankImages)
                 .Concat(Enumerable.Range(FirstTrench, FirstTomb + CenterParts - FirstTrench)).Select(index => index + _ground)
-                .Concat(StepImages).Select(index => new GameImage(Archive, index));
+                .Concat(StepImages).Select(index => new GameImage(Archive, index))
+                .Concat(Causeway == null ? [] : new[] { GameData.Causeway.Temple, GameData.Causeway.Road, GameData.Causeway.Landing }.Select(ImageOfCauseway));
     }
 }

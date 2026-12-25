@@ -113,6 +113,7 @@ public partial class City : Node2D
 			if (result == BuildResult.ObeliskUnderWay) _interface.Warn(GameText.Get(Warnings, 86, "You may only build one obelisk at a time"));
 			if (result == BuildResult.NoSandstoneForSunTemple) _interface.Warn(GameText.Get(Warnings, 88, "You need 220 blocks of sandstone to build a sun temple"));
 			if (result == BuildResult.SunTempleUnderWay) _interface.Warn(GameText.Get(Warnings, 89, "You can only have one sun temple under construction at a time"));
+			if (result == BuildResult.NoWayToWater) _interface.Warn(GameText.Get(Warnings, 212, "Monument's causeway must lead to water"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed == SunTemple.Type || Obelisk.OfType(placed) != null)) _builder.Tool = null;
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));

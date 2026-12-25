@@ -57,7 +57,7 @@ namespace Pharaoh.Core.Simulation
         private const int UnitsPerBlock = 200, BlocksPerSled = Sleds.Units / UnitsPerBlock;
         private const int MostPerGuild = 4;
         private const int CellsInARow = 4; // that a peasant levels
-        private const int StepsToLevel = 50, StepsToLay = 110, StepsToSmooth = 40, StepsToBuildRamp = 30;
+        private const int StepsToLevel = 50, StepsToLay = 110, StepsToSmooth = 40, StepsToBuildRamp = 30, StepsToBuildCauseway = 200;
 
         internal const int LevelingImage = 6709, LevelingFrames = 13;
         internal const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7, StonemasonImage = 8169, CarvingImage = 8273, CarvingFrames = 7, WaitingMasonImage = 8409;
@@ -138,6 +138,8 @@ namespace Pharaoh.Core.Simulation
             if (part.Type == BuildingCatalog.MonumentEntry)
                 foreach (var door in Doors())
                     if (EntryOf(door) == (part.X, part.Y)) return door;
+            if (Causeway.Has(part.Type))
+                return Doors().Where(door => CausewayFrom(door) is var (x, y) && y == part.Y && x <= part.X).OrderByDescending(door => door.X).FirstOrDefault(part);
             for (int i = PlanOf(part).Parts.Count; i > 0 && part.Level != 0 && part.Previous != 0; i--) part = _city.Building(part.Previous);
             return part;
         }
@@ -368,7 +370,7 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var door in Doors().Where(door => PlanOf(door).Guilds.Contains(crew.Guild)).ToArray())
             {
-                if (IsBeingLeveled(door) || BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
+                if (IsBeingLeveled(door) || WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
             return obelisks.Send(guild, crew.Figure, crew.Image) || temples.Send(guild, crew.Figure, crew.Image);
@@ -413,28 +415,31 @@ namespace Pharaoh.Core.Simulation
             }
             else if (layer.Action == crew.Choosing)
             {
-                if (BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure && crew.HasPart(f))) Sleds.GoAcross(layer, entry, crew.Leaving);
+                if (WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure && crew.HasPart(f))) Sleds.GoAcross(layer, entry, crew.Leaving);
                 else if (PartToBuild(door, crew) is { } part)
                 {
                     layer.Target = part.Id;
                     Sleds.GoAcross(layer, (part.X, part.Y), crew.Climbing);
                 }
-                else Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
+                else if (!GoToCauseway(layer, door)) Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
             }
             else if (layer.Action == crew.Climbing)
             {
                 if (walking.Approach(layer)) Walking.Animate(layer, crew.Image);
+                else if (IsOnCauseway(layer)) (layer.Action, layer.Wait, layer.Frame) = (crew.Laying, StepsToBuildCauseway, 0);
                 else if (!IsLaid(_city.Building(layer.Target))) layer.Action = crew.Expecting;
                 else (layer.Action, layer.Wait, layer.Frame) = (crew.Laying, StepsToSmooth, 0);
             }
             else if (layer.Action == crew.Expecting) Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
             else if (layer.Action == crew.Laying)
             {
-                if (!IsLaid(_city.Building(layer.Target)) && StepsToLay - layer.Wait < crew.Lifting.Steps) Walking.Animate(layer, crew.Lifting.Image, crew.Lifting.Frames);
+                bool isOnCauseway = IsOnCauseway(layer);
+                if (!isOnCauseway && !IsLaid(_city.Building(layer.Target)) && StepsToLay - layer.Wait < crew.Lifting.Steps) Walking.Animate(layer, crew.Lifting.Image, crew.Lifting.Frames);
                 else Walking.Animate(layer, crew.LayingImage, crew.LayingFrames);
                 if (--layer.Wait > 0) return;
                 layer.Action = crew.Choosing;
-                Lay(_city.Building(layer.Target), door);
+                if (isOnCauseway) BuildPiece(door);
+                else Lay(_city.Building(layer.Target), door);
             }
             else if (layer.Action == crew.Leaving)
             {
@@ -452,7 +457,7 @@ namespace Pharaoh.Core.Simulation
         {
             var plan       = PlanOf(door);
             var parts      = PartsOf(door);
-            var taken      = LayersOf(door).Where(f => CrewOf(f).HasPart(f)).Select(f => f.Target).ToHashSet();
+            var taken      = LayersOf(door).Where(f => CrewOf(f).HasPart(f) && !IsOnCauseway(f)).Select(f => f.Target).ToHashSet();
             var unfinished = parts.Where(part => !IsLaid(part)).ToArray();
             bool isSmoothing = unfinished.Length == 0;
             if (isSmoothing) unfinished = plan.IsSmoothed && crew.Figure == Stonemason ? parts.Where(part => part.Layer > 0).ToArray() : [];
@@ -496,7 +501,14 @@ namespace Pharaoh.Core.Simulation
             }
             door.BlocksLeft--;
             Rate();
-            if (door.BlocksLeft > 0) return;
+            if (IsDone(door)) Finish(door, plan);
+        }
+
+        /// <summary>All the blocks are there, and the causeway.</summary>
+        public bool IsDone(Building door) => door.BlocksLeft == 0 && MissingPiece(door) == null;
+
+        private void Finish(Building door, MonumentPlan plan)
+        {
             if (plan is Pyramid pyramid)
                 foreach (var each in PartsOf(door)) each.SetRamp(pyramid, 0);
             door.IsAnnounced = true;
@@ -507,6 +519,45 @@ namespace Pharaoh.Core.Simulation
             scene.Remove(_city.Building(_city.BuildingAt(entry.X, entry.Y)));
             var terrain = scene.Map.TerrainAt(entry.X, entry.Y) & ~(Terrain.Building | Terrain.Road);
             scene.SetCell(entry, new CityCell(scene.Map.NumberOf(Ground.For(scene.Map, entry)), CityMap.SingleCell, terrain));
+        }
+
+        // ---- The causeway. It takes no material, and the stonemasons who have nothing else to do make it, one at a time.
+
+        private (int X, int Y)? CausewayFrom(Building door) =>
+            (PlanOf(door) as Pyramid)?.Causeway is { } start ? (door.X - PlanOf(door).Handle.X + start.X, door.Y - PlanOf(door).Handle.Y + start.Y) : null;
+
+        private ((int X, int Y) At, int Type)? MissingPiece(Building door) => CausewayFrom(door) is { } start ? Causeway.FirstMissing(_city, start) : null;
+
+        /// <summary>Someone goes to a place of the causeway where there is nothing yet, or works there.</summary>
+        private bool IsOnCauseway(Figure mason) => mason is { Type: Stonemason, Destination: var (x, y) } && CrewOf(mason).HasPart(mason)
+            && _city.BuildingAt(x, y) == 0 && (scene.Map.TerrainAt(x, y) & Terrain.OpenSite) != 0;
+
+        /// <summary>What there is to do for one of the guilds, counting the causeway as one more block.</summary>
+        private int WorkFor(Crew crew, Building door) => BlocksFor(crew, door) + (crew.Figure == Stonemason && MissingPiece(door) != null ? 1 : 0);
+
+        private bool GoToCauseway(Figure mason, Building door)
+        {
+            if (mason.Type != Stonemason || MissingPiece(door) is not { } piece || LayersOf(door).Any(IsOnCauseway)) return false;
+            mason.Target = door.Id;
+            Sleds.GoAcross(mason, piece.At, CrewOf(mason).Climbing);
+            return true;
+        }
+
+        private void BuildPiece(Building door)
+        {
+            if (PlanOf(door) is not Pyramid plan || MissingPiece(door) is not var (at, type) || _city.NewBuilding() is not { } piece) return;
+            piece.Create(type, at.X, at.Y, Causeway.PieceSize, scene.Map);
+            piece.Sector      = Sector.None;
+            piece.IsFireproof = true;
+            foreach (var (x, y) in CityScene.SquareFrom(piece))
+            {
+                var cell = scene.Map.CellAt(x, y);
+                scene.SetCell((x, y), cell with { Terrain = cell.Terrain & ~Terrain.OpenSite | Terrain.Building });
+                _city.SetBuildingAt(x, y, piece.Id);
+            }
+            scene.Show(piece, plan.ImageOfCauseway(type));
+            Rate();
+            if (IsDone(door)) Finish(door, plan);
         }
 
         // ---- Carpenters and ramps.
@@ -628,7 +679,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var door in Doors())
             {
                 var plan = PlanOf(door);
-                if (door.BlocksLeft == 0) done += plan.Points;
+                if (IsDone(door)) done += plan.Points;
                 else if (door.BlocksLeft < plan.Blocks / 2) half += plan.Points;
             }
             foreach (var building in obelisks.All)

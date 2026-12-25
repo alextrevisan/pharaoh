@@ -175,7 +175,7 @@ public partial class CityBuilder : Node2D
 		if (_at is { } mouse) Position = _terrain.MapToLocal(mouse);
 		var ghost  = _tool is { } tool && _at is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
 		bool shown = ghost.Length > 0;
-		var cells  = shown ? Construction.CellsOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
+		var cells  = shown ? _construction.SiteOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
 		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
 		bool fits  = shown && free.All(cell => cell);
 		bool isDrawn = fits && _tool.Value.Kind is not { IsMonument: true };

@@ -529,7 +529,7 @@ namespace Pharaoh.Core.Simulation
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
             select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0);
 
-        private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry)
+        private bool IsMoving(Building building) => !BuildingCatalog.IsOfMonument(building.Type)
             && (Venues.Has(building.Type) ? HasShow(building)
                 : building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
                     || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 && HasOther(building) || building.Progress > 0));

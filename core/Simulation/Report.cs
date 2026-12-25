@@ -90,7 +90,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.StorageSpace)
                 building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
-            if (building.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) return AboutMonument(scene, building);
+            if (BuildingCatalog.IsOfMonument(building.Type)) return AboutMonument(scene, building);
             if (Obelisk.OfType(building.Type) != null) return AboutObelisk(scene, building);
             if (building.Type == SunTemple.Type) return AboutSunTemple(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
@@ -454,7 +454,7 @@ namespace Pharaoh.Core.Simulation
             var door      = monuments.DoorOf(part);
             var plan      = monuments.PlanOf(door);
             bool isLeveled = !monuments.IsBeingLeveled(door);
-            int line = !isLeveled || door.BlocksLeft > 0
+            int line = !isLeveled || !monuments.IsDone(door)
                 ? !Has(BuildingCatalog.WorkCamp) ? noCamp : !Works(BuildingCatalog.WorkCamp) ? noPeasants : plan is Pyramid ? AboutPyramid() : AboutMastaba()
                 : plan is Pyramid ? 38 : 41;
             return new Report(new GameTextLine(MonumentNames, plan.Number), [Line(Foreman, line)], [Line(Foreman, name)]);

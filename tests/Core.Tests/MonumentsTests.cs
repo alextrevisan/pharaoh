@@ -98,16 +98,89 @@ public class MonumentsTests
     [InlineData(3, 216, 4)]
     [InlineData(4, 552, 12)]
     [InlineData(5, 1104, 26)]
+    [InlineData(6, 1920, 48)]
+    [InlineData(7, 3048, 80)]
     [InlineData(10, 720, 20)]
+    [InlineData(11, 1320, 36)]
+    [InlineData(12, 2184, 60)]
     [InlineData(13, 216, 4)]
     [InlineData(14, 552, 12)]
     [InlineData(15, 1104, 26)]
+    [InlineData(16, 1920, 48)]
+    [InlineData(17, 3048, 80)]
     public void PyramidsHaveTheBlocksOfTheOriginal(int number, int blocks, int points)
     {
         var plan = MonumentPlan.Numbered(number)!;
         Assert.Equal((blocks, points), (plan.Blocks, plan.Points));
         Assert.Same(plan, MonumentPlan.Of(plan.Archive, plan.Size));
         Assert.Same(plan, MonumentPlan.OfType(plan.Type));
+    }
+
+    /// <summary>The ones with a temple by their side also need a way from it to the water, that the masons make when they have no blocks to lay.</summary>
+    [Fact]
+    public void TheMasonsMakeTheCausewayOfALargePyramid()
+    {
+        const int west = 4, north = 15, row = north + 9;
+        var plan = (Pyramid)MonumentPlan.Numbered(11)!;
+        var (city, life, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)11);
+        city.Map.Monument = plan.Archive;
+        for (int y = 14; y < 40; y++) city.Map.SetCell(20, y, city.Map.CellAt(3, 20));
+        construction.Forget([.. Enumerable.Range(14, 26).Select(y => (20, y))]);
+        BuildResult Mark() => Place(construction, plan.Type, west + plan.Handle.X, north + plan.Handle.Y);
+        var tool = BuildTool.For(BuildingCatalog.Find(plan.Type)!);
+
+        Assert.Equal(BuildResult.NoWayToWater, Mark());
+        Assert.DoesNotContain(construction.FreeCells(tool, west + plan.Handle.X, north + plan.Handle.Y), free => free);
+        Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.Monument);
+
+        // The bank has to be in the middle of the last piece.
+        void Flood(int from)
+        {
+            for (int y = 13; y < 40; y++)
+                for (int x = 30; x < 40; x++) city.Map.SetCell(x, y, city.Map.CellAt(3, 20) with { Terrain = x >= from ? Terrain.Water : Terrain.Groundwater });
+        }
+        Flood(32);
+        Assert.Equal(BuildResult.NoWayToWater, Mark());
+        Flood(31);
+        Assert.Equal(20 * 20 + 4 * 4, construction.SiteOf(tool, west + plan.Handle.X, north + plan.Handle.Y).Count());
+        Assert.Equal(BuildResult.Done, Mark());
+        Assert.Equal(100, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument));
+        Assert.Equal([Terrain.OpenSite, Terrain.OpenSite, Terrain.OpenSite | Terrain.Water, (Terrain)0],
+            new[] { 24, 30, 31, 32 }.Select(x => city.Map.TerrainAt(x, row) & (Terrain.OpenSite | Terrain.Water | Terrain.Building)).Select((terrain, i) => i == 3 ? terrain & ~Terrain.Water : terrain));
+        construction.Undo();
+        Assert.Equal(Terrain.Water, city.Map.TerrainAt(31, row));
+        Mark();
+
+        foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.Monument))
+        {
+            var part = each;
+            (part.Height, part.Stage) = (plan.HeightOf(part.Level), 1);
+            if (part.Level == 0) part.BlocksLeft = 0;
+        }
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StonemasonsGuild, 13, 8));
+        var news = new List<string>();
+        life.Told += each => news.Add(each.Text);
+        var made = new List<(int Type, int X)>();
+        for (int step = 0; step < 6 * 12 * 16 * SavedCity.StepsPerDay && news.Count == 0; step++)
+        {
+            if (step % SavedCity.StepsPerDay == 0)
+                foreach (var each in city.Buildings())
+                {
+                    var building = each;
+                    (building.FireRisk, building.DamageRisk) = (0, 0);
+                }
+            life.Advance();
+            foreach (var b in city.Buildings().Where(b => Causeway.Has(b.Type) && !made.Contains((b.Type, b.X)))) made.Add((b.Type, b.X));
+            if (made.Count < 4) Assert.NotEqual(38, city.Monument);
+        }
+        Assert.Equal([(218, 24), (219, 26), (219, 28), (220, 30)], made);
+        Assert.Equal(["stepped_pyramid_congratulations"], news);
+        Assert.Equal(38, city.Monument);
+        Assert.Equal([420, 422, 422, 424], new[] { 24, 26, 28, 30 }.Select(x => city.Map.ImageAt(x, row)!.Value.Index));
+        Assert.Equal(Terrain.Building | Terrain.Water, city.Map.TerrainAt(31, row));
+        Assert.Equal(life.ReportOn(west + 8, north + 8).Title, life.ReportOn(28, row).Title);
+        Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
     }
 
     /// <summary>The higher steps of a bent pyramid have half the layers, and blocks and ramps of their own.</summary>
