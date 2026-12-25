@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// towards what the temples and festivals deserve and one of the gods grows kinder or angrier. Each month one of
     /// them may act.
     /// </summary>
-    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, Health health, int difficulty)
+    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, Health health)
     {
         public const int Osiris = 0, Ra = 1, Ptah = 2, Seth = 3, Bast = 4;
         /// <summary>The mood of Bast for the lesson about entertainment.</summary>
@@ -102,12 +102,12 @@ namespace Pharaoh.Core.Simulation
             int mood = _city.DivineOf(Divine.Mood, god);
             if (mood >= Neutral)
             {
-                int kinder = Kindness.Where(each => mood >= each.Mood).Select(each => each.Steps[difficulty]).FirstOrDefault();
+                int kinder = Kindness.Where(each => mood >= each.Mood).Select(each => each.Steps[_city.Difficulty]).FirstOrDefault();
                 _city.SetDivine(Divine.Kindness, god, Math.Min(Full, _city.DivineOf(Divine.Kindness, god) + kinder));
                 _city.SetDivine(Divine.Anger, god, 0);
                 return;
             }
-            int angrier = Anger.Where(each => mood <= each.Mood).Select(each => each.Steps[difficulty]).FirstOrDefault();
+            int angrier = Anger.Where(each => mood <= each.Mood).Select(each => each.Steps[_city.Difficulty]).FirstOrDefault();
             _city.SetDivine(Divine.Kindness, god, 0);
             _city.SetDivine(Divine.Anger, god, Math.Min(Full, _city.DivineOf(Divine.Anger, god) + angrier));
         }

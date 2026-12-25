@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/DifficultyOptions.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/17.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/16.png" id="down_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/15.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/14.png" id="up_pressed"]
+
+[node name="DifficultyOptions" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 80.0
+offset_right = 432.0
+offset_bottom = 272.0
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 38.0
+offset_top = 91.0
+offset_right = 422.0
+offset_bottom = 129.0
+theme_type_variation = &"TitleLabel"
+text = "Difficulty"
+horizontal_alignment = 1
+
+[node name="Level" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 169.0
+offset_right = 304.0
+offset_bottom = 193.0
+text = "Normal"
+horizontal_alignment = 1
+
+[node name="Up" type="TextureButton" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 288.0
+offset_top = 166.0
+offset_right = 312.0
+offset_bottom = 190.0
+texture_normal = ExtResource("up")
+texture_pressed = ExtResource("up_pressed")
+
+[node name="Down" type="TextureButton" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 312.0
+offset_top = 166.0
+offset_right = 336.0
+offset_bottom = 190.0
+texture_normal = ExtResource("down")
+texture_pressed = ExtResource("down_pressed")
+
+[node name="Hint" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 241.0
+offset_right = 432.0
+offset_bottom = 265.0
+text = "Right click to continue"
+horizontal_alignment = 1
+

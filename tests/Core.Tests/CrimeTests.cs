@@ -188,4 +188,23 @@ public class CrimeTests
         _life.Crime.Break(5);
         Assert.Equal([worse.Id, calm.Id], Thieves.Select(thief => thief.Building)); // nobody leaves the house with no risk
     }
+
+    /// <summary>Enemies take part of the money of a place that they tear down.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 150)]
+    [InlineData(2, 300)]
+    [InlineData(4, 1000)]
+    public void EnemiesTakeMoreInHarderLevels(int difficulty, int stolen)
+    {
+        var palace  = Add(Palace, 20, 6, 4);
+        var mansion = Add(BuildingCatalog.FirstMansion, 30, 7, 3);
+        _city[FamilyFact.Savings] = 1000;
+        _city.ChangeDifficulty(difficulty);
+        _life.Crime.ShareMoney();
+        _life.Crime.Plunder(palace);
+        _life.Crime.Plunder(mansion);
+        Assert.Equal((1000 - stolen, stolen, 1000 - stolen), (_city.Funds, _city.Accounts.ThisYear(Entry.Theft), _city.Family.Savings));
+        Assert.Equal(stolen == 0 ? [] : [198, 197], _warnings);
+    }
 }

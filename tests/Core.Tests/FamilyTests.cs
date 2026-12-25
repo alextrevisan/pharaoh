@@ -122,7 +122,8 @@ public class FamilyTests
     {
         BitConverter.TryWriteBytes(_file[75].AsSpan(HelpAt), 3000);
         var (city, _) = Start(rank);
-        var life = new CityLife(city, Models, seed: 1, difficulty: difficulty);
+        city.ChangeDifficulty(difficulty);
+        var life = new CityLife(city, Models, seed: 1);
         var told = new List<int>();
         life.Announced += told.Add;
         (city.Funds, city.Prosperity) = (-100, 10);
@@ -146,7 +147,8 @@ public class FamilyTests
     {
         const int withoutTribute = 4, againWithoutTribute = 6;
         var (city, _) = Start();
-        var life = new CityLife(city, Models, seed: 1, difficulty: difficulty);
+        city.ChangeDifficulty(difficulty);
+        var life = new CityLife(city, Models, seed: 1);
         var told = new List<int>();
         life.Announced += told.Add;
         (city.Funds, city.Kingdom) = (-100, 100);

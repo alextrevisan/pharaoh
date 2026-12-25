@@ -97,6 +97,19 @@ public class SavedCityTests
     }
 
     [Fact]
+    public void TheLevelOfDifficultyGoesWithTheCity()
+    {
+        var file = SaveFile.Create();
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), 40);
+        var city = SavedCity.From(file)!;
+        Assert.Equal(2, city.Difficulty);
+        city.File[28][37248] = 2;
+        city.ChangeDifficulty(1);
+        city.ChangeDifficulty(4);
+        Assert.Equal((4, 1), (SavedCity.From(city.File)!.Difficulty, city.LeastDifficulty));
+    }
+
+    [Fact]
     public void PrioritiesMakeRoomForEachOther()
     {
         var city = City(-300, 5);

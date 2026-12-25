@@ -27,10 +27,12 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        public FigureModels Models { get; set; } = models;
+
         private int Nation => _city.Scenario.Enemy;
 
-        public FigureModel ModelOf(Figure figure) => models.For(figure.Type, Nation);
-        public FigureModel ModelOf(int type) => models.For(type, Nation);
+        public FigureModel ModelOf(Figure figure) => Models.For(figure.Type, Nation);
+        public FigureModel ModelOf(int type) => Models.For(type, Nation);
 
         public static bool IsFighting(Figure figure) => figure.Action is Fighting or Dying;
 
@@ -283,7 +285,7 @@ namespace Pharaoh.Core.Simulation
                 foreach (var each in _city.FiguresAt(missile.At.X, missile.At.Y).ToArray())
                 {
                     if (!IsAlive(each) || !enemies.Contains(ModelOf(each).Side)) continue;
-                    int attack = models.For(missile.Resource, Nation).MissileAttack, armor = Math.Clamp(ModelOf(each).MissileArmor, 0, MostArmor);
+                    int attack = Models.For(missile.Resource, Nation).MissileAttack, armor = Math.Clamp(ModelOf(each).MissileArmor, 0, MostArmor);
                     Hurt(each, (MostArmor - armor) * attack / MostArmor, missile.Company);
                     if (CompanyOf(each) is { } company) (company.MissileAlert, company.ShotBy) = (MissileHalt, missile.Company);
                     _city.DeleteFigure(missile);

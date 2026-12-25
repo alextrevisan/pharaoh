@@ -8,13 +8,12 @@ namespace Pharaoh.Core.Simulation
     /// The taxes, wages and interest of each month, and the tribute of each year. A house pays while it remembers the
     /// visit of a tax collector.
     /// </summary>
-    internal class Finance(CityScene scene, int difficulty = Finance.NormalDifficulty)
+    internal class Finance(CityScene scene)
     {
         // The rate applies to half of what the table says.
         private const int TaxedPart = 2;
         private const int FirstNobleLevel = 14;
         private const int PartOfProfit = 4;
-        private const int NormalDifficulty = 2;
         private const int HelpArrived = 115, DebtRemains = 116, HelpForPharaoh = 117, YearInDebt = 121; // messages
         private const int ProsperityOfHelp = 3;
 
@@ -65,7 +64,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (++_city[FamilyFact.MonthsInDebt] % SavedCity.MonthsPerYear != 0) return;
-            var losses = DebtLosses[Math.Clamp(difficulty, 0, DebtLosses.Length - 1)];
+            var losses = DebtLosses[_city.Difficulty];
             int years  = ++_city[FamilyFact.YearsInDebt];
             _city.Kingdom = Math.Max(0, _city.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
             Announced?.Invoke(YearInDebt);
@@ -85,7 +84,7 @@ namespace Pharaoh.Core.Simulation
 
         private void SendHelp()
         {
-            int help = SavedCity.MoneyOn(difficulty, _city.Scenario.Help);
+            int help = SavedCity.MoneyOn(_city.Difficulty, _city.Scenario.Help);
             _city[FamilyFact.HelpTaken] = 1;
             if (help <= 0) return;
             _city.Funds += help;

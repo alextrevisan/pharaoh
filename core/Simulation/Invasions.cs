@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     /// The armies that attack the city: how they arrive, what each company goes for, and how its people get there,
     /// tearing down what is in the way.
     /// </summary>
-    internal class Invasions(CityScene scene, Walking walking, Combat combat, Fires fires, int difficulty)
+    internal class Invasions(CityScene scene, Walking walking, Combat combat, Fires fires)
     {
         private const FigureAction Fleeing = (FigureAction)3, Forming = (FigureAction)9, Marching = (FigureAction)11, Chasing = (FigureAction)12;
 
@@ -46,6 +46,9 @@ namespace Pharaoh.Core.Simulation
         private static readonly (int X, int Y)[] Waves = [(0, 0), (-3, 0), (3, 0), (-8, 0), (8, 0), (-3, 8), (3, 8)];
 
         private readonly SavedCity _city = scene.City;
+
+        /// <summary>The enemies are about to bring this building down.</summary>
+        public event Action<Building>? Razing;
         private readonly Dictionary<(int X, int Y), int> _hits = new();
 
         private IEnumerable<Company> Armies => _city.AllCompanies().Where(company => company is { IsArmy: true, IsOurs: false });
@@ -58,7 +61,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The army of an event arrives. False if there is no way for it to.</summary>
         public bool Arrive(ScenarioEvent each)
         {
-            int size = Math.Min(MostPeople, each.Amount * SizeOf[Math.Clamp(difficulty, 0, SizeOf.Length - 1)] / 100);
+            int size = Math.Min(MostPeople, each.Amount * SizeOf[_city.Difficulty] / 100);
             if (size <= 0 || PlaceFor(each.Route) is not { } point) return false;
             if (_city.BuildingAt(point.X, point.Y) is not 0 and var id && Tearable(_city.Building(id)) is { } inTheWay) fires.Raze(inTheWay);
             return Land((ArmyKind)each.Item, size, point, each.AttackKind, each.Number) > 0;
@@ -367,9 +370,15 @@ namespace Pharaoh.Core.Simulation
             figure.FightFrame = 0;
             if (hits <= kind switch { 4 => HitsForTower, 3 => HitsForWall, _ => HitsToTear }) return true;
             _hits.Remove(next.At);
-            if (_city.BuildingAt(next.At.X, next.At.Y) is not 0 and var id) fires.Raze(WholeOf(_city.Building(id), next.At));
+            if (_city.BuildingAt(next.At.X, next.At.Y) is not 0 and var id) Fell(WholeOf(_city.Building(id), next.At));
             else fires.Ruin(next.At);
             return true;
+        }
+
+        private void Fell(Building building)
+        {
+            Razing?.Invoke(building);
+            fires.Raze(building);
         }
 
         /// <summary>The spaces of a storage yard fall with it.</summary>

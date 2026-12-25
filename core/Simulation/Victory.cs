@@ -33,7 +33,7 @@ namespace Pharaoh.Core.Simulation
                 && city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 } && b.Level >= goals.HousingLevel) >= goals.HousingCount;
         }
 
-        public static MissionResult ResultOf(SavedCity city, int difficulty) => new(city.File.Mission, city.Kingdom, city.Population,
-            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, difficulty) { Culture = city.Culture, Prosperity = city.Prosperity, Savings = city.Family.Savings };
+        public static MissionResult ResultOf(SavedCity city) => new(city.File.Mission, city.Kingdom, city.Population,
+            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, city.LeastDifficulty) { Culture = city.Culture, Prosperity = city.Prosperity, Savings = city.Family.Savings };
     }
 }

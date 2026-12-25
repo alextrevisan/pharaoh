@@ -80,7 +80,7 @@ namespace Pharaoh.Core.GameData
 
         private readonly CityMap _map;
         private readonly CityMap _original;
-        private readonly BuildingModels _models;
+        private BuildingModels _models;
         private readonly ITreasury _treasury;
 
         // What the cells changed by the preview were like.
@@ -90,6 +90,9 @@ namespace Pharaoh.Core.GameData
         private BuildResult _refusal; // why the building being placed cannot be there
         private bool _isBridgeBusy; // someone stands on a bridge to be cleared
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
+
+        /// <summary>The costs, which depend on the difficulty.</summary>
+        public BuildingModels Models { set => _models = value; }
 
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
         {

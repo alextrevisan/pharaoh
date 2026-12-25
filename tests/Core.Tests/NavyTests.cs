@@ -218,7 +218,7 @@ public class NavyTests
         Moored();
         var scene    = new CityScene(_city, Models, new Random(1));
         var walking  = new Walking(scene);
-        var invasion = new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking), 2);
+        var invasion = new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking));
         invasion.Land(ArmyKind.Foreign, 16, (Ship.At.X + 4, 15), 0, 0);
         Assert.True(Until(() => _city.Figures().Any(f => f.Type == Fighters.Arrow), days: 6));
     }

@@ -20,6 +20,7 @@ namespace Pharaoh.Core.GameData
         private const int DataAt      = TableAt + TableLength * EntrySize;
 
         private const int CurrentVersion = 160;
+        private const int DifficultyChunk = 174, NormalDifficulty = 2;
 
         /// <summary>The mission of the maps that are not in the campaign.</summary>
         public const int NoMission = -1;
@@ -58,6 +59,7 @@ namespace Pharaoh.Core.GameData
                 if (i >= FirstChunk) save._chunks[i] = new byte[size[0] * size[1]];
             }
             save.Mission = NoMission;
+            BitConverter.TryWriteBytes(save[DifficultyChunk], NormalDifficulty);
             BitConverter.TryWriteBytes(save._start.AsSpan(4), CurrentVersion);
             BitConverter.TryWriteBytes(save._start.AsSpan(8), entries.Length);
             return save;

@@ -25,6 +25,7 @@ public partial class CityInterface : Control
 
 	public event Action NewGame;
 	public event Action Replay;
+	public event Action DifficultyChosen;
 	public event Action Undo;
 	/// <summary><see cref="Category"/> changed.</summary>
 	public event Action CategoryChanged;
@@ -203,7 +204,7 @@ public partial class CityInterface : Control
 		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
 			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
-			(6, "Difficulty", NotAvailable), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
+			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
 			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),
 			(7, "About", NotAvailable));
@@ -442,6 +443,12 @@ public partial class CityInterface : Control
 	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
 
 	private void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());
+
+	private void ChooseDifficulty()
+	{
+		Open("difficulty_options");
+		_dialogs.GetChild<DifficultyOptions>(-1).Closed += () => DifficultyChosen?.Invoke();
+	}
 
 	private void OnPressed(string path, int tip, string fallback, Action run)
 	{

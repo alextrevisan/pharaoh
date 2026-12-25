@@ -8,7 +8,7 @@ namespace Pharaoh.Core.Simulation
     /// Houses where unhappy people turn to crime, the thieves that leave them for the places with money and the
     /// constables who fight a thief when they come across one.
     /// </summary>
-    internal class Crime(CityScene scene, Walking walking, int difficulty)
+    internal class Crime(CityScene scene, Walking walking)
     {
         public const int Thief = 23, Constable = 88;
 
@@ -24,7 +24,11 @@ namespace Pharaoh.Core.Simulation
         private const int ThiefImage = 2656;
 
         // Lines of the warnings.
-        private const int PalaceRobbed = 100, MansionRobbed = 101, TaxOfficeRobbed = 195, CourthouseRobbed = 196, MinerRobbed = 201;
+        private const int PalaceRobbed = 100, MansionRobbed = 101, TaxOfficeRobbed = 195, CourthouseRobbed = 196, MinerRobbed = 201,
+            MansionPlundered = 197, PalacePlundered = 198, TaxOfficePlundered = 199, CourthousePlundered = 200;
+
+        // By difficulty.
+        private static readonly int[] PlunderPercents = [0, 15, 30, 60, 100];
 
         // How much of the treasury each kind of place keeps, in proportion.
         private const int TaxOfficeShare = 2, CourthouseShare = 3, PalaceShare = 50;
@@ -165,7 +169,7 @@ namespace Pharaoh.Core.Simulation
         {
             bool isMansion = BuildingCatalog.IsMansion(place.Type);
             if (!place.InUse || ShareOf(place.Type) == 0 && !isMansion) return;
-            int amount = place.Money * SharePerLevel * (Math.Clamp(difficulty, 0, 4) + 1) / 100;
+            int amount = place.Money * SharePerLevel * (_city.Difficulty + 1) / 100;
             if (amount <= 0) return;
             if (isMansion)
             {
@@ -178,6 +182,25 @@ namespace Pharaoh.Core.Simulation
             _city.Funds -= amount;
             ShareMoney();
             Warned?.Invoke(BuildingCatalog.IsPalace(place.Type) ? PalaceRobbed : place.Type == BuildingCatalog.Courthouse ? CourthouseRobbed : TaxOfficeRobbed);
+        }
+
+        /// <summary>Enemies who bring down a place with money take part of it, more of it in the harder levels.</summary>
+        public void Plunder(Building place)
+        {
+            bool isMansion = BuildingCatalog.IsMansion(place.Type);
+            if (!isMansion && ShareOf(place.Type) == 0) return;
+            int amount = (isMansion ? _city.Family.Savings : place.Money) * PlunderPercents[_city.Difficulty] / 100;
+            if (amount == 0) return;
+            if (isMansion)
+            {
+                _city.Family.Lose(amount);
+                Warned?.Invoke(MansionPlundered);
+                return;
+            }
+            Record(amount);
+            _city.Funds -= amount;
+            ShareMoney();
+            Warned?.Invoke(BuildingCatalog.IsPalace(place.Type) ? PalacePlundered : place.Type == BuildingCatalog.Courthouse ? CourthousePlundered : TaxOfficePlundered);
         }
 
         private void Record(int amount)

@@ -33,6 +33,7 @@ public static class GameLauncher
 			return;
 		}
 
+		if (request is LoadSave) SettingsManager.Instance.Difficulty = game.Difficulty; // the level goes with the saved game
 		City.City.Game    = game;
 		City.City.Request = request;
 		CleanExit.Release();

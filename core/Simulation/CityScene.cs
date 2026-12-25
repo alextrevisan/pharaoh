@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
 
         public SavedCity City { get; } = city;
         public CityMap Map { get; } = city.Map;
-        public BuildingModels Models { get; } = models;
+        public BuildingModels Models { get; set; } = models;
         public Random Random { get; } = random;
 
         /// <summary>Deletes the building and its link to the map. The terrain is up to the caller.</summary>

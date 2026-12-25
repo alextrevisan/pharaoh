@@ -39,6 +39,31 @@ namespace Pharaoh.Core.GameData
         // Of the funds and of the help of Pharaoh, on each difficulty.
         private static readonly int[] MoneyPercents = [200, 100, 100, 100, 75];
 
+        private const int DifficultyChunk = 174, LeastDifficultyAt = 37248, HighestDifficulty = 4;
+
+        /// <summary>From the easiest level, 0, to the hardest, 4. It goes with the saved game.</summary>
+        public int Difficulty
+        {
+            get => Math.Clamp(Get(DifficultyChunk, 0), 0, HighestDifficulty);
+            private set => Set(DifficultyChunk, 0, Math.Clamp(value, 0, HighestDifficulty));
+        }
+
+        /// <summary>The easiest level that the mission had at any time, which is the one that counts in the end.</summary>
+        public int LeastDifficulty { get => Get(CityData, LeastDifficultyAt); private set => Set(CityData, LeastDifficultyAt, value); }
+
+        public void ChangeDifficulty(int level)
+        {
+            Difficulty      = level;
+            LeastDifficulty = Math.Min(LeastDifficulty, Difficulty);
+        }
+
+        private void StartWith(int difficulty)
+        {
+            Difficulty      = difficulty;
+            LeastDifficulty = Difficulty;
+            Kingdom         = FirstKingdom[Difficulty];
+        }
+
         internal static int MoneyOn(int difficulty, int usual) => usual * MoneyPercents[Math.Clamp(difficulty, 0, MoneyPercents.Length - 1)] / 100;
         private const int UsualDifficulty = 2;
         // The message that opens each of these missions was shown.
@@ -247,8 +272,8 @@ namespace Pharaoh.Core.GameData
             if (From(file) is not { } city) return null;
 
             city.Family.Start(savings);
-            city.Kingdom = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
-            city.Funds   = MoneyOn(difficulty, city.Funds);
+            city.StartWith(difficulty);
+            city.Funds = MoneyOn(difficulty, city.Funds);
             if (city.Permissions.IsFirstMission) // the file comes with every lesson already given
             {
                 Array.Clear(file[Lessons]);
@@ -308,7 +333,7 @@ namespace Pharaoh.Core.GameData
             if (From(file) is not { } city) return null;
 
             city.Family.Start(savings: 0);
-            city.Kingdom    = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
+            city.StartWith(difficulty);
             city.Funds      = MoneyOn(difficulty, city.Scenario.Funds);
             city.Accounts.SetBalance(city.Funds);
             city.Population = 0;

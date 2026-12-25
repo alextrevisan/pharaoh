@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// How people feel, from 0 to 100. Twice a month every house feels better or worse with the food it has, the jobs,
     /// the taxes and the wages of the city. While the city is small they are always content.
     /// </summary>
-    internal class Mood(CityScene scene, TaxTolerance taxes, int difficulty)
+    internal class Mood(CityScene scene, TaxTolerance taxes)
     {
         /// <summary>The days when it changes.</summary>
         public const int FirstDay = 0, SecondDay = 8;
@@ -30,6 +30,8 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        public TaxTolerance Taxes { get; set; } = taxes;
+
         /// <summary>The line of a warning about how people feel or why.</summary>
         public event Action<int>? Warned;
 
@@ -37,9 +39,9 @@ namespace Pharaoh.Core.Simulation
         {
             var houses = _city.Buildings().Where(b => b.IsHouse).ToArray();
             bool isTown  = _city.Population >= Town;
-            int start    = Starts[Math.Clamp(difficulty, 0, Starts.Length - 1)];
+            int start    = Starts[_city.Difficulty];
             int ofJobs   = isTown ? OfJobs(_city.Unemployment) : 0;
-            int ofTaxes  = isTown ? taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
+            int ofTaxes  = isTown ? Taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
             int ofWages  = isTown ? OfWages(_city[PeopleFact.Wages] - _city[PeopleFact.UsualWages]) : 0;
             int ofSlums  = _city.IsTimeForSlums ? OfSlums(houses) : 0;
             _city.IsTimeForSlums = !_city.IsTimeForSlums;

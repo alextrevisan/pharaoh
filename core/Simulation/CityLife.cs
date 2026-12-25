@@ -72,7 +72,6 @@ namespace Pharaoh.Core.Simulation
         private readonly Fleets _fleets;
         private int _monthsWithoutComplaint;
 
-        private const int NormalDifficulty = 2;
         private static readonly int[] Milestones = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000];
         private const int FirstMilestone = 101, EmployeesNeeded = 136, CityLost = 311, MonthsBetweenComplaints = 6; // the first two are messages
 
@@ -103,7 +102,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
         /// </summary>
-        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty, TaxTolerance? taxes = null, FigureModels? figures = null)
+        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, TaxTolerance? taxes = null, FigureModels? figures = null)
         {
             _city  = city;
             _map   = city.Map;
@@ -112,9 +111,9 @@ namespace Pharaoh.Core.Simulation
             _growth      = new HouseGrowth(_scene);
             _immigration = new Immigration(_scene, walking, _growth);
             _immigration.Warned += line => Warned?.Invoke(line);
-            _mood        = new Mood(_scene, taxes ?? TaxTolerance.None, difficulty);
+            _mood        = new Mood(_scene, taxes ?? TaxTolerance.None);
             _mood.Warned += line => Warned?.Invoke(line);
-            _crime       = new Crime(_scene, walking, difficulty);
+            _crime       = new Crime(_scene, walking);
             _crime.Warned += line => Warned?.Invoke(line);
             _combat      = new Combat(_scene, walking, figures ?? FigureModels.Default);
             _army        = new Army(_scene, walking, _combat);
@@ -123,7 +122,8 @@ namespace Pharaoh.Core.Simulation
             _army.Guard  = _sentries.Send;
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
-            _invasions   = new Invasions(_scene, walking, _combat, _fires, difficulty);
+            _invasions   = new Invasions(_scene, walking, _combat, _fires);
+            _invasions.Razing += _crime.Plunder;
             _fleets      = new Fleets(_scene, walking, _combat, _invasions);
             _services    = new Services(_scene, walking, _fires);
             _desirability = new Desirability(_scene);
@@ -138,7 +138,7 @@ namespace Pharaoh.Core.Simulation
             _monuments   = new Monuments(_scene, walking, _storage);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _flood.HarvestTime += _farming.Harvest;
-            _finance     = new Finance(_scene, difficulty);
+            _finance     = new Finance(_scene);
             _finance.Announced += message => Announced?.Invoke(message);
             _trade       = new Trade(_scene, _storage);
             _caravans    = new Caravans(_scene, walking, _storage, _trade);
@@ -162,7 +162,7 @@ namespace Pharaoh.Core.Simulation
             _health.Struck += (disaster, type) => Struck?.Invoke(disaster, type);
             _health.Killed += () => Teach(Lesson.Health);
             _health.Warned += line => Warned?.Invoke(line);
-            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health, difficulty);
+            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health);
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
@@ -444,6 +444,14 @@ namespace Pharaoh.Core.Simulation
             || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 && HasOther(building) || building.Progress > 0));
 
         private static bool HasOther(Building building) => building.Type != BuildingCatalog.Brickworks || building.OtherGoods > 0;
+
+        /// <summary>Goes on with the tables of another level of difficulty.</summary>
+        public void UseTables(BuildingModels models, TaxTolerance taxes, FigureModels figures)
+        {
+            _scene.Models  = models;
+            _mood.Taxes    = taxes;
+            _combat.Models = figures;
+        }
 
         /// <summary>What the taxes of the whole year should come to.</summary>
         public int ExpectedTaxes => _finance.ExpectedTaxes();

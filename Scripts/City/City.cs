@@ -54,6 +54,7 @@ public partial class City : Node2D
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
 		GetNode<CityHover>("%Hover").IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
 		_interface.NewGame        += Leave;
+		_interface.DifficultyChosen += ChangeDifficulty;
 		_interface.Replay         += () => GameLauncher.Start(this, Again());
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
@@ -72,7 +73,7 @@ public partial class City : Node2D
 
 	private void SetUpConstruction()
 	{
-		_models = BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(SettingsManager.Instance.Difficulty)));
+		_models = ReadModels();
 		_construction = new Construction(Map, _models, Game) { FertilityAt = Game.FertilityAt };
 		_construction.Changed += Redraw;
 
@@ -146,11 +147,24 @@ public partial class City : Node2D
 
 	private void Offer() => _interface.Offer(_life.Allows, type => _models[type].Cost);
 
+	// Each level of difficulty has its own tables.
+	private static BuildingModels ReadModels() => BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(Game.Difficulty)));
+	private static TaxTolerance ReadTaxTolerance() => TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(Game.Difficulty)));
+	private static FigureModels ReadFigureModels() => FigureModels.Parse(GameFolder.ReadText(FigureModels.FileFor(Game.Difficulty)));
+
+	private void ChangeDifficulty()
+	{
+		Game.ChangeDifficulty(SettingsManager.Instance.Difficulty);
+		_models = ReadModels();
+		_construction.Models = _models;
+		_life.UseTables(_models, ReadTaxTolerance(), ReadFigureModels());
+		Offer();
+	}
+
 	private void SetUpLife()
 	{
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
-			difficulty: SettingsManager.Instance.Difficulty, taxes: TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(SettingsManager.Instance.Difficulty))),
-			figures: FigureModels.Parse(GameFolder.ReadText(FigureModels.FileFor(SettingsManager.Instance.Difficulty))));
+			taxes: ReadTaxTolerance(), figures: ReadFigureModels());
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
@@ -332,7 +346,7 @@ public partial class City : Node2D
 
 	private void Win()
 	{
-		var result = Victory.ResultOf(Game, SettingsManager.Instance.Difficulty);
+		var result = Victory.ResultOf(Game);
 		if (Request is StartMap) Leave(); // a standalone map is not part of the family history
 		else
 		{
