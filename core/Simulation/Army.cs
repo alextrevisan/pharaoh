@@ -18,7 +18,7 @@ namespace Pharaoh.Core.Simulation
         private const int NearbyReach = 6, FarReach = 20, StepsToTryAgain = 10;
         private const int Frightened = 20, MoraleChange = 5, MonthsAway = 3, HealedPerDay = 2;
 
-        private const int Academy = 94, AcademyExperience = 25, MostExperience = 100;
+        private const int AcademyExperience = 25, MostExperience = 100;
         private const int WeaponsPerSoldier = 100;
 
         // Lines of the warnings.
@@ -131,7 +131,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(next.SoldierType, recruiter.Road, ToFort) is not { } soldier) return;
             (soldier.Company, soldier.IsAtRest, soldier.Direction) = (next.Id, true, 4);
             if (next.Wanted == Recruit.Infantryman) recruiter.Goods -= WeaponsPerSoldier;
-            if (next.Wanted == Recruit.Charioteer) recruiter.Chariots -= WeaponsPerSoldier;
+            if (next.Wanted == Recruit.Charioteer) recruiter.OtherGoods -= WeaponsPerSoldier;
             bool isTaught = ClosestAcademy(_city.Building(next.Fort)) is { } academy && walking.Head(soldier, academy.Road);
             if (isTaught) soldier.Action = ToAcademy;
             Recount();
@@ -150,7 +150,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>One with all its teachers.</summary>
         private Building? ClosestAcademy(Building fort) =>
-            _city.Buildings().Where(b => b.Type == Academy && b.HasRoad && b.Workers >= scene.Models[Academy].Employees)
+            _city.Buildings().Where(b => b.Type == BuildingCatalog.Academy && b.HasRoad && b.Workers >= scene.Models[BuildingCatalog.Academy].Employees)
                 .OrderBy(b => Distance(b, fort)).Select(b => (Building?)b).FirstOrDefault();
 
         private static int Distance(Building one, Building other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
@@ -159,7 +159,7 @@ namespace Pharaoh.Core.Simulation
         {
             Recruit.Archer      => true, // they bring their own bows
             Recruit.Infantryman => recruiter.Goods >= WeaponsPerSoldier,
-            Recruit.Charioteer  => recruiter.Chariots >= WeaponsPerSoldier,
+            Recruit.Charioteer  => recruiter.OtherGoods >= WeaponsPerSoldier,
             _                   => false,
         };
 

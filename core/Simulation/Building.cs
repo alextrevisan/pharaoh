@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14, StrawLevel = 13;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -52,7 +52,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Number of its storage orders, or zero.</summary>
         public byte Orders         { get => Record[193]; set => Record[193] = value; }
         /// <summary>Of a workshop: someone is on the way with material.</summary>
-        public bool IsExpecting    { set => Record[260] = value ? (byte)1 : (byte)0; }
+        /// <summary>Someone is bringing one of the things it needs.</summary>
+        public void Expect(int resource, bool isComing) => Record[resource == BuildingCatalog.OtherSupplyOf(Type) ? 262 : 260] = isComing ? (byte)1 : (byte)0;
         /// <summary>Of a farm: a peasant works there, and for how many days more.</summary>
         public bool IsWorked       { set => Record[166] = value ? (byte)1 : (byte)0; }
         public byte DaysOfWork     { get => Record[167]; set => Record[167] = value; }
@@ -94,6 +95,8 @@ namespace Pharaoh.Core.Simulation
         public int Side            { get => Record[170]; set => Record[170] = (byte)value; }
         public bool HasRiver       { get => Record[53] != 0; set => Record[53] = value ? (byte)1 : (byte)0; }
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
+        /// <summary>Of a grain farm: who takes the straw away, or zero.</summary>
+        public int StrawMan        { get => (ushort)Get(182); set => Set(182, value); }
         /// <summary>Of a wharf: the boat that a shipwright made for it, which should be the one there, and what a fishing one brought.</summary>
         public int OrderedBoat     { get => (ushort)Get(182); set => Set(182, value); }
         public bool HasCatch       { get => Record[50] != 0; set => Record[50] = value ? (byte)1 : (byte)0; }
@@ -115,8 +118,15 @@ namespace Pharaoh.Core.Simulation
         public byte DaysToBoat     { get => Record[50]; set => Record[50] = value; }
         /// <summary>Of a fort: the type of its soldiers, and the number of the company.</summary>
         public int Soldiers        { get => Get(18); set => Set(18, value); }
-        /// <summary>Of a recruiter. The weapons it keeps count as goods.</summary>
-        public int Chariots        { get => Get(204); set => Set(204, value); }
+        /// <summary>What is there of the second thing it needs: straw for bricks, or the chariots of a recruiter, whose weapons count as goods.</summary>
+        public int OtherGoods      { get => Get(204); set => Set(204, value); }
+        /// <summary>What a workplace has of one of the things it needs.</summary>
+        public int StockOf(int resource) => resource == BuildingCatalog.OtherSupplyOf(Type) ? OtherGoods : Goods;
+        public void Store(int resource, int amount)
+        {
+            if (resource == BuildingCatalog.OtherSupplyOf(Type)) OtherGoods += amount;
+            else Goods += amount;
+        }
         public int Company         { get => Get(80); set => Set(80, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
@@ -278,6 +288,12 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.ScribalSchool) Level = SchoolLevel;
             if (type == BuildingCatalog.Weaponsmith) Level = WeaponsmithLevel;
             if (type == BuildingCatalog.Weaver) Level = WeaverLevel;
+            if (type == BuildingCatalog.ChariotMaker) Level = ShipwrightLevel;
+            if (type == BuildingCatalog.Brickworks)
+            {
+                Level = PotterLevel;
+                Set(206, StrawLevel);
+            }
             if (type == BuildingCatalog.Jeweler) Level = JewelerLevel;
             if (type == BuildingCatalog.Shipwright) Level = ShipwrightLevel;
             if (type == BuildingCatalog.Recruiter)

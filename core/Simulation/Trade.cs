@@ -127,9 +127,9 @@ namespace Pharaoh.Core.Simulation
                 Papyrus => kept.Papyrus,
                 Luxuries => kept.Luxuries,
                 Bricks => KeptToBuild,
-                _ when _city.Buildings().Count(b => b.Workers > 0 && BuildingCatalog.MaterialOf(b.Type) == resource) is > 0 and var shops
+                _ when _city.Buildings().Count(b => b.Workers > 0 && BuildingCatalog.Uses(b.Type, resource)) is > 0 and var shops
                     => (shops + 1) * KeptPerWorkshop,
-                _ => BuildingCatalog.All.Any(kind => BuildingCatalog.MaterialOf(kind.Type) == resource) ? KeptPerWorkshop : KeptOfOthers,
+                _ => BuildingCatalog.All.Any(kind => BuildingCatalog.Uses(kind.Type, resource)) ? KeptPerWorkshop : KeptOfOthers,
             };
         }
     }

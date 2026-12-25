@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
             [], [], [],
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
                 BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(194), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
-            [Menu(RawMaterials, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine, BuildingCatalog.GemMine, BuildingCatalog.ClayPit, BuildingCatalog.ReedGatherer, 108, BuildingCatalog.GraniteQuarry), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(204), One(BuildingCatalog.Shipwright),
+            [Menu(RawMaterials, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine, BuildingCatalog.GemMine, BuildingCatalog.ClayPit, BuildingCatalog.ReedGatherer, BuildingCatalog.WoodCutter, BuildingCatalog.GraniteQuarry), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.Shipwright),
                 Menu(Guilds, 177, BuildingCatalog.BricklayersGuild, 179)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard), One(BuildingCatalog.Dock)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35), One(BuildingCatalog.FestivalSquare)],
@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge, BuildingCatalog.Ferry), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
-            [Menu(Defenses, BuildingCatalog.Wall, BuildingCatalog.Tower, BuildingCatalog.Gatehouse), One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205), One(BuildingCatalog.WarshipWharf), One(BuildingCatalog.TransportWharf)],
+            [Menu(Defenses, BuildingCatalog.Wall, BuildingCatalog.Tower, BuildingCatalog.Gatehouse), One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(BuildingCatalog.Academy), One(BuildingCatalog.Weaponsmith), One(BuildingCatalog.ChariotMaker), One(BuildingCatalog.WarshipWharf), One(BuildingCatalog.TransportWharf)],
         ];
 
         /// <summary>The entries of a category that the city may build now.</summary>

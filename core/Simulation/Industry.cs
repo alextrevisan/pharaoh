@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction FromYard = (FigureAction)9, BackToYard = (FigureAction)11, ToGetFood = (FigureAction)12, BackWithFood = (FigureAction)13,
             ToGetGoods = (FigureAction)14, BackWithGoods = (FigureAction)15;
         private const int StepsBetweenTries = 30;
-        private const int MostMaterial = 200;
+        private const int MostMaterial = 200, StrawPerLoad = 25;
         private const int MostMoved = 400; // between stores
 
         /// <summary>Someone who takes things from a storage yard or granary to where they are needed, or brings them.</summary>
@@ -36,7 +36,8 @@ namespace Pharaoh.Core.Simulation
         public static bool Has(Building building) =>
             BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
-                or BuildingCatalog.FishingWharf or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.Weaver or BuildingCatalog.Jeweler;
+                or BuildingCatalog.FishingWharf or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
+                or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
@@ -47,10 +48,11 @@ namespace Pharaoh.Core.Simulation
             {
                 var maker = each;
                 bool isWorkshop = BuildingCatalog.MaterialOf(maker.Type) != null;
-                if (isWorkshop && maker.Goods < Carts.Load) continue;
+                bool usesStraw = maker.Type == BuildingCatalog.Brickworks;
+                if (isWorkshop && maker.Goods < Carts.Load || usesStraw && maker.OtherGoods < StrawPerLoad) continue;
                 int full = ProgressFor(maker.Type);
                 maker.Progress = Math.Min(full, maker.Progress + maker.Workers);
-                bool isGathered = maker.Type == BuildingCatalog.ReedGatherer; // the loads come from the marsh, not from the work here
+                bool isGathered = maker.Type is BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter; // the loads come from outside, not from the work here
                 if ((isGathered ? maker.Goods < Carts.Load : maker.Progress < full) || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;
                 if (isGathered)
                 {
@@ -59,26 +61,40 @@ namespace Pharaoh.Core.Simulation
                 }
                 maker.Progress = 0;
                 if (isWorkshop) maker.Goods -= Carts.Load;
+                if (usesStraw) maker.OtherGoods -= StrawPerLoad;
             }
         }
 
         public bool SendLoad(Building from, int amount)
         {
-            if (walking.Appear(Carts.Man, from.Road, Waiting) is not { } man) return false;
-            from.Walker   = man.Id;
+            if (Send(from, from.Output, amount) is not { } man) return false;
+            from.Walker = man.Id;
+            return true;
+        }
+
+        /// <summary>The straw of a grain farm goes by itself, a load for each harvest.</summary>
+        public void SendStraw(Building farm)
+        {
+            if (farm.StrawMan == 0 && Send(farm, BuildingCatalog.Straw, Carts.Load) is { } man) farm.StrawMan = man.Id;
+        }
+
+        private Figure? Send(Building from, int resource, int amount)
+        {
+            if (walking.Appear(Carts.Man, from.Road, Waiting) is not { } man) return null;
             man.Building  = from.Id;
-            man.Resource  = (byte)from.Output;
+            man.Resource  = (byte)resource;
             man.Amount    = amount;
             man.Direction = 4;
             man.Image     = Carts.ManImage + man.Direction;
             Carts.Show(man);
-            return true;
+            return man;
         }
 
         public void Move(Figure man)
         {
             var home = _city.Building(man.Building);
-            if (!home.InUse || home.Walker != man.Id)
+            bool isWithStraw = home.Type == BuildingCatalog.GrainFarm && home.StrawMan == man.Id;
+            if (!home.InUse || home.Walker != man.Id && !isWithStraw)
             {
                 Forget(man);
                 _city.DeleteFigure(man);
@@ -112,7 +128,8 @@ namespace Pharaoh.Core.Simulation
                     return;
                 }
             }
-            home.Walker = 0;
+            if (isWithStraw) home.StrawMan = 0;
+            else home.Walker = 0;
             _city.DeleteFigure(man);
         }
 
@@ -128,15 +145,18 @@ namespace Pharaoh.Core.Simulation
                 if (scene.Nearest(man.At, _city.Buildings().Where(fits)) is not { } to || !walking.Head(man, to.Road, onRoads: true)) return false;
                 man.Target = to.Id;
                 man.Action = action;
-                if (action == ToWorkshop) to.IsExpecting = true;
+                if (action == ToWorkshop) to.Expect(resource, true);
                 return true;
             }
         }
 
         private bool Needs(Building workshop, int material) =>
-            BuildingCatalog.SupplyOf(workshop.Type) == material && workshop.Goods < MostMaterial && !IsExpected(workshop);
+            Takes(workshop, material) && workshop.StockOf(material) < MostMaterial && !IsExpected(workshop, material);
 
-        private bool IsExpected(Building workshop) => _city.Figures().Any(f => f.Target == workshop.Id
+        private static bool Takes(Building workshop, int material) =>
+            BuildingCatalog.SupplyOf(workshop.Type) == material || BuildingCatalog.OtherSupplyOf(workshop.Type) == material;
+
+        private bool IsExpected(Building workshop, int material) => _city.Figures().Any(f => f.Target == workshop.Id && f.Resource == material
             && f is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard });
 
         /// <summary>
@@ -161,7 +181,7 @@ namespace Pharaoh.Core.Simulation
                     if (storage.StockOf(store, resource) >= Carts.Load && scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, resource))) is { } workshop
                         && Take(store, resource, Carts.Load, workshop))
                     {
-                        workshop.IsExpecting = true;
+                        workshop.Expect(resource, true);
                         return;
                     }
                     if (resource <= Building.FoodKinds && orders?[resource] != StorageOrder.Get && TakeToStore(store, resource, b => b.Type == BuildingCatalog.Granary)) return;
@@ -256,9 +276,9 @@ namespace Pharaoh.Core.Simulation
 
         private void Deliver(Figure man, Building workshop)
         {
-            if (!workshop.InUse || BuildingCatalog.SupplyOf(workshop.Type) != man.Resource) return;
-            workshop.IsExpecting = false;
-            workshop.Goods      += man.Amount;
+            if (!workshop.InUse || !Takes(workshop, man.Resource)) return;
+            workshop.Expect(man.Resource, false);
+            workshop.Store(man.Resource, man.Amount);
             man.Amount           = 0;
             Supplied?.Invoke(workshop.Type);
         }
@@ -266,7 +286,7 @@ namespace Pharaoh.Core.Simulation
         private void Forget(Figure man)
         {
             var target = _city.Building(man.Target);
-            if (man is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard } && target.InUse) target.IsExpecting = false;
+            if (man is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard } && target.InUse) target.Expect(man.Resource, false);
         }
 
         private void Unload(Figure man)

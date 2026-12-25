@@ -422,7 +422,7 @@ namespace Pharaoh.Core.GameData
             _refusal = Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
                 : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
                 : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
-                : (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+                : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
                 : BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
             if (kind.Site == Site.River)

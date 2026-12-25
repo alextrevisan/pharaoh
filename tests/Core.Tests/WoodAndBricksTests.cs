@@ -1,0 +1,199 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+
+namespace Core.Tests;
+
+public class WoodAndBricksTests
+{
+    private const int Size = 40, Road = 1022, Sand = 321;
+    private const int FirstTree = 1367, FirstCut = 1431;
+
+    private static readonly BuildingModels Models = BuildingModels.Parse(
+        "108,Wood Cutter,{,75,-2,1,1,2,8,0,0,0,0,}\n204,Brickworks,{,80,-3,1,1,3,12,0,0,0,0,}\n205,Chariot Maker,{,250,-6,1,1,4,30,0,0,0,0,}\n"
+        + "72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,0,0,0,0,}\n95,Recruiter,{,150,-6,1,1,3,10,0,0,0,0,}\n");
+
+    private readonly SavedCity _city;
+    private readonly CityLife _life;
+    private readonly Construction _construction;
+    private CityMap Map => _city.Map;
+
+    /// <summary>An empty city with a road along row 10 and woods of 5x5 cells below it.</summary>
+    public WoodAndBricksTests()
+    {
+        var file = SaveFile.Create();
+        file.Mission = SaveFile.NoMission;
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[75], (short)-100);
+        BitConverter.TryWriteBytes(file[75].AsSpan(910), (short)10);
+        BitConverter.TryWriteBytes(file[37], -100);
+        int border = (CityMap.GridSize - Size) / 2;
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int cell = (y + border) * CityMap.GridSize + x + border;
+                bool isTree = x is >= 20 and < 25 && y is >= 13 and < 18;
+                BitConverter.TryWriteBytes(file[7].AsSpan(cell * 4), 14253 + (y == 10 ? Road : isTree ? FirstTree : Sand));
+                file[8][cell] = CityMap.SingleCell;
+                BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : isTree ? Terrain.Tree : Terrain.Groundwater));
+                if (isTree) file[144][cell] = Gathering.Grown;
+            }
+        _city = SavedCity.From(file)!;
+        _city.Funds = 30000;
+        _life = new CityLife(_city, Models, seed: 1);
+        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.IsOccupied, HasBuilding = _life.HasBuilding };
+        _construction.Settled += _life.OnBuilt;
+    }
+
+    private BuildResult Build(int type, int x, int y)
+    {
+        _construction.Preview(BuildTool.For(BuildingCatalog.Find(type)!), (x, y), (x, y));
+        return _construction.Commit();
+    }
+
+    private Building Only(int type) => _city.Buildings().Single(b => b.Type == type);
+
+    /// <summary>Days go by, and every workplace has all its workers.</summary>
+    private void Days(int days, Action? each = null)
+    {
+        for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+        {
+            foreach (var building in _city.Buildings().Where(b => b.InUse && Models[b.Type].Employees > 0))
+            {
+                var workplace = building;
+                (workplace.Workers, workplace.FireRisk, workplace.DamageRisk) = (Models[building.Type].Employees, 0, 0);
+            }
+            _life.Advance();
+            each?.Invoke();
+        }
+    }
+
+    private void BuildYard(int x, int y)
+    {
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.StorageYard, x, y));
+        _city.RemoveOrders(Only(BuildingCatalog.StorageYard));
+    }
+
+    [Fact]
+    public void WoodCuttersBringWoodFromTheTrees()
+    {
+        Assert.Equal(BuildResult.WrongSite, Build(BuildingCatalog.WoodCutter, 5, 11));
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
+        BuildYard(10, 11);
+
+        int mostOut = 0;
+        bool wasCutting = false;
+        Days(48, () =>
+        {
+            var cutters = _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray();
+            mostOut = Math.Max(mostOut, cutters.Length);
+            wasCutting |= cutters.Any(f => (int)f.Action == 10 && (Map.TerrainAt(f.At.X, f.At.Y) & Terrain.Tree) != 0);
+        });
+
+        Assert.Equal(3, mostOut);
+        Assert.True(wasCutting);
+        Assert.True(_life.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.StockOf(BuildingCatalog.Wood)}");
+        // The trees remain, but have to grow again.
+        Assert.Equal(25, Trees().Count());
+        Assert.Contains(Trees(), at => _city.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
+
+        IEnumerable<(int X, int Y)> Trees() => from y in Enumerable.Range(0, Size) from x in Enumerable.Range(0, Size)
+            where (Map.TerrainAt(x, y) & Terrain.Tree) != 0 select (x, y);
+    }
+
+    [Fact]
+    public void TreesAreTallerDeepInTheWoods()
+    {
+        Assert.InRange(Woods.ImageFor(Map, 0, (20, 13), isGrown: true).Index, FirstTree, FirstTree + 7);
+        Assert.InRange(Woods.ImageFor(Map, 0, (21, 14), isGrown: true).Index, FirstTree + 8, FirstTree + 15);
+        Assert.InRange(Woods.ImageFor(Map, 0, (22, 15), isGrown: true).Index, FirstTree + 48, FirstTree + 55);
+        Assert.InRange(Woods.ImageFor(Map, 100, (20, 13), isGrown: true).Index, FirstTree + 32, FirstTree + 39);
+        Assert.InRange(Woods.ImageFor(Map, 100, (20, 13), isGrown: false).Index, FirstCut + 16, FirstCut + 23);
+    }
+
+    [Fact]
+    public void BricksTakeClayAndStraw()
+    {
+        Build(BuildingCatalog.Brickworks, 5, 11);
+        BuildYard(10, 11);
+        var works = Only(BuildingCatalog.Brickworks);
+        works.Goods = 200;
+        Days(10);
+        Assert.Equal(0, works.Progress);
+
+        works.OtherGoods = 100;
+        Days(48);
+        Assert.Equal((100, 75), (works.Goods, works.OtherGoods));
+        Days(20);
+        Assert.True(_life.StockOf(BuildingCatalog.Bricks) >= 100);
+    }
+
+    [Fact]
+    public void YardsSendBothMaterialsOfTheBricks()
+    {
+        Build(BuildingCatalog.Brickworks, 5, 11);
+        BuildYard(10, 11);
+        var storage = new Storage(new CityScene(_city, Models, new Random(1)));
+        storage.Add(Only(BuildingCatalog.StorageYard), 11, 400);
+        storage.Add(Only(BuildingCatalog.StorageYard), BuildingCatalog.Straw, 400);
+
+        Days(20);
+        var works = Only(BuildingCatalog.Brickworks);
+        Assert.True(works.Goods >= 100 && works.OtherGoods >= 75, $"{works.Goods} {works.OtherGoods}");
+    }
+
+    [Fact]
+    public void ChariotsAreMadeOfWoodForTheRecruiter()
+    {
+        Build(BuildingCatalog.ChariotMaker, 4, 11);
+        Build(BuildingCatalog.Recruiter, 12, 11);
+        Only(BuildingCatalog.ChariotMaker).Goods = 100;
+        Days(30);
+        Assert.Equal(100, Only(BuildingCatalog.Recruiter).OtherGoods);
+        Assert.Equal(0, Only(BuildingCatalog.Recruiter).Goods);
+    }
+
+    [Fact]
+    public void OneAcademyIsEnough()
+    {
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Academy, 4, 11));
+        Assert.Equal(BuildResult.OnlyOne, Build(BuildingCatalog.Academy, 12, 11));
+        Days(1);
+        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(135, 3)));
+    }
+
+    [Fact]
+    public void StrawOfTheHarvestGoesBesideTheGrain()
+    {
+        BuildYard(10, 11);
+        var farm = _city.NewBuilding()!.Value;
+        farm.Create(BuildingCatalog.GrainFarm, 3, 7, 3, Map);
+        (farm.Road, farm.EntryDistance) = ((5, 10), 1);
+        foreach (var at in CityScene.SquareFrom(farm))
+        {
+            _city.SetBuildingAt(at.X, at.Y, farm.Id);
+            Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
+        }
+        var scene = new CityScene(_city, Models, new Random(1));
+        new Industry(scene, new Walking(scene), new Storage(scene)).SendStraw(farm);
+        Assert.NotEqual(0, farm.StrawMan);
+
+        Days(20);
+        Assert.Equal(100, _life.StockOf(BuildingCatalog.Straw));
+        Assert.Equal(0, farm.StrawMan);
+    }
+
+    [Theory]
+    [InlineData(6, new[] { 1, 11 }, new int[0], false)]
+    [InlineData(12, new[] { 1, 11 }, new int[0], true)]
+    [InlineData(12, new[] { 11 }, new int[0], false)]
+    [InlineData(12, new[] { 11 }, new[] { 9 }, true)]
+    [InlineData(12, new[] { 1 }, new[] { 11 }, true)]
+    public void BrickworksNeedClayAndGrainOrStraw(int mission, int[] made, int[] bought, bool isAllowed)
+    {
+        var scenario = new byte[2000];
+        for (int flag = 1; flag < 46; flag++) scenario[1032 + flag * 2] = 1;
+        var permissions = new Permissions(scenario, new byte[26], mission, resources: new CityResources(made.ToHashSet(), bought.ToHashSet()));
+        Assert.Equal(isAllowed, permissions.Allows(BuildingCatalog.Brickworks));
+    }
+}

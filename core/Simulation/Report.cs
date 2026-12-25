@@ -57,6 +57,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
@@ -65,7 +66,7 @@ namespace Pharaoh.Core.Simulation
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
-            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, VaultsHold = 2, TaxRateOf = 1;
+            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, NoStraw = 12, StoredClay = 13, StoredStraw = 14, VaultsHold = 2, TaxRateOf = 1;
         // The button for the special orders.
         private static readonly Dictionary<int, int> OrderLines = new() { [BuildingCatalog.StorageYard] = 2, [BuildingCatalog.Granary] = 5, [BuildingCatalog.Bazaar] = 6 };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
@@ -278,11 +279,16 @@ namespace Pharaoh.Core.Simulation
             }
 
             int staffLine = staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine;
+            if (type == BuildingCatalog.Academy)
+            {
+                const int isIncomplete = 1, hasNobody = 2, teaches = 3;
+                return report with { Text = [Line(section, staff == 0 ? hasNobody : staff < 100 ? isIncomplete : teaches)] };
+            }
             if (type == BuildingCatalog.BricklayersGuild) return report with { Text = [Line(section, staffLine)] };
-            if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer)
+            if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter)
                 return report with
                 {
-                    Text = [new ReportLine(new GameTextLine(section, type == BuildingCatalog.ReedGatherer ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
+                    Text = [new ReportLine(new GameTextLine(section, type != BuildingCatalog.HuntingLodge ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
                             { Resource = building.Output }, Line(section, staffLine)],
                 };
             if (type is not (BuildingCatalog.GoldMine or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.ClayPit) && BuildingCatalog.MaterialOf(type) == null)
@@ -292,8 +298,11 @@ namespace Pharaoh.Core.Simulation
             var work = new List<ReportLine> { new(new GameTextLine(section, ProductionIs), $"{percent}%", new GameTextLine(section, Complete)) };
             if (BuildingCatalog.MaterialOf(type) is { } material)
             {
-                work.Add(new ReportLine(new GameTextLine(section, StoredMaterial), building.Goods, new GameTextLine(Units, 11)) { Resource = material });
+                work.Add(new ReportLine(new GameTextLine(section, type == BuildingCatalog.Brickworks ? StoredClay : StoredMaterial), building.Goods, new GameTextLine(Units, 11)) { Resource = material });
+                if (type == BuildingCatalog.Brickworks)
+                    work.Add(new ReportLine(new GameTextLine(section, StoredStraw), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Straw });
                 if (staff > 0 && building.Goods == 0 && building.Progress == 0) staffLine = NoMaterial;
+                else if (staff > 0 && type == BuildingCatalog.Brickworks && building.OtherGoods == 0) staffLine = NoStraw;
             }
             work.Add(Line(section, staffLine));
             return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
@@ -325,8 +334,8 @@ namespace Pharaoh.Core.Simulation
                 : scene.City.OwnCompanies().All(company => company.Wanted == Recruit.None) && !Sentries.WithoutGuard(scene.City).Any() ? noRequests
                 : (recruiter.Goods > 0 ? withWeapons : withoutWeapons) + pace;
             var stock = new ReportLine(recruiter.Goods / Carts.Load, new GameTextLine(section, weapons)) { Resource = BuildingCatalog.Weapons };
-            return recruiter.Chariots == 0 ? [stock, Line(section, line)]
-                : [stock, new ReportLine(recruiter.Chariots / Carts.Load, new GameTextLine(section, chariots)) { Resource = BuildingCatalog.Chariot }, Line(section, line)];
+            return recruiter.OtherGoods == 0 ? [stock, Line(section, line)]
+                : [stock, new ReportLine(recruiter.OtherGoods / Carts.Load, new GameTextLine(section, chariots)) { Resource = BuildingCatalog.Chariot }, Line(section, line)];
         }
 
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>

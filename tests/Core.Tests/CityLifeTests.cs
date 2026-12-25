@@ -662,7 +662,7 @@ public class CityLifeTests
             for (int x = 23; x < 26; x++)
             {
                 city.Map.SetCell(x, y, new CityCell(city.Map.NumberOf(new GameImage("Pharaoh_Terrain", GrownReeds)), CityMap.SingleCell, Terrain.Marsh));
-                city.SetReeds(x, y, Reeds.Grown);
+                city.SetGrowth(x, y, Gathering.Grown);
             }
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
@@ -682,13 +682,13 @@ public class CityLifeTests
         for (int i = 0; i < 40 * SavedCity.StepsPerDay; i++)
         {
             life.Advance();
-            mostOut = Math.Max(mostOut, city.Figures().Count(figure => figure.Type == Reeds.Gatherer));
+            mostOut = Math.Max(mostOut, city.Figures().Count(figure => figure.Type == Crop.Reeds.Gatherer));
         }
         var house = city.Buildings().Single(b => b.Type == BuildingCatalog.ReedGatherer);
         Assert.InRange(cut, 1, 9);
         Assert.InRange(mostOut, 1, 5);
         // One load went out with the man, who has nowhere to take it. The rest waits.
-        Assert.True(house.Goods + Carts.Load >= (cut - mostOut) * Reeds.Load, $"{house.Goods} from {cut}");
+        Assert.True(house.Goods + Carts.Load >= (cut - mostOut) * Crop.Reeds.Load, $"{house.Goods} from {cut}");
         Assert.Equal(22, city.Figure(house.Walker).Resource);
     }
 
@@ -1038,11 +1038,12 @@ public class CityLifeTests
     public void ReedsGrowBack()
     {
         var (city, life, _) = MarshVillage();
-        city.SetReeds(23, 24, 0);
-        for (int i = 0; i < 20 * SavedCity.StepsPerDay; i++) life.Advance();
-        Assert.InRange(city.ReedsAt(23, 24), (byte)40, (byte)150);
-        for (int i = 0; i < 100 * SavedCity.StepsPerDay; i++) life.Advance();
-        Assert.Equal(Reeds.Grown, city.ReedsAt(23, 24));
+        city.SetGrowth(23, 24, 0);
+        for (int i = 0; i < 3 * SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.InRange(city.GrowthAt(23, 24), (byte)75, (byte)102);
+        // It only stops when it gets exactly to the end, which may take several turns.
+        for (int i = 0; i < 3000 * SavedCity.StepsPerDay && city.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
+        Assert.Equal(Gathering.Grown, city.GrowthAt(23, 24));
         Assert.InRange(city.Map.ImageAt(23, 24)!.Value.Index, GrownReeds, GrownReeds + 7);
     }
 

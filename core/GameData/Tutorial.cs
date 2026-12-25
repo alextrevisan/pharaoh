@@ -35,11 +35,13 @@ namespace Pharaoh.Core.GameData
         private readonly byte[] _scenario, _lessons;
         private readonly byte[]? _details;
         private readonly CityResources? _resources;
+        private const int FirstWithBrickworks = 7;
+        private readonly bool _isBeforeBrickworks;
 
         internal Permissions(byte[] scenario, byte[] lessons, int mission = 0, byte[]? details = null,
             CityResources? resources = null) =>
-            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission, IsFifthMission) =
-            (scenario, lessons, details, resources, mission == 1, mission == 2, mission == 4);
+            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission, IsFifthMission, _isBeforeBrickworks) =
+            (scenario, lessons, details, resources, mission == 1, mission == 2, mission == 4, mission is >= 0 and < FirstWithBrickworks);
 
         public bool IsSecondMission { get; }
         public bool IsThirdMission { get; }
@@ -105,7 +107,8 @@ namespace Pharaoh.Core.GameData
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
-            : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && (Makes(material) || _resources!.Bought.Contains(material))
+            : type == BuildingCatalog.Brickworks ? UsesStraw
+            : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && CanHave(material)
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
@@ -114,6 +117,12 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Everything, if there is no list of what the city makes.</summary>
         private bool Makes(int resource) => _resources == null || _resources.Made.Contains(resource);
+
+        /// <summary>The city makes it or may buy it.</summary>
+        private bool CanHave(int resource) => Makes(resource) || _resources!.Bought.Contains(resource);
+
+        /// <summary>There is something to do with the straw that comes with the grain. In the first missions there is not, even if the city could have it.</summary>
+        internal bool UsesStraw => !_isBeforeBrickworks && CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Brickworks)!.Value) && (CanHave(BuildingCatalog.Straw) || Makes(BuildingCatalog.ResourceOf(BuildingCatalog.GrainFarm)));
 
         private const int FirstMediumRank = 6, FirstLargeRank = 8;
         private int Rank => Scenario.RankAt + 2 <= _scenario.Length ? BitConverter.ToInt16(_scenario, Scenario.RankAt) : 0;
@@ -202,9 +211,9 @@ namespace Pharaoh.Core.GameData
             Forts.Infantry              => 37,
             Forts.Archers               => 38,
             Forts.Charioteers           => 39,
-            94                          => 40,
+            BuildingCatalog.Academy     => 40,
             BuildingCatalog.Weaponsmith => 41,
-            205                         => 42,
+            BuildingCatalog.ChariotMaker => 42,
             _                           => null,
         };
     }

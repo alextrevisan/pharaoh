@@ -39,7 +39,7 @@ namespace Pharaoh.Core.GameData
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81;
-        private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
+        private const int Fertility = 135, Growth = 144, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
         private const int FirstComplex = 65;
@@ -455,9 +455,11 @@ namespace Pharaoh.Core.GameData
         public int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
         internal void SetFertility(int x, int y, int value) => File[Fertility][Map.GridCell(x, y)] = (byte)value;
 
-        /// <summary>How much the reeds of a marsh have grown, up to 255.</summary>
-        internal byte ReedsAt(int x, int y) => File[ReedGrowth][Map.GridCell(x, y)];
-        internal void SetReeds(int x, int y, byte value) => File[ReedGrowth][Map.GridCell(x, y)] = value;
+        /// <summary>How much the reeds or the tree of a cell have grown, up to 255.</summary>
+        internal byte GrowthAt(int x, int y) => File[Growth][Map.GridCell(x, y)];
+        internal void SetGrowth(int x, int y, byte value) => File[Growth][Map.GridCell(x, y)] = value;
+        /// <summary>How good the ground is for the trees and the grass, which is not the fertility of the floodplain.</summary>
+        internal byte LandAt(int x, int y) => File[Land][Map.GridCell(x, y)];
 
         /// <summary>The special orders of a building, or null if it has none.</summary>
         internal StorageOrders? OrdersOf(Building building) =>

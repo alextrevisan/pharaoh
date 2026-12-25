@@ -39,7 +39,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
         private readonly Shoals _shoals;
-        private readonly Reeds _reeds;
+        private readonly Gathering _reeds, _wood;
         private readonly Food _food;
         private readonly Fires _fires;
         private readonly Mining _mining;
@@ -127,7 +127,8 @@ namespace Pharaoh.Core.Simulation
             _desirability = new Desirability(_scene);
             _evolution   = new Evolution(_scene);
             _hunting     = new Hunting(_scene, walking);
-            _reeds       = new Reeds(_scene, walking);
+            _reeds       = new Gathering(_scene, walking, Crop.Reeds);
+            _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
             _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
@@ -259,7 +260,8 @@ namespace Pharaoh.Core.Simulation
                     case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
                     case Sentries.Sentry: _sentries.Move(figure); break;
                     case Hunting.Hunter: _hunting.Move(figure); break;
-                    case Reeds.Gatherer: _reeds.Move(figure); break;
+                    case var type when type == Crop.Reeds.Gatherer: _reeds.Move(figure); break;
+                    case var type when type == Crop.Trees.Gatherer: _wood.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
                     case Industry.YardMan: _industry.MoveYardMan(figure); break;
                     case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
@@ -317,6 +319,7 @@ namespace Pharaoh.Core.Simulation
                     _ferries.Work();
                     _farming.Grow();
                     _reeds.Grow();
+                    _wood.Grow();
                     _army.Update();
                     SendWalkers();
                     break;
@@ -416,7 +419,9 @@ namespace Pharaoh.Core.Simulation
             select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0);
 
         private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) && (building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
-            || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 || building.Progress > 0));
+            || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 && HasOther(building) || building.Progress > 0));
+
+        private static bool HasOther(Building building) => building.Type != BuildingCatalog.Brickworks || building.OtherGoods > 0;
 
         /// <summary>What the taxes of the whole year should come to.</summary>
         public int ExpectedTaxes => _finance.ExpectedTaxes();
@@ -440,7 +445,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The mission lets the city make it, now or after a lesson.</summary>
         public bool CanMake(int resource) =>
-            BuildingCatalog.All.Any(kind => BuildingCatalog.ResourceOf(kind.Type) == resource && _city.Permissions.WillAllow(kind.Type));
+            BuildingCatalog.All.Any(kind => BuildingCatalog.Makes(kind.Type, resource) && _city.Permissions.WillAllow(kind.Type)) && (resource != BuildingCatalog.Straw || _city.Permissions.UsesStraw);
 
         /// <summary>What the storage yards have of it.</summary>
         public int StockOf(int resource) => _storage.StockOf(resource);
@@ -599,10 +604,8 @@ namespace Pharaoh.Core.Simulation
         {
             if (building.Type == BuildingCatalog.Bazaar) _city.AddOrders(building, null);
             if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
-            _city.AddOrders(building, BuildingCatalog.All.Where(kind => _city.Permissions.WillAllow(kind.Type))
-                .Select(kind => BuildingCatalog.ResourceOf(kind.Type))
-                .Concat(Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource)))
-                .Where(resource => resource != 0 && resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
+            _city.AddOrders(building, Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource) || CanMake(resource))
+                .Where(resource => resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
         }
 
         private void FindRoads()
@@ -629,6 +632,7 @@ namespace Pharaoh.Core.Simulation
                 _services.Send(building);
                 _hunting.Send(building);
                 _reeds.Send(building);
+                _wood.Send(building);
                 _food.Send(building);
                 _entertainment.Send(building);
                 _farming.Send(building);

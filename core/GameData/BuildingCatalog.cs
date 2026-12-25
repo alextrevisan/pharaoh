@@ -36,6 +36,7 @@ namespace Pharaoh.Core.GameData
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
             Wall = 169, Tower = 173, Gatehouse = 202,
+            WoodCutter = 108, Brickworks = 204, ChariotMaker = 205, Academy = 94,
             CopperMine = 217, GemMine = 162, GraniteQuarry = 216, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
@@ -60,7 +61,7 @@ namespace Pharaoh.Core.GameData
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
             Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29;
-        public const int Weapons = 10, Wood = 20, Chariot = 28;
+        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -87,6 +88,9 @@ namespace Pharaoh.Core.GameData
             ReedGatherer => Reeds,
             PapyrusMaker => Papyrus,
             Weaponsmith  => Weapons,
+            WoodCutter   => Wood,
+            Brickworks   => Bricks,
+            ChariotMaker => Chariot,
             _            => 0,
         };
 
@@ -103,6 +107,8 @@ namespace Pharaoh.Core.GameData
             Weaponsmith => Copper,
             Weaver  => Flax,
             Jeweler => Gems,
+            Brickworks => Clay,
+            ChariotMaker => Wood,
             _       => null,
         };
 
@@ -111,6 +117,12 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
         public static int? SupplyOf(int type) => type switch { Recruiter => Weapons, Shipwright => Wood, _ => MaterialOf(type) };
+        /// <summary>The second thing that some of them need.</summary>
+        public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, _ => null };
+
+        /// <summary>Grain comes with straw.</summary>
+        public static bool Makes(int type, int resource) => ResourceOf(type) == resource || type == GrainFarm && resource == Straw;
+        public static bool Uses(int type, int resource) => MaterialOf(type) == resource || type == Brickworks && resource == Straw;
 
         /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
         public static int? GodOf(int type) => type switch
@@ -153,17 +165,17 @@ namespace Pharaoh.Core.GameData
             General(188, 5, 800, Sector.Government, Site.Groundwater),
             General(LastPalace, 6, 807, Sector.Government, Site.Groundwater),
             General(FirstMansion, 3, 1120), General(78, 4, 1133), General(LastMansion, 5, 1146),
-            General(108, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),
+            General(WoodCutter, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),
             General(ReedGatherer, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(GemMine, 2, 927, Sector.Industry, Site.NearRock), General(CopperMine, 2, 930, Sector.Industry, Site.NearOre),
             General(GraniteQuarry, 2, 925, Sector.Industry, Site.NearRock),
             General(Brewery, 2, 1014, Sector.Industry), General(Weaver, 2, 945, Sector.Industry),
             General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
-            General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
+            General(PapyrusMaker, 2, 978, Sector.Industry), General(Brickworks, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
             Monumental(Mastaba.Small), Monumental(Mastaba.Medium),
-            General(Weaponsmith, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
-            General(94, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
+            General(Weaponsmith, 2, 1027, Sector.Military), General(ChariotMaker, 4, 901, Sector.Military),
+            General(Academy, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
             General(Wall, 1, Walls.Alone.Index), General(Tower, 2, 2338, Sector.Military, Site.ThickWall), General(Gatehouse, GameData.Gatehouse.TowerSize, 2332),
             General(Forts.Infantry, Forts.Size, Forts.Image.Index), General(Forts.Archers, Forts.Size, Forts.Image.Index), General(Forts.Charioteers, Forts.Size, Forts.Image.Index),
         ];
