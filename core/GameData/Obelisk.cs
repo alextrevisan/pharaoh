@@ -94,14 +94,19 @@ namespace Pharaoh.Core.GameData
         /// <summary>Someone works for a while in each place of a floor, and walks to the next one.</summary>
         internal static (int X, int Y, int? Side) Along((int X, int Y)[] floor, int step)
         {
-            const int working = 30, walking = 20, sides = 8;
+            const int working = 30, walking = 20;
             var (turn, passed) = (step / (working + walking) % floor.Length, step % (working + walking) - working);
             var (from, to) = (floor[turn], floor[(turn + 1) % floor.Length]);
             if (passed < 0) return (from.X, from.Y, null);
-            // Cells are twice as wide as they are high, and north is up and to the right.
-            int side = (int)Math.Round(Math.Atan2((to.Y - from.Y) * 2, to.X - from.X) / Math.Tau * sides) + 1;
-            return (from.X + (to.X - from.X) * passed / walking, from.Y + (to.Y - from.Y) * passed / walking, (side + sides) % sides);
+            return (from.X + (to.X - from.X) * passed / walking, from.Y + (to.Y - from.Y) * passed / walking, SideTo(to.X - from.X, to.Y - from.Y));
         }
+        /// <summary>The side to look to on the way to somewhere, given in pixels. Cells are twice as wide as they are high, and north is up and to the right.</summary>
+        internal static int SideTo(int x, int y)
+        {
+            const int sides = 8;
+            return ((int)Math.Round(Math.Atan2(y * 2, x) / Math.Tau * sides) + 1 + sides) % sides;
+        }
+
         /// <summary>The side to look to while working there.</summary>
         public int SideOf(int task) => (IsForCarpenter(task) ? task : Tasks - 1 - task) % 2 == 0 ? 0 : 6;
     }

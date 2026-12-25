@@ -299,6 +299,8 @@ namespace Pharaoh.Core.Simulation
         public byte Ramp           { get => Record[89]; set => Record[89] = value; }
         /// <summary>While the ground is prepared, how far that has gone. Afterwards, one if the part is finished.</summary>
         public byte Stage          { get => Record[85]; set => Record[85] = value; }
+        /// <summary>Of the first piece of a sphinx: the tasks of its stage that are done, each one a bit.</summary>
+        public byte TasksDone      { get => Record[85]; set => Record[85] = value; }
         /// <summary>One bit for each cell whose ground is ready.</summary>
         public byte ReadyCells     { get => Record[91]; set => Record[91] = value; }
         /// <summary>Of the first part: the blocks that the whole monument still needs.</summary>

@@ -93,6 +93,7 @@ namespace Pharaoh.Core.Simulation
             if (BuildingCatalog.IsOfMonument(building.Type)) return AboutMonument(scene, building);
             if (Obelisk.OfType(building.Type) != null) return AboutObelisk(scene, building);
             if (building.Type == SunTemple.Type) return AboutSunTemple(scene, building);
+            if (building.Type == Sphinx.Type) return AboutSphinx(scene);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -417,6 +418,24 @@ namespace Pharaoh.Core.Simulation
             bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
         }
 
+        private static Report AboutSphinx(CityScene scene)
+        {
+            const int foreman = 12, noMasonsGuild = 14, noCarpentersGuild = 16, noMasons = 18, noCarpenters = 20, rough = 45, fine = 46, painting = 47, complete = 48;
+            const int fineFrom = 7, paintingFrom = 13;
+            var works = new Sphinxes(scene, new Walking(scene));
+            int stage = scene.City.SphinxStage;
+            int line  = stage >= Sphinx.Finished ? complete
+                : !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
+                : IsMissing(Monuments.Stonemason) ? noMasons
+                : IsMissing(Monuments.Carpenter) ? noCarpenters
+                : stage < fineFrom ? rough : stage < paintingFrom ? fine : painting;
+            return new Report(new GameTextLine(MonumentNames, Sphinx.Number), [Line(Foreman, line)], [Line(Foreman, foreman)]);
+
+            bool Has(int guild)        => scene.City.Buildings().Any(b => b.Type == guild);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+        }
+
         private static Report AboutSunTemple(CityScene scene, Building part)
         {
             const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noSandstone = 24,
@@ -449,7 +468,7 @@ namespace Pharaoh.Core.Simulation
             const int name = 12, noCamp = 13, noPeasants = 17;
             var storage   = new Storage(scene);
             var walking   = new Walking(scene);
-            var monuments = new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage)));
+            var monuments = new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, new Sleds(scene, walking, storage)), new Sphinxes(scene, walking));
             var buildings = scene.City.Buildings().ToArray();
             var door      = monuments.DoorOf(part);
             var plan      = monuments.PlanOf(door);

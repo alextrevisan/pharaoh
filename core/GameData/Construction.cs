@@ -184,6 +184,11 @@ namespace Pharaoh.Core.GameData
                 foreach (var cell in Gatehouse.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
                 yield break;
             }
+            if (tool.Kind?.Type == Sphinx.Type)
+            {
+                for (int i = 0; i < Sphinx.Pieces * Sphinx.PieceSize * Sphinx.PieceSize; i++) yield return (x + i / Sphinx.PieceSize, y + i % Sphinx.PieceSize);
+                yield break;
+            }
             if (tool.Kind?.Type == SunTemple.Type)
             {
                 foreach (var part in SunTemple.Parts)
@@ -538,6 +543,11 @@ namespace Pharaoh.Core.GameData
             {
                 if (WhyNoSunTemple?.Invoke() is { } reasonNot) _refusal = reasonNot;
                 else PlaceSunTemple(north);
+                return;
+            }
+            if (kind.Type == Sphinx.Type)
+            {
+                for (int i = 0; i < Sphinx.Pieces; i++) PutSquare((north.X + i * Sphinx.PieceSize, north.Y), Sphinx.PieceSize, Sphinx.OnSite(i), Terrain.Building);
                 return;
             }
             if (MonumentPlan.OfType(kind.Type) is { } plan)

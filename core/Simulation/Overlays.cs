@@ -227,7 +227,7 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> Marks()
         {
             if (IsWholeCity) yield break;
-            foreach (var building in _city.Buildings().Where(b => b.InUse && b.Previous == 0 && b.Type is not (FestivalSquare or SunTemple.Type) && !IsOfMonument(b.Type)))
+            foreach (var building in _city.Buildings().Where(b => b.InUse && b.Previous == 0 && b.Type is not (FestivalSquare or SunTemple.Type or Sphinx.Type) && !IsOfMonument(b.Type)))
             {
                 var marks = Current == Overlay.Problems ? IconsOf(building) : IsKept(building) || HeightOf(building) is not { } height ? [] : ColumnOf(building, height);
                 if (marks.Count > 0) yield return ((building.X, building.Y + building.Size - 1), marks);
@@ -297,7 +297,7 @@ namespace Pharaoh.Core.Simulation
 
         public Problem ProblemsOf(Building building)
         {
-            if (!building.InUse || building.Type is Well or SunTemple.Type || IsOfMonument(building.Type) || building.Previous != 0) return Problem.None;
+            if (!building.InUse || building.Type is Well or SunTemple.Type or Sphinx.Type || IsOfMonument(building.Type) || building.Previous != 0) return Problem.None;
             var found = Problem.None;
             Add(Problem.Collapse, building.DamageRisk > HighRisk);
             Add(Problem.Fire, building.FireRisk > HighRisk);

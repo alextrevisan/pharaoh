@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
     /// how much material it takes, were measured in the original.
     /// </summary>
-    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, SunTemples temples)
+    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, SunTemples temples, Sphinxes sphinxes)
     {
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
 
@@ -373,7 +373,7 @@ namespace Pharaoh.Core.Simulation
                 if (IsBeingLeveled(door) || WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
-            return obelisks.Send(guild, crew.Figure, crew.Image) || temples.Send(guild, crew.Figure, crew.Image);
+            return obelisks.Send(guild, crew.Figure, crew.Image) || temples.Send(guild, crew.Figure, crew.Image) || sphinxes.Send(guild, crew.Figure, crew.Image);
         }
 
         private bool SendTo(Building guild, Building part, (int X, int Y) entry, int type, FigureAction action, int image)
@@ -396,6 +396,11 @@ namespace Pharaoh.Core.Simulation
             if (obelisks.Employs(layer))
             {
                 if (!obelisks.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
+                return;
+            }
+            if (sphinxes.Employs(layer))
+            {
+                if (!sphinxes.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
                 return;
             }
             if (temples.Employs(layer))
@@ -587,7 +592,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
-            if (!obelisks.Send(guild, Carpenter, CarpenterImage) && !temples.Send(guild, Carpenter, CarpenterImage)) return;
+            if (!obelisks.Send(guild, Carpenter, CarpenterImage) && !temples.Send(guild, Carpenter, CarpenterImage) && !sphinxes.Send(guild, Carpenter, CarpenterImage)) return;
             guild.Progress = 0;
             guild.Goods   -= Carts.Load;
 
@@ -605,6 +610,11 @@ namespace Pharaoh.Core.Simulation
             if (obelisks.Employs(carpenter))
             {
                 if (!obelisks.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
+                return;
+            }
+            if (sphinxes.Employs(carpenter))
+            {
+                if (!sphinxes.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
                 return;
             }
             if (temples.Employs(carpenter))
@@ -693,6 +703,8 @@ namespace Pharaoh.Core.Simulation
                 if (SunTemples.IsDone(temple)) done += SunTemple.Points;
                 else if (temples.ProgressOf(temple) > 50) half += SunTemple.Points;
             }
+            if (sphinxes.Progress == 100) done += Sphinx.Points;
+            else if (sphinxes.Progress > 50) half += Sphinx.Points;
             int least = RatingOf(done), most = RatingOf(done + half);
             _city.Monument = Math.Max(_city.Monument, least + (most - least + 1) / 2);
 

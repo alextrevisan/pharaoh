@@ -62,6 +62,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Obelisks _obelisks;
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
+        private readonly Sphinxes _sphinxes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Trade _trade;
@@ -160,7 +161,8 @@ namespace Pharaoh.Core.Simulation
             _obelisks    = new Obelisks(_scene, walking, _storage);
             _sleds       = new Sleds(_scene, walking, _storage);
             _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _sunTemples);
+            _sphinxes    = new Sphinxes(_scene, walking);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _sunTemples, _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -198,6 +200,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate("obelisk");
+            };
+            _sphinxes.Finished += () =>
+            {
+                _monuments.Rate();
+                Congratulate("sphinx");
             };
             _sunTemples.Finished += () =>
             {
@@ -271,6 +278,7 @@ namespace Pharaoh.Core.Simulation
                     _ratings.TurnYear();
                 }
                 _ratings.TurnMonth();
+                _monuments.Rate();
                 _army.TurnMonth();
                 _events.TurnMonth();
                 _monthsWithoutComplaint--;
@@ -450,10 +458,13 @@ namespace Pharaoh.Core.Simulation
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
                 _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height)).Concat(OnScaffold());
 
-        // Whoever works on an obelisk is not in any cell.
+        // Whoever works on an obelisk or a sphinx is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()
         {
-            if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } worker && _overlays.IsWholeCity)
+            if (!_overlays.IsWholeCity) yield break;
+            var workers = _sphinxes.OnStone();
+            if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } onScaffold) workers = workers.Append(onScaffold);
+            foreach (var worker in workers)
                 yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
         }
 
@@ -611,7 +622,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
-            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild);
+            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild);
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -682,6 +693,11 @@ namespace Pharaoh.Core.Simulation
                 _monuments.Build(plan, cells);
                 return;
             }
+            if (placed?.Type == Sphinx.Type)
+            {
+                _sphinxes.Build(cells);
+                return;
+            }
             if (placed?.Type == SunTemple.Type)
             {
                 _sunTemples.Build(cells);
@@ -711,6 +727,11 @@ namespace Pharaoh.Core.Simulation
         private void Demolish(Building building)
         {
             if (building.IsHouse) _immigration.Evict(building, building.Population);
+            if (building.Type == Sphinx.Type)
+            {
+                _sphinxes.Remove(building);
+                return;
+            }
             if (building.Type == SunTemple.Type)
             {
                 _sunTemples.Remove(building);

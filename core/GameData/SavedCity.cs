@@ -83,7 +83,7 @@ namespace Pharaoh.Core.GameData
         private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
         private const int MostPeopleAt = 36980, IsLostAt = 37100;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
-        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
+        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, SphinxAt = 36114;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         public const int Sectors = 9;
         private const int HighestWages = 100;
@@ -154,6 +154,8 @@ namespace Pharaoh.Core.GameData
         public int Culture    { get => Get(CityData, CultureAt);    internal set => Set(CityData, CultureAt, value); }
         public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
         public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
+        /// <summary>Of the sphinx, up to <see cref="Sphinx.Finished"/>. Zero if there is none.</summary>
+        public int SphinxStage { get => BitConverter.ToInt16(File[CityData], SphinxAt); internal set => BitConverter.TryWriteBytes(File[CityData].AsSpan(SphinxAt), (short)value); }
         public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
 
         /// <summary>How healthy the city is, from 0 to 100, and where that is going. The latter may go beyond 100.</summary>
@@ -812,6 +814,7 @@ namespace Pharaoh.Core.GameData
             foreach (var building in city.Buildings())
                 if (Obelisk.OfType(building.Type) is { } obelisk) map.ShowSite(building.Level, obelisk.FileAt(building.Stage));
                 else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.TempleStage));
+                else if (building.Type == Sphinx.Type) map.ShowSite(Sphinx.PieceOf(building), Sphinx.FileAt(Sphinx.PieceOf(building), city.SphinxStage));
             if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
             return city;
         }

@@ -25,7 +25,7 @@ namespace Pharaoh.Core.GameData
                 Menu(Guilds, BuildingCatalog.CarpentersGuild, BuildingCatalog.StonemasonsGuild, BuildingCatalog.BricklayersGuild, BuildingCatalog.ArtisansGuild)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard), One(BuildingCatalog.Dock)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(BuildingCatalog.Pavilion), One(BuildingCatalog.SenetHouse), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(BuildingCatalog.DanceSchool), One(BuildingCatalog.FestivalSquare)],
-            [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, [.. MonumentPlan.All.Select(plan => plan.Type), .. Obelisk.All.Select(obelisk => obelisk.Type), SunTemple.Type])],
+            [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, [.. MonumentPlan.All.Select(plan => plan.Type), .. Obelisk.All.Select(obelisk => obelisk.Type), SunTemple.Type, Sphinx.Type])],
             [One(BuildingCatalog.ScribalSchool), One(BuildingCatalog.Library)],
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(BuildingCatalog.Dentist), One(46), One(206), One(BuildingCatalog.Mortuary)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(188), One(189), One(BuildingCatalog.FirstMansion), One(78), One(BuildingCatalog.LastMansion), One(BuildingCatalog.Roadblock), Menu(WaterCrossings, BuildingCatalog.LowBridge, BuildingCatalog.Ferry), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
