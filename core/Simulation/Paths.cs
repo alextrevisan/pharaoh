@@ -76,15 +76,40 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The first road touching a side of the building, clockwise from its north corner, or null. Roadblocks do not count.</summary>
-        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size)
+        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size) => RoadBeside(map, x, y, size, new int[map.Size, map.Size]);
+
+        /// <summary>The same, preferring what is in the largest network of roads, so that a loose piece does not cut the building off.</summary>
+        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size, int[,] networks)
         {
             var ring = Enumerable.Range(0, size).Select(i => (X: x + i, Y: y - 1))
                 .Concat(Enumerable.Range(0, size).Select(i => (x + size, y + i)))
                 .Concat(Enumerable.Range(0, size).Select(i => (x + size - 1 - i, y + size)))
                 .Concat(Enumerable.Range(0, size).Select(i => (x - 1, y + size - 1 - i)));
-            foreach ((int X, int Y) at in ring)
-                if (CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y)) return at;
-            return null;
+            return ring.Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y))
+                .OrderByDescending(((int X, int Y) at) => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
+        }
+
+        /// <summary>For each road, how many cells can be reached from it by road, itself included. Zero for everything else.</summary>
+        public static int[,] RoadNetworks(CityMap map)
+        {
+            var sizes = new int[map.Size, map.Size];
+            for (int row = 0; row < map.Size; row++)
+                for (int column = 0; column < map.Size; column++)
+                {
+                    if (sizes[column, row] != 0 || !CanWalk(map, column, row, onRoads: true)) continue;
+                    var network = new List<(int X, int Y)> { (column, row) };
+                    sizes[column, row] = 1;
+                    for (int next = 0; next < network.Count; next++)
+                        for (int side = 0; side < Directions.Length; side += 2)
+                        {
+                            var (x, y) = (network[next].X + Directions[side].X, network[next].Y + Directions[side].Y);
+                            if (!CanWalk(map, x, y, onRoads: true) || sizes[x, y] != 0) continue;
+                            sizes[x, y] = 1;
+                            network.Add((x, y));
+                        }
+                    foreach (var (x, y) in network) sizes[x, y] = network.Count;
+                }
+            return sizes;
         }
 
         /// <summary>The road closest to a house, or null if there is none within reach.</summary>

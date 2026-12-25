@@ -48,6 +48,7 @@ public partial class City : Node2D
 		SetUpLife();
 		ShowStatus();
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
+		GetNode<CityHover>("%Hover").IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
 		_interface.NewGame        += Leave;
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);

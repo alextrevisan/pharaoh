@@ -706,6 +706,21 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void BuildingsOpenToTheLargestNetworkOfRoads()
+    {
+        var (city, life, construction) = Village();
+        // The loose piece touches the north side, which comes first, and the street the south one.
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Granary, 21, 6));
+        construction.Preview(BuildTool.Road, (22, 5), (22, 5));
+        Assert.Equal(BuildResult.Done, construction.Commit());
+        var granary = city.Buildings().Single(b => b.Type == BuildingCatalog.Granary);
+        Assert.Equal((22, 5), Paths.RoadBeside(city.Map, granary.X, granary.Y, granary.Size));
+        for (int step = 0; step < 51; step++) life.Advance();
+        Assert.Equal(10, granary.Road.Y);
+        Assert.Equal(1, Paths.RoadNetworks(city.Map)[22, 5]);
+    }
+
+    [Fact]
     public void WhatIsUnderTheMouseIsWhatIsBuilt()
     {
         var (city, _, construction) = Village();
@@ -775,6 +790,7 @@ public class CityLifeTests
         var plan = Mastaba.Numbered(number)!;
         var (city, life, construction) = Village();
         BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)number);
+        city.Map.Monument = "mastaba";
         BuildResult Mark() => Place(construction, plan.Type, east + plan.Handle.X, north + plan.Handle.Y);
         Building Door() => city.Buildings().First(b => b.Type == BuildingCatalog.Monument);
 
@@ -834,6 +850,25 @@ public class CityLifeTests
             }
             for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
         }
+    }
+
+    [Fact]
+    public void ShoalsJumpAndThenRest()
+    {
+        var (city, life, _) = Village();
+        var shoal = city.NewFigure()!.Value;
+        (shoal.Type, shoal.Image) = (Shoals.Shoal, 16248); // as in the files of the missions
+        city.MoveFigure(shoal, (20, 20));
+        life = new CityLife(city, CityModels, seed: 1);
+        Assert.Equal(("SprAmbient", 165), life.VisibleFigures().Where(f => f.Id == shoal.Id).Select(f => (f.Archive, f.Image)).Single());
+        life.Advance();
+        Assert.Equal(15997, shoal.Image);
+        for (int step = 0; step < 23; step++) life.Advance();
+        Assert.Equal(16020, shoal.Image);
+        int rest = 0;
+        for (; shoal.Image == 16020; rest++) life.Advance();
+        Assert.InRange(rest, 25, 124);
+        Assert.Equal(15996, shoal.Image);
     }
 
     [Fact]

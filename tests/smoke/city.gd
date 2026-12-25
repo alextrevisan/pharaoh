@@ -32,12 +32,13 @@ func open_mission(id: int) -> Node:
 	return await settle()
 
 func wheel(button: MouseButton, at: Vector2) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = button
-	event.pressed = true
-	event.position = at
-	event.global_position = at
-	root.push_input(event, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
 
 func key(code: Key, pressed: bool) -> void:
 	var event := InputEventKey.new()
@@ -56,6 +57,11 @@ func run() -> void:
 
 	var city := await open_map("Bridges")
 	check("the standalone map opens the city", city.name == "City")
+	var hover: Control = city.get_node("%Hover")
+	check("nothing to tell over the bare land", hover._get_tooltip(Vector2(300, 300)) == "" and hover._make_custom_tooltip("") == null)
+	var tip: Control = hover._make_custom_tooltip("Unemployment")
+	check("the palace tells the state of the city", tip.get_child(1).text.ends_with("%") and tip.get_child(2).text == "Culture rating")
+	tip.free()
 	var terrain: TileMapLayer = city.get_node("%Terrain")
 	var camera: Camera2D = city.get_node("%Camera")
 	check("the map cells are drawn", terrain.get_used_cells().size() > 9000)

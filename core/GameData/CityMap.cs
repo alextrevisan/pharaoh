@@ -45,14 +45,13 @@ namespace Pharaoh.Core.GameData
             _border     = (GridSize - size) / 2;
             _random     = random;
             ViewCorner  = (2 * viewColumn - (GridSize + 1), viewRow - 2 * _border);
-            // The file does not say which point it is; this is the one that makes most cells show terrain.
-            _imageShift = KnownShifts.MaxBy(shift => images.Count(number => GameImage.IsTerrain((long)number - shift)));
+            _imageShift = ShiftOf(images);
         }
 
         private CityMap(CityMap other)
         {
             (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
-            (_border, _imageShift)       = (other._border, other._imageShift);
+            (_border, _imageShift, Complex, Monument) = (other._border, other._imageShift, other.Complex, other.Monument);
             (_images, _terrain, _edges, _random) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
                 (byte[])other._edges.Clone(), other._random);
         }
@@ -88,7 +87,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Null if the cell is outside the map or uses an unknown file.</summary>
         public GameImage? ImageAt(int x, int y) =>
-            IsInside(x, y) ? GameImage.FromNumber((long)_images[Cell(x, y)] - _imageShift) : null;
+            IsInside(x, y) ? Find(_images[Cell(x, y)]) : null;
 
         public Terrain TerrainAt(int x, int y) => (Terrain)_terrain[Cell(x, y)];
 
@@ -116,7 +115,31 @@ namespace Pharaoh.Core.GameData
             (_images[at], _edges[at], _terrain[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain);
         }
 
-        internal GameImage? ImageOf(CityCell cell) => GameImage.FromNumber((long)cell.Image - _imageShift);
+        internal GameImage? ImageOf(CityCell cell) => Find(cell.Image);
+
+        /// <summary>The files with the images of the complex and the monument of the city.</summary>
+        internal string Complex { get; set; } = GameImage.Complexes[0];
+        internal string Monument { get; set; } = "mastaba";
+
+        private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
+        {
+            { Archive: "mastaba" } monument                         => monument with { Archive = Monument },
+            { } complex when complex.Archive == GameImage.Complexes[0] => complex with { Archive = Complex },
+            var other                                               => other,
+        };
+
+        /// <summary>Gives the images of an old file the numbers they have now.</summary>
+        internal static void Renumber(byte[] images)
+        {
+            var numbers = ToInts(images);
+            int shift   = ShiftOf(numbers);
+            for (int i = 0; i < numbers.Length; i++)
+                if (numbers[i] > shift) numbers[i] = (uint)GameImage.Renumbered((long)numbers[i] - shift);
+            Buffer.BlockCopy(numbers, 0, images, 0, images.Length);
+        }
+
+        // The file does not say which point it is; this is the one that makes most cells show terrain.
+        private static int ShiftOf(uint[] images) => KnownShifts.MaxBy(shift => images.Count(number => GameImage.IsTerrain((long)number - shift)));
 
         /// <summary>Number this map uses for the image.</summary>
         internal uint NumberOf(GameImage image) => (uint)(image.ToNumber() + _imageShift);

@@ -37,6 +37,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Desirability _desirability;
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
+        private readonly Shoals _shoals;
         private readonly Reeds _reeds;
         private readonly Food _food;
         private readonly Fires _fires;
@@ -77,6 +78,8 @@ namespace Pharaoh.Core.Simulation
         public int WorshipAdvice => Simulation.Worship.Advice(_city, _scene.Models);
 
         /// <summary>The city has a building of this type.</summary>
+        public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
+
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type));
 
         public bool HasAllForts => _army.HasAllForts;
@@ -131,6 +134,8 @@ namespace Pharaoh.Core.Simulation
             _events.Ready += request => RequestReady?.Invoke(request);
             _monuments.Finished += () => Told?.Invoke(new EventNews("mastaba_congratulations_title", "mastaba_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
+            _shoals      = new Shoals(_scene);
+            _shoals.Show();
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
             _mining.Delivered += () =>
@@ -226,6 +231,7 @@ namespace Pharaoh.Core.Simulation
                     case Caravans.Donkey: _caravans.Follow(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
+                    case Shoals.Shoal: _shoals.Move(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Emigrant: _immigration.MoveAway(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
@@ -505,11 +511,12 @@ namespace Pharaoh.Core.Simulation
         private void FindRoads()
         {
             var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry);
+            var networks  = Paths.RoadNetworks(_map);
             foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0))
             {
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
-                    : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size);
+                    : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
                 bool isFlooded = (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);

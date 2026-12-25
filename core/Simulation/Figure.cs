@@ -56,6 +56,8 @@ namespace Pharaoh.Core.Simulation
         public (int X, int Y) Destination { get => GetPair(36); set => SetPair(36, value); }
         public (int X, int Y) Source      { get => GetPair(44); set => SetPair(44, value); }
         public int Wait       { get => Get(54); set => Set(54, value); }
+        /// <summary>Of a shoal: how much longer than the shortest is its wait.</summary>
+        public byte ExtraWait { get => Record[146]; set => Record[146] = value; }
         public FigureAction Action { get => (FigureAction)Record[56]; set => Record[56] = (byte)value; }
         /// <summary>How far it has walked from the current cell to the next.</summary>
         public byte Progress  { get => Record[57]; set => Record[57] = value; }

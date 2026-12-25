@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
+[ext_resource type="Script" path="res://Scripts/City/CityHover.cs" id="hover"]
+[ext_resource type="PackedScene" path="res://Ui/palace_tip.tscn" id="palace_tip"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 
@@ -98,6 +100,17 @@ unique_name_in_owner = true
 script = ExtResource("camera")
 
 [node name="Foreground" type="CanvasLayer" parent="." unique_id=33273950]
+
+[node name="Hover" type="Control" parent="Foreground"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+theme = ExtResource("theme")
+script = ExtResource("hover")
+PalaceTip = ExtResource("palace_tip")
 
 [node name="Cost" type="Label" parent="Foreground"]
 unique_name_in_owner = true

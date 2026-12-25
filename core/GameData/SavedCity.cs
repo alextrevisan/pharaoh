@@ -42,6 +42,9 @@ namespace Pharaoh.Core.GameData
         private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
+        private const int FirstComplex = 65;
+        /// <summary>The files before this version have other numbers for some images.</summary>
+        private const int CurrentImages = 160;
         // In the scenario: which monuments have their images loaded (the ones asked for), and two later additions.
         private const int MonumentImagesAt = 996, AskedMonuments = 1, NewerFactsAt = 1122, NewerFactsSize = 110;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
@@ -278,6 +281,7 @@ namespace Pharaoh.Core.GameData
                 data.CopyTo(file[to], 0);
             }
             EventItems.Renumber(file[EventsChunk], ScenarioFile.VersionOf(mapPath));
+            if (ScenarioFile.VersionOf(mapPath) < CurrentImages) CityMap.Renumber(file[Images]);
             if (From(file) is not { } city) return null;
 
             city.Family.Start(savings: 0);
@@ -695,7 +699,11 @@ namespace Pharaoh.Core.GameData
 
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
                 file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0));
-            return map == null ? null : new SavedCity(file, map, scenario);
+            if (map == null) return null;
+            var city = new SavedCity(file, map, scenario);
+            map.Monument = GameImage.MonumentsOf(scenario.Monuments);
+            if (city.Buildings().Select(b => b.Type - FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
+            return city;
         }
 
         // A mission is a saved game, almost always from an earlier version.
@@ -723,6 +731,7 @@ namespace Pharaoh.Core.GameData
             if (old[176].Length == 0)
                 for (int i = 0; i < file[176].Length / 24; i++) WriteItem(176, i, 56 + Math.Max(0, i - 3));
             EventItems.Renumber(file[EventsChunk], old.Version);
+            if (old.Version < CurrentImages) CityMap.Renumber(file[Images]);
             if (old[175].Length == 0) new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }.CopyTo(file[175], 0);
             // The missions were packed with it running: with the shoals already there, the original would never finish.
             Array.Clear(file[MapRefresh]);

@@ -68,9 +68,12 @@ namespace Pharaoh.Scripts.Core
 				if (image.AnimationFrames == 0 || (image.AnimationX, image.AnimationY) == (0, 0) || images[imageIndex + 1].IsIsometric) return null;
 				var frames = Enumerable.Range(imageIndex + 1, image.AnimationFrames)
 					.Select(index => ToTexture(LoadPixelsLocked(sgPath, index))).OfType<Texture2D>().ToArray();
-				return frames.Length == 0 ? null : (frames, new Vector2I(image.AnimationX, image.AnimationY), image.AnimationPace, new Vector2I(image.Width, image.Height));
+				return frames.Length == 0 ? null : (ThereAndBack(image, frames), new Vector2I(image.AnimationX, image.AnimationY), image.AnimationPace, new Vector2I(image.Width, image.Height));
 			}
 		}
+
+		// The original stays twice as long in the first and the last ones when it turns back.
+		private static Texture2D[] ThereAndBack(SGImage image, Texture2D[] frames) => image.AnimationReturns ? [..frames, ..frames.Reverse()] : frames;
 
 		/// <summary>The same for the images whose frames are in another archive, where the image says only how many and how slow.</summary>
 		public static (Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I at)
@@ -81,7 +84,7 @@ namespace Pharaoh.Scripts.Core
 				var image  = _sgFileCache[sgPath].Images[imageIndex];
 				var frames = Enumerable.Range(first, image.AnimationFrames)
 					.Select(index => ToTexture(LoadPixelsLocked(framesPath, index))).OfType<Texture2D>().ToArray();
-				return frames.Length == 0 ? null : (frames, at, image.AnimationPace, new Vector2I(image.Width, image.Height));
+				return frames.Length == 0 ? null : (ThereAndBack(image, frames), at, image.AnimationPace, new Vector2I(image.Width, image.Height));
 			}
 		}
 

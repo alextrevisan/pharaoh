@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="PalaceTip" type="GridContainer"]
+custom_minimum_size = Vector2(172, 112)
+theme = ExtResource("theme")
+theme_override_constants/v_separation = -3
+columns = 2
+
+[node name="Unemployment" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Unemployment"
+
+[node name="UnemploymentValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"
+
+[node name="Culture" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Culture rating"
+
+[node name="CultureValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"
+
+[node name="Prosperity" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Prosperity rating"
+
+[node name="ProsperityValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"
+
+[node name="Monument" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Monument rating"
+
+[node name="MonumentValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"
+
+[node name="Kingdom" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Kingdom rating"
+
+[node name="KingdomValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"
+
+[node name="Tax" type="Label" parent="."]
+custom_minimum_size = Vector2(132, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "Tax rate"
+
+[node name="TaxValue" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+text = "0"

@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private const int ThiefWalk = 2656, ConstableFight = 1984;
 
         // Where the images of each archive start, in the numbers of the saved games.
-        private const int People = 683, Foreign = 11008, Ambient = 15769, Egyptian = 20043, Others = 20822;
+        private const int People = 683, Foreign = 11008, Ambient = 15831, Egyptian = 20105, Others = 20884;
 
         private static readonly string[] Nations =
             ["Hyksos", "SeaPeople", "Hittite", "Mitani", "Kushite", "Libian", "Nubian", "Canaanite", "Assyrian", "Roman", "Phoenician", "Persian"];

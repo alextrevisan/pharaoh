@@ -111,4 +111,27 @@ public class CityMapTests
         Assert.Single(new GameImage("Pharaoh_Terrain", 1042).Frames());
         Assert.Single(new GameImage("Expansion", 1057).Frames());
     }
+
+    [Fact]
+    public void ImagesOfOldFilesGetTheirNewNumbers()
+    {
+        const int water = 15500;
+        var images = new byte[CityMap.GridCells * 4];
+        void Set(int cell, int number) => BitConverter.TryWriteBytes(images.AsSpan(cell * 4), number);
+        int Get(int cell) => BitConverter.ToInt32(images, cell * 4);
+        for (int cell = 10; cell < 50; cell++) Set(cell, water + 539); // most of it, from an old editor
+        Set(1, 16395);       // the pavement of a pyramid
+        Set(2, 16023 + 539); // the first piece of a complex
+        CityMap.Renumber(images);
+        Assert.Equal((0, 24024, 15795, water), (Get(0), Get(1), Get(2), Get(10)));
+    }
+
+    [Fact]
+    public void MonumentsAndComplexesHaveTheirOwnFiles()
+    {
+        Assert.Equal(["mudbrick_pyramid", "bent_pyramid", "stepped_pyramid", "Pyramid", "mastaba", "Pyramid"],
+            new[] { new[] { 22, 22, 3 }, [2], [9, 18], [15], [19], [] }.Select(GameImage.MonumentsOf));
+        Assert.Equal(15795, new GameImage("Temple_bast", 200).ToNumber());
+        Assert.Equal(24024, new GameImage("mudbrick_pyramid", 288).ToNumber());
+    }
 }

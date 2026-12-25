@@ -85,6 +85,8 @@ namespace Pharaoh.Core.Formats
         public int AnimationY => Unknown1[4];
         /// <summary>How slow the animation is, from 0.</summary>
         public int AnimationPace => Unknown2[1];
+        /// <summary>Whether it runs back to the first frame instead of jumping to it.</summary>
+        public bool AnimationReturns => (Unknown1[10] & 0xFF) != 0;
         public bool IsIsometric => Type == 30;
 
         public bool IsExtern()
