@@ -62,6 +62,14 @@ public class VictoryTests
     }
 
     [Fact]
+    public void AMissionWonWithoutAnyScoreCountsToo()
+    {
+        var progress = PlayerDat.CreateEmpty();
+        PlayerDat.Complete(progress, Result with { Mission = 10, Funds = -500 }, "Kiya");
+        Assert.True(PlayerDat.IsMissionCompleted(progress, 10));
+    }
+
+    [Fact]
     public void HighScoresStayInOrder()
     {
         var data = HighScores.Add(HighScores.Add([], Result, "Kiya"), Result with { Funds = 5000 }, "Teti");

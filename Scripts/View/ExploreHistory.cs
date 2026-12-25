@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.View;
 
 public partial class ExploreHistory : Control
 {
-	private const string FirstCampaign = "PREDYNASTIC_PERIOD";
+	public const string FirstCampaign = "PREDYNASTIC_PERIOD";
 
 	private static readonly Dictionary<string, string> CampaignButtons = new()
 	{
@@ -25,6 +25,9 @@ public partial class ExploreHistory : Control
 	};
 
 
+	/// <summary>The campaign on screen.</summary>
+	public static string Campaign { get; set; } = FirstCampaign;
+
 	/// <summary>In Begin/Resume Family History, only unlocks the mission after those already won.</summary>
 	public static bool MissionsLocked { get; set; }
 
@@ -32,7 +35,6 @@ public partial class ExploreHistory : Control
 	private bool       _showObjectives;
 	private BaseButton _play;
 	private TextList   _missions;
-	private string     _campaign = FirstCampaign;
 	private int        _selectedMissionId = -1;
 
 	public override void _Ready()
@@ -72,6 +74,10 @@ public partial class ExploreHistory : Control
 
 	private void OnPlay()
 	{
+		if (GetNode<Control>("%CampaignMode").Visible
+			&& MissionData.Paths.Sections.FirstOrDefault(section => section.Key == Campaign) is { Steps: [{ Mission: null } first, ..] } asks
+			&& ChooseCity.GoOn(this, asks, first, savings: 0)) return;
+
 		MissionBriefing.MissionId = _selectedMissionId;
 		MissionBriefing.Savings   = 0;
 		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
@@ -84,7 +90,7 @@ public partial class ExploreHistory : Control
 		GetNode<Button>("%Play").Text = individual ? "Play this mission" : "Play";
 
 		if (individual) _missions.Select(Mathf.Max(_missions.Selected, 0));
-		else ShowCampaign(_campaign);
+		else ShowCampaign(Campaign);
 	}
 
 	private void ToggleObjectives()
@@ -116,19 +122,27 @@ public partial class ExploreHistory : Control
 		// Without campaign.txt there are no campaigns; the notice is already on screen.
 		if (MissionData.FindCampaign(key) is not { MissionIds.Length: > 0 } campaign) return;
 
-		_campaign = key;
+		Campaign = key;
 		Select(campaign.MissionIds[0]);
 		GetNode<Label>("%CampaignTitle").Text = campaign.Name;
 		GetNode<Label>("%CampaignText").Text  = _play.Disabled ? campaign.SelectionText : campaign.Description;
 	}
 
+	/// <summary>The last campaign that the family has come to.</summary>
+	public static string LastReached(string family)
+	{
+		var progress = SaveManager.ReadProgress(family);
+		return MissionData.Pharaoh.Concat(MissionData.Cleopatra)
+			.LastOrDefault(c => c.MissionIds.Length > 0 && IsReached(progress, c.MissionIds[0]))?.Key ?? FirstCampaign;
+	}
+
+	private static bool IsReached(byte[] progress, int missionId) =>
+		missionId <= 0 || MissionData.Paths.IsReached(missionId, id => PlayerDat.IsMissionCompleted(progress, id));
+
 	private void Select(int missionId)
 	{
 		_selectedMissionId = missionId;
-		// Simplification: ignores the alternative paths in campaign.txt (choice=).
-		_play.Disabled = MissionsLocked && missionId > 0
-			&& !PlayerDat.IsMissionCompleted(_progress, missionId)
-			&& !PlayerDat.IsMissionCompleted(_progress, missionId - 1);
+		_play.Disabled = MissionsLocked && !IsReached(_progress, missionId);
 		if (MissionData.GetScenario(missionId) is { } scenario)
 			GetNode<TextureRect>("%MissionImage").Texture = ScenarioText.Picture(scenario);
 	}

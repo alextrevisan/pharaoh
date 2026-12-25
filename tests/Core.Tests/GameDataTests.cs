@@ -37,6 +37,16 @@ public class PlayerDatTests
         Assert.False(PlayerDat.IsMissionCompleted(d, 100));
         Assert.False(PlayerDat.IsMissionCompleted([], 0));
     }
+
+    [Fact]
+    public void IsMissionCompleted_FollowsTheResults_WhereTheBlocksOfTheOriginalAreMoved()
+    {
+        var d = PlayerDat.CreateEmpty();
+        d[9 * 64 + 60] = 1;                 // what the original marks for mission 8
+        d[11476 + 8 * 76 + 72] = 1;
+        Assert.True(PlayerDat.IsMissionCompleted(d, 8));
+        Assert.False(PlayerDat.IsMissionCompleted(d, 9));
+    }
 }
 
 public class FamilyNameTests

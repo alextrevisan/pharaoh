@@ -19,6 +19,9 @@ namespace Pharaoh.Core.GameData
         private const int Offset35 = Offset38 + 4 + MissionCount * 50;
         private const int ScoresOffset = Offset35 + 4 + 64 + 4;
 
+        // The blocks go by step of campaign.txt: from here on, the choices without a mission move them from its number.
+        private const int FirstShiftedMission = 8;
+
         public static byte[] CreateEmpty()
         {
             var data = new byte[FileSize];
@@ -27,18 +30,21 @@ namespace Pharaoh.Core.GameData
             return data;
         }
 
-        /// <summary>Marks the mission as won and keeps its best result.</summary>
+        /// <summary>Marks the mission as won and keeps its best result. The original takes the mark from the result.</summary>
         public static void Complete(byte[] data, MissionResult result, string family)
         {
             if (data.Length != FileSize || result.Mission is < 0 or >= MissionCount) return;
             data[result.Mission * MissionSize + CompletedOffset] = 1;
             int at = ScoresOffset + result.Mission * HighScores.EntrySize;
-            if (BitConverter.ToInt32(data, at) < result.Score) HighScores.Record(result, family).CopyTo(data, at);
+            if (!HasRecord(data, result.Mission) || BitConverter.ToInt32(data, at) < result.Score) HighScores.Record(result, family).CopyTo(data, at);
         }
 
         public static bool IsMissionCompleted(byte[] data, int missionId) =>
             missionId is >= 0 and < MissionCount
             && data.Length == FileSize
-            && data[missionId * MissionSize + CompletedOffset] != 0;
+            && (HasRecord(data, missionId) || missionId < FirstShiftedMission && data[missionId * MissionSize + CompletedOffset] != 0);
+
+        private static bool HasRecord(byte[] data, int missionId) =>
+            BitConverter.ToInt32(data, ScoresOffset + missionId * HighScores.EntrySize + HighScores.WonOffset) != 0;
     }
 }

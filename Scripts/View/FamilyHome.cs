@@ -52,6 +52,7 @@ public partial class FamilyHome : Control
 	private void ExploreHistory(bool locked)
 	{
 		View.ExploreHistory.MissionsLocked = locked;
+		View.ExploreHistory.Campaign = locked ? View.ExploreHistory.LastReached(FamilyName) : View.ExploreHistory.FirstCampaign;
 		GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
 	}
 

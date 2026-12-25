@@ -15,12 +15,15 @@ public record MissionDef(int Id, string Name, string Title, string Subtitle, str
 /// </summary>
 public static class MissionData
 {
-    private static readonly Lazy<(MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra)> _data =
+    private static readonly Lazy<(MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra, CampaignFile paths)> _data =
         new(Load);
 
     public static MissionDef[]  Missions  => _data.Value.missions;
     public static CampaignDef[] Pharaoh   => _data.Value.pharaoh;
     public static CampaignDef[] Cleopatra => _data.Value.cleopatra;
+
+    /// <summary>What comes after each mission.</summary>
+    public static CampaignFile Paths => _data.Value.paths;
 
     // Text shown in the right panel when a mission has never been played.
     // Source: Pharaoh_Text.txt section *305, line 0.
@@ -36,23 +39,27 @@ public static class MissionData
     public static CampaignDef FindCampaign(string key) =>
         Pharaoh.Concat(Cleopatra).FirstOrDefault(c => c.Key == key);
 
+    /// <summary>The campaign that follows when this one is over, or null after the last one of each game.</summary>
+    public static CampaignDef CampaignAfter(string key) =>
+        new[] { Pharaoh, Cleopatra }.Select(game => game.SkipWhile(c => c.Key != key).ElementAtOrDefault(1)).FirstOrDefault(c => c != null);
+
     /// <summary>Mission files that are not in the game folder.</summary>
     public static string[] MissingFiles =>
         new[] { PharaohFiles.Campaigns, PharaohFiles.Briefings, PharaohFiles.Texts, PharaohFiles.Scenarios }
             .Where(f => GameFolder.Resolve(f) == null).ToArray();
 
-    private static (MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra) Load()
+    private static (MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra, CampaignFile paths) Load()
     {
         var briefings         = CampaignParser.ParseMmFile(PharaohFiles.Briefings);
-        var (names, sections) = CampaignParser.ParseCampaignFile(PharaohFiles.Campaigns);
+        var paths             = CampaignFile.Parse(GameFolder.ReadText(PharaohFiles.Campaigns));
         var campaignTexts     = CampaignParser.ParseCampaignDescriptions(PharaohFiles.Texts);
 
-        var missions = CampaignParser.BuildMissions(names, sections, briefings);
+        var missions = CampaignParser.BuildMissions(paths.Names, paths.Sections, briefings);
 
         int nextId    = 0;
-        var pharaoh   = CampaignParser.BuildCampaigns(sections, CampaignParser.PharaohSections,   missions, campaignTexts, ref nextId);
-        var cleopatra = CampaignParser.BuildCampaigns(sections, CampaignParser.CleopatraSections, missions, campaignTexts, ref nextId);
+        var pharaoh   = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.PharaohSections,   missions, campaignTexts, ref nextId);
+        var cleopatra = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.CleopatraSections, missions, campaignTexts, ref nextId);
 
-        return (missions, pharaoh, cleopatra);
+        return (missions, pharaoh, cleopatra, paths);
     }
 }

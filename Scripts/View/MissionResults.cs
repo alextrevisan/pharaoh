@@ -36,15 +36,16 @@ public partial class MissionResults : Control
 	public override void _Input(InputEvent @event)
 	{
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		int next = (Result?.Mission ?? 0) + 1;
-		if (next == 0 || MissionData.GetScenario(next) == null)
+		if (MissionData.Paths.Find(Result?.Mission ?? 0) is var (campaign, step))
 		{
-			GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
-			return;
+			if (ChooseCity.GoOn(this, campaign, step, Result?.Savings ?? 0)) return;
+			if (MissionData.CampaignAfter(campaign.Key) is { } following)
+			{
+				ExploreHistory.Campaign = following.Key;
+				GetTree().ChangeSceneToFile("res://Ui/explore_history.tscn");
+				return;
+			}
 		}
-		// Simplification: ignores the alternative paths in campaign.txt (choice=).
-		MissionBriefing.MissionId = next;
-		MissionBriefing.Savings   = Result?.Savings ?? 0;
-		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
+		GetTree().ChangeSceneToFile("res://Ui/family_home.tscn");
 	}
 }

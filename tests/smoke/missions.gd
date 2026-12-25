@@ -74,6 +74,23 @@ func run() -> void:
 	await press(s, "RamsesII")
 	check("the others stay locked", s.get_node("%Play").disabled)
 
+	# The Old Kingdom starts on the map, with two cities to pick.
+	dat[6 * 64 + 60] = 1
+	write("user://Save/Kiya.dat", dat)
+	s = await goto("family_home")
+	s = await press(s, "ResumeFamilyHistory")
+	check("resumes at the last campaign reached", s.get_node("%CampaignTitle").text == "Old Kingdom" and not s.get_node("%Play").disabled)
+	s = await press(s, "Play")
+	var cities := s.get_node("%Cities").get_children()
+	check("the campaign asks where to go", s.name == "ChooseCity" and s.get_node("%Title").text == "The Birth of the Old Kingdom"
+		and cities[1].position == Vector2(457, 287) and not s.get_node("%Continue").visible)
+	cities[1].button_pressed = true
+	cities[1].pressed.emit()
+	check("the city tells what awaits there", s.get_node("%Description").text == "Abu (Elephantine): Procure new wealth")
+	s = await press(s, "Continue")
+	check("the city picked is the next mission", s.name == "MissionBriefing" and s.get_node("%Title").text.contains("Abu"))
+	s = await goto("explore_history")
+
 	await press(s, "IndividualMissions")
 	var missions = s.get_node("%MissionList")
 	check("the list has 53 missions", missions.Items.size() == 53 and missions.Selected == 0)

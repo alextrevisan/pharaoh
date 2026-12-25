@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     /// <summary>highscore.jas: up to 100 records of 76 bytes.</summary>
     public static class HighScores
     {
-        internal const int EntrySize = 76;
+        internal const int EntrySize = 76, WonOffset = 72;
         private const int MaxEntries = 100, NameSize = 32;
 
         /// <summary>The records with one more in its place, from the highest score down.</summary>
@@ -36,7 +36,7 @@ namespace Pharaoh.Core.GameData
             foreach (var (at, value) in new[]
                      {
                          (0, result.Score), (4, result.Mission), (48, result.Kingdom), (52, result.Population), (56, result.Funds),
-                         (60, result.Months), (64, result.Difficulty), (72, 1),
+                         (60, result.Months), (64, result.Difficulty), (WonOffset, 1),
                      })
                 BitConverter.TryWriteBytes(record.AsSpan(at), value);
             return record;

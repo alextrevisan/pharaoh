@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Text;
+using Pharaoh.Core.GameData;
 
 namespace pharaoh.Scripts.Core.Data;
 
@@ -29,21 +31,20 @@ public static class CampaignParser
 
     /// <summary>Main text without the marks, and as in the file.</summary>
     public record MmBriefing(string Title, string Caption, string MainText, string Marked, int Kind);
-    public record CampaignSection(string Key, List<(int MissionId, int MmId)> Missions);
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
     // --- Public API -------------------------------------------------------
 
     public static MissionDef[] BuildMissions(
         string[] names,
-        List<CampaignSection> sections,
+        CampaignSection[] sections,
         Dictionary<int, MmBriefing> briefings)
     {
         // Build missionId → mmId map (first occurrence wins)
         var mmMap = new Dictionary<int, int>();
         foreach (var section in sections)
-            foreach (var (mId, mmId) in section.Missions)
-                mmMap.TryAdd(mId, mmId);
+            foreach (var step in section.Steps)
+                if (step.Mission is { } mission) mmMap.TryAdd(mission, step.Briefing);
 
         var missions = new MissionDef[names.Length];
         for (int i = 0; i < names.Length; i++)
@@ -55,7 +56,7 @@ public static class CampaignParser
     }
 
     public static CampaignDef[] BuildCampaigns(
-        List<CampaignSection> sections,
+        CampaignSection[] sections,
         string[] sectionKeys,
         MissionDef[] missions,
         Dictionary<string, CampaignTextInfo> campaignTexts,
@@ -64,14 +65,14 @@ public static class CampaignParser
         var result = new List<CampaignDef>();
         foreach (var key in sectionKeys)
         {
-            var section = sections.Find(s => s.Key == key);
+            var section = Array.Find(sections, s => s.Key == key);
             if (section == null) continue;
 
             // Deduplicate mission IDs preserving order
             var seen      = new HashSet<int>();
             var missionIds = new List<int>();
-            foreach (var (mId, _) in section.Missions)
-                if (seen.Add(mId)) missionIds.Add(mId);
+            foreach (var step in section.Steps)
+                if (step.Mission is { } mission && seen.Add(mission)) missionIds.Add(mission);
 
             var displayName = DisplayNames.GetValueOrDefault(key, key);
             
@@ -149,59 +150,6 @@ public static class CampaignParser
         foreach (var dn in DisplayNames.Values)
             if (dn == name) return true;
         return false;
-    }
-
-    // --- campaign.txt parser ----------------------------------------------
-
-    public static (string[] names, List<CampaignSection> sections) ParseCampaignFile(string path)
-    {
-        var names    = new List<string>();
-        var sections = new List<CampaignSection>();
-        var lines    = ReadLinesLatin1(path);
-
-        bool inNames      = false;
-        CampaignSection current = null;
-
-        foreach (var rawLine in lines)
-        {
-            var line = rawLine.Trim();
-
-            if (line.StartsWith(';') || line.Length == 0)
-                continue;
-
-            if (line.StartsWith('[') && line.EndsWith(']'))
-            {
-                var sectionName = line[1..^1];
-                inNames = (sectionName == "MISSION_NAMES");
-                current = null;
-
-                if (!inNames)
-                {
-                    current = new CampaignSection(sectionName, []);
-                    sections.Add(current);
-                }
-                continue;
-            }
-
-            if (inNames)
-            {
-                names.Add(line);
-                continue;
-            }
-
-            if (current != null && line.StartsWith("mission="))
-            {
-                var parts = line["mission=".Length..].Split(',');
-                if (parts.Length >= 2
-                    && int.TryParse(parts[0].Trim(), out var mId)
-                    && int.TryParse(parts[1].Trim(), out var mmId))
-                {
-                    current.Missions.Add((mId, mmId));
-                }
-            }
-        }
-
-        return ([.. names], sections);
     }
 
     // --- Pharaoh_MM.txt parser --------------------------------------------
