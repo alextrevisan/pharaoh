@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
 
         private const int NormalDifficulty = 2;
         private static readonly int[] Milestones = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000];
-        private const int FirstMilestone = 101, EmployeesNeeded = 136, MonthsBetweenComplaints = 6; // the first two are messages
+        private const int FirstMilestone = 101, EmployeesNeeded = 136, CityLost = 311, MonthsBetweenComplaints = 6; // the first two are messages
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
@@ -191,7 +191,9 @@ namespace Pharaoh.Core.Simulation
         public event Action<int>? Warned;
         /// <summary>The goals of the mission were met. Happens once.</summary>
         public event Action? Won;
-        private bool _isWon;
+        /// <summary>The enemies took the city. Happens once, after the message that tells it.</summary>
+        public event Action? Lost;
+        private bool _isWon, _isLost;
 
         /// <summary>Advances one step of the clock and everything that depends on it.</summary>
         public TimePassed Advance()
@@ -316,12 +318,21 @@ namespace Pharaoh.Core.Simulation
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
             for (int i = 0; i < Milestones.Length && _city.Population >= Milestones[i]; i++)
                 if (_city.Reach(i)) Announced?.Invoke(FirstMilestone + i);
+            if (!_isLost && Defeat.IsLost(_city)) Lose();
             if (!_isWon && Victory.IsWon(_city))
             {
                 _isWon = true;
                 Won?.Invoke();
             }
             return passed;
+        }
+
+        private void Lose()
+        {
+            _isLost = true;
+            if (!_city.IsLost) Announced?.Invoke(CityLost);
+            _city.IsLost = true;
+            Lost?.Invoke();
         }
 
         /// <summary>Tells when workers start to be missing, but not again too soon.</summary>

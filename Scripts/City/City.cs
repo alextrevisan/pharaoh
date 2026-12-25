@@ -50,7 +50,7 @@ public partial class City : Node2D
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
 		GetNode<CityHover>("%Hover").IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
 		_interface.NewGame        += Leave;
-		_interface.Replay         += () => GameLauncher.Start(this, Request);
+		_interface.Replay         += () => GameLauncher.Start(this, Again());
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
 		_interface.Visited        += cell => _camera.MoveTo(_terrain.CenterOf(cell));
@@ -153,6 +153,7 @@ public partial class City : Node2D
 		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
 		_life.Won    += () => _interface.OpenVictory(Win);
+		_life.Lost   += () => _interface.AfterNews(Lose);
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
@@ -290,6 +291,16 @@ public partial class City : Node2D
 			MissionResults.Result = result;
 			GetTree().ChangeSceneToFile("res://Ui/mission_results.tscn");
 		}
+	}
+
+	/// <summary>The mission from its start, also for those that come from a saved game.</summary>
+	private static StartRequest Again() => Request is LoadSave && Game.File.Mission >= 0 ? new StartMission(Game.File.Mission) : Request;
+
+	private void Lose()
+	{
+		DefeatScreen.Again = Again();
+		SoundManager.Instance.PlayMusic(PharaohFiles.MenuMusic);
+		GetTree().ChangeSceneToFile("res://Ui/defeat.tscn");
 	}
 
 	private void Leave()

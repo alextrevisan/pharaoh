@@ -40,5 +40,13 @@ func run() -> void:
 	check("the marks of the text are gone", text.length() > 500 and not "@" in text)
 	await right_click()
 	check("the right button closes the lesson", not ui.HasDialog)
+
+	change_scene_to_file("res://Ui/defeat.tscn")
+	await settle()
+	check("the defeat tells what happened", current_scene.get_node("%Title").text == "Defeat!" and current_scene.get_node("%Message").text.begins_with("What a dark end"))
+	check("the mission can be played again", current_scene.get_node("%Replay").text == "Replay mission")
+	current_scene.get_node("%NewGame").pressed.emit()
+	await settle()
+	check("a new game starts from the family", current_scene.name == "FamilyHome")
 	await create_timer(0.3).timeout
 	quit()

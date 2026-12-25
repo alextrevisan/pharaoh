@@ -354,6 +354,9 @@ public partial class CityInterface : Control
 		if (_dialogs.GetChildCount() == 0 && _news.TryDequeue(out var open)) open();
 	}
 
+	/// <summary>Does something after the player reads the news that are waiting.</summary>
+	public void AfterNews(Action next) => _news.Enqueue(next);
+
 	public void OpenVictory(Action onProceed)
 	{
 		var dialog = GD.Load<PackedScene>("res://Ui/victory_dialog.tscn").Instantiate<Control>();

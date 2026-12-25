@@ -20,11 +20,13 @@ namespace Pharaoh.Core.Simulation
     /// <summary>Checks the goals of the mission.</summary>
     public static class Victory
     {
+        internal static bool HasGoals(Scenario goals) => !goals.OpenPlay && goals is not { HousingCount: 0, Population: null };
+
         /// <summary>Every goal was met.</summary>
         public static bool IsWon(SavedCity city)
         {
             var goals = city.Scenario;
-            if (goals.OpenPlay || goals is { HousingCount: 0, Population: null }) return false;
+            if (!HasGoals(goals)) return false;
             return city.Population >= (goals.Population ?? 0)
                 && city.Culture >= (goals.Culture ?? 0) && city.Prosperity >= (goals.Prosperity ?? 0)
                 && city.Monument >= (goals.Monument ?? 0) && city.Kingdom >= (goals.Kingdom ?? 0)

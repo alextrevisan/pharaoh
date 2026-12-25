@@ -52,6 +52,7 @@ namespace Pharaoh.Core.GameData
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
         private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
+        private const int MostPeopleAt = 36980, IsLostAt = 37100;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
         // Each sector: workers needed and employed, houses found, buildings and priority.
@@ -172,7 +173,21 @@ namespace Pharaoh.Core.GameData
         public int Population
         {
             get => Get(CityData, PopulationAt);
-            set => Set(CityData, PopulationAt, value);
+            set
+            {
+                Set(CityData, PopulationAt, value);
+                if (value > MostPeople) Set(CityData, MostPeopleAt, value);
+            }
+        }
+
+        /// <summary>The most people who ever lived here.</summary>
+        public int MostPeople => Get(CityData, MostPeopleAt);
+
+        /// <summary>The player was told that the city is lost.</summary>
+        public bool IsLost
+        {
+            get => Get(CityData, IsLostAt) != 0;
+            internal set => Set(CityData, IsLostAt, value ? 1 : 0);
         }
 
         /// <summary>All the gold taken to the palace so far.</summary>
