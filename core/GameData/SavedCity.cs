@@ -431,6 +431,10 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The resource that the last caravan to sell something brought.</summary>
         internal int LastImport { get => Get(LastTrades); set => Set(LastTrades, 0, value); }
+        private const int LastDockImportAt = 36456, LastDockExportAt = 36460;
+        /// <summary>The same for the dockers, and what they last took to a ship.</summary>
+        internal int LastDockImport { get => Get(CityData, LastDockImportAt); set => Set(CityData, LastDockImportAt, value); }
+        internal int LastDockExport { get => Get(CityData, LastDockExportAt); set => Set(CityData, LastDockExportAt, value); }
 
         /// <summary>From 0 to 100.</summary>
         public int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];

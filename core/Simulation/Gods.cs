@@ -351,12 +351,12 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        /// <summary>Kills people in the streets, but not those of caravans and monuments, who go in groups.</summary>
+        /// <summary>Kills people in the streets, but not those of caravans, ships and monuments.</summary>
         private void Hail()
         {
             foreach (var figure in _city.Figures().ToArray())
             {
-                if (Hunting.IsAnimal(figure.Type) || figure.Type is Caravans.Leader or Caravans.Donkey or Monuments.Bricklayer or Monuments.Puller or Monuments.Sled
+                if (Hunting.IsAnimal(figure.Type) || figure.Type is Caravans.Leader or Caravans.Donkey or Ships.Ship or Monuments.Bricklayer or Monuments.Puller or Monuments.Sled
                     || scene.Random.Next(100) >= KilledByHail) continue;
                 foreach (var each in _city.Buildings())
                 {

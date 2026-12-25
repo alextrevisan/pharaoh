@@ -90,6 +90,14 @@ namespace Pharaoh.Core.Simulation
         public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }
         /// <summary>The first stage of a venue has the workers and the shows of all of it.</summary>
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
+        /// <summary>Of a dock: the side of the water, from 0 for the north, whether ships can get there, and the one that is there.</summary>
+        public int Side            { get => Record[170]; set => Record[170] = (byte)value; }
+        public bool HasRiver       { get => Record[53] != 0; set => Record[53] = value ? (byte)1 : (byte)0; }
+        public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
+        /// <summary>Of a dock: its three dockers, and the one whose turn it is to load or unload the ship.</summary>
+        public int Docker(int place) => (ushort)Get(174 + 2 * place);
+        public void SetDocker(int place, int figure) => Set(174 + 2 * place, figure);
+        public int DockerInTurn    { get => (ushort)Get(84); set => Set(84, value); }
         /// <summary>How many hunters or gatherers of the building there are.</summary>
         public int Team            { get => Get(166); set => Set(166, value); }
         /// <summary>Of a recruiter: days since the last soldier left.</summary>
@@ -266,6 +274,7 @@ namespace Pharaoh.Core.Simulation
                 Set(206, RecruiterOther);
             }
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
+            if (type == BuildingCatalog.Dock) Side = Shore.SideOf(map.ImageAt(x, y)) ?? 0;
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;

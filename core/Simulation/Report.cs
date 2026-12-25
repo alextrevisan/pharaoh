@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -110,6 +110,15 @@ namespace Pharaoh.Core.Simulation
                 Text = [new ReportLine(new GameTextLine(Mansion, firstRank + family.SalaryRank), family.Salary, new GameTextLine(Mansion, perMonth))],
                 Below = [Line(Mansion, 1)],
             };
+        }
+
+        /// <summary>The fewer workers, the longer it takes with the ship at the dock, or with the next one.</summary>
+        private static Report AboutDock(CityScene scene, Building dock, Report report, int staff)
+        {
+            const int about = 1, withShip = 2, withoutShip = 6, half = 50, all = 100;
+            int section = Sections[BuildingCatalog.Dock];
+            int line    = staff <= 0 ? 0 : staff < half ? 1 : staff < all ? 2 : 3;
+            return report with { Text = [Line(section, (dock.Ship != 0 && Ships.IsAt(scene.City.Figure(dock.Ship)) ? withShip : withoutShip) + line)], Below = [Line(section, about)] };
         }
 
         private static ReportLine Staff(Building building, int needed) =>
@@ -215,6 +224,7 @@ namespace Pharaoh.Core.Simulation
                 };
             }
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
+            if (type == BuildingCatalog.Dock) return AboutDock(scene, building, report, staff);
             if (type == BuildingCatalog.Booth)
             {
                 if (building.DaysOfJugglers > 0) inset.Add(new ReportLine(new GameTextLine(section, 6), building.DaysOfJugglers, new GameTextLine(Units, 45)));

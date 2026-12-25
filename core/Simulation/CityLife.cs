@@ -50,6 +50,9 @@ namespace Pharaoh.Core.Simulation
         private readonly Monuments _monuments;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
+        private readonly Trade _trade;
+        private readonly Ships _ships;
+        private readonly Docks _docks;
         private readonly Ratings _ratings;
         private readonly Events _events;
         private readonly Gods _gods;
@@ -83,6 +86,7 @@ namespace Pharaoh.Core.Simulation
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type));
 
         public bool HasAllForts => _army.HasAllForts;
+        public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
 
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
@@ -118,7 +122,11 @@ namespace Pharaoh.Core.Simulation
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _flood.HarvestTime += _farming.Harvest;
             _finance     = new Finance(_scene);
-            _caravans    = new Caravans(_scene, walking, _storage);
+            _trade       = new Trade(_scene, _storage);
+            _caravans    = new Caravans(_scene, walking, _storage, _trade);
+            _ships       = new Ships(_scene, walking, _trade);
+            _ships.Announced += message => Announced?.Invoke(message);
+            _docks       = new Docks(_scene, walking, _storage, _trade);
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _army, reasons);
             _events.Announced += message => Announced?.Invoke(message);
@@ -204,7 +212,12 @@ namespace Pharaoh.Core.Simulation
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
             _flood.Advance();
             _farming.Suffer();
-            if (_city.CurrentStep == TradeStep) _caravans.Update();
+            if (_city.CurrentStep == TradeStep)
+            {
+                _trade.CountRoutes();
+                _caravans.Update();
+                _ships.Update();
+            }
 
             foreach (var figure in _city.Figures())
             {
@@ -229,6 +242,8 @@ namespace Pharaoh.Core.Simulation
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Caravans.Leader: _caravans.Move(figure); break;
                     case Caravans.Donkey: _caravans.Follow(figure); break;
+                    case Ships.Ship: _ships.Move(figure); break;
+                    case Docks.Docker: _docks.Move(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Shoals.Shoal: _shoals.Move(figure); break;
@@ -254,7 +269,10 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case FirstCommandStep or SecondCommandStep: _invasions.Update(); break;
                 case ForgetStep: _labor.ForgetHouses(); break;
-                case RoadStep:   FindRoads(); break;
+                case RoadStep:
+                    FindRoads();
+                    _docks.FindRiver();
+                    break;
                 case HouseStep:  _immigration.UpdateHouses(); break;
                 case WorkStep:   ShareWorkers(); break;
                 case WaterStep:  _services.ReachWells(); break;
@@ -327,7 +345,7 @@ namespace Pharaoh.Core.Simulation
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type is Carts.Man or Industry.YardMan or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
+                figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
                 _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive);
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
@@ -383,7 +401,7 @@ namespace Pharaoh.Core.Simulation
         public int StockOf(int resource) => _storage.StockOf(resource);
 
         /// <summary>Loads of it that the overseer of commerce finds enough.</summary>
-        public int EnoughOf(int resource) => _caravans.EnoughOf(resource);
+        public int EnoughOf(int resource) => _trade.EnoughOf(resource);
 
         /// <summary>Buildings that make it: how many have workers, and how many do not.</summary>
         public (int Working, int Idle) IndustriesOf(int resource)
@@ -517,7 +535,7 @@ namespace Pharaoh.Core.Simulation
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
-                bool isFlooded = (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
+                bool isFlooded = building.Type != BuildingCatalog.Dock && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
                 if (building.Type == BuildingCatalog.StorageYard) _storage.ShareRoad(building);
@@ -537,6 +555,7 @@ namespace Pharaoh.Core.Simulation
                 _farming.Send(building);
                 _monuments.Send(building);
                 _industry.Send(building);
+                _docks.Send(building);
                 _army.Train(building);
             }
         }

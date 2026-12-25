@@ -83,6 +83,8 @@ public partial class City : Node2D
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
 			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
+			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
+			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
@@ -120,6 +122,7 @@ public partial class City : Node2D
 			Site.Crossing when kind.Type == BuildingCatalog.FestivalSquare => (213, "Build the Festival Square over a road intersection"),
 			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
+			Site.Shore       => (23, "Scout along the river to find a suitable site"),
 			_                => (56, "Build Reed Gatherers near marshland."),
 		};
 		_interface.Warn(GameText.Get(Warnings, line, fallback));
@@ -135,6 +138,8 @@ public partial class City : Node2D
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
+		_construction.HasAllDocks = () => _life.HasAllDocks;
+		_construction.RiverEntry  = Game.Scenario.HasRiver ? Game.Scenario.RiverEntry : null;
 		_interface.Report(Game, _life);
 		EventTexts.Enemy = Game.Scenario.Enemy;
 		_life.Taught += lesson =>

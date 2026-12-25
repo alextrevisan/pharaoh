@@ -41,7 +41,7 @@ namespace Pharaoh.Core.Simulation
             var report = new PersonReport(figure.Type, figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength);
             var type   = new GameTextLine(Types, figure.Type);
             if (figure.Type is >= FirstAnimal and <= LastAnimal || Beasts.Contains(figure.Type)) return report with { Lines = [new ReportLine(type)] };
-            if (figure.Type is Caravans.Leader or Caravans.Donkey) return AboutCaravan(scene, figure, report, type);
+            if (figure.Type is Caravans.Leader or Caravans.Donkey or Ships.Ship) return AboutTrader(scene, figure, report, type);
 
             var lines = new List<ReportLine>();
             if (figure.Type is Carts.Man or Industry.YardMan)
@@ -54,18 +54,30 @@ namespace Pharaoh.Core.Simulation
             return report with { Name = NameOf(scene, figure), Lines = lines, Phrase = PhraseOf(scene, figure) };
         }
 
-        private static PersonReport AboutCaravan(CityScene scene, Figure figure, PersonReport report, GameTextLine type)
+        private static PersonReport AboutTrader(CityScene scene, Figure figure, PersonReport report, GameTextLine type)
         {
             var leader = figure;
             for (int i = 0; i < 4 && leader.Type == Caravans.Donkey && leader.Follows > 0; i++) leader = scene.City.Figure(leader.Follows);
             var city = scene.City.Commerce.Cities.Where(c => c.Number == leader.TradeCity).Select(c => (TradeCity?)c).FirstOrDefault();
             var (bought, sold) = scene.City.TraderLoads(leader.Trader);
-            const int load = 100, hasBought = 4, hasSold = 5, isTrading = 10, isReturning = 11, isComing = 12;
+            const int hasBought = 4, hasSold = 5;
             return report with
             {
                 Lines = [city is { } home ? new ReportLine(type, new GameTextLine(CityNames, home.Name)) : new ReportLine(type),
-                         new ReportLine(new GameTextLine(Trade, leader.Action switch { Caravans.Trading => isTrading, Caravans.Leaving => isReturning, _ => isComing })),
-                         new ReportLine(new GameTextLine(Trade, hasBought), bought * load), new ReportLine(new GameTextLine(Trade, hasSold), sold * load)],
+                         new ReportLine(new GameTextLine(Trade, leader.Type == Ships.Ship ? DoingOf(leader) : leader.Action switch { Caravans.Trading => 10, Caravans.Leaving => 11, _ => 12 })),
+                         new ReportLine(new GameTextLine(Trade, hasBought), bought * Commerce.Load), new ReportLine(new GameTextLine(Trade, hasSold), sold * Commerce.Load)],
+            };
+        }
+
+        private static int DoingOf(Figure ship)
+        {
+            const int isWaiting = 6, isTrading = 7, isReturning = 8, isComing = 9;
+            return ship.Action switch
+            {
+                Ships.Moored  => isTrading,
+                Ships.Leaving => isReturning,
+                Ships.GoingToQueue or Ships.InQueue => isWaiting,
+                _             => isComing,
             };
         }
 

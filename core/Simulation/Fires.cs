@@ -72,7 +72,7 @@ namespace Pharaoh.Core.Simulation
             scene.Remove(building);
             foreach (var at in cells)
             {
-                if (_city.NewBuilding() is not { } ruin)
+                if (IsOnWater(at) || _city.NewBuilding() is not { } ruin)
                 {
                     LeaveRubble(at);
                     continue;
@@ -86,8 +86,11 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>The part of a dock that is not on land. A flooded farm is.</summary>
+        private bool IsOnWater((int X, int Y) at) => (scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water;
+
         private void LeaveRubble((int X, int Y) at) =>
-            scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Rubble(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Rubble));
+            scene.SetCell(at, IsOnWater(at) ? Shore.WaterAt(scene.Map, at) : new CityCell(scene.Map.NumberOf(Ruins.Rubble(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Rubble));
 
         /// <summary>The ruins burn out little by little, and now and then the fire reaches a neighbor.</summary>
         public void Burn()

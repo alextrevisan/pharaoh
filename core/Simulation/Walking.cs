@@ -35,10 +35,15 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Traces the way there. False, staying put, if there is none.</summary>
-        public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false)
+        public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) => Head(figure, to, (x, y) => Paths.CanWalk(_map, x, y, onRoads));
+
+        /// <summary>The same by water.</summary>
+        public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);
+
+        private bool Head(Figure figure, (int X, int Y) to, Func<int, int, bool> canPass)
         {
             figure.Destination = to;
-            if (Paths.Find(_map, figure.At, to, onRoads) is not { } path || !_city.SetRoute(figure, path)) return false;
+            if (Paths.Find(_map, figure.At, to, canPass) is not { } path || !_city.SetRoute(figure, path)) return false;
             figure.Progress = Figure.CellLength;
             return true;
         }

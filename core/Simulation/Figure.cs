@@ -26,9 +26,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How many were in the cell when this one arrived.</summary>
         public int PlaceInCell { set => Set(138, value); }
         public int Type       { get => Record[10]; set => Record[10] = (byte)value; }
-        /// <summary>Of a caravan: the city it comes from and the number of its trader.</summary>
+        /// <summary>Of a caravan or a ship: the city it comes from and the number of its trader.</summary>
         public byte TradeCity { get => Record[110]; set => Record[110] = value; }
         public byte Trader    { get => Record[127]; set => Record[127] = value; }
+        /// <summary>Of a ship: what it took, in loads, how many docks it has been to and for how long the dockers are idle.</summary>
+        public byte LoadsTaken { set => Record[111] = value; }
+        public byte Tries     { get => Record[122]; set => Record[122] = value; }
+        public byte IdleSteps { get => Record[123]; set => Record[123] = value; }
+        /// <summary>It goes by water.</summary>
+        public bool IsBoat    { set => Record[118] = value ? (byte)1 : (byte)0; }
         /// <summary>The figure that a donkey walks behind.</summary>
         public int Follows    { get => (ushort)Get(104); set => Set(104, value); }
         /// <summary>What it carries, or zero.</summary>

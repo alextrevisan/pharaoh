@@ -75,17 +75,23 @@ namespace Pharaoh.Core.Simulation
             return path.ToArray();
         }
 
+        /// <summary>Ships need water in the cell and all around it.</summary>
+        public static bool CanSail(this CityMap map, int x, int y) => map.Contains(x, y) && (map.TerrainAt(x, y) & (Terrain.Water | Terrain.Unmapped)) == Terrain.Water
+            && Directions.All(side => !map.Contains(x + side.X, y + side.Y) || (map.TerrainAt(x + side.X, y + side.Y) & Terrain.Water) != 0);
+
+        /// <summary>The cells that touch a side of the building, clockwise from its north corner.</summary>
+        public static IEnumerable<(int X, int Y)> Around(int x, int y, int size) => Enumerable.Range(0, size).Select(i => (X: x + i, Y: y - 1))
+            .Concat(Enumerable.Range(0, size).Select(i => (x + size, y + i)))
+            .Concat(Enumerable.Range(0, size).Select(i => (x + size - 1 - i, y + size)))
+            .Concat(Enumerable.Range(0, size).Select(i => (x - 1, y + size - 1 - i)));
+
         /// <summary>The first road touching a side of the building, clockwise from its north corner, or null. Roadblocks do not count.</summary>
         public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size) => RoadBeside(map, x, y, size, new int[map.Size, map.Size]);
 
         /// <summary>The same, preferring what is in the largest network of roads, so that a loose piece does not cut the building off.</summary>
         public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size, int[,] networks)
         {
-            var ring = Enumerable.Range(0, size).Select(i => (X: x + i, Y: y - 1))
-                .Concat(Enumerable.Range(0, size).Select(i => (x + size, y + i)))
-                .Concat(Enumerable.Range(0, size).Select(i => (x + size - 1 - i, y + size)))
-                .Concat(Enumerable.Range(0, size).Select(i => (x - 1, y + size - 1 - i)));
-            return ring.Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y))
+            return Around(x, y, size).Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y))
                 .OrderByDescending(((int X, int Y) at) => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
         }
 

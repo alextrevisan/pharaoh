@@ -168,6 +168,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Granary     => 7,
             BuildingCatalog.Bazaar      => 8,
             BuildingCatalog.StorageYard => 9,
+            BuildingCatalog.Dock        => 10,
             BuildingCatalog.Booth or BuildingCatalog.JugglerSchool => 11,
             BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => 12,
             35                          => 13,

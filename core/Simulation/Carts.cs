@@ -16,11 +16,14 @@ namespace Pharaoh.Core.Simulation
         private static readonly (sbyte X, sbyte Y)[] Offsets = [(13, -7), (18, -1), (12, 7), (0, 11), (-13, 6), (-18, -1), (-13, -7), (0, -12)];
 
         /// <summary>Puts in front of the man the cart for what he carries, on the side he faces.</summary>
-        public static void Show(Figure man)
+        public static void Show(Figure man) => Show(man, man.Amount);
+
+        /// <summary>The same with another amount. Sledges are pulled, so they go behind.</summary>
+        public static void Show(Figure man, int amount)
         {
             int side = man.Direction % ImagesPerCart;
-            man.CartImage  = First + ImagesPerCart * CartFor(man.Resource, man.Amount) + side;
-            man.CartOffset = Offsets[side];
+            man.CartImage  = First + ImagesPerCart * CartFor(man.Resource, amount) + side;
+            man.CartOffset = Offsets[OnSledges.Contains(man.Resource) ? (side + ImagesPerCart / 2) % ImagesPerCart : side];
         }
 
         /// <summary>Position among the images of the carts, where the first one is empty.</summary>

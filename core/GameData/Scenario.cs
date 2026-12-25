@@ -55,6 +55,11 @@ namespace Pharaoh.Core.GameData
         /// <summary>Where caravans leave the map.</summary>
         public (int X, int Y) Exit { get; private init; }
 
+        /// <summary>Where ships come into the map and leave it. Negative if there is no river.</summary>
+        public (int X, int Y) RiverEntry { get; private init; }
+        public (int X, int Y) RiverExit { get; private init; }
+        public bool HasRiver => RiverEntry is { X: >= 0, Y: >= 0 };
+
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
         /// <summary>The nation of the foreign armies.</summary>
@@ -89,6 +94,8 @@ namespace Pharaoh.Core.GameData
                 Milestones     = [Int(960), Int(964), Int(968)],
                 Entry          = (Short(908), Short(910)),
                 Exit           = (Short(912), Short(914)),
+                RiverEntry     = (Short(948), Short(950)),
+                RiverExit      = (Short(952), Short(954)),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),
                 Monument       = Goal(852, scenario[870] != 0),

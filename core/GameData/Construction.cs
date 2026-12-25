@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {
@@ -20,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, NoRiver }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -43,6 +44,8 @@ namespace Pharaoh.Core.GameData
         public const int RoadReach = 2;
 
         private const Terrain Free = Terrain.Groundwater | Terrain.Meadow;
+        // Some of the water of the river has it, and nothing that can be seen.
+        private const Terrain AtSea = (Terrain)0x4000000;
         // What stays in the ground whatever is built on it.
         private const Terrain Kept = Free | Terrain.Floodplain;
 
@@ -67,7 +70,7 @@ namespace Pharaoh.Core.GameData
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
-                .Concat(Floodplain.Images).Concat(StorageImages.All)
+                .Concat(Floodplain.Images).Concat(Shore.Images).Concat(StorageImages.All)
                 .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
@@ -79,8 +82,7 @@ namespace Pharaoh.Core.GameData
         private Dictionary<(int X, int Y), CityCell> _before = new();
         private readonly HashSet<(int X, int Y)> _touched = new();
         private BuildTool _tool;
-        private bool _onWrongSite; // the building being placed asks for another kind of ground
-        private bool _isTaken;     // the city already has the only one it may have
+        private BuildResult _refusal; // why the building being placed cannot be there
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
 
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
@@ -99,6 +101,11 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether the army has all the forts it may have.</summary>
         public Func<bool>? HasAllForts { get; set; }
+
+        public Func<bool>? HasAllDocks { get; set; }
+
+        /// <summary>Where ships come into the map. Docks must be within their reach.</summary>
+        public (int X, int Y)? RiverEntry { get; set; }
 
         /// <summary>How fertile the floodplain is there, up to 100.</summary>
         public Func<int, int, int>? FertilityAt { get; set; }
@@ -172,6 +179,12 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+            if (tool.Kind?.Site == Site.Shore)
+            {
+                bool isShown = tool == _tool && _before.Count > 0;
+                return cells.Select(at => isShown || Shore.SideAt(_map, x, y) != null && (_map.TerrainAt(at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0
+                    && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+            }
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             var venue    = Venues.CellsOf(tool.Kind.Type);
@@ -231,7 +244,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
         public BuildResult Commit()
         {
-            if (_before.Count == 0) return _isTaken ? _tool.Kind is { } taken && Forts.Has(taken.Type) ? BuildResult.TooManyForts : BuildResult.OnlyOne : _onWrongSite ? BuildResult.WrongSite : BuildResult.Blocked;
+            if (_before.Count == 0) return _refusal;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
@@ -277,8 +290,7 @@ namespace Pharaoh.Core.GameData
             foreach (var (at, cell) in _before) Write(at, cell);
             _before.Clear();
             Cost = 0;
-            _onWrongSite = false;
-            _isTaken     = false;
+            _refusal = BuildResult.Blocked;
         }
 
         private void Announce()
@@ -303,6 +315,7 @@ namespace Pharaoh.Core.GameData
             {
                 Terrain.Tree or Terrain.Rubble or Terrain.Garden => true,
                 Terrain.Road     => IsPlainRoad(at) || Beautification.IsPlaza(_map.ImageAt(at.X, at.Y)),
+                Terrain.Building | Terrain.Water => Shore.SideOf(_map.ImageAt(at.X, at.Y)) != null,
                 Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null || _map.IsRoadblock(at.X, at.Y),
                 Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null
                     || TowerOf(at) != null || Forts.Find(_map, at.X, at.Y) != null || Venues.Find(_map, at.X, at.Y) != null),
@@ -335,18 +348,29 @@ namespace Pharaoh.Core.GameData
                 else Place(at, Terrain.Garden, kind.Image);
                 Cost += _models[kind.Type].Cost;
             }
-            _onWrongSite = isPlaza && Cost == 0;
+            if (isPlaza && Cost == 0) _refusal = BuildResult.WrongSite;
         }
 
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
-            _isTaken = (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true || Forts.Has(kind.Type) && HasAllForts?.Invoke() == true;
-            if (_isTaken) return;
+            _refusal = Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
+                : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
+                : (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+                : BuildResult.Blocked;
+            if (_refusal != BuildResult.Blocked) return;
+            if (kind.Site == Site.Shore)
+            {
+                PlaceOnShore(kind, north, cells);
+                return;
+            }
             if (kind.Site == Site.Crossing)
             {
-                _onWrongSite = !FreeCells(_tool, north.X, north.Y).All(free => free);
-                if (_onWrongSite) return;
+                if (!FreeCells(_tool, north.X, north.Y).All(free => free))
+                {
+                    _refusal = BuildResult.WrongSite;
+                    return;
+                }
                 foreach (var cell in Venues.CellsOf(kind.Type)) Place((north.X + cell.X, north.Y + cell.Y), cell.Terrain, cell.Image);
                 Cost = _models[kind.Type].Cost;
                 return;
@@ -354,7 +378,7 @@ namespace Pharaoh.Core.GameData
             if (kind.Site == Site.Road)
             {
                 // Someone in the way is not the fault of the place.
-                _onWrongSite = !IsPlainRoad(north);
+                if (!IsPlainRoad(north)) _refusal = BuildResult.WrongSite;
                 if (!FreeCells(_tool, north.X, north.Y)[0]) return;
                 Place(north, Terrain.Building | Terrain.Road, kind.Image);
                 Cost = _models[kind.Type].Cost;
@@ -363,7 +387,7 @@ namespace Pharaoh.Core.GameData
             if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
             if (!Suits(kind.Site, cells))
             {
-                _onWrongSite = true;
+                _refusal = BuildResult.WrongSite;
                 return;
             }
             if (Mastaba.OfType(kind.Type) is { } mastaba)
@@ -382,6 +406,21 @@ namespace Pharaoh.Core.GameData
                 else Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
         }
+
+        private void PlaceOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells)
+        {
+            if (Shore.SideAt(_map, north.X, north.Y) is not { } side) _refusal = BuildResult.WrongSite;
+            else if (!CanReach(Shore.BerthOf(_map, north.X, north.Y))) _refusal = BuildResult.NoRiver;
+            else if (FreeCells(_tool, north.X, north.Y).All(free => free))
+            {
+                foreach (var at in cells)
+                    Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, Shore.DockOn(side), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+                Cost = _models[kind.Type].Cost;
+            }
+        }
+
+        private bool CanReach((int X, int Y)? berth) => RiverEntry is not { } entry
+            || berth is { } at && Paths.DistancesFrom(_map, entry, _map.CanSail)[at.X, at.Y] > 0;
 
         private void PlaceFort((int X, int Y) north)
         {
@@ -419,7 +458,8 @@ namespace Pharaoh.Core.GameData
 
         // The soil of a farm is that of its north corner.
         private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
-            BuildingCatalog.IsFarm(kind.Type) ? Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100) : kind.Image;
+            kind.Site == Site.Shore ? Shore.DockOn(_map.Contains(north.X, north.Y) ? Shore.SideAt(_map, north.X, north.Y) ?? 0 : 0)
+            : BuildingCatalog.IsFarm(kind.Type) ? Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100) : kind.Image;
 
         private bool IsOre((int X, int Y) at) => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0
             && _map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain", Index: >= FirstOre and <= LastOre };
@@ -505,6 +545,11 @@ namespace Pharaoh.Core.GameData
                 return;
             }
             var original = _original.CellAt(at.X, at.Y);
+            if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water)
+            {
+                Write(at, (original.Terrain & Terrain.Building) == 0 ? original : Shore.WaterAt(_map, at), remember: true);
+                return;
+            }
             // Ground that was there when the map opened goes back to what it was.
             if (HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
             {
@@ -552,7 +597,8 @@ namespace Pharaoh.Core.GameData
             if (piece.Length < 2) return;
 
             foreach (var part in piece)
-                Write(part, new CityCell(_map.NumberOf(Ground.For(_map, part)), CityMap.SingleCell, _map.TerrainAt(part.X, part.Y)), remember: true);
+                Write(part, (_map.TerrainAt(part.X, part.Y) & Terrain.Water) != 0 ? Shore.WaterAt(_map, part)
+                    : new CityCell(_map.NumberOf(Ground.For(_map, part)), CityMap.SingleCell, _map.TerrainAt(part.X, part.Y)), remember: true);
         }
 
         private void JoinRoads()
