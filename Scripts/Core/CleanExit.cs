@@ -9,7 +9,11 @@ namespace pharaoh.Scripts.Core;
 /// </summary>
 public partial class CleanExit : Node
 {
-	public override void _ExitTree() => Release();
+	public override void _ExitTree()
+	{
+		GameFolder.StopReading();
+		Release();
+	}
 
 	/// <summary>
 	/// Releases them now. Also needed before loading a scene that shares textures with the previous ones: Godot would

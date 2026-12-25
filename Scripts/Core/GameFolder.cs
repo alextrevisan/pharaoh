@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Threading;
 using Godot;
 using Pharaoh.Core.GameData;
 
@@ -40,6 +41,7 @@ public static class GameFolder
 		File.WriteAllText(ProjectSettings.GlobalizePath(SettingPath), root);
 		_root = root;
 		_loaded = true;
+		ReadAhead();
 		return true;
 	}
 
@@ -50,4 +52,19 @@ public static class GameFolder
 	/// <summary>Contents of an install text file (Latin-1), or empty if it does not exist.</summary>
 	public static string ReadText(string relativePath) =>
 		Resolve(relativePath) is { } path ? File.ReadAllText(path, Encoding.Latin1) : string.Empty;
+
+	private static readonly CancellationTokenSource Closing = new();
+	private static bool _isReadingAhead;
+
+	/// <summary>Gets the files into memory behind the scenes, so that the game does not wait for a slow disk later.</summary>
+	public static void ReadAhead()
+	{
+		if (_isReadingAhead || Root is not { } root || DisplayServer.GetName() == "headless") return;
+		_isReadingAhead = true;
+		new Thread(() => Pharaoh.Core.GameData.ReadAhead.Run(root, Closing.Token))
+			{ IsBackground = true, Priority = ThreadPriority.Lowest }.Start();
+	}
+
+	/// <summary>The game is closing.</summary>
+	public static void StopReading() => Closing.Cancel();
 }

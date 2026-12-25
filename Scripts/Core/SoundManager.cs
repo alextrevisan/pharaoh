@@ -24,6 +24,7 @@ public partial class SoundManager : Node
 		_music  = AddPlayer(SoundChannel.Music);
 		_speech = AddPlayer(SoundChannel.Speech);
 		ApplySettings();
+		GameFolder.ReadAhead();
 	}
 
 	/// <summary>Applies what is in <see cref="SettingsManager.Sound"/> to the buses.</summary>
