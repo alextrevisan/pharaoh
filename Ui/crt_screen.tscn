@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/CrtScreen.cs" id="script"]
+[ext_resource type="Shader" path="res://shaders/crt.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="crt"]
+shader = ExtResource("shader")
+shader_parameter/curvature = 0.0
+
+[node name="CrtScreen" type="CanvasLayer"]
+layer = 1025
+visible = false
+script = ExtResource("script")
+
+[node name="Glass" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

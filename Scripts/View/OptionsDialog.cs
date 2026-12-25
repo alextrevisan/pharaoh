@@ -14,6 +14,13 @@ public partial class OptionsDialog : Control
 			SettingsManager.Instance.UseDebanding = on;
 			SettingsManager.Instance.SaveSettings();
 		};
+		var crt = GetNode<CheckBox>("%CrtToggle");
+		crt.ButtonPressed = SettingsManager.Instance.UseCrt;
+		crt.Toggled += on =>
+		{
+			SettingsManager.Instance.UseCrt = on;
+			SettingsManager.Instance.SaveSettings();
+		};
 		GetNode<Button>("%Sound").Pressed += () =>
 			AddChild(GD.Load<PackedScene>("res://Ui/sound_options.tscn").Instantiate());
 		GetNode<Button>("%Back").Pressed += QueueFree;

@@ -4,7 +4,7 @@ using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
-/// <summary>Plays a video over everything else. Any key or click ends it.</summary>
+/// <summary>Plays a video over everything else, as large as the window and cut at the edges if their shapes differ. Any key or click ends it.</summary>
 public partial class VideoScreen : CanvasLayer
 {
 	private readonly TaskCompletionSource _over = new();
@@ -20,9 +20,11 @@ public partial class VideoScreen : CanvasLayer
 		player.Finished += () => screen._over.TrySetResult();
 		from.GetTree().Root.AddChild(screen);
 		SoundManager.Instance.PauseMusic(true);
+		CrtScreen.Instance.ShowsVideo = true;
 		player.Play();
 		await screen._over.Task;
 		SoundManager.Instance.PauseMusic(false);
+		CrtScreen.Instance.ShowsVideo = false;
 		screen.QueueFree();
 	}
 

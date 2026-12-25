@@ -14,6 +14,9 @@ public partial class SettingsManager : Node
 
     public bool UseDebanding { get; set; } = true;
 
+    /// <summary>The picture looks like that of an old monitor.</summary>
+    public bool UseCrt { get; set; }
+
     private int _difficulty = Core.Difficulty.Normal;
 
     /// <summary>Level of <see cref="Core.Difficulty"/>, limited to those that exist.</summary>
@@ -60,7 +63,7 @@ public partial class SettingsManager : Node
     {
         var data = new SettingsData
         {
-            UseDebanding = UseDebanding, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            UseDebanding = UseDebanding, UseCrt = UseCrt, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWaterCarriers = ForcedWaterCarriers,
         };
         string json = JsonSerializer.Serialize(data);
@@ -81,6 +84,7 @@ public partial class SettingsManager : Node
             if (data != null)
             {
                 UseDebanding = data.UseDebanding;
+                UseCrt = data.UseCrt;
                 Difficulty = data.Difficulty;
                 Sound = data.Sound ?? new SoundSettings();
                 GameSpeed = data.GameSpeed;
@@ -97,6 +101,7 @@ public partial class SettingsManager : Node
     private class SettingsData
     {
         public bool UseDebanding { get; set; }
+        public bool UseCrt { get; set; }
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
         public SoundSettings Sound { get; set; } = new();
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;

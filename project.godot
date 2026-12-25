@@ -26,6 +26,7 @@ GameCursor="*res://Scripts/Core/GameCursor.cs"
 SaveManager="*res://Scripts/Core/SaveManager.cs"
 SettingsManager="*res://Scripts/Core/SettingsManager.cs"
 SoundManager="*res://Scripts/Core/SoundManager.cs"
+CrtScreen="*res://Ui/crt_screen.tscn"
 
 [display]
 

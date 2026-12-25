@@ -227,6 +227,23 @@ func run() -> void:
 		check("%s of the game settings" % ending, settings.ForcedWaterCarriers == (ending == "%Ok") and not ui.HasDialog)
 	check("the choice is kept", FileAccess.get_file_as_string("user://settings.json").contains('"ForcedWaterCarriers":true'))
 
+	var crt := root.get_node("CrtScreen")
+	check("no old monitor unless asked for", not crt.visible)
+	options.index_pressed.emit(0)
+	await settle()
+	ui.get_node("%Dialogs").get_child(0).get_node("%CrtToggle").button_pressed = true
+	check("the old monitor covers the menus too", crt.visible and crt.layer > 1024 and settings.UseCrt)
+	ui.get_node("%Dialogs").get_child(0).get_node("%Back").pressed.emit()
+	await settle()
+	settings.UseCrt = false
+	settings.SaveSettings()
+	check("and goes away", not crt.visible)
+	var video: CanvasLayer = load("res://Ui/video_screen.tscn").instantiate()
+	root.add_child(video)
+	await settle()
+	check("videos fill the window", video.get_node("%Player").get_global_rect().grow(1).encloses(root.get_visible_rect()))
+	video.free()
+
 	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
 	var game := FileAccess.get_file_as_string("user://game_folder.txt").strip_edges()
 	var pak := FileAccess.open(game + "/mission1.pak", FileAccess.READ)
