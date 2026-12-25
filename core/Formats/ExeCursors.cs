@@ -8,10 +8,10 @@ namespace Pharaoh.Core.Formats
     /// <summary>A mouse pointer: four bytes for each pixel, red, green, blue and alpha, and the pixel that points.</summary>
     public sealed record ExeCursor(int Width, int Height, int HotX, int HotY, byte[] Pixels);
 
-    /// <summary>The mouse pointers kept in the resources of a Windows program.</summary>
+    /// <summary>The mouse pointers and the icon kept in the resources of a Windows program.</summary>
     public static class ExeCursors
     {
-        private const int CursorType = 1, GroupType = 12;
+        private const int CursorType = 1, IconType = 3, GroupType = 12;
         private const uint IsFolder = 0x80000000;
 
         /// <summary>The pointers by their number in the program. Those that are not understood are left out.</summary>
@@ -76,10 +76,27 @@ namespace Pharaoh.Core.Formats
             return null;
         }
 
-        /// <summary>The hot spot, and then a bitmap twice as high: the colours and, over them, what is transparent.</summary>
-        private static ExeCursor? Decode(byte[] exe, int at)
+        /// <summary>The largest icon of the program that is understood, or null. It has no hot spot.</summary>
+        public static ExeCursor? ReadIcon(byte[] exe)
         {
-            int hotX = U16(exe, at), hotY = U16(exe, at + 2), bitmap = at + 4;
+            try
+            {
+                ExeCursor? largest = null;
+                foreach (var (type, _, at, _) in ResourcesOf(exe)?.Entries() ?? [])
+                    if (type == IconType && DecodeBitmap(exe, at) is { } icon && icon.Width > (largest?.Width ?? 0)) largest = icon;
+                return largest;
+            }
+            catch (Exception error) when (error is ArgumentException or IndexOutOfRangeException or OverflowException)
+            {
+                return null;
+            }
+        }
+
+        private static ExeCursor? Decode(byte[] exe, int at) => DecodeBitmap(exe, at + 4) is { } cursor ? cursor with { HotX = U16(exe, at), HotY = U16(exe, at + 2) } : null;
+
+        /// <summary>A bitmap twice as high as the image: the colours and, over them, what is transparent.</summary>
+        private static ExeCursor? DecodeBitmap(byte[] exe, int bitmap)
+        {
             int palette = bitmap + (int)U32(exe, bitmap), width = (int)U32(exe, bitmap + 4), height = (int)U32(exe, bitmap + 8) / 2, bits = U16(exe, bitmap + 14);
             if (bits is not (1 or 4 or 8) || width is <= 0 or > 256 || height is <= 0 or > 256) return null;
             int colours = (int)U32(exe, bitmap + 32) is var used && used == 0 ? 1 << bits : used;
@@ -95,7 +112,7 @@ namespace Pharaoh.Core.Formats
                     (pixels[to], pixels[to + 1], pixels[to + 2]) = (exe[from + 2], exe[from + 1], exe[from]);
                     pixels[to + 3] = isClear ? (byte)0 : byte.MaxValue;
                 }
-            return new ExeCursor(width, height, hotX, hotY, pixels);
+            return new ExeCursor(width, height, 0, 0, pixels);
         }
 
         private static int U16(byte[] from, int at)  => BinaryPrimitives.ReadUInt16LittleEndian(from.AsSpan(at));

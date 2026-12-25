@@ -36,6 +36,7 @@ public partial class ChooseGameFolder : Control
 		}
 
 		GameCursor.Instance.Reload();
+		GameIcon.Show();
 		OpenGame();
 	}
 
