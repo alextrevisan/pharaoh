@@ -24,6 +24,9 @@ public partial class CityTerrain : TileMapLayer
 	// The fronts are the part of a passage that hides who walks under it.
 	// The tops are what stands over the ground. The figures are sorted among them, and are hidden by what is in front.
 	private TileMapLayer _gaps, _crops, _bridges, _tops, _fronts;
+
+	/// <summary>How many steps of a monument are under what the cell shows.</summary>
+	public System.Func<int, int, int> StepsUnder { private get; set; } = (_, _) => 0;
 	private TerrainTiles _tiles;
 
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
@@ -75,7 +78,7 @@ public partial class CityTerrain : TileMapLayer
 		_tops.Clear();
 		_bridges.Clear();
 		_fronts.Clear();
-		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images));
+		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images).Concat(MonumentPlan.ImagesOf(map.Monument)));
 		TileSet = _tops.TileSet = _bridges.TileSet = _fronts.TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
 			if (_tiles.Find(image) is { } tile)
@@ -129,7 +132,9 @@ public partial class CityTerrain : TileMapLayer
 
 	private void ShowTop(Vector2I cell, Vector2I? tile)
 	{
-		if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
+		// The whole image, as its ground is up there too.
+		if (tile is { } high && StepsUnder(cell.X, cell.Y) is > 0 and var steps) _tops.SetCell(cell, _tiles.SourceId, high, steps);
+		else if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
 		else _tops.EraseCell(cell);
 	}
 }

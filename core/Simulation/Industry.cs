@@ -38,7 +38,7 @@ namespace Pharaoh.Core.Simulation
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
                 or BuildingCatalog.FishingWharf or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
                 or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker or BuildingCatalog.CattleRanch
-                || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
+                or BuildingCatalog.CarpentersGuild || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
@@ -53,6 +53,7 @@ namespace Pharaoh.Core.Simulation
                 if (isWorkshop && maker.Goods < Carts.Load || usesStraw && maker.OtherGoods < StrawPerLoad) continue;
                 int full = ProgressFor(maker.Type);
                 maker.Progress = Math.Min(full, maker.Progress + maker.Workers);
+                if (maker.Type == BuildingCatalog.CarpentersGuild) continue; // its people take the work out
                 bool isGathered = maker.Type is BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter; // the loads come from outside, not from the work here
                 if ((isGathered ? maker.Goods < Carts.Load : maker.Progress < full) || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;
                 if (isGathered)

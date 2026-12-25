@@ -40,7 +40,7 @@ public partial class BuildMenu : VBoxContainer
 	}
 
 	// A monument costs nothing but its material.
-	private void AddBuilding(int type) => Add(type, Mastaba.OfType(type) != null ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
+	private void AddBuilding(int type) => Add(type, MonumentPlan.OfType(type) != null ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
 	{
 		Close();
 		Picked?.Invoke(type);
@@ -50,8 +50,8 @@ public partial class BuildMenu : VBoxContainer
 	{
 		var item = Item.Instantiate<BaseButton>();
 		item.Name = $"Item{name}";
-		item.GetNode<Label>("Name").Text  = Mastaba.OfType(name) is { } mastaba
-			? GameText.Get(MonumentNames, mastaba.Number, "Mastaba") : GameText.Get(Names, name, $"Building {name}");
+		item.GetNode<Label>("Name").Text  = MonumentPlan.OfType(name) is { } plan
+			? GameText.Get(MonumentNames, plan.Number, "Monument") : GameText.Get(Names, name, $"Building {name}");
 		item.GetNode<Label>("Price").Text = price;
 		item.Pressed += run;
 		AddChild(item);

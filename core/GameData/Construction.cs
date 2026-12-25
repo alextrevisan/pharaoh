@@ -76,7 +76,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
-                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
+                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
         private readonly CityMap _original;
@@ -177,7 +177,7 @@ namespace Pharaoh.Core.GameData
                 yield break;
             }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
-            if (tool.Kind is { } monument && Mastaba.OfType(monument.Type) is { } mastaba) (x, y) = (x - mastaba.Handle.X, y - mastaba.Handle.Y);
+            if (tool.Kind is { } monument && MonumentPlan.OfType(monument.Type) is { } plan) (x, y) = (x - plan.Handle.X, y - plan.Handle.Y);
             for (int row = 0; row < rows; row++)
                 for (int column = 0; column < columns; column++) yield return (x + column, y + row);
         }
@@ -470,9 +470,9 @@ namespace Pharaoh.Core.GameData
                 _refusal = BuildResult.WrongSite;
                 return;
             }
-            if (Mastaba.OfType(kind.Type) is { } mastaba)
+            if (MonumentPlan.OfType(kind.Type) is { } plan)
             {
-                MarkSite(mastaba, cells);
+                MarkSite(plan, cells);
                 return;
             }
             if (Forts.Has(kind.Type))
@@ -636,21 +636,21 @@ namespace Pharaoh.Core.GameData
         /// A monument starts as stakes in the corners of the site, whose ground stays as it is, and planks beside it,
         /// where people come in.
         /// </summary>
-        private void MarkSite(Mastaba mastaba, (int X, int Y)[] cells)
+        private void MarkSite(MonumentPlan plan, (int X, int Y)[] cells)
         {
             var (west, north) = cells[0];
             var (east, south) = cells[^1];
-            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1)).Prepend((X: west + mastaba.EntryColumn, Y: south + 1))
+            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1)).Prepend((X: west + plan.EntryColumn, Y: south + 1))
                 .Concat(Enumerable.Range(north, south - north + 1).Reverse().Select(y => (X: west - 1, Y: y)))
                 .Concat(Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: north - 1)))
                 .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
             if (around.Where(at => IsFree(_tool, at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault() is not { } entry) return;
 
-            Place(entry, Terrain.Building | Terrain.Road, Mastaba.Entry);
+            Place(entry, Terrain.Building | Terrain.Road, MonumentPlan.Entry);
             foreach (var at in cells)
             {
                 SplitPiece(at);
-                Place(at, Terrain.Building | Terrain.OpenSite, mastaba.IsCorner(at.X - west, at.Y - north) ? Mastaba.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+                Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
             }
         }
 

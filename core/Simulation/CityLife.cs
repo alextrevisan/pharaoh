@@ -163,7 +163,7 @@ namespace Pharaoh.Core.Simulation
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
-            _monuments.Finished += () => Told?.Invoke(new EventNews("mastaba_congratulations_title", "mastaba_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
+            _monuments.Finished += plan => Told?.Invoke(new EventNews($"{plan.Archive}_congratulations_title", $"{plan.Archive}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
             _shoals      = new Shoals(_scene);
             _shoals.Show();
@@ -266,7 +266,8 @@ namespace Pharaoh.Core.Simulation
                     case Industry.YardMan: _industry.MoveYardMan(figure); break;
                     case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
                     case Farming.Peasant: _farming.Move(figure); break;
-                    case Monuments.Bricklayer: _monuments.MoveBricklayer(figure); break;
+                    case Monuments.Bricklayer or Monuments.Stonemason: _monuments.MoveLayer(figure); break;
+                    case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
                     case Monuments.Puller or Monuments.Sled: _monuments.Follow(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
@@ -410,6 +411,13 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many steps are under it.</summary>
+        public IEnumerable<((int X, int Y) At, int Steps, RampImage Ramp)> VisibleRamps() =>
+            _monuments.Ramps().Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.StepsUnder(each.Part), each.Ramp));
+
+        /// <summary>How many steps of a monument are under what the cell shows.</summary>
+        public static int StepsUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.StepsUnder(city.Building(id)) : 0;
+
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> MovingImages() =>
             from building in _city.Buildings()
@@ -481,7 +489,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
-        public bool Allows(int type) => _city.Permissions.Allows(type) && (Mastaba.OfType(type) is not { } mastaba || _monuments.CanBuild(mastaba));
+        public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan));
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
@@ -538,9 +546,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
-            if (placed != null && Mastaba.OfType(placed.Type) is { } mastaba)
+            if (placed != null && MonumentPlan.OfType(placed.Type) is { } plan)
             {
-                _monuments.Build(mastaba, cells);
+                _monuments.Build(plan, cells);
                 return;
             }
             int before = _city.Population;

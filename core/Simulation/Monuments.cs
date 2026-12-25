@@ -6,48 +6,83 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// Mastabas. Peasants from the work camps level the site and pull sleds of bricks from the storage yards;
-    /// bricklayers from the guilds wait on the parts and lay them, one layer of the whole mastaba at a time. What is
-    /// stored, and how much brick it takes, were measured in the original.
+    /// Mastabas and stepped pyramids. Peasants from the work camps prepare the site and pull sleds of bricks or stone
+    /// from the storage yards; bricklayers or stonemasons from the guilds wait on the parts and lay the blocks, one
+    /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
+    /// how much material it takes, were measured in the original.
     /// </summary>
     internal class Monuments(CityScene scene, Walking walking, Storage storage)
     {
-        public const int Bricklayer = 80, Sled = 86, Puller = 96;
+        public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
 
         // Of the peasants. The one that leads a sled comes from the camp by itself.
         private const FigureAction Leaving = (FigureAction)9, ToYard = (FigureAction)15, ToSite = (FigureAction)17, Hauling = (FigureAction)18,
-            Unloading = (FigureAction)20, Crossing = (FigureAction)21, Leveling = (FigureAction)22;
-        // Of the bricklayers, who also leave.
-        private const FigureAction Climbing = (FigureAction)7, ToWork = (FigureAction)8, Choosing = (FigureAction)10, Expecting = (FigureAction)11, Laying = (FigureAction)12,
-            GoingHome = (FigureAction)14;
+            Unloading = (FigureAction)20, Crossing = (FigureAction)21, Leveling = (FigureAction)22, PeasantGoingHome = (FigureAction)10;
+        private const FigureAction Pulling = (FigureAction)8;
+        // Of the carpenters.
+        private const FigureAction ToRamp = (FigureAction)9, MakingRamp = (FigureAction)10, CarpenterGoingHome = (FigureAction)11, CrossingToRamp = (FigureAction)12, LeavingRamp = (FigureAction)13;
 
-        private const byte LevelingStage = 4, AllCells = 15;
-        private const int Bricks = Permissions.Bricks, BricksPerBlock = 200, BricksPerSled = 400, Pullers = 5, BlocksPerSled = BricksPerSled / BricksPerBlock;
-        private const int BricklayersPerGuild = 4;
-        private const int StepsToLevel = 60, StepsToLay = 110;
+        /// <summary>Those who lay the blocks, with the actions and the images of the original.</summary>
+        private sealed record Crew(int Figure, int Guild, int Image, int LayingImage, int LayingFrames, int ExpectingImage, int ExpectingFrames)
+        {
+            public required FigureAction ToWork { get; init; }
+            public required FigureAction Choosing { get; init; }
+            public required FigureAction Climbing { get; init; }
+            public required FigureAction Expecting { get; init; }
+            public required FigureAction Laying { get; init; }
+            public required FigureAction Leaving { get; init; }
+            public required FigureAction GoingHome { get; init; }
+            /// <summary>The first steps of the work, when the block is lifted, if they have images of their own.</summary>
+            public (int Image, int Frames, int Steps) Lifting { get; init; }
+
+            public bool HasPart(Figure figure) => figure.Action == Climbing || figure.Action == Expecting || figure.Action == Laying;
+        }
+
+        private static readonly Crew[] Crews =
+        [
+            new(Bricklayer, BuildingCatalog.BricklayersGuild, 6099, 6203, 23, 6387, 10)
+            {
+                ToWork = (FigureAction)8, Choosing = (FigureAction)10, Climbing = (FigureAction)7, Expecting = (FigureAction)11, Laying = (FigureAction)12,
+                Leaving = (FigureAction)9, GoingHome = (FigureAction)14,
+            },
+            new(Stonemason, BuildingCatalog.StonemasonsGuild, 8169, 8273, 7, 8409, 1)
+            {
+                ToWork = (FigureAction)9, Choosing = (FigureAction)14, Climbing = (FigureAction)7, Expecting = (FigureAction)10, Laying = (FigureAction)11,
+                Leaving = (FigureAction)15, GoingHome = (FigureAction)12, Lifting = (8409, 12, 41),
+            },
+        ];
+        private static Crew CrewOf(int guild) => Crews.First(crew => crew.Guild == guild);
+
+        private const byte AllCells = 15;
+        private const int UnitsPerBlock = 200, UnitsPerSled = 400, Pullers = 5, BlocksPerSled = UnitsPerSled / UnitsPerBlock;
+        private const int MostPerGuild = 4;
+        private const int StepsToLevel = 50, StepsToLay = 110, StepsToBuildRamp = 30;
 
         private const int LevelingImage = 6709, LevelingFrames = 13, PullingImage = 7037, OtherPullingImage = 7133, SledImage = 9087;
-        private const int BricklayerImage = 6099, LayingImage = 6203, LayingFrames = 23, ExpectingImage = 6387, ExpectingFrames = 10;
+        private const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7;
 
         private readonly SavedCity _city = scene.City;
 
-        public event Action? Finished;
+        /// <summary>The last block of a monument is in place.</summary>
+        public event Action<MonumentPlan>? Finished;
 
-        /// <summary>Makes the parts of a mastaba that was just marked on the map.</summary>
-        public void Build(Mastaba mastaba, IReadOnlyCollection<(int X, int Y)> cells)
+        /// <summary>Makes the parts of a monument that was just marked on the map.</summary>
+        public void Build(MonumentPlan plan, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var site = cells.Where(at => TerrainAt(at) == Terrain.Building).ToArray();
-            if (site.Length != mastaba.Columns * mastaba.Rows) return;
+            if (site.Length != plan.Columns * plan.Rows) return;
             var (west, north) = (site.Min(at => at.X), site.Min(at => at.Y));
 
-            if (_city.NewBuildings(mastaba.Parts.Count) is not { } parts) return;
+            if (_city.NewBuildings(plan.Parts.Count) is not { } parts) return;
 
             Building? last = null;
-            for (int i = 0; i < mastaba.Parts.Count; i++)
+            for (int i = 0; i < plan.Parts.Count; i++)
             {
                 var part = parts[i];
-                part.Create(BuildingCatalog.Monument, west + mastaba.Parts[i].X, north + mastaba.Parts[i].Y, Mastaba.PartSize, scene.Map);
-                part.StartPart(mastaba.Size, i, LevelingStage);
+                var (x0, y0) = plan.Parts[i];
+                part.Create(BuildingCatalog.Monument, west + x0, north + y0, MonumentPlan.PartSize, scene.Map);
+                part.StartPart(plan, i, plan is Mastaba ? GroundStage.Cleared
+                    : CityScene.SquareFrom(part).Any(at => plan.IsCorner(at.X - west, at.Y - north)) ? GroundStage.Staked : GroundStage.Marked);
                 if (last is { } previous)
                 {
                     part.Previous = previous.Id;
@@ -55,7 +90,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 else
                 {
-                    part.BlocksLeft = mastaba.Blocks;
+                    part.BlocksLeft = plan.Blocks;
                 }
                 last = part;
                 foreach (var (x, y) in CityScene.SquareFrom(part)) _city.SetBuildingAt(x, y, part.Id);
@@ -74,13 +109,15 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The scenario asks for one more like it than there are.</summary>
-        public bool CanBuild(Mastaba mastaba) =>
-            Doors().Count(door => door.MonumentSize == mastaba.Size) < _city.Scenario.Monuments.Count(monument => monument == mastaba.Number);
+        public bool CanBuild(MonumentPlan plan) =>
+            Doors().Count(door => PlanOf(door) == plan) < _city.Scenario.Monuments.Count(monument => monument == plan.Number);
 
-        private static Mastaba PlanOf(Building door) => Mastaba.OfSize(door.MonumentSize) ?? Mastaba.Small;
+        /// <summary>What the building is a part of. All the monuments of a city are of the same kind.</summary>
+        public MonumentPlan PlanOf(Building part) => KnownPlanOf(part) ?? Mastaba.Small;
+        private MonumentPlan? KnownPlanOf(Building part) => MonumentPlan.Of(scene.Map.Monument, part.MonumentSize);
 
-        // The first part of each one, which has the door and stands for the whole.
-        private IEnumerable<Building> Doors() => _city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 } && Mastaba.OfSize(b.MonumentSize) != null);
+        // The first part of each one, which stands for the whole.
+        private IEnumerable<Building> Doors() => _city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 } && KnownPlanOf(b) != null);
 
         private List<Building> PartsOf(Building door)
         {
@@ -93,7 +130,7 @@ namespace Pharaoh.Core.Simulation
             return parts;
         }
 
-        /// <summary>The part with the door, given any other or the way in.</summary>
+        /// <summary>The first part, given any other or the way in.</summary>
         public Building DoorOf(Building part)
         {
             if (part.Type == BuildingCatalog.MonumentEntry)
@@ -106,7 +143,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The monument someone works for, or null if it is gone.</summary>
         private Building? DoorFor(int id) => id != 0 && _city.Building(id) is { InUse: true, Type: BuildingCatalog.Monument } part ? DoorOf(part) : null;
 
-        public bool IsBeingLeveled(Building door) => PartsOf(door).Any(part => part.Stage > 1);
+        public bool IsBeingLeveled(Building door) => Groundwork.IsUnderWay(PartsOf(door));
+
+        /// <summary>The work that the ground needs now.</summary>
+        public GroundStage GroundOf(Building door) => (GroundStage)PartsOf(door).Min(part => part.Stage);
 
         /// <summary>Where people come into the site.</summary>
         private (int X, int Y)? EntryOf(Building door)
@@ -122,12 +162,16 @@ namespace Pharaoh.Core.Simulation
         private IEnumerable<Figure> PeasantsOf(Building door) =>
             _city.Figures().Where(f => f.Type == Farming.Peasant && f.Home == door.Id && f.Action is ToYard or ToSite or Hauling or Unloading or Crossing or Leveling);
 
-        // The part a bricklayer works on is its target.
-        private IEnumerable<Figure> BricklayersOf(Building door) => _city.Figures().Where(f => f.Type == Bricklayer && DoorFor(f.Target)?.Id == door.Id);
+        private Crew CrewFor(Building door) => CrewOf(PlanOf(door).Guild);
 
-        private static bool HasPart(Figure bricklayer) => bricklayer.Action is Climbing or Expecting or Laying;
+        // The part that someone from a guild works on is its target.
+        private IEnumerable<Figure> LayersOf(Building door)
+        {
+            int type = CrewFor(door).Figure;
+            return _city.Figures().Where(f => f.Type == type && DoorFor(f.Target)?.Id == door.Id);
+        }
 
-        /// <summary>A camp has a peasant to spare, who levels the ground or goes for bricks.</summary>
+        /// <summary>A camp has a peasant to spare, who works on the ground or goes for material.</summary>
         public void SendPeasant(Building camp)
         {
             foreach (var door in Doors().Where(door => door.BlocksLeft > 0).ToArray())
@@ -136,13 +180,14 @@ namespace Pharaoh.Core.Simulation
                 var others = PeasantsOf(door).ToArray();
                 if (IsBeingLeveled(door))
                 {
-                    if (PartsOf(door).Sum(part => CityScene.SquareFrom(part).Length - System.Numerics.BitOperations.PopCount(part.ReadyCells)) <= others.Length) continue;
+                    if (PlacesToWorkOn(door) <= others.Length) continue;
                     if (Start(ToSite, entry) is { } peasant) peasant.Target = door.Id;
                     return;
                 }
 
-                int waiting = BricklayersOf(door).Count(f => f.Action == Expecting);
-                if (others.Length * BlocksPerSled >= waiting || YardFor(entry) is not { } yard) continue;
+                var crew    = CrewFor(door);
+                int waiting = LayersOf(door).Count(f => f.Action == crew.Expecting);
+                if (others.Length * BlocksPerSled >= waiting || YardFor(entry, PlanOf(door).Material) is not { } yard) continue;
                 if (Start(ToYard, yard.Road) is { } leader) leader.Target = yard.Id;
                 return;
 
@@ -159,10 +204,15 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        private Groundwork? GroundworkOf(Building door) => PlanOf(door) is SteppedPyramid plan ? new Groundwork(scene, plan, PartsOf(door)) : null;
+
+        private int PlacesToWorkOn(Building door) => GroundworkOf(door)?.PartsToWorkOn
+            ?? PartsOf(door).Sum(part => CityScene.SquareFrom(part).Length - System.Numerics.BitOperations.PopCount(part.ReadyCells));
+
         /// <summary>The closest storage yard that can fill a sled.</summary>
-        private Building? YardFor((int X, int Y) entry)
+        private Building? YardFor((int X, int Y) entry, int material)
         {
-            var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.StockOf(b, Bricks) >= BricksPerSled).ToArray();
+            var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.StockOf(b, material) >= UnitsPerSled).ToArray();
             return yards.Length == 0 ? null : yards.MinBy(yard => Math.Abs(yard.X - entry.X) + Math.Abs(yard.Y - entry.Y));
         }
 
@@ -171,7 +221,7 @@ namespace Pharaoh.Core.Simulation
 
         public void MovePeasant(Figure peasant)
         {
-            if (peasant.Action == Choosing) // on the way home
+            if (peasant.Action == PeasantGoingHome)
             {
                 if (walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
                 else _city.DeleteFigure(peasant);
@@ -187,7 +237,7 @@ namespace Pharaoh.Core.Simulation
                 case ToSite:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
                     else if (CellToLevel(door) is { } cell) GoAcross(peasant, cell, Crossing);
-                    else GoHome(peasant);
+                    else GoHome(peasant, PeasantGoingHome);
                     break;
                 case Crossing:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
@@ -201,16 +251,17 @@ namespace Pharaoh.Core.Simulation
                 case Leveling:
                     Walking.Animate(peasant, LevelingImage, LevelingFrames);
                     if (--peasant.Wait > 0) break;
-                    Level(door, peasant.Destination);
+                    if (GroundworkOf(door) is { } work) work.Work(peasant.Destination);
+                    else Level(door, peasant.Destination);
                     GoAcross(peasant, entry, Leaving);
                     break;
                 case Leaving:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                    else GoHome(peasant);
+                    else GoHome(peasant, PeasantGoingHome);
                     break;
                 case ToYard:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                    else if (!Load(peasant, entry)) GoHome(peasant);
+                    else if (!Load(peasant, entry, PlanOf(door).Material)) GoHome(peasant, PeasantGoingHome);
                     break;
                 case Hauling:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, PullingImage);
@@ -231,17 +282,18 @@ namespace Pharaoh.Core.Simulation
             Walking.Aim(figure, to);
         }
 
-        private void GoHome(Figure figure)
+        private void GoHome(Figure figure, FigureAction action)
         {
             var home = _city.Building(figure.Building);
-            figure.Action = figure.Type == Bricklayer ? GoingHome : Choosing;
+            figure.Action = action;
             if (!home.InUse || !home.HasRoad || !walking.Head(figure, home.Road)) _city.DeleteFigure(figure);
         }
 
-        /// <summary>The first cell that nobody has leveled nor is about to.</summary>
+        /// <summary>The next cell that nobody has worked on nor is about to.</summary>
         private (int X, int Y)? CellToLevel(Building door)
         {
             var taken = PeasantsOf(door).Where(f => f.Action is Crossing or Leveling).Select(f => f.Destination).ToHashSet();
+            if (GroundworkOf(door) is { } work) return IsBeingLeveled(door) ? work.NextCell(taken) : null;
             foreach (var part in PartsOf(door))
             {
                 var cells = CityScene.SquareFrom(part);
@@ -251,6 +303,7 @@ namespace Pharaoh.Core.Simulation
             return null;
         }
 
+        /// <summary>The ground of a mastaba is only cleared, and paved all at once.</summary>
         private void Level(Building door, (int X, int Y) at)
         {
             var parts = PartsOf(door);
@@ -260,11 +313,10 @@ namespace Pharaoh.Core.Simulation
                 int cell = Array.IndexOf(CityScene.SquareFrom(part), at);
                 if (cell < 0) continue;
                 part.ReadyCells |= (byte)(1 << cell);
-                Draw(at, Mastaba.Dirt(scene.Map.RandomAt(at.X, at.Y)), Terrain.OpenSite);
+                Draw(at, MonumentPlan.Dirt(scene.Map.RandomAt(at.X, at.Y)), Terrain.OpenSite);
             }
-            if (parts.Any(part => part.ReadyCells != AllCells)) return;
+            if (parts.Any(part => part.ReadyCells != AllCells) || PlanOf(door) is not Mastaba plan) return;
 
-            var plan = PlanOf(door);
             var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
             foreach (var each in parts)
             {
@@ -277,19 +329,19 @@ namespace Pharaoh.Core.Simulation
         private void Draw((int X, int Y) at, GameImage image, Terrain stage = 0) =>
             scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building | stage));
 
-        /// <summary>Five more peasants show up at the yard to pull the sled. False if the bricks are gone.</summary>
-        private bool Load(Figure leader, (int X, int Y) entry)
+        /// <summary>Five more peasants show up at the yard to pull the sled. False if the material is gone.</summary>
+        private bool Load(Figure leader, (int X, int Y) entry, int material)
         {
             var yard = _city.Building(leader.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, Bricks) < BricksPerSled) return false;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, material) < UnitsPerSled) return false;
             if (!walking.Head(leader, entry)) return false;
-            leader.Amount = storage.Take(yard, Bricks, BricksPerSled);
+            leader.Amount = storage.Take(yard, material, UnitsPerSled);
             leader.Action = Hauling;
             int ahead = leader.Id;
-            for (int i = 0; i <= Pullers && walking.Appear(i < Pullers ? Puller : Sled, leader.At, ToWork) is { } figure; i++)
+            for (int i = 0; i <= Pullers && walking.Appear(i < Pullers ? Puller : Sled, leader.At, Pulling) is { } figure; i++)
             {
                 figure.Follows  = ahead;
-                figure.Resource = i < Pullers ? (byte)0 : (byte)Bricks;
+                figure.Resource = i < Pullers ? (byte)0 : (byte)material;
                 ahead = figure.Id;
                 Pull(figure);
             }
@@ -310,119 +362,149 @@ namespace Pharaoh.Core.Simulation
             else if (walking.Trail(figure, ahead.Previous)) Pull(figure);
         }
 
-        /// <summary>The bricklayer that expects bricks on the first of the parts.</summary>
+        /// <summary>The one that expects a block on the first of the parts.</summary>
         private Figure? Waiting(Building door)
         {
-            var waiting = BricklayersOf(door).Where(f => f.Action == Expecting).ToArray();
+            var crew    = CrewFor(door);
+            var waiting = LayersOf(door).Where(f => f.Action == crew.Expecting).ToArray();
             return waiting.Length == 0 ? null : waiting.MinBy(f => _city.Building(f.Target).Level);
         }
 
-        /// <summary>Gives a block to each bricklayer that waits, and stays until there are no more.</summary>
+        /// <summary>Gives a block to each one that waits, and stays until there are no more.</summary>
         private void Unload(Figure leader, Building door)
         {
-            while (leader.Amount >= BricksPerBlock && Waiting(door) is { } bricklayer)
+            while (leader.Amount >= UnitsPerBlock && Waiting(door) is { } layer)
             {
-                leader.Amount    -= BricksPerBlock;
-                bricklayer.Action = Laying;
-                bricklayer.Wait   = StepsToLay;
-                bricklayer.Frame  = 0;
+                leader.Amount -= UnitsPerBlock;
+                layer.Action   = CrewFor(door).Laying;
+                layer.Wait     = StepsToLay;
+                layer.Frame    = 0;
             }
-            if (leader.Amount < BricksPerBlock || door.BlocksLeft == 0) _city.DeleteFigure(leader);
+            if (leader.Amount < UnitsPerBlock || door.BlocksLeft == 0) _city.DeleteFigure(leader);
         }
 
-        /// <summary>The guild sends a bricklayer if there is a monument for one.</summary>
+        /// <summary>The guild sends someone if there is a monument for them.</summary>
         public void Send(Building guild)
         {
-            if (guild.Type != BuildingCatalog.BricklayersGuild) return;
+            if (guild.Type is not (BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild)) return;
             int staff = guild.Workers * 100 / scene.Models[guild.Type].Employees;
-            int team  = staff >= 100 ? BricklayersPerGuild : staff >= 75 ? 3 : staff >= 50 ? 2 : staff >= 25 ? 1 : 0;
-            for (int sent = _city.Figures().Count(f => f.Type == Bricklayer && f.Building == guild.Id); sent < team && SendBricklayer(guild); sent++) { }
+            int team  = staff >= 100 ? MostPerGuild : staff >= 75 ? 3 : staff >= 50 ? 2 : staff >= 25 ? 1 : 0;
+            if (guild.Type == BuildingCatalog.CarpentersGuild)
+            {
+                if (guild.Workers > 0 && SentBy(guild, Carpenter) < Math.Max(1, team)) SendCarpenter(guild);
+                return;
+            }
+            var crew = CrewOf(guild.Type);
+            for (int sent = SentBy(guild, crew.Figure); sent < team && SendLayer(guild, crew); sent++) { }
         }
 
-        private bool SendBricklayer(Building guild)
+        private int SentBy(Building guild, int type) => _city.Figures().Count(f => f.Type == type && f.Building == guild.Id);
+
+        private bool SendLayer(Building guild, Crew crew)
         {
-            foreach (var door in Doors().ToArray())
+            foreach (var door in Doors().Where(door => PlanOf(door).Guild == crew.Guild).ToArray())
             {
-                if (IsBeingLeveled(door) || door.BlocksLeft <= BricklayersOf(door).Count() || EntryOf(door) is not { } entry) continue;
-                if (walking.Appear(Bricklayer, guild.Road, ToWork) is not { } bricklayer) return false;
-                bricklayer.Building = guild.Id;
-                bricklayer.Target   = door.Id;
-                bricklayer.Image    = BricklayerImage;
-                if (!walking.Head(bricklayer, entry)) _city.DeleteFigure(bricklayer);
-                return true;
+                if (IsBeingLeveled(door) || door.BlocksLeft <= LayersOf(door).Count() || EntryOf(door) is not { } entry) continue;
+                return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
             return false;
         }
 
-        public void MoveBricklayer(Figure bricklayer)
+        private bool SendTo(Building guild, Building part, (int X, int Y) entry, int type, FigureAction action, int image)
         {
-            if (bricklayer.Action == GoingHome)
-            {
-                if (walking.Walk(bricklayer)) Walking.Animate(bricklayer, BricklayerImage);
-                else _city.DeleteFigure(bricklayer);
-                return;
-            }
-            if (DoorFor(bricklayer.Target) is not { } door || EntryOf(door) is not { } entry)
-            {
-                _city.DeleteFigure(bricklayer);
-                return;
-            }
-            switch (bricklayer.Action)
-            {
-                case ToWork:
-                    if (walking.Walk(bricklayer)) Walking.Animate(bricklayer, BricklayerImage);
-                    else bricklayer.Action = Choosing;
-                    break;
-                case Choosing:
-                    if (door.BlocksLeft <= BricklayersOf(door).Count(HasPart)) GoAcross(bricklayer, entry, Leaving);
-                    else if (PartToBuild(door) is { } part)
-                    {
-                        bricklayer.Target = part.Id;
-                        GoAcross(bricklayer, (part.X, part.Y), Climbing);
-                    }
-                    else Walking.Animate(bricklayer, ExpectingImage, ExpectingFrames);
-                    break;
-                case Climbing:
-                    if (walking.Approach(bricklayer)) Walking.Animate(bricklayer, BricklayerImage);
-                    else bricklayer.Action = Expecting;
-                    break;
-                case Expecting: Walking.Animate(bricklayer, ExpectingImage, ExpectingFrames); break;
-                case Laying:
-                    Walking.Animate(bricklayer, LayingImage, LayingFrames);
-                    if (--bricklayer.Wait > 0) break;
-                    bricklayer.Action = Choosing;
-                    Lay(_city.Building(bricklayer.Target), door);
-                    break;
-                case Leaving:
-                    if (walking.Approach(bricklayer)) Walking.Animate(bricklayer, BricklayerImage);
-                    else GoHome(bricklayer);
-                    break;
-                default: _city.DeleteFigure(bricklayer); break;
-            }
+            if (walking.Appear(type, guild.Road, action) is not { } figure) return false;
+            (figure.Building, figure.Target, figure.Image) = (guild.Id, part.Id, image);
+            if (!walking.Head(figure, entry)) _city.DeleteFigure(figure);
+            return true;
         }
 
-        /// <summary>The next one of the lowest layer that has nobody on it.</summary>
+        public void MoveLayer(Figure layer)
+        {
+            var crew = Crews.First(each => each.Figure == layer.Type);
+            if (layer.Action == crew.GoingHome)
+            {
+                if (walking.Walk(layer)) Walking.Animate(layer, crew.Image);
+                else _city.DeleteFigure(layer);
+                return;
+            }
+            if (DoorFor(layer.Target) is not { } door || EntryOf(door) is not { } entry)
+            {
+                _city.DeleteFigure(layer);
+                return;
+            }
+            if (layer.Action == crew.ToWork)
+            {
+                if (walking.Walk(layer)) Walking.Animate(layer, crew.Image);
+                else layer.Action = crew.Choosing;
+            }
+            else if (layer.Action == crew.Choosing)
+            {
+                if (door.BlocksLeft <= LayersOf(door).Count(crew.HasPart)) GoAcross(layer, entry, crew.Leaving);
+                else if (PartToBuild(door) is { } part)
+                {
+                    layer.Target = part.Id;
+                    GoAcross(layer, (part.X, part.Y), crew.Climbing);
+                }
+                else Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
+            }
+            else if (layer.Action == crew.Climbing)
+            {
+                if (walking.Approach(layer)) Walking.Animate(layer, crew.Image);
+                else layer.Action = crew.Expecting;
+            }
+            else if (layer.Action == crew.Expecting) Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
+            else if (layer.Action == crew.Laying)
+            {
+                if (StepsToLay - layer.Wait < crew.Lifting.Steps) Walking.Animate(layer, crew.Lifting.Image, crew.Lifting.Frames);
+                else Walking.Animate(layer, crew.LayingImage, crew.LayingFrames);
+                if (--layer.Wait > 0) return;
+                layer.Action = crew.Choosing;
+                Lay(_city.Building(layer.Target), door);
+            }
+            else if (layer.Action == crew.Leaving)
+            {
+                if (walking.Approach(layer)) Walking.Animate(layer, crew.Image);
+                else GoHome(layer, crew.GoingHome);
+            }
+            else _city.DeleteFigure(layer);
+        }
+
+        /// <summary>
+        /// The next one of the lowest layer that has nobody on it, or null if they are all taken or have to wait for a
+        /// ramp. In a pyramid, the farthest from the ramp to that layer goes first.
+        /// </summary>
         private Building? PartToBuild(Building door)
         {
-            var unfinished = PartsOf(door).Where(part => part.Layers < Mastaba.LayersOf(part.Level)).ToArray();
+            var plan       = PlanOf(door);
+            var parts      = PartsOf(door);
+            var unfinished = parts.Where(part => part.Height < plan.HeightOf(part.Level)).ToArray();
             if (unfinished.Length == 0) return null;
-            int lowest = unfinished.Min(part => part.Layers);
-            var taken  = BricklayersOf(door).Where(HasPart).Select(f => f.Target).ToHashSet();
-            foreach (var part in unfinished)
-                if (part.Layers == lowest && !taken.Contains(part.Id)) return part;
-            return null;
+            int lowest = unfinished.Min(part => part.Height);
+            var crew   = CrewFor(door);
+            var taken  = LayersOf(door).Where(crew.HasPart).Select(f => f.Target).ToHashSet();
+            var free   = unfinished.Where(part => part.Height == lowest && !taken.Contains(part.Id)).ToArray();
+            if (free.Length == 0) return null;
+            if (plan is not SteppedPyramid pyramid) return free[0];
+
+            // The stone cannot go up without all the ramps on its way.
+            if (pyramid.Ramps.Any(ramp => ramp.Height <= lowest && parts[ramp.Part].Ramp == 0)) return null;
+            var from = parts[pyramid.Ramps.Where(ramp => ramp.Height >= lowest).Append(pyramid.Ramps[^1]).First().Part];
+            return free.MaxBy(part => (part.X - from.X) * (part.X - from.X) + (part.Y - from.Y) * (part.Y - from.Y));
         }
 
         private void Lay(Building part, Building door)
         {
-            part.Layers++;
-            part.Stage = part.Layers == Mastaba.LayersOf(part.Level) ? (byte)1 : (byte)0;
-            scene.Show(part, PlanOf(part).Bricks(part.Level, part.Layers, scene.Map.RandomAt(part.X, part.Y)));
+            var plan = PlanOf(part);
+            part.Height++;
+            part.Stage = (byte)(part.Height == plan.HeightOf(part.Level) ? GroundStage.Finished : GroundStage.Laying);
+            scene.Show(part, plan.BlocksOf(part.Level, part.Height, scene.Map.RandomAt(part.X, part.Y)));
             door.BlocksLeft--;
             Rate();
             if (door.BlocksLeft > 0) return;
+            if (plan is SteppedPyramid pyramid)
+                foreach (var each in PartsOf(door)) each.SetRamp(pyramid, 0);
             door.IsAnnounced = true;
-            Finished?.Invoke();
+            Finished?.Invoke(plan);
             if (EntryOf(door) is not { } entry) return;
 
             // Nobody needs the way in anymore.
@@ -430,6 +512,103 @@ namespace Pharaoh.Core.Simulation
             var terrain = scene.Map.TerrainAt(entry.X, entry.Y) & ~(Terrain.Building | Terrain.Road);
             scene.SetCell(entry, new CityCell(scene.Map.NumberOf(Ground.For(scene.Map, entry)), CityMap.SingleCell, terrain));
         }
+
+        // ---- Carpenters and ramps.
+
+        /// <summary>The next ramp of a pyramid that can be built and that nobody is building.</summary>
+        private (Building Part, Ramp Ramp)? RampToBuild(Building door)
+        {
+            if (PlanOf(door) is not SteppedPyramid plan || IsBeingLeveled(door)) return null;
+            var parts = PartsOf(door);
+            if (parts.Count < plan.Parts.Count) return null;
+            var taken = _city.Figures().Where(f => f.Type == Carpenter && f.Action is ToRamp or CrossingToRamp or MakingRamp).Select(f => f.Target).ToHashSet();
+            foreach (var ramp in plan.Ramps)
+                if (parts[ramp.Part] is { Ramp: 0 } part && part.Height >= ramp.Height && !taken.Contains(part.Id)) return (part, ramp);
+            return null;
+        }
+
+        /// <summary>All the work done in the guild goes into one ramp, with a load of wood.</summary>
+        private void SendCarpenter(Building guild)
+        {
+            if (guild.Progress < Industry.WorkshopProgress || guild.Goods < Carts.Load) return;
+            foreach (var door in Doors().Where(door => door.BlocksLeft > 0).ToArray())
+            {
+                if (EntryOf(door) is not { } entry || RampToBuild(door) is not { } next) continue;
+                if (!SendTo(guild, next.Part, entry, Carpenter, ToRamp, CarpenterImage) || SentTo(next.Part) == 0) return;
+                guild.Progress = 0;
+                guild.Goods   -= Carts.Load;
+                return;
+            }
+
+            int SentTo(Building part) => _city.Figures().Count(f => f.Type == Carpenter && f.Target == part.Id);
+        }
+
+        public void MoveCarpenter(Figure carpenter)
+        {
+            if (carpenter.Action == CarpenterGoingHome)
+            {
+                if (walking.Walk(carpenter)) Walking.Animate(carpenter, CarpenterImage);
+                else _city.DeleteFigure(carpenter);
+                return;
+            }
+            if (DoorFor(carpenter.Target) is not { } door || EntryOf(door) is not { } entry)
+            {
+                _city.DeleteFigure(carpenter);
+                return;
+            }
+            var part = _city.Building(carpenter.Target);
+            switch (carpenter.Action)
+            {
+                case ToRamp:
+                    if (walking.Walk(carpenter)) Walking.Animate(carpenter, CarpenterImage);
+                    else GoAcross(carpenter, (part.X, part.Y), CrossingToRamp);
+                    break;
+                case CrossingToRamp:
+                    if (walking.Approach(carpenter)) Walking.Animate(carpenter, CarpenterImage);
+                    else
+                    {
+                        carpenter.Action = MakingRamp;
+                        carpenter.Wait   = StepsToBuildRamp;
+                        carpenter.Frame  = 0;
+                    }
+                    break;
+                case MakingRamp:
+                    Walking.Animate(carpenter, BuildingImage, BuildingFrames);
+                    if (--carpenter.Wait > 0) break;
+                    AddRamp(door, part);
+                    GoAcross(carpenter, entry, LeavingRamp);
+                    break;
+                case LeavingRamp:
+                    if (walking.Approach(carpenter)) Walking.Animate(carpenter, CarpenterImage);
+                    else GoHome(carpenter, CarpenterGoingHome);
+                    break;
+                default: _city.DeleteFigure(carpenter); break;
+            }
+        }
+
+        private void AddRamp(Building door, Building part)
+        {
+            if (PlanOf(door) is not SteppedPyramid plan) return;
+            var ramp = plan.Ramps.First(each => each.Part == part.Level);
+            part.SetRamp(plan, ramp.Height);
+            if (ramp.Partner is { } partner) PartsOf(door)[partner].SetRamp(plan, ramp.Height);
+        }
+
+        /// <summary>A pyramid has gone as far as it can without another ramp.</summary>
+        public bool NeedsRamp(Building door) => RampToBuild(door) != null;
+
+        /// <summary>The ramps there are now, each with the part it leans on.</summary>
+        public IEnumerable<(Building Part, RampImage Ramp)> Ramps()
+        {
+            if (Doors().Where(door => door.BlocksLeft > 0).ToArray() is not { Length: > 0 } doors) yield break;
+            foreach (var door in doors)
+                if (PlanOf(door) is SteppedPyramid plan)
+                    foreach (var part in PartsOf(door))
+                        if (part.Ramp > 0 && plan.RampOf(part.Level, part.Ramp) is { } ramp) yield return (part, ramp);
+        }
+
+        /// <summary>The steps under the one that the image of a part shows, or zero for any other building.</summary>
+        public static int StepsUnder(Building building) => building.Type == BuildingCatalog.Monument && building.Height > 0 ? (building.Height - 1) / MonumentPlan.Layers : 0;
 
         /// <summary>The rating of the finished ones, and half of what the others add once they are halfway up.</summary>
         private void Rate()
@@ -447,9 +626,9 @@ namespace Pharaoh.Core.Simulation
             static int RatingOf(int points) => Math.Min(100, (int)(6.32 * Math.Sqrt(points) + 0.5));
         }
 
-        /// <summary>Layers of bricks under someone's feet.</summary>
+        /// <summary>Layers of blocks under someone's feet.</summary>
         public int LayersUnder(Figure figure) =>
-            figure.Type is Bricklayer or Farming.Peasant or Puller or Sled && _city.BuildingAt(figure.At.X, figure.At.Y) is not 0 and var id
-            && _city.Building(id) is { Type: BuildingCatalog.Monument } part ? part.Layers : 0;
+            figure.Type is Bricklayer or Stonemason or Carpenter or Farming.Peasant or Puller or Sled && _city.BuildingAt(figure.At.X, figure.At.Y) is not 0 and var id
+            && _city.Building(id) is { Type: BuildingCatalog.Monument } part ? part.Height : 0;
     }
 }

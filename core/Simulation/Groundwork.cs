@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>
+    /// The ground of a stepped pyramid, that peasants take through several stages: they clear it, pave it, find its
+    /// level with trenches full of water, and at last roof the tomb. The order of the works was measured in the original.
+    /// </summary>
+    internal class Groundwork(CityScene scene, SteppedPyramid plan, IReadOnlyList<Building> parts)
+    {
+        private const byte AllCells = 15;
+        private const int FarAway = 1000;
+
+        private (int X, int Y) North => (parts[0].X - plan.Handle.X, parts[0].Y - plan.Handle.Y);
+
+        public static bool IsUnderWay(IEnumerable<Building> parts) => parts.Any(part => part.Stage > (byte)GroundStage.Finished);
+
+        /// <summary>What the next one there will do: a part that is ready goes on to the next stage.</summary>
+        private static GroundStage NextOf(Building part) =>
+            (GroundStage)Math.Max((int)GroundStage.Cleared, part.ReadyCells == AllCells ? part.Stage + 1 : part.Stage);
+
+        /// <summary>The next cell to work on, in a part where there is nobody. Null if there is none.</summary>
+        public (int X, int Y)? NextCell(IReadOnlySet<(int X, int Y)> taken)
+        {
+            if (parts.All(part => NextOf(part) == GroundStage.Tomb)) return taken.Count == 0 ? (parts[0].X + 1, parts[0].Y + 1) : null;
+            var free = parts.Where(part => NextOf(part) < GroundStage.Tomb && !CityScene.SquareFrom(part).Any(taken.Contains)).ToArray();
+            if (free.Length == 0) return null;
+            var stage = free.Min(NextOf);
+            var cells = free.Where(part => NextOf(part) == stage).SelectMany(part => CityScene.SquareFrom(part)
+                .Where((_, cell) => part.Stage != (byte)stage || (part.ReadyCells & 1 << cell) == 0));
+            return cells.MinBy(at => Score(at, stage));
+        }
+
+        /// <summary>How many more peasants would find something to do.</summary>
+        public int PartsToWorkOn => parts.All(part => NextOf(part) == GroundStage.Tomb) ? 1 : parts.Count(part => NextOf(part) < GroundStage.Tomb);
+
+        // Most works start from the middle, the trenches from a corner, and the water goes away toward it.
+        private int Score((int X, int Y) at, GroundStage stage)
+        {
+            var from = parts[stage is GroundStage.Trenched or GroundStage.Drained or GroundStage.Filled ? plan.Pivot : 0];
+            int distance = (at.X - from.X) * (at.X - from.X) + (at.Y - from.Y) * (at.Y - from.Y);
+            return stage == GroundStage.Drained ? FarAway - distance : distance;
+        }
+
+        /// <summary>A peasant has finished with the cell.</summary>
+        public void Work((int X, int Y) at)
+        {
+            if (PartAt(at) is not { } part) return;
+            if (parts.All(each => NextOf(each) == GroundStage.Tomb))
+            {
+                Finish();
+                return;
+            }
+            var stage = NextOf(part);
+            if (stage >= GroundStage.Tomb) return;
+            if (part.Stage != (byte)stage) (part.Stage, part.ReadyCells) = ((byte)stage, 0);
+            part.ReadyCells |= stage == GroundStage.Paved ? AllCells : (byte)(1 << Array.IndexOf(CityScene.SquareFrom(part), at));
+
+            // The paving around it changes too.
+            for (int y = part.Y - 1; y <= part.Y + MonumentPlan.PartSize; y++)
+                for (int x = part.X - 1; x <= part.X + MonumentPlan.PartSize; x++) Draw((x, y));
+        }
+
+        private void Finish()
+        {
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var part = parts[i];
+                part.Stage = (byte)GroundStage.Laying;
+                if (SteppedPyramid.IsOverTomb(i)) scene.Show(part, plan.TombUnder(i));
+                foreach (var at in CityScene.SquareFrom(part))
+                    scene.SetCell(at, scene.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
+            }
+        }
+
+        private Building? PartAt((int X, int Y) at)
+        {
+            foreach (var part in parts)
+                if (at.X >= part.X && at.X < part.X + part.Size && at.Y >= part.Y && at.Y < part.Y + part.Size) return part;
+            return null;
+        }
+
+        private void Draw((int X, int Y) at)
+        {
+            if (PartAt(at) is not { } part) return;
+            // The cells that this stage has not come to yet are as the one before left them.
+            bool isReady = (part.ReadyCells & 1 << Array.IndexOf(CityScene.SquareFrom(part), at)) != 0;
+            var stage    = (GroundStage)(isReady ? part.Stage : part.Stage - 1);
+            var north    = North;
+            if (plan.Ground(stage, at.X - north.X, at.Y - north.Y, scene.Map.RandomAt(at.X, at.Y), IsPaved) is not { } image) return;
+            scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building | Terrain.OpenSite));
+
+            bool IsPaved(int x, int y) => PartAt((x + north.X, y + north.Y)) is { } other && other.Stage is >= (byte)GroundStage.Paved or (byte)GroundStage.Laying;
+        }
+    }
+}

@@ -239,8 +239,14 @@ namespace Pharaoh.Core.Simulation
         }
 
         // Only the parts of a monument have what follows.
-        /// <summary>Layers of bricks already laid.</summary>
-        public byte Layers         { get => Record[86]; set => Record[86] = value; }
+        /// <summary>Layers of blocks already laid, counting those of every step.</summary>
+        public int Height
+        {
+            get => Record[87] * MonumentPlan.Layers + Record[86];
+            set => (Record[87], Record[86]) = value == 0 ? ((byte)0, (byte)0) : ((byte)((value - 1) / MonumentPlan.Layers), (byte)((value - 1) % MonumentPlan.Layers + 1));
+        }
+        /// <summary>The height of the ramp against the part, or zero.</summary>
+        public byte Ramp           { get => Record[89]; set => Record[89] = value; }
         /// <summary>While the ground is prepared, how far that has gone. Afterwards, one if the part is finished.</summary>
         public byte Stage          { get => Record[85]; set => Record[85] = value; }
         /// <summary>One bit for each cell whose ground is ready.</summary>
@@ -248,22 +254,34 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of the first part: the blocks that the whole monument still needs.</summary>
         public int BlocksLeft      { get => Get(200); set => Set(200, value); }
 
+        /// <summary>Puts a ramp against the part, or takes it away if the height is zero, with what the original keeps to draw it.</summary>
+        public void SetRamp(SteppedPyramid plan, int height)
+        {
+            var seen = height == 0 ? null : plan.RampAt(Level, height);
+            Ramp = (byte)height;
+            Set(92, seen?.X ?? 0);
+            Set(94, seen?.Y ?? 0);
+            WriteInt32LittleEndian(Record[104..], seen?.First.ToNumber() ?? 0);
+        }
+
         /// <summary>Of the first part: the end of the works was told.</summary>
         public bool IsAnnounced    { get => Record[128] != 0; set => Record[128] = value ? (byte)1 : (byte)0; }
         /// <summary>Of the way into a monument: its first part.</summary>
         public int Site            { get => Get(18); set => Set(18, value); }
 
-        /// <summary>Which of the mastabas it is a part of, by size.</summary>
+        /// <summary>The size of the monument it is a part of.</summary>
         public byte MonumentSize   { get => Record[84]; set => Record[84] = value; }
 
-        /// <summary>Makes it a part of a mastaba that has just been marked on the ground.</summary>
-        public void StartPart(int size, int part, byte stage)
+        /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
+        public void StartPart(MonumentPlan plan, int part, GroundStage stage)
         {
             Level       = part;
-            MonumentSize = (byte)size;
-            Set(20, 2); // what the original writes for the mastabas
+            MonumentSize = (byte)plan.Size;
+            Record[88]  = (byte)plan.LastStepOf(part);
+            Set(20, 2); // what the original writes for every part
             Sector      = Sector.None;
-            Stage       = stage;
+            Stage       = (byte)stage;
+            ReadyCells  = stage == GroundStage.Marked ? (byte)15 : (byte)0;
             IsFireproof = true;
         }
 

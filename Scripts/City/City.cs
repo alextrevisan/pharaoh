@@ -33,6 +33,7 @@ public partial class City : Node2D
 	private CompanyOrders _company; // the one that waits for orders
 	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
+	private CityRamps _ramps;
 
 	public override void _Ready()
 	{
@@ -43,6 +44,7 @@ public partial class City : Node2D
 		_camera    = GetNode<CityCamera>("%Camera");
 		_interface = GetNode<CityInterface>("%Interface");
 
+		_terrain.StepsUnder = (x, y) => CityLife.StepsUnder(Game, x, y);
 		_terrain.ShowMap(Map);
 		_interface.Minimap.ShowMap(Map);
 		SetUpConstruction();
@@ -93,9 +95,14 @@ public partial class City : Node2D
 			if (result == BuildResult.NoOtherBank) _interface.Warn(GameText.Get(Warnings, 66, "There is no valid spot for this Ferry Landing"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
-			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
+			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) is { } plan)
 			{
-				_interface.Warn(GameText.Get(Warnings, 161, "This monument needs bricks"));
+				if (plan is SteppedPyramid)
+				{
+					_interface.Warn(GameText.Get(Warnings, 155, "This monument needs plain stone"));
+					if (!_life.HasBuilding(BuildingCatalog.StoneQuarry)) _interface.Warn(GameText.Get(Warnings, 149, "Build a Plain Stone Quarry"));
+				}
+				else _interface.Warn(GameText.Get(Warnings, 161, "This monument needs bricks"));
 				_builder.Tool = null;
 			}
 			ShowMoney();
@@ -168,12 +175,14 @@ public partial class City : Node2D
 		Offer();
 		_figures = GetNode<CityFigures>("%Figures");
 		_animations = GetNode<CityAnimations>("%Animations");
+		_ramps = GetNode<CityRamps>("%Ramps");
 		_construction.FerriesJoined += _life.JoinFerries;
 		_construction.Settled += (cells, kind) =>
 		{
 			_life.OnBuilt(cells, kind);
 			Offer(); // building or undoing a monument changes what is left to build
 			_animations.Show(_terrain, _life.MovingImages()); // the roof of a storage yard does not wait for tomorrow
+			_ramps.Show(_terrain, _life.VisibleRamps());
 		};
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
@@ -182,8 +191,10 @@ public partial class City : Node2D
 			Redraw(cells);
 			_interface.AllowUndo(_construction.CanUndo);
 			_animations.Show(_terrain, _life.MovingImages());
+			_ramps.Show(_terrain, _life.VisibleRamps());
 		};
 		_animations.Show(_terrain, _life.MovingImages());
+		_ramps.Show(_terrain, _life.VisibleRamps());
 		_figures.Show(_terrain, _life.VisibleFigures());
 		_terrain.ShowCrops(_life.VisibleCrops());
 	}
@@ -222,6 +233,7 @@ public partial class City : Node2D
 			if (passed == TimePassed.Step) continue;
 			_terrain.ShowCrops(_life.VisibleCrops());
 			_animations.Show(_terrain, _life.MovingImages());
+			_ramps.Show(_terrain, _life.VisibleRamps());
 		}
 		_figures.Show(_terrain, _life.VisibleFigures());
 	}

@@ -17,6 +17,9 @@ public class TerrainTiles
 
 	private const int Columns = 32;
 
+	/// <summary>The image of a part of a monument has only its last step, and stands this much higher for each one under it.</summary>
+	public const int StepHeight = 90;
+
 	// Water pace measured in the original.
 	private const float FrameSeconds = 1 / 16f;
 
@@ -70,6 +73,11 @@ public class TerrainTiles
 			var at = _positions[tile.Image];
 			source.CreateTile(at, tile.Size);
 			source.GetTileData(at, 0).TextureOrigin = Origin(tile.Size);
+			for (int step = 1; step <= MonumentPlan.MostStepsUnder(tile.Image); step++)
+			{
+				source.CreateAlternativeTile(at, step);
+				source.GetTileData(at, step).TextureOrigin = Origin(tile.Size) + new Vector2I(0, step * StepHeight);
+			}
 			source.SetTileAnimationFramesCount(at, tile.Frames.Length);
 			for (int i = 0; i < tile.Frames.Length; i++) source.SetTileAnimationFrameDuration(at, i, FrameSeconds);
 		}

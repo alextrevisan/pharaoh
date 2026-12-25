@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Cells to the south; Size are those to the east.</summary>
         public int Rows { get; init; } = Size;
 
-        public bool IsMonument => Mastaba.OfType(Type) != null;
+        public bool IsMonument => MonumentPlan.OfType(Type) != null;
         public bool NeedsRoad => Sector != Sector.None || Site == Site.Floodplain;
     }
 
@@ -33,7 +33,7 @@ namespace Pharaoh.Core.GameData
             Roadblock = 138, LowBridge = 82, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
             Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, TransportWharf = 181, WarshipWharf = 182, Ferry = 136, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
-            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
+            Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, CarpentersGuild = 177, StonemasonsGuild = 179, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
             Wall = 169, Tower = 173, Gatehouse = 202,
             WoodCutter = 108, Brickworks = 204, ChariotMaker = 205, Academy = 94,
@@ -61,8 +61,8 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Stone = 24, Limestone = 25, Granite = 26, Copper = 29, Sandstone = 30;
-        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Chariot = 28;
+            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Limestone = 25, Granite = 26, Copper = 29, Sandstone = 30;
+        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -113,6 +113,7 @@ namespace Pharaoh.Core.GameData
             Jeweler => Gems,
             Brickworks => Clay,
             ChariotMaker => Wood,
+            CarpentersGuild => Wood,
             CattleRanch => Straw,
             SenetHouse => Beer,
             Mortuary => Linen,
@@ -186,8 +187,8 @@ namespace Pharaoh.Core.GameData
             General(Brewery, 2, 1014, Sector.Industry), General(Weaver, 2, 945, Sector.Industry),
             General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(Brickworks, 2, 934, Sector.Industry),
-            General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
-            Monumental(Mastaba.Small), Monumental(Mastaba.Medium),
+            General(CarpentersGuild, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(StonemasonsGuild, 2, 870, Sector.Industry),
+            .. MonumentPlan.All.Select(Monumental),
             General(Weaponsmith, 2, 1027, Sector.Military), General(ChariotMaker, 4, 901, Sector.Military),
             General(Academy, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
             General(Wall, 1, Walls.Alone.Index), General(Tower, 2, 2338, Sector.Military, Site.ThickWall), General(Gatehouse, GameData.Gatehouse.TowerSize, 2332),
@@ -210,7 +211,7 @@ namespace Pharaoh.Core.GameData
 
         private static BuildingKind Farm(int type) => General(type, 3, 2169, Sector.None, Site.Floodplain);
 
-        private static BuildingKind Monumental(Mastaba mastaba) => new(mastaba.Type, mastaba.Columns, Mastaba.Stake) { Rows = mastaba.Rows };
+        private static BuildingKind Monumental(MonumentPlan plan) => new(plan.Type, plan.Columns, plan.Stake) { Rows = plan.Rows };
 
         private static BuildingKind General(int type, int size, int image, Sector sector = Sector.None, Site site = Site.Anywhere) =>
             new(type, size, new GameImage("Pharaoh_General", image), sector, site);

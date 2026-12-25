@@ -102,8 +102,9 @@ namespace Pharaoh.Core.GameData
         public bool Allows(int type) => IsFirstMission ? LessonOf(type) is { } lesson && WasGiven(lesson) || type == BuildingCatalog.Well
             : IsThirdMission && ThirdLessonOf(type) is { } needed ? WasGiven(needed)
             : IsFifthMission && FifthLessonOf(type) is { } last ? WasGiven(last)
-            : Mastaba.OfType(type) is { } mastaba ? Asked.Contains(mastaba.Number)
-            : type == BuildingCatalog.BricklayersGuild ? Asked.Any(number => Mastaba.Numbered(number) != null)
+            : MonumentPlan.OfType(type) is { } plan ? Asked.Contains(plan.Number)
+            : type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild ? Asked.Any(number => MonumentPlan.Numbered(number)?.Guild == type)
+            : type == BuildingCatalog.CarpentersGuild ? Asked.Any(number => MonumentPlan.Numbered(number) is SteppedPyramid)
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
@@ -170,7 +171,7 @@ namespace Pharaoh.Core.GameData
         // Fishing boats, warships and transports.
         private static readonly int[] ShipFlags = [5, 43, 44];
 
-        // The monuments of the scenario. Only the mastabas can be built yet.
+        // The monuments of the scenario. Not all of them can be built yet.
         private const int MonumentsAt = 1288, MostMonuments = 3;
         private IEnumerable<int> Asked => Enumerable.Range(0, MostMonuments).Select(i => MonumentsAt + i * 2)
             .Select(at => at < _scenario.Length ? _scenario[at] : 0);

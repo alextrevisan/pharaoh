@@ -143,7 +143,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The files with the images of the complex and the monument of the city.</summary>
         internal string Complex { get; set; } = GameImage.Complexes[0];
-        internal string Monument { get; set; } = "mastaba";
+        public string Monument { get; internal set; } = "mastaba";
 
         private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
         {

@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
-            [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
+            [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.StonemasonsGuild] = 173, [BuildingCatalog.CarpentersGuild] = 171, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
@@ -314,7 +314,7 @@ namespace Pharaoh.Core.Simulation
                 const int isIncomplete = 1, hasNobody = 2, teaches = 3;
                 return report with { Text = [Line(section, staff == 0 ? hasNobody : staff < 100 ? isIncomplete : teaches)] };
             }
-            if (type == BuildingCatalog.BricklayersGuild) return report with { Text = [Line(section, staffLine)] };
+            if (type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild) return report with { Text = [Line(section, staffLine)] };
             if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter)
                 return report with
                 {
@@ -372,23 +372,56 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>
         private static Report AboutMonument(CityScene scene, Building part)
         {
-            const int name = 12, clearing = 4, noCamp = 13, noGuild = 15, noPeasants = 17, noBricklayers = 19, noBricks = 27, clearingWithoutBricks = 39, fine = 40, complete = 41;
-            var storage    = new Storage(scene);
-            var monuments  = new Monuments(scene, new Walking(scene), storage);
-            var buildings  = scene.City.Buildings().ToArray();
-            var door       = monuments.DoorOf(part);
-            bool hasBricks = buildings.Any(b => b.Type == BuildingCatalog.StorageYard && storage.StockOf(b, Permissions.Bricks) > 0);
-            int line = door.BlocksLeft == 0 ? complete
-                : !Has(BuildingCatalog.WorkCamp) ? noCamp
-                : !Works(BuildingCatalog.WorkCamp) ? noPeasants
-                : monuments.IsBeingLeveled(door) ? hasBricks ? clearing : clearingWithoutBricks
-                : !Has(BuildingCatalog.BricklayersGuild) ? noGuild
-                : !Works(BuildingCatalog.BricklayersGuild) ? noBricklayers
-                : hasBricks ? fine : noBricks;
-            return new Report(new GameTextLine(MonumentNames, (Mastaba.OfSize(door.MonumentSize) ?? Mastaba.Small).Number), [Line(Foreman, line)], [Line(Foreman, name)]);
+            const int name = 12, noCamp = 13, noPeasants = 17;
+            var storage   = new Storage(scene);
+            var monuments = new Monuments(scene, new Walking(scene), storage);
+            var buildings = scene.City.Buildings().ToArray();
+            var door      = monuments.DoorOf(part);
+            var plan      = monuments.PlanOf(door);
+            bool isLeveled = !monuments.IsBeingLeveled(door);
+            int line = !isLeveled || door.BlocksLeft > 0
+                ? !Has(BuildingCatalog.WorkCamp) ? noCamp : !Works(BuildingCatalog.WorkCamp) ? noPeasants : plan is SteppedPyramid ? AboutPyramid() : AboutMastaba()
+                : plan is SteppedPyramid ? 38 : 41;
+            return new Report(new GameTextLine(MonumentNames, plan.Number), [Line(Foreman, line)], [Line(Foreman, name)]);
+
+            int AboutMastaba()
+            {
+                const int clearing = 4, noGuild = 15, noBricklayers = 19, noBricks = 27, clearingWithoutBricks = 39, fine = 40;
+                bool hasBricks = IsInStock(plan.Material);
+                return !isLeveled ? hasBricks ? clearing : clearingWithoutBricks
+                    : !Has(plan.Guild) ? noGuild
+                    : !Works(plan.Guild) ? noBricklayers
+                    : hasBricks ? fine : noBricks;
+            }
+
+            int AboutPyramid()
+            {
+                const int clearing = 3, trenches = 5, water = 6, draining = 7, cutting = 8, filling = 9, roofing = 11, clearingWithoutStone = 36,
+                    noGuild = 14, noCarpenters = 16, noMasons = 18, noCarpentersToday = 20, waitingForCarpenter = 21, noStone = 22, noWood = 28, fine = 37;
+                bool hasStone = IsInStock(plan.Material);
+                if (!isLeveled)
+                    return monuments.GroundOf(door) switch
+                    {
+                        GroundStage.Paved or GroundStage.Trenched => trenches,
+                        GroundStage.Flooded => water,
+                        GroundStage.Drained => draining,
+                        GroundStage.Filled  => filling,
+                        GroundStage.Smooth  => cutting,
+                        GroundStage.Tomb    => roofing,
+                        _                   => hasStone ? clearing : clearingWithoutStone,
+                    };
+                if (!Has(plan.Guild)) return noGuild;
+                if (!Works(plan.Guild)) return noMasons;
+                if (monuments.NeedsRamp(door))
+                    return !Has(BuildingCatalog.CarpentersGuild) ? noCarpenters
+                        : !Works(BuildingCatalog.CarpentersGuild) ? noCarpentersToday
+                        : !buildings.Any(b => b.Type == BuildingCatalog.CarpentersGuild && b.Goods > 0) && !IsInStock(BuildingCatalog.Wood) ? noWood : waitingForCarpenter;
+                return hasStone ? fine : noStone;
+            }
 
             bool Has(int type)   => buildings.Any(b => b.Type == type);
             bool Works(int type) => buildings.Any(b => b.Type == type && b.Workers > 0);
+            bool IsInStock(int resource) => buildings.Any(b => b.Type == BuildingCatalog.StorageYard && storage.StockOf(b, resource) > 0);
         }
 
         private static Report AboutFarm(CityScene scene, Building farm, Report report)
