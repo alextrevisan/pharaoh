@@ -10,7 +10,7 @@ namespace pharaoh.Scripts.City;
 public partial class CompanyPanel : Control
 {
 	private const int Companies = 138; // section of the game texts
-	private const int SoldiersLabel = 23, HealthLabel = 24, ExperienceLabel = 25, FirstHealth = 26, FirstKind = 33, MoraleLabel = 36, FirstMorale = 37,
+	internal const int SoldiersLabel = 23, HealthLabel = 24, ExperienceLabel = 25, FirstHealth = 26, FirstKind = 33, MoraleLabel = 36, FirstMorale = 37,
 		ReturnLabel = 58, Cursed = 59, FirstRank = 60, NobodyYet = 10, ReturnText = 22;
 	private const int Healths = 7, Morales = 21, Ranks = 6, PerMorale = 5;
 
@@ -60,9 +60,9 @@ public partial class CompanyPanel : Control
 	{
 		bool hasSoldiers = _company.Count > 0;
 		Show("%Soldiers", $"{Text(SoldiersLabel)}  {_company.Count}  {Text(FirstKind + _company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 })}");
-		Show("%Health", $"{Text(HealthLabel)}  {Text(FirstHealth + Tier(100 - _company.Health, Healths))}");
-		Show("%Morale", $"{Text(MoraleLabel)}  {Text(FirstMorale + Math.Clamp(_company.Morale / PerMorale, 0, Morales - 1))}");
-		Show("%Experience", $"{Text(ExperienceLabel)}  {Text(FirstRank + Tier(_company.Experience, Ranks))}");
+		Show("%Health", $"{Text(HealthLabel)}  {HealthOf(_company)}");
+		Show("%Morale", $"{Text(MoraleLabel)}  {MoraleOf(_company)}");
+		Show("%Experience", $"{Text(ExperienceLabel)}  {ExperienceOf(_company)}");
 		GetNode<Control>("%Orders").Visible = hasSoldiers;
 		GetNode<BaseButton>("%Move").Visible = hasSoldiers && !_company.IsCursed && !_company.IsAway;
 		GetNode<BaseButton>("%Recall").Visible = hasSoldiers && !_company.IsHome && !_company.IsAway;
@@ -80,6 +80,10 @@ public partial class CompanyPanel : Control
 		_                     => formation,
 	};
 
+	internal static string HealthOf(CompanyOrders company)     => Text(FirstHealth + Tier(100 - company.Health, Healths));
+	internal static string MoraleOf(CompanyOrders company)     => Text(FirstMorale + Math.Clamp(company.Morale / PerMorale, 0, Morales - 1));
+	internal static string ExperienceOf(CompanyOrders company) => Text(FirstRank + Tier(company.Experience, Ranks));
+
 	private static int Tier(int percent, int count) => Math.Clamp(percent * count / 101, 0, count - 1);
 
 	private void Show(string path, string text) => GetNode<Label>(path).Text = text;
@@ -91,5 +95,5 @@ public partial class CompanyPanel : Control
 		QueueFree();
 	}
 
-	private static string Text(int line) => GameText.Get(Companies, line, string.Empty).Trim();
+	internal static string Text(int line) => GameText.Get(Companies, line, string.Empty).Trim();
 }

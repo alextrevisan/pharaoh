@@ -137,6 +137,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a transport: where its soldiers go, if they are still in it, and how many for which army, which nation, what for and by which event.</summary>
         public (int X, int Y) Landing { get => GetPair(48); set => SetPair(48, value); }
         public bool HasTroops { get => Record[304] != 0; set => Record[304] = value ? (byte)1 : (byte)0; }
+        /// <summary>Of a transport of the city: the company it carries or goes for, or zero.</summary>
+        public int CompanyAboard { get => Record[146]; set => Record[146] = (byte)value; }
+        /// <summary>A soldier in a transport. The files only take it off the map, without calling it hidden.</summary>
+        public const FigureAction Aboard = (FigureAction)18;
+        private bool IsAboard => Action == Aboard && Army.IsSoldier(Type);
         public (int People, int Invasion, int Nation, int AttackKind, int Event) Troops
         {
             get => (Whole(364), Whole(368), Whole(372), Whole(376), Whole(380));
@@ -161,7 +166,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>On a bridge the files call it hidden too, and it is drawn after everything else.</summary>
         public bool IsHidden
         {
-            get => Record[101] != 0 && Record[119] == 0;
+            get => Record[101] != 0 && Record[119] == 0 || IsAboard;
             set => (Record[101], Record[119]) = value ? ((byte)1, (byte)0) : ((byte)(Record[119] == 0 ? 0 : 1), Record[119]);
         }
         /// <summary>How high over the ground it walks, in pixels.</summary>

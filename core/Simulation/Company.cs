@@ -59,6 +59,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The number of the event that took it away from the city, or -1.</summary>
         public int Battle       { get => Get(130); set => Set(130, value); }
         public bool IsAway      => Battle >= 0;
+        /// <summary>The figure of the transport it is in, or zero.</summary>
+        public int Ship         { get => ReadInt32LittleEndian(Record[132..]); set => WriteInt32LittleEndian(Record[132..], value); }
         /// <summary>What it is worth in a battle far away.</summary>
         public int Strength     => Count * ((SoldierType == Army.Charioteer ? 200 : 100) + Experience) / 100;
 

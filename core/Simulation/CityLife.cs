@@ -27,6 +27,7 @@ namespace Pharaoh.Core.Simulation
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
+        private const int OverTheMast = 82; // how high the emblem of a company goes in its ship
 
         private readonly SavedCity _city;
         private readonly CityMap _map;
@@ -135,7 +136,8 @@ namespace Pharaoh.Core.Simulation
             _ships.Announced += message => Announced?.Invoke(message);
             _fishing     = new Fishing(_scene, walking, _industry);
             _shipwrights = new Shipwrights(_scene, walking, _combat);
-            _navy        = new Navy(_scene, walking, _combat, _shipwrights);
+            _navy        = new Navy(_scene, walking, _combat, _shipwrights, _army);
+            _army.Unload = _navy.Land;
             _docks       = new Docks(_scene, walking, _storage, _trade);
             _ferries     = new Ferries(_scene, walking);
             walking.Ferries = _ferries;
@@ -382,7 +384,7 @@ namespace Pharaoh.Core.Simulation
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
-                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Height);
+                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height);
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
@@ -490,7 +492,7 @@ namespace Pharaoh.Core.Simulation
             if (!_map.Contains(x, y) || (_map.TerrainAt(x, y) & Terrain.Water) == 0) return null;
             return Paths.Directions.Prepend((X: 0, Y: 0)).Select(side => (X: x + side.X, Y: y + side.Y)).Where(at => _map.Contains(at.X, at.Y))
                 .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(figure => Navy.Has(figure.Type) && !figure.IsHidden && figure.Action != Navy.Sinking)
-                .Select(ship => new ShipOrders(_city, _navy, ship)).FirstOrDefault();
+                .Select(ship => new ShipOrders(_city, _navy, _army, ship)).FirstOrDefault();
         }
 
         /// <summary>The companies of the city, for the military overseer.</summary>

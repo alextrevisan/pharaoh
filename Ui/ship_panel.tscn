@@ -72,6 +72,38 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="SoldiersLabel" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Soldiers" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HealthLabel" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Health" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ExperienceLabel" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Experience" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MoraleLabel" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Morale" type="Label" parent="Panel/Rows/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Orders" type="HBoxContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2

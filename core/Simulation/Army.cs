@@ -169,6 +169,11 @@ namespace Pharaoh.Core.Simulation
                 _city.DeleteFigure(soldier);
                 return;
             }
+            if (soldier.Action == Figure.Aboard)
+            {
+                if (company.Ship == 0) _city.DeleteFigure(soldier);
+                return;
+            }
             if (soldier.Action is ToStandard or AtStandard)
             {
                 MoveInField(soldier, company);
@@ -276,7 +281,7 @@ namespace Pharaoh.Core.Simulation
         public int? CompanyAt(int x, int y)
         {
             foreach (var figure in _city.FiguresAt(x, y).Where(figure => !figure.IsHidden))
-                if ((IsSoldier(figure.Type) || figure.Type == Standard) && _city.Company(figure.Company).IsOurs) return figure.Company;
+                if ((IsSoldier(figure.Type) || figure.Type == Standard) && _city.Company(figure.Company) is { IsOurs: true, Ship: 0 }) return figure.Company;
             var building = _city.Building(_city.BuildingAt(x, y));
             return building.InUse && building.Type is Forts.Fort or Forts.Ground && _city.Company(building.Company).IsOurs ? building.Company : null;
         }
@@ -285,6 +290,7 @@ namespace Pharaoh.Core.Simulation
         public bool Send(int number, int x, int y)
         {
             var company = _city.Company(number);
+            if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), (x, y)) == true;
             if (!company.IsOurs || company.IsCursed || company.IsAway || company.Count == 0 || company.Post == (x, y)) return false;
             if (!Paths.CanWalk(scene.Map, x, y) || Paths.Find(scene.Map, company.Post, (x, y)) == null) return Refuse(NoWay);
             if (company.Morale <= Frightened) return Refuse(TooFrightened);
@@ -298,6 +304,7 @@ namespace Pharaoh.Core.Simulation
         public bool Recall(int number)
         {
             var company = _city.Company(number);
+            if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), company.Home) == true;
             if (!company.IsOurs || company.IsAway || company.Post == company.Home) return false;
             if (Paths.Find(scene.Map, company.Post, company.Home) == null) return Refuse(NoWay);
             Place(company, company.Home);
@@ -341,12 +348,72 @@ namespace Pharaoh.Core.Simulation
             if (company.IsOurs) company.Formation = formation;
         }
 
+        // ---- By ship
+
+        /// <summary>Asks the ship that has a company aboard to leave it on land in a cell. False if it cannot.</summary>
+        public Func<Figure, (int X, int Y), bool>? Unload;
+
+        /// <summary>All its soldiers stand around the standard, close to the ship.</summary>
+        public bool IsReadyToBoard(int number, (int X, int Y) ship, int reach)
+        {
+            var company = _city.Company(number);
+            if (number == 0 || company is not { IsOurs: true, IsAway: false, Ship: 0 } || Combat.Distance(company.Post, ship) > reach) return false;
+            var soldiers = Soldiers(company).Where(soldier => soldier.Action != Combat.Dying).ToArray();
+            return soldiers.Length > 0 && soldiers.All(soldier => soldier.Action == Resting || soldier.Action == AtStandard && soldier.Wait == 0);
+        }
+
+        public void Board(int number, Figure ship)
+        {
+            var company = _city.Company(number);
+            foreach (var each in Soldiers(company).Where(soldier => soldier.Action != Combat.Dying).ToArray())
+            {
+                var soldier = each;
+                (soldier.ActionBefore, soldier.Action, soldier.Wait) = (soldier.Action, Figure.Aboard, 0);
+                _city.ClearRoute(soldier);
+                _city.Lift(soldier);
+            }
+            (company.Ship, company.IsHome) = (ship.Id, false);
+            Place(company, ship.At);
+        }
+
+        /// <summary>The soldiers come out of the ship in a cell, and go on to another.</summary>
+        public void Land(int number, (int X, int Y) at, (int X, int Y) to)
+        {
+            var company  = _city.Company(number);
+            company.Ship = 0;
+            Place(company, at);
+            foreach (var each in Soldiers(company).Where(soldier => soldier.Action == Figure.Aboard).ToArray())
+            {
+                var soldier = each;
+                (soldier.Action, soldier.Wait) = (AtStandard, 0);
+                soldier.At       = at; // it was not on the map
+                _city.MoveFigure(soldier, at);
+                soldier.Previous = soldier.Destination = at;
+                soldier.Progress = Figure.CellLength;
+                soldier.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
+                Show(soldier, isMoving: false);
+            }
+            if (to == company.Home) Recall(number);
+            else Send(number, to.X, to.Y);
+        }
+
+        /// <summary>The ship sank with all of them.</summary>
+        public void Drown(int number, Figure ship)
+        {
+            var company = _city.Company(number);
+            if (!company.IsOurs || company.Ship != ship.Id) return;
+            company.Ship = 0;
+            foreach (var soldier in Soldiers(company).Where(soldier => soldier.Action == Figure.Aboard).ToArray()) _city.DeleteFigure(soldier);
+            Place(company, company.Home);
+            Recount();
+        }
+
         // ---- In the service of the kingdom
 
         /// <summary>The companies chosen by the player go to a battle far away. False if there are none.</summary>
         public bool Depart(int battle)
         {
-            var chosen = _city.OwnCompanies().Where(company => company is { IsChosen: true, IsAway: false, IsCursed: false, Count: > 0 }).ToArray();
+            var chosen = _city.OwnCompanies().Where(company => company is { IsChosen: true, IsAway: false, IsCursed: false, Ship: 0, Count: > 0 }).ToArray();
             foreach (var each in chosen)
             {
                 var company = each;
@@ -427,16 +494,24 @@ namespace Pharaoh.Core.Simulation
         {
             var company = _city.Company(standard.Company);
             int kind    = company.SoldierType switch { Infantryman => 0, Archer => 1, _ => 2 };
+            if (company.Ship > 0 && _city.Figure(company.Ship) is { InUse: true } ship)
+            {
+                if (standard.At != ship.At) _city.MoveFigure(standard, ship.At);
+                standard.Fine = ship.Fine;
+            }
             standard.Frame     = (byte)((standard.Frame + 1) % StandardFrames);
             standard.Image     = PoleImage + StandardStates - company.Morale / PerState;
             standard.CartImage = FlagImage + FlagImages * kind + (company.IsStill ? StillFlag : standard.Frame / 2);
         }
+
+        public bool IsAboard(Figure standard) => _city.Company(standard.Company).Ship > 0;
 
         /// <summary>What to draw for the standard, from the ground up.</summary>
         public VisibleStandard? Look(Figure standard)
         {
             var company = _city.Company(standard.Company);
             if (!company.IsOurs) return null;
+            if (company.Ship > 0) return new VisibleStandard(Find(EmblemImage + company.Name), 0, 0, 0); // over the ship
             return new VisibleStandard(Find(standard.Image), Find(BadgeImage + StandardStates - (company.Experience + 3) / PerState),
                 Find(standard.CartImage), Find(EmblemImage + company.Name));
 

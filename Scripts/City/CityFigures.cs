@@ -38,6 +38,7 @@ public partial class CityFigures : Node2D
 			sprite.Offset   = Foot - image.Foot;
 			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * (figure.Layers * LayerHeight + figure.Height);
 			sprite.ZIndex   = figure.Height > 0 ? 1 : 0; // on a bridge, over everything
+			if (figure.Standard is { Flag: 0 }) sprite.Offset = new Vector2(-image.Texture.GetWidth() / 2, sprite.Offset.Y); // only an emblem, over a ship
 			if (figure.Standard is { } standard) ShowStandard(sprite, standard);
 			else ShowCart(sprite, figure.Cart);
 		}
@@ -72,7 +73,8 @@ public partial class CityFigures : Node2D
 		for (int i = 0; i < parts.Length; i++)
 		{
 			if (pole.GetChildCount() <= i) pole.AddChild(new Sprite2D { Centered = false });
-			if (Find(parts[i].Image, PharaohFiles.General) is not { } image) continue;
+			pole.GetChild<Sprite2D>(i).Visible = parts[i].Image > 0;
+			if (parts[i].Image == 0 || Find(parts[i].Image, PharaohFiles.General) is not { } image) continue;
 			if (parts[i].IsAbove) above += image.Texture.GetHeight();
 			var sprite     = pole.GetChild<Sprite2D>(i);
 			sprite.Texture = image.Texture;

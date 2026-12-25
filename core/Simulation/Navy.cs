@@ -4,14 +4,14 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>What a warship is told to do.</summary>
-    public enum ShipOrder { Hold, Engage, Seek, Repair, Return }
+    /// <summary>What a ship is told to do. Engaging and seeking are for warships, and the last three for transports.</summary>
+    public enum ShipOrder { Hold, Engage, Seek, Repair, Return, Evade, Embark, Disembark }
 
     /// <summary>
     /// The ships of the city. A warship stays at its wharf, or where it is told to, and shoots and rams the enemies that come
     /// close, or looks for them all over the river. When it is badly hurt it goes to a shipwright by itself.
     /// </summary>
-    internal class Navy(CityScene scene, Walking walking, Combat combat, Shipwrights shipwrights)
+    internal partial class Navy(CityScene scene, Walking walking, Combat combat, Shipwrights shipwrights, Army army)
     {
         public const int Transport = 77, Warship = 78;
 
@@ -58,6 +58,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (ship.Action == InRepair) shipwrights.Dismiss(ship);
                 (ship.Action, ship.Wait) = (Sinking, 0);
+                army.Drown(ship.CompanyAboard, ship);
             }
             if (hasWharf && ship.Action != New) wharf.Ship = ship.Action != Sinking && IsHome(ship) ? ship.Id : 0;
             if (ship.Action == Sinking)
@@ -69,8 +70,8 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
-            if (ship.Action is not (ToRepair or InRepair or New) && IsBadlyHurt(ship)) SendToRepair(ship);
-            if (Act(ship, wharf) && ship.CrewState != Resting) ship.Image = FirstImage(ship) + ship.Facing + Paths.Directions.Length * (ship.Frame / StepsPerImage);
+            if (!IsInRepair(ship) && ship.Action is not (New or Sinking) && IsBadlyHurt(ship)) SendToRepair(ship);
+            if ((ship.Type == Transport ? ActAsTransport(ship, wharf) : Act(ship, wharf)) && ship.CrewState != Resting) ship.Image = FirstImage(ship) + ship.Facing + Paths.Directions.Length * (ship.Frame / StepsPerImage);
             else Stay(ship);
         }
 
@@ -85,18 +86,31 @@ namespace Pharaoh.Core.Simulation
         {
             switch (ship.Action)
             {
-                case New:
-                    if (++ship.Wait < StepsToLeave) return false;
-                    GoHome(ship, wharf);
-                    return false;
                 case ToWharf:
                     Shoot(ship);
                     if (Cruise(ship)) return true;
                     if (IsHome(ship)) Guard(ship);
                     return false;
-                case ToRepair:
-                    if (Cruise(ship)) return true;
-                    if (ship.At == ship.Destination) Dock(ship);
+                case Engaging:  return Engage(ship);
+                case Seeking:   return Seek(ship);
+                case Attacking: return Attack(ship);
+                default:        return ActAsAny(ship, wharf);
+            }
+        }
+
+        /// <summary>What warships and transports do in the same way.</summary>
+        private bool ActAsAny(Figure ship, Building wharf)
+        {
+            if (ship.Action == WayToRepair(ship))
+            {
+                if (Cruise(ship)) return true;
+                if (ship.At == ship.Destination) Dock(ship);
+                return false;
+            }
+            switch (ship.Action)
+            {
+                case New:
+                    if (++ship.Wait >= StepsToLeave) GoHome(ship, wharf);
                     return false;
                 case InRepair:
                     if (_city.Building(ship.Target) is not { InUse: true, Type: BuildingCatalog.Shipwright }) (ship.Action, ship.Wait) = (New, 0);
@@ -108,9 +122,6 @@ namespace Pharaoh.Core.Simulation
                     ship.Wait = 0;
                     if (NearestWarship(ship) is { } other) ship.LookAt(other.At);
                     return false;
-                case Engaging:  return Engage(ship);
-                case Seeking:   return Seek(ship);
-                case Attacking: return Attack(ship);
                 default:
                     (ship.Action, ship.Wait) = (New, 0);
                     return false;
@@ -125,13 +136,16 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>It takes orders now. Those that are new, abroad or too hurt do not.</summary>
         public static bool Obeys(Figure ship) =>
-            ship.InUse && Has(ship.Type) && !ship.IsForEvent && ship.Action is not (Sinking or New) && !(ship.Action is ToRepair or InRepair && IsBadlyHurt(ship));
+            ship.InUse && Has(ship.Type) && !ship.IsForEvent && ship.Action is not (Sinking or New) && !(IsInRepair(ship) && IsBadlyHurt(ship));
 
         public bool CanTake(Figure ship, ShipOrder order) => Obeys(ship) && order switch
         {
-            ShipOrder.Repair => ship.Action is not (ToRepair or InRepair) && ship.Life < ship.MostLife,
+            ShipOrder.Repair => !IsInRepair(ship) && ship.Life < ship.MostLife,
             ShipOrder.Return => !IsHome(ship),
             ShipOrder.Hold   => true,
+            ShipOrder.Evade     => ship.Type == Transport,
+            ShipOrder.Embark    => ship.Type == Transport && !ship.HasTroops,
+            ShipOrder.Disembark => ship.Type == Transport && ship.HasTroops,
             _                => ship.Type == Warship,
         };
 
@@ -153,6 +167,18 @@ namespace Pharaoh.Core.Simulation
                     Stop(ship);
                     (ship.Action, ship.Mode) = (Seeking, Looking);
                     break;
+                case ShipOrder.Evade:
+                    Stop(ship);
+                    Evade(ship);
+                    break;
+                case ShipOrder.Embark:
+                    Stop(ship);
+                    (ship.Action, ship.CompanyAboard) = (ToCompany, 0);
+                    break;
+                case ShipOrder.Disembark:
+                    Stop(ship);
+                    (ship.Action, ship.Landing) = (ToLanding, default);
+                    break;
                 case ShipOrder.Repair: SendToRepair(ship); break;
                 case ShipOrder.Return: GoHome(ship, _city.Building(ship.Building)); break;
             }
@@ -171,10 +197,12 @@ namespace Pharaoh.Core.Simulation
                 (ship.Action, ship.Mode, ship.Prey) = (Attacking, Looking, enemy.Id);
                 return true;
             }
+            if (ship.Type == Transport && ship.Action == ToLanding) return Land(ship, (x, y));
+            if (ship.Type == Transport && ship.Action == ToCompany && army.CompanyAt(x, y) is { } company) return Fetch(ship, company);
             if (Fleets.Nearest(scene.Map, (x, y), scene.Map.CanSail) is not { } water || !walking.Sail(ship, water)) return false;
-            if (ship.Action is Attacking or ToRepair) ship.Action = Holding;
+            if (ship.Action == Attacking || IsInRepair(ship)) ship.Action = Holding;
             ship.GuardedPlace = water;
-            ship.Mode         = ship.Action == Engaging ? OnGuard : Looking;
+            ship.Mode         = ship.Type == Transport ? Chasing : ship.Action == Engaging ? OnGuard : Looking;
             return true;
         }
 
@@ -197,14 +225,14 @@ namespace Pharaoh.Core.Simulation
 
         private void GoHome(Figure ship, Building wharf)
         {
-            (ship.Action, ship.Wait) = (ToWharf, 0);
+            (ship.Action, ship.Wait) = (WayHome(ship), 0);
             if (BerthOf(wharf) is { } berth) Head(ship, berth);
         }
 
         private void SendToRepair(Figure ship)
         {
             if (shipwrights.BestFor(ship) is not { } shipwright || BerthOf(shipwright) is not { } berth) return;
-            (ship.Action, ship.Wait, ship.Target) = (ToRepair, 0, shipwright.Id);
+            (ship.Action, ship.Wait, ship.Target) = (WayToRepair(ship), 0, shipwright.Id);
             Head(ship, berth);
         }
 

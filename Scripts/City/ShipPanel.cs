@@ -11,14 +11,16 @@ public partial class ShipPanel : Control
 	private const int Ships = 184; // section of the game texts
 	private const int HullLabel = 2, FirstHull = 3, FatigueLabel = 27, FirstFatigue = 28;
 
-	// Each order with the line of its name. The next line describes it.
-	private static readonly (ShipOrder Order, int Line)[] Orders =
-		[(ShipOrder.Hold, 9), (ShipOrder.Engage, 11), (ShipOrder.Seek, 13), (ShipOrder.Repair, 15), (ShipOrder.Return, 17)];
-	// The pictures of the orders follow each other, and are gray for those it cannot take now.
+	// Each order with its picture and the line of its name. The next line describes it.
+	private static readonly (ShipOrder Order, int Picture, int Line)[] OfWarship =
+		[(ShipOrder.Hold, 278, 9), (ShipOrder.Engage, 279, 11), (ShipOrder.Seek, 280, 13), (ShipOrder.Repair, 281, 15), (ShipOrder.Return, 282, 17)];
+	private static readonly (ShipOrder Order, int Picture, int Line)[] OfTransport =
+		[(ShipOrder.Hold, 284, 19), (ShipOrder.Evade, 285, 21), (ShipOrder.Embark, 286, 23), (ShipOrder.Disembark, 287, 25), (ShipOrder.Repair, 288, 15), (ShipOrder.Return, 289, 17)];
 	private const string Pictures = "vfs://Pharaoh_Unloaded.sg3/";
-	private const int FirstOfWarship = 278;
+	private const int OnBoard = 34;
 
 	private ShipOrders _ship;
+	private (ShipOrder Order, int Picture, int Line)[] Orders => _ship.IsWarship ? OfWarship : OfTransport;
 
 	/// <summary>After an order that needs a place, the player chooses it on the map.</summary>
 	public void Open(ShipOrders ship, Action onPlaceNeeded)
@@ -26,12 +28,13 @@ public partial class ShipPanel : Control
 		_ship = ship;
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
 		GetNode<Label>("%Title").Text = Text(ship.IsWarship ? 1 : 0);
-		foreach (var (order, line) in Orders)
+		foreach (var (order, picture, line) in Orders)
 		{
-			if (order is ShipOrder.Engage or ShipOrder.Seek && !ship.IsWarship) continue;
+			// The company gets in or out with the same button.
+			if (order == (ship.Aboard == null ? ShipOrder.Disembark : ShipOrder.Embark)) continue;
 			var button = GetNode<Button>("%Order").Duplicate() as Button;
 			button!.Name         = order.ToString();
-			button.Icon          = Picture(FirstOfWarship + (int)order, isGray: !ship.CanTake(order));
+			button.Icon          = Picture(picture, isGray: !ship.CanTake(order));
 			button.TooltipText   = Text(line);
 			button.Visible       = true;
 			button.Disabled      = !ship.CanTake(order);
@@ -42,15 +45,29 @@ public partial class ShipPanel : Control
 			{
 				ship.Give(order);
 				QueueFree();
-				if (order is ShipOrder.Hold or ShipOrder.Engage) onPlaceNeeded();
+				if (order is ShipOrder.Hold or ShipOrder.Engage or ShipOrder.Embark or ShipOrder.Disembark) onPlaceNeeded();
 			};
 			GetNode("%Orders").AddChild(button);
 		}
 		GetNode<Label>("%HullLabel").Text = Text(HullLabel);
 		GetNode<Label>("%Hull").Text      = Text(FirstHull + ship.Hull);
-		GetNode<Label>("%CrewLabel").Text = Text(FatigueLabel);
-		GetNode<Label>("%Crew").Text      = Text(FirstFatigue + ship.Fatigue);
+		if (ship.IsWarship) Tell("%Crew", Text(FatigueLabel), Text(FirstFatigue + ship.Fatigue));
+		else if (ship.Aboard is { } company)
+		{
+			string kind = Text(company.Kind switch { SoldierKind.Archers => 31, SoldierKind.Charioteers => 32, _ => 33 });
+			Tell("%Crew", $"{kind} {CompanyPanel.Text(company.Name)}", Text(OnBoard));
+			Tell("%Soldiers", CompanyPanel.Text(CompanyPanel.SoldiersLabel), $"{company.Count}");
+			Tell("%Health", CompanyPanel.Text(CompanyPanel.HealthLabel), CompanyPanel.HealthOf(company));
+			Tell("%Experience", CompanyPanel.Text(CompanyPanel.ExperienceLabel), CompanyPanel.ExperienceOf(company));
+			Tell("%Morale", CompanyPanel.Text(CompanyPanel.MoraleLabel), CompanyPanel.MoraleOf(company));
+		}
 		AboutCurrent();
+	}
+
+	private void Tell(string path, string label, string text)
+	{
+		GetNode<Label>(path + "Label").Text = label;
+		GetNode<Label>(path).Text           = text;
 	}
 
 	private void About(int line)
@@ -71,7 +88,7 @@ public partial class ShipPanel : Control
 	private void AboutCurrent()
 	{
 		About(0);
-		foreach (var (order, line) in Orders)
+		foreach (var (order, _, line) in Orders)
 			if (_ship.Current == order) About(line);
 	}
 

@@ -10,9 +10,10 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city;
         private readonly Navy _navy;
+        private readonly Army _army;
         private readonly int _number, _type;
 
-        internal ShipOrders(SavedCity city, Navy navy, Figure ship) => (_city, _navy, _number, _type) = (city, navy, ship.Id, ship.Type);
+        internal ShipOrders(SavedCity city, Navy navy, Army army, Figure ship) => (_city, _navy, _army, _number, _type) = (city, navy, army, ship.Id, ship.Type);
 
         private Figure Ship => _city.Figure(_number);
 
@@ -31,11 +32,13 @@ namespace Pharaoh.Core.Simulation
         }
         /// <summary>From 0, rested, to 2, exhausted.</summary>
         public int Fatigue    => Ship.CrewState;
+        /// <summary>The company it carries, or null.</summary>
+        public CompanyOrders? Aboard => Exists && Ship.HasTroops ? new CompanyOrders(_city, _army, Ship.CompanyAboard) : null;
         /// <summary>It may be told to go somewhere.</summary>
         public bool Obeys     => Exists && Navy.Obeys(Ship) && Ship.Action != Navy.InRepair;
 
         /// <summary>What it is doing, or null if that is none of the orders.</summary>
-        public ShipOrder? Current => Ship.Action switch
+        public ShipOrder? Current => IsWarship ? Ship.Action switch
         {
             Navy.Holding  => ShipOrder.Hold,
             Navy.Engaging => ShipOrder.Engage,
@@ -43,6 +46,14 @@ namespace Pharaoh.Core.Simulation
             Navy.ToRepair or Navy.InRepair => ShipOrder.Repair,
             Navy.ToWharf  => ShipOrder.Return,
             _             => null,
+        } : Ship.Action switch
+        {
+            Navy.Holding   => ShipOrder.Hold,
+            Navy.Evading   => ShipOrder.Evade,
+            Navy.ToCompany => ShipOrder.Embark,
+            Navy.ToLanding => ShipOrder.Disembark,
+            Navy.TransportToRepair or Navy.InRepair => ShipOrder.Repair,
+            _              => ShipOrder.Return,
         };
 
         public bool CanTake(ShipOrder order) => Exists && _navy.CanTake(Ship, order);
