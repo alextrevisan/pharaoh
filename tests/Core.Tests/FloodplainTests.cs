@@ -108,17 +108,41 @@ public class FloodplainTests
         Assert.Equal(new GameImage("Pharaoh_General", 2199), _city.Map.ImageAt(15, 11));
     }
 
+    [Theory]
+    [InlineData(100, 99, 95, 89)] // the whole plain, whatever the harvests took
+    [InlineData(60, 99, 95, 1)]   // two of the four rows
+    [InlineData(20, 1, 1, 1)]
+    public void WaterRenewsTheLandByItsDistanceToTheRiver(int flood, int first, int second, int last)
+    {
+        for (int y = 0; y < Size; y++)
+            for (int x = River; x < Dry; x++) _city.SetFertility(x, y, 1);
+        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, flood);
+        for (int i = 0; i < 280 * 25; i++) _life.Advance();
+        Assert.Equal((first, second, last), (_city.FertilityAt(3, 20), _city.FertilityAt(4, 20), _city.FertilityAt(6, 20)));
+        Assert.Equal((flood == 100, flood > 20), (IsWet(6, 20), IsWet(3, 20)));
+    }
+
+    [Fact]
+    public void TheFloodLastsLongerWhereThePlainIsWide()
+    {
+        // It starts at cycle 267 and takes 60, and then twice the four rows of the plain.
+        for (int i = 0; i < 332 * 25; i++) _life.Advance();
+        Assert.True(IsWet(River, 20));
+        for (int i = 0; i < 2 * 25; i++) _life.Advance();
+        Assert.False(Enumerable.Range(0, Size).Any(y => IsWet(River, y)));
+    }
+
     [Fact]
     public void ALateFloodLeavesInTheNextYear()
     {
-        const int latest = 255, longest = 90; // of an original city
+        const int latest = 255, longest = 120; // of an original mission
         BitConverter.TryWriteBytes(_city.File[147], latest);
         BitConverter.TryWriteBytes(_city.File[147].AsSpan(4), longest);
         BitConverter.TryWriteBytes(_city.File[147].AsSpan(8), 100);
         while (_city.CurrentMonth != 11) Days(1);
         Assert.True(IsWet(River, 20));
         while (_city.CurrentMonth != 0) Days(1);
-        Days(8);
+        Days(12);
         Assert.False(IsWet(River, 20));
     }
 
@@ -169,7 +193,7 @@ public class FloodplainTests
         Assert.Equal(Terrain.Floodplain | Terrain.Building, _city.Map.TerrainAt(5, 12));
         Assert.Single(_city.Buildings());
         Assert.Equal(new GameImage("Pharaoh_Terrain", 1350), _city.Map.ImageAt(5, 10));
-        Assert.Equal(new GameImage("Pharaoh_General", 2174), _city.Map.ImageAt(5, 12));
+        Assert.Equal(new GameImage("Pharaoh_General", 2175), _city.Map.ImageAt(5, 12));
     }
 
     [Fact]
@@ -205,7 +229,7 @@ public class FloodplainTests
         Assert.InRange(Only(BuildingCatalog.Granary).GranaryStock(6), 300, 800);
         Assert.Equal(Fertility / 5, _city.FertilityAt(4, 11));
         while (_city.CurrentMonth != 8 || _city.CurrentDay != 14) _life.Advance();
-        Assert.Equal(Fertility, _city.FertilityAt(4, 11));
+        Assert.Equal(95, _city.FertilityAt(4, 11));
     }
 
     [Fact]

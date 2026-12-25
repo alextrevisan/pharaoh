@@ -13,17 +13,15 @@ namespace Pharaoh.Core.Simulation
     {
         private const int StepsPerCycle = 25;
         private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
-        private const int CyclesBeforeHarvest = 22, RowsOnTheWayBack = 17;
-        private const int PerfectFlood = 100;
+        private const int CyclesBeforeHarvest = 22, MostRows = 30;
+        private const int PerfectFlood = 100, MostFertile = 99;
         // From the usual flood of the place to that of a year, as seen in the original.
         private static readonly int[] Changes = [-40, -20, 0, 20];
-        /// <summary>A harvest leaves this percentage of the fertility.</summary>
-        private const int LeftByHarvest = 20;
-        private const int Nearby = 4;
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
         private Dictionary<(int X, int Y), int>? _rows;
+        private int? _highest;
 
         /// <summary>The time to harvest came, some days before the water.</summary>
         public event Action? HarvestTime;
@@ -31,13 +29,16 @@ namespace Pharaoh.Core.Simulation
         // How far each cell of the floodplain is from the river.
         private Dictionary<(int X, int Y), int> Rows => _rows ??= FindRows();
 
+        // The last row there is.
+        private int Highest => _highest ??= Math.Min(MostRows, Rows.Values.DefaultIfEmpty().Max());
+
         private int StepOfYear => (_city.CurrentMonth * DaysPerMonth + _city.CurrentDay) * StepsPerDay + _city.CurrentStep;
         private const int StepsPerYear = SavedCity.MonthsPerYear * DaysPerMonth * StepsPerDay;
         // A late flood leaves in the first days of the next year, and until then they belong to the year before.
         private int StepOfFlood => StepOfYear < End * StepsPerCycle + StepsPerCycle - StepsPerYear ? StepOfYear + StepsPerYear : StepOfYear;
         private int Start => _city.River(River.Season) * 105 / 100 + 15;
         private int Harvest => Start - CyclesBeforeHarvest;
-        private int End => (_city.River(River.Season) + _city.River(River.Duration)) * 105 / 100 + 15 + RowsOnTheWayBack;
+        private int End => Start + _city.River(River.Duration) + 2 * Highest;
 
         /// <summary>From the harvest until the fields are dry again nothing grows.</summary>
         public bool IsSeason => StepOfFlood / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
@@ -75,7 +76,7 @@ namespace Pharaoh.Core.Simulation
             if (step == 0 && cycle == End) Foretell();
             if (step == 0 && cycle == Start) Wash();
 
-            int rising = cycle - Start + 1, falling = End - cycle, highest = _city.River(River.Current) / 10;
+            int rising = cycle - Start + 1, falling = End - cycle, highest = Highest * _city.River(River.Current) / PerfectFlood;
             if (rising >= 1 && rising <= highest) Turn(rising, step, Wet);
             // The highest rows go dry first, whatever the depth of this flood.
             if (falling >= 1 && cycle > Start + highest) Turn(falling, step, Dry);
@@ -107,23 +108,13 @@ namespace Pharaoh.Core.Simulation
             if ((terrain & Terrain.Water) != 0) return;
             if ((terrain & Terrain.Road) != 0) terrain = terrain & ~Terrain.Road | Terrain.SunkenRoad;
             terrain &= ~Terrain.Building; // only its number stays while a farm is under water
-            _city.SetFertility(at.X, at.Y, Renewed(at));
+            _city.SetFertility(at.X, at.Y, FertilityOf(Rows[at]));
             scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain | Terrain.Water));
             ShowWaterAround(at);
         }
 
-        /// <summary>The mud gives back what the harvest took, as much as the flood is good.</summary>
-        private int Renewed((int X, int Y) at)
-        {
-            int fertility = _city.FertilityAt(at.X, at.Y);
-            if (fertility > LeftByHarvest) return fertility;
-            // The saved game does not tell how fertile the cell was at first, but the land nobody farms close by does.
-            int full = (from y in Enumerable.Range(at.Y - Nearby, 2 * Nearby + 1)
-                from x in Enumerable.Range(at.X - Nearby, 2 * Nearby + 1)
-                where Rows.ContainsKey((x, y)) && _city.BuildingAt(x, y) == 0
-                select _city.FertilityAt(x, y)).Append(fertility * 100 / LeftByHarvest).Max();
-            return fertility + (Math.Min(100, full) - fertility) * Math.Min(PerfectFlood, _city.River(River.Current)) / 100;
-        }
+        /// <summary>The mud makes the land as fertile as it can be, the most beside the river, whatever the harvests took from it.</summary>
+        private static int FertilityOf(int row) => Math.Max(1, MostRows + 1 - row) * MostFertile / MostRows;
 
         private void Dry((int X, int Y) at)
         {

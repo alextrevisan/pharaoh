@@ -136,7 +136,7 @@ namespace Pharaoh.Core.Simulation
                 if (amount == 0) continue;
                 if (farm is { HasRoad: true, Walker: 0 }) industry.SendLoad(farm, amount);
                 if (farm is { HasRoad: true, Type: BuildingCatalog.GrainFarm } && _city.Permissions.UsesStraw) industry.SendStraw(farm);
-                foreach (var at in CellsOf(farm)) _city.SetFertility(at.X, at.Y, _city.FertilityAt(at.X, at.Y) * LeftByHarvest / 100);
+                foreach (var at in CellsOf(farm)) _city.SetFertility(at.X, at.Y, Math.Max(1, _city.FertilityAt(at.X, at.Y) * LeftByHarvest / 100));
                 scene.Show(farm, LookOf(farm));
             }
         }
