@@ -6,12 +6,15 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in SprMain.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0);
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null);
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
     /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
     public readonly record struct VisibleCart(int Image, int X, int Y);
+
+    /// <summary>The standard of a company. The images are of the general archive: the badge goes over the pole, and the others on top.</summary>
+    public readonly record struct VisibleStandard(int Pole, int Badge, int Flag, int Emblem);
 
     /// <summary>
     /// What happens in the city as time passes. Each part has its step of the day, measured in saved games of the
@@ -52,6 +55,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Health _health;
         private readonly Mood _mood;
         private readonly Crime _crime;
+        private readonly Army _army;
         private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
@@ -73,6 +77,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city has a building of this type.</summary>
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type);
 
+        public bool HasAllForts => _army.HasAllForts;
+
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
         /// </summary>
@@ -88,6 +94,8 @@ namespace Pharaoh.Core.Simulation
             _mood.Warned += line => Warned?.Invoke(line);
             _crime       = new Crime(_scene, walking, difficulty);
             _crime.Warned += line => Warned?.Invoke(line);
+            _army        = new Army(_scene, walking);
+            _army.Warned += line => Warned?.Invoke(line);
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
             _services    = new Services(_scene, walking, _fires);
@@ -195,6 +203,8 @@ namespace Pharaoh.Core.Simulation
                 {
                     case Crime.Thief or Crime.Constable when Crime.IsFighting(figure): _crime.Fight(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
+                    case Army.Standard: _army.Wave(figure); break;
+                    case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
                     case Hunting.Hunter: _hunting.Move(figure); break;
                     case Reeds.Gatherer: _reeds.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
@@ -237,6 +247,7 @@ namespace Pharaoh.Core.Simulation
                     _industry.Work();
                     _farming.Grow();
                     _reeds.Grow();
+                    _army.Update();
                     SendWalkers();
                     break;
                 case DecayStep:
@@ -299,8 +310,8 @@ namespace Pharaoh.Core.Simulation
             where !figure.IsHidden && figure.Image > FirstSprite
             select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type is Carts.Man or Industry.YardMan && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
-                _monuments.LayersUnder(figure));
+                figure.Type is Carts.Man or Industry.YardMan or Army.Charioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
+                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null);
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
@@ -420,7 +431,7 @@ namespace Pharaoh.Core.Simulation
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _immigration.CreateLot(x, y);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
-                    Create(BuildingCatalog.IsFarm(kind.Type) && placed != null ? placed : kind, x, y);
+                    Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
             }
             if (_city.Population != before) StatusChanged?.Invoke();
         }
@@ -430,6 +441,11 @@ namespace Pharaoh.Core.Simulation
             if (Venues.Has(kind.Type))
             {
                 _entertainment.Build(x, y);
+                return;
+            }
+            if (Forts.Has(kind.Type))
+            {
+                _army.Build(kind, x, y);
                 return;
             }
             if (_city.NewBuilding() is not { } building) return;
@@ -488,6 +504,7 @@ namespace Pharaoh.Core.Simulation
                 _farming.Send(building);
                 _monuments.Send(building);
                 _industry.Send(building);
+                _army.Train(building);
             }
         }
     }

@@ -32,6 +32,7 @@ namespace Pharaoh.Core.Simulation
                 FreeCrossing(building);
                 return;
             }
+            if (building.Type is Forts.Fort or Forts.Ground) Disband(building);
             if (building.IsHouse) City.RemovePeople(building.Population, Random);
             for (int y = building.Y; y < building.Y + building.Size; y++)
                 for (int x = building.X; x < building.X + building.Size; x++)
@@ -46,6 +47,22 @@ namespace Pharaoh.Core.Simulation
                 foreach (var space in SquareFrom(building).Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
                     if (space.Type == BuildingCatalog.StorageSpace) Remove(space);
             building.Delete();
+        }
+
+        /// <summary>The fort, its ground and its company go together.</summary>
+        private void Disband(Building part)
+        {
+            var other   = City.Building(part.Type == Forts.Fort ? part.Next : part.Previous);
+            var company = City.Company(part.Company);
+            (part.Next, part.Previous, part.Company) = (0, 0, 0);
+            if (company.IsOurs)
+            {
+                int id = company.Id;
+                foreach (var figure in City.Figures().Where(f => (Army.IsSoldier(f.Type) || f.Type == Army.Standard) && f.Company == id).ToArray()) City.DeleteFigure(figure);
+                company.Delete();
+                City.CountCompanies();
+            }
+            if (other.InUse && other.Type is Forts.Fort or Forts.Ground) Remove(other);
         }
 
         /// <summary>The cells that are lost with the building. The roads under a venue stay.</summary>

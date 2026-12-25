@@ -21,6 +21,9 @@ namespace Pharaoh.Core.GameData
         private const int TotalDays = 38, TotalMonths = 39;
         private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
         private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
+        // The companies, and how many there are: the last one, those of the city, and the last of the city.
+        private const int Companies = 24, CompanyCount = 50;
+        private static readonly int[] CompanyTotals = [25, 26, 27];
         private const int ScenarioChunk = 75, EventsChunk = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
         // What the original has at the start of the second mission.
         private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
@@ -444,6 +447,23 @@ namespace Pharaoh.Core.GameData
         /// <summary>The orders of the building let the resource in. Without orders, everything does.</summary>
         internal bool Accepts(Building building, int resource) =>
             OrdersOf(building) is not { } orders || orders[resource] is StorageOrder.Accept or StorageOrder.Get;
+
+        internal Company Company(int id) => new(File[Companies], id);
+
+        /// <summary>Those of the forts of the city.</summary>
+        internal IEnumerable<Company> OwnCompanies() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
+            : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.IsOurs);
+
+        /// <summary>A free record, or null if there is no room for another.</summary>
+        internal Company? NewCompany() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
+            : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
+
+        internal void CountCompanies()
+        {
+            var companies = OwnCompanies().ToArray();
+            int last      = companies.Select(company => company.Id).DefaultIfEmpty().Max();
+            foreach (int total in CompanyTotals) Set(total, 0, total == CompanyTotals[1] ? companies.Length : last);
+        }
 
         internal Figure Figure(int id) => new(File[FigureChunk], id);
 

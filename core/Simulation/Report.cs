@@ -86,6 +86,7 @@ namespace Pharaoh.Core.Simulation
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
             if (building.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) return AboutMonument(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
+            if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
             int section = Sections.GetValueOrDefault(building.Type), needed = scene.Models[building.Type].Employees;
             var report = needed == 0
@@ -178,6 +179,7 @@ namespace Pharaoh.Core.Simulation
                 Text = [new ReportLine(building.Goods, new GameTextLine(Resources, BuildingCatalog.MaterialOf(type)!.Value)) { Resource = BuildingCatalog.MaterialOf(type)!.Value },
                         Line(section, staff == 0 || building.Goods == 0 ? 2 : 3)],
             };
+            if (type == BuildingCatalog.Recruiter) return report with { Text = AboutTraining(scene, building, section, staff) };
             if (Offices.Contains(type)) return report with { Text = [Line(section, staff == 0 ? 2 : 3)] };
             if (type == BuildingCatalog.TaxCollector || BuildingCatalog.IsPalace(type))
             {
@@ -234,6 +236,26 @@ namespace Pharaoh.Core.Simulation
             }
             work.Add(Line(section, staffLine));
             return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
+        }
+
+        /// <summary>Where the soldiers come from, or that nobody wants to be one.</summary>
+        private static Report AboutFort(Company company)
+        {
+            const int fort = 89, cursed = 1, purpose = 2;
+            return new Report(new GameTextLine(fort, 0), [Line(fort, company.IsCursed ? cursed : purpose)], []);
+        }
+
+        /// <summary>What the recruiter has, and whether that is enough to train someone.</summary>
+        private static ReportLine[] AboutTraining(CityScene scene, Building recruiter, int section, int staff)
+        {
+            const int weapons = 2, chariots = 13, nobodyWorks = 3, noRequests = 4, withoutWeapons = 5, withWeapons = 9;
+            int pace = staff switch { >= 100 => 0, >= 50 => 1, >= 25 => 2, _ => 3 };
+            int line = staff == 0 ? nobodyWorks
+                : scene.City.OwnCompanies().All(company => company.Wanted == Recruit.None) ? noRequests
+                : (recruiter.Goods > 0 ? withWeapons : withoutWeapons) + pace;
+            var stock = new ReportLine(recruiter.Goods / Carts.Load, new GameTextLine(section, weapons)) { Resource = BuildingCatalog.Weapons };
+            return recruiter.Chariots == 0 ? [stock, Line(section, line)]
+                : [stock, new ReportLine(recruiter.Chariots / Carts.Load, new GameTextLine(section, chariots)) { Resource = BuildingCatalog.Chariot }, Line(section, line)];
         }
 
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>

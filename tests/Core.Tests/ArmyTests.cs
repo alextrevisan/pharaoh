@@ -1,0 +1,204 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+
+namespace Core.Tests;
+
+public class ArmyTests
+{
+    private const int Size = 40, Road = 1022, Sand = 321, Academy = 94;
+    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+
+    private static readonly BuildingModels Models = BuildingModels.Parse(
+        "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n40,Charioteers,{,1000,-20,2,2,6,0,0,0,0,0,}\n"
+        + "95,Recruiter,{,150,-6,1,1,3,10,20,5,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,20,5,0,0,}\n112,Bowyer,{,120,-3,1,1,3,12,20,0,0,0,}\n");
+
+    private readonly SavedCity _city;
+    private readonly CityLife _life;
+    private readonly Construction _construction;
+    private readonly List<int> _warnings = [];
+
+    /// <summary>An empty city with a road along row 10.</summary>
+    public ArmyTests()
+    {
+        var file = SaveFile.Create();
+        file.Mission = SaveFile.NoMission;
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[37], -100);
+        int border = (CityMap.GridSize - Size) / 2;
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int cell = (y + border) * CityMap.GridSize + x + border;
+                BitConverter.TryWriteBytes(file[7].AsSpan(cell * 4), 14253 + (y == 10 ? Road : Sand));
+                file[8][cell] = CityMap.SingleCell;
+                BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
+            }
+        _city = SavedCity.From(file)!;
+        _city.Funds = 30000;
+        _life = new CityLife(_city, Models, seed: 1);
+        _life.Warned += _warnings.Add;
+        _construction = new Construction(_city.Map, Models, _city) { HasAllForts = () => _life.HasAllForts };
+        _construction.Settled += _life.OnBuilt;
+    }
+
+    private BuildResult Build(int fort, int x, int y)
+    {
+        _construction.Preview(BuildTool.For(BuildingCatalog.Find(fort)!), (x, y), (x, y));
+        return _construction.Commit();
+    }
+
+    private Building Add(int type, int x, int size, int workers)
+    {
+        var building = _city.NewBuilding()!.Value;
+        building.Create(type, x, 11, size, _city.Map);
+        for (int i = 0; i < size * size; i++)
+        {
+            var at = (X: x + i % size, Y: 11 + i / size);
+            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.Map.SetCell(at.X, at.Y, _city.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
+        }
+        (building.Road, building.EntryDistance, building.Workers) = ((x, 10), 1, workers);
+        return building;
+    }
+
+    /// <summary>Time passes, with the same workers in the buildings, since nobody lives here, and without fires.</summary>
+    private void Pass(int steps, params (Building Building, int Workers)[] staff)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            foreach (var (each, workers) in staff)
+            {
+                var building = each;
+                (building.Workers, building.EntryDistance, building.Road) = (workers, 1, (building.X, 10));
+                (building.FireRisk, building.DamageRisk) = (0, 0);
+            }
+            _life.Advance();
+        }
+    }
+
+    private Figure[] Soldiers() => _city.Figures().Where(f => Army.IsSoldier(f.Type)).ToArray();
+
+    [Fact]
+    public void FortComesWithItsGroundAndItsCompany()
+    {
+        Assert.Equal(BuildResult.Done, Build(Forts.Archers, 5, 20));
+
+        var fort    = Assert.Single(_city.Buildings(), b => b.Type == Forts.Fort);
+        var ground  = Assert.Single(_city.Buildings(), b => b.Type == Forts.Ground);
+        var company = Assert.Single(_city.OwnCompanies());
+        Assert.Equal((5, 20, 3), (fort.X, fort.Y, fort.Size));
+        Assert.Equal((8, 19, 4), (ground.X, ground.Y, ground.Size));
+        Assert.Equal((ground.Id, fort.Id), (fort.Next, ground.Previous));
+        Assert.Equal((Army.Archer, fort.Id, (8, 19)), (company.SoldierType, company.Fort, company.Home));
+        Assert.Equal(ground.Id, _city.BuildingAt(11, 22));
+        Assert.Equal(Army.Standard, _city.Figure(company.Standard).Type);
+        Assert.Equal((13304, 13276), (_city.Figure(company.Standard).Image, _city.Figure(company.Standard).CartImage)); // half the morale, archers
+        Assert.Equal(29000, _city.Funds);
+        Assert.Equal([40], _warnings); // nobody to train the soldiers
+        Assert.Equal([1, 0, 0, 0], _city.File[26]);
+    }
+
+    [Fact]
+    public void RecruiterFillsTheFortWithArchers()
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        Build(Forts.Archers, 5, 20);
+
+        Pass(13 * StepsPerMonth, (recruiter, 10));
+
+        var soldiers = Soldiers();
+        Assert.Equal(Company.Most, soldiers.Length);
+        Assert.All(soldiers, soldier => Assert.Equal(Army.Archer, soldier.Type));
+        Assert.Equal(Company.Most, soldiers.Select(soldier => soldier.At).Distinct().Count());
+        Assert.All(soldiers, soldier => Assert.True(soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
+        var company = _city.OwnCompanies().Single();
+        Assert.Equal((Company.Most, Recruit.None, 0), (company.Count, company.Wanted, company.Experience));
+    }
+
+    [Theory]
+    [InlineData(10, 1)]
+    [InlineData(4, 0)]
+    [InlineData(0, 0)]
+    public void FewerWorkersTrainMoreSlowly(int workers, int trained)
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, workers);
+        Build(Forts.Archers, 5, 20);
+
+        Pass(12 * SavedCity.StepsPerDay, (recruiter, workers));
+
+        Assert.Equal(trained, Soldiers().Length);
+    }
+
+    [Fact]
+    public void EachInfantrymanTakesALoadOfWeapons()
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        recruiter.Goods = 200;
+        Build(Forts.Infantry, 5, 20);
+
+        Pass(4 * StepsPerMonth, (recruiter, 10));
+
+        Assert.Equal(2, Soldiers().Length);
+        Assert.Equal(0, recruiter.Goods);
+        Assert.Equal(2, _city.OwnCompanies().Single().Count);
+    }
+
+    [Fact]
+    public void WeaponsmithSuppliesTheRecruiter()
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 0);
+        var smith     = Add(BuildingCatalog.Weaponsmith, 30, 2, 12);
+        smith.Goods   = 100;
+
+        Pass(3 * StepsPerMonth, (recruiter, 0), (smith, 12));
+
+        Assert.Equal((100, 0), (recruiter.Goods, smith.Goods));
+    }
+
+    [Fact]
+    public void SoldiersLearnInTheAcademyOnTheWay()
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        var academy   = Add(Academy, 30, 4, 20);
+        Build(Forts.Archers, 5, 20);
+
+        Pass(3 * StepsPerMonth, (recruiter, 10), (academy, 20));
+
+        Assert.NotEmpty(Soldiers());
+        Assert.Equal(25, _city.OwnCompanies().Single().Experience);
+        Assert.Contains(Soldiers(), soldier => soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 });
+    }
+
+    [Theory]
+    [InlineData(6, 21)]
+    [InlineData(10, 21)]
+    public void ClearingAnyPartRemovesTheFortAndItsSoldiers(int x, int y)
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        Build(Forts.Archers, 5, 20);
+        Pass(2 * StepsPerMonth, (recruiter, 10));
+        Assert.NotEmpty(Soldiers());
+
+        _construction.Preview(BuildTool.Clear, (x, y), (x, y));
+        _construction.Commit();
+
+        Assert.Empty(Soldiers());
+        Assert.Empty(_city.OwnCompanies());
+        Assert.DoesNotContain(_city.Buildings(), b => b.Type is Forts.Fort or Forts.Ground);
+        Assert.DoesNotContain(_city.Figures(), f => f.Type == Army.Standard);
+        Assert.Equal(0, _city.BuildingAt(5, 20) + _city.BuildingAt(11, 22));
+        Assert.True(_construction.IsFree(BuildTool.Road, 10, 21));
+    }
+
+    [Fact]
+    public void ACityHasSixFortsAtMost()
+    {
+        for (int i = 0; i < Forts.Most; i++) Assert.Equal(BuildResult.Done, Build(Forts.Archers, 1 + 8 * (i % 4), 20 + 6 * (i / 4)));
+
+        Assert.Equal(BuildResult.TooManyForts, Build(Forts.Archers, 1, 32));
+        Assert.Equal(Forts.Most, _city.OwnCompanies().Select(company => company.Name).Distinct().Count());
+        _construction.Undo();
+        Assert.Equal(Forts.Most - 1, _city.OwnCompanies().Count());
+    }
+}

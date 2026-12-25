@@ -18,7 +18,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (!map.Contains(x, y)) return false;
             var terrain = map.TerrainAt(x, y);
-            return (terrain & Terrain.Road) != 0 || !onRoads && (terrain & Obstacles) == 0;
+            return (terrain & Terrain.Road) != 0 || !onRoads && ((terrain & Obstacles) == 0 || (terrain & Obstacles) == Terrain.Building && map.ImageAt(x, y) == Forts.GroundImage);
         }
 
         /// <summary>

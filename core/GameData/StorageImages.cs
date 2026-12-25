@@ -7,7 +7,7 @@ namespace Pharaoh.Core.GameData
     internal static class StorageImages
     {
         private const string Archive = "Pharaoh_General";
-        private const int Empty = 1370, LoadsPerSpace = 4, Load = 100, Resources = 24;
+        private const int Empty = 1370, LoadsPerSpace = 4, Load = 100, Resources = 30;
 
         public static readonly GameImage Free = new(Archive, Empty);
 

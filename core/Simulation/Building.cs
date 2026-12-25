@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, RecruiterLevel = 8, RecruiterOther = 14;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -92,6 +92,13 @@ namespace Pharaoh.Core.Simulation
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
         /// <summary>How many hunters or gatherers of the building there are.</summary>
         public int Team            { get => Get(166); set => Set(166, value); }
+        /// <summary>Of a recruiter: days since the last soldier left.</summary>
+        public byte DaysOfTraining { get => Record[50]; set => Record[50] = value; }
+        /// <summary>Of a fort: the type of its soldiers, and the number of the company.</summary>
+        public int Soldiers        { get => Get(18); set => Set(18, value); }
+        /// <summary>Of a recruiter. The weapons it keeps count as goods.</summary>
+        public int Chariots        { get => Get(204); set => Set(204, value); }
+        public int Company         { get => Get(80); set => Set(80, value); }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
         /// <summary>Grows until the building falls down, unless an architect passes by.</summary>
@@ -248,6 +255,12 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Brewery) Level = BreweryLevel;
             if (type == BuildingCatalog.PapyrusMaker) Level = PapyrusLevel;
             if (type == BuildingCatalog.ScribalSchool) Level = SchoolLevel;
+            if (type == BuildingCatalog.Weaponsmith) Level = WeaponsmithLevel;
+            if (type == BuildingCatalog.Recruiter)
+            {
+                Level = RecruiterLevel;
+                Set(206, RecruiterOther);
+            }
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (type == BuildingCatalog.Granary)
             {

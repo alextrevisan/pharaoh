@@ -35,6 +35,10 @@ namespace Pharaoh.Core.Simulation
         public byte Resource  { get => Record[11]; set => Record[11] = value; }
         public bool OffRoute  { set => Record[12] = value ? (byte)1 : (byte)0; }
         public byte Direction { get => Record[17]; set => Record[17] = Record[18] = value; }
+        /// <summary>The way it looks, also when it stands still.</summary>
+        public byte Facing    => Direction < Paths.Directions.Length ? Direction : Record[18];
+        /// <summary>It is not going anywhere, and keeps looking the same way.</summary>
+        public void Stand() => Record[17] = (byte)Paths.Directions.Length;
         /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
@@ -88,6 +92,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The one it is hitting now.</summary>
         public int Foe        { get => (ushort)Get(144); set => Set(144, value); }
         public int Home       { get => Get(92); set => Set(92, value); }
+        /// <summary>Of a soldier or a standard: the number of the company, and the place in it, from 0.</summary>
+        public int Company    { get => Get(96); set => Set(96, value); }
+        public int PlaceInCompany { get => Record[98]; set => Record[98] = (byte)value; }
+        /// <summary>Of a soldier: in the fort, or on the way there.</summary>
+        public bool IsAtRest  { get => Record[99] != 0; set => Record[99] = value ? (byte)1 : (byte)0; }
         public byte People    { get => Record[100]; set => Record[100] = value; }
         public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }
         public int Sequence   { set => Set(134, value); }

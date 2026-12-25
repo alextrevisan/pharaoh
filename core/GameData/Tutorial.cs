@@ -102,7 +102,7 @@ namespace Pharaoh.Core.GameData
             : type is BuildingCatalog.Monument or BuildingCatalog.BricklayersGuild ? AsksForMastaba
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
-            : BuildingCatalog.MaterialOf(type) is { } material ? Makes(material) || _resources!.Bought.Contains(material)
+            : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && (Makes(material) || _resources!.Bought.Contains(material))
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
@@ -171,9 +171,12 @@ namespace Pharaoh.Core.GameData
             187                         => 25,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
                 or BuildingCatalog.Garden or BuildingCatalog.Plaza => 32,
-            95                          => 36,
+            BuildingCatalog.Recruiter   => 36,
+            Forts.Infantry              => 37,
+            Forts.Archers               => 38,
+            Forts.Charioteers           => 39,
             94                          => 40,
-            112                         => 41,
+            BuildingCatalog.Weaponsmith => 41,
             205                         => 42,
             _                           => null,
         };

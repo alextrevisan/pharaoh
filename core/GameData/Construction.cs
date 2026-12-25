@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         public BuildingKind? Kind { get; }
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -68,7 +68,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(StorageImages.All)
-                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Lot).Append(Grid).Distinct();
+                .Concat(Venues.Images).Concat(Beautification.Images).Concat(Mastaba.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
         private readonly CityMap _original;
@@ -96,6 +96,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether the city has a building of this type.</summary>
         public Func<int, bool>? HasBuilding { get; set; }
+
+        /// <summary>Tells whether the army has all the forts it may have.</summary>
+        public Func<bool>? HasAllForts { get; set; }
 
         /// <summary>How fertile the floodplain is there, up to 100.</summary>
         public Func<int, int, int>? FertilityAt { get; set; }
@@ -135,12 +138,18 @@ namespace Pharaoh.Core.GameData
             if (kind.Site == Site.Crossing) return Venues.CellsOf(kind.Type).Select(cell => (cell.X, cell.Y, cell.Image, 1));
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
+            if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
             return [(0, 0, ImageOf(kind, (x, y)), kind.Size)];
         }
 
         /// <summary>The cells a building takes. The mouse holds it by the north corner, or a monument by its door.</summary>
         public static IEnumerable<(int X, int Y)> CellsOf(BuildTool tool, int x, int y)
         {
+            if (tool.Kind is { } fort && Forts.Has(fort.Type))
+            {
+                foreach (var cell in Forts.Cells) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
             if (tool.Kind is { IsMonument: true }) (x, y) = (x - Mastaba.Handle.X, y - Mastaba.Handle.Y);
             for (int row = 0; row < rows; row++)
@@ -222,7 +231,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
         public BuildResult Commit()
         {
-            if (_before.Count == 0) return _isTaken ? BuildResult.OnlyOne : _onWrongSite ? BuildResult.WrongSite : BuildResult.Blocked;
+            if (_before.Count == 0) return _isTaken ? _tool.Kind is { } taken && Forts.Has(taken.Type) ? BuildResult.TooManyForts : BuildResult.OnlyOne : _onWrongSite ? BuildResult.WrongSite : BuildResult.Blocked;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
@@ -296,7 +305,7 @@ namespace Pharaoh.Core.GameData
                 Terrain.Road     => IsPlainRoad(at) || Beautification.IsPlaza(_map.ImageAt(at.X, at.Y)),
                 Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null || _map.IsRoadblock(at.X, at.Y),
                 Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null
-                    || TowerOf(at) != null || Venues.Find(_map, at.X, at.Y) != null),
+                    || TowerOf(at) != null || Forts.Find(_map, at.X, at.Y) != null || Venues.Find(_map, at.X, at.Y) != null),
                 _                => false,
             };
         }
@@ -332,7 +341,7 @@ namespace Pharaoh.Core.GameData
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
-            _isTaken = kind.Type == BuildingCatalog.FestivalSquare && HasBuilding?.Invoke(kind.Type) == true;
+            _isTaken = kind.Type == BuildingCatalog.FestivalSquare && HasBuilding?.Invoke(kind.Type) == true || Forts.Has(kind.Type) && HasAllForts?.Invoke() == true;
             if (_isTaken) return;
             if (kind.Site == Site.Crossing)
             {
@@ -362,10 +371,28 @@ namespace Pharaoh.Core.GameData
                 MarkSite(cells);
                 return;
             }
+            if (Forts.Has(kind.Type))
+            {
+                PlaceFort(north);
+                Cost = _models[kind.Type].Cost;
+                return;
+            }
             foreach (var at in cells)
                 if (kind.Type == BuildingCatalog.StorageYard) Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
                 else Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
+        }
+
+        private void PlaceFort((int X, int Y) north)
+        {
+            Put(north, Forts.Size, Forts.Image);
+            Put((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage);
+
+            void Put((int X, int Y) corner, int size, GameImage image)
+            {
+                foreach (var at in Rectangle(corner, (corner.X + size - 1, corner.Y + size - 1)))
+                    Place(at, Terrain.Building, image, CityMap.EdgeOf(at.X - corner.X, at.Y - corner.Y, size));
+            }
         }
 
         /// <summary>
@@ -492,6 +519,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>A building is cleared whole, even if only one of its cells is touched.</summary>
         private IEnumerable<(int X, int Y)> Whole((int X, int Y) at) =>
             Venues.Find(_map, at.X, at.Y) is { } venue ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y))
+            : Forts.Find(_map, at.X, at.Y) is { } fort ? Forts.Cells.Select(cell => (fort.X + cell.X, fort.Y + cell.Y))
             : TowerOf(at) is { } tower ? Rectangle(tower, (tower.X + YardSize - 1, tower.Y + YardSize - 1))
             : (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 ? Piece(at) : [at];
 

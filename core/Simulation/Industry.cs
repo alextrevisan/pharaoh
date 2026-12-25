@@ -35,7 +35,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The man belongs to a building whose loads this part moves.</summary>
         public static bool Has(Building building) =>
             BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
-                or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker;
+                or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
@@ -133,7 +133,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private bool Needs(Building workshop, int material) =>
-            BuildingCatalog.MaterialOf(workshop.Type) == material && workshop.Goods < MostMaterial && !IsExpected(workshop);
+            BuildingCatalog.SupplyOf(workshop.Type) == material && workshop.Goods < MostMaterial && !IsExpected(workshop);
 
         private bool IsExpected(Building workshop) => _city.Figures().Any(f => f.Target == workshop.Id
             && f is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard });
@@ -255,7 +255,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Deliver(Figure man, Building workshop)
         {
-            if (!workshop.InUse || BuildingCatalog.MaterialOf(workshop.Type) != man.Resource) return;
+            if (!workshop.InUse || BuildingCatalog.SupplyOf(workshop.Type) != man.Resource) return;
             workshop.IsExpecting = false;
             workshop.Goods      += man.Amount;
             man.Amount           = 0;

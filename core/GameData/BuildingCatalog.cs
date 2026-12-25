@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
     {
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
-        public const int HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
+        public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             Roadblock = 138, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
@@ -53,7 +53,8 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Gold = 21, Reeds = 22, Papyrus = 23;
+            Barley = 14, Beer = 15, Flax = 16, Gold = 21, Reeds = 22, Papyrus = 23, Copper = 29;
+        public const int Weapons = 10, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -73,6 +74,7 @@ namespace Pharaoh.Core.GameData
             GoldMine     => Gold,
             ReedGatherer => Reeds,
             PapyrusMaker => Papyrus,
+            Weaponsmith  => Weapons,
             _            => 0,
         };
 
@@ -86,10 +88,14 @@ namespace Pharaoh.Core.GameData
             Brewery => Barley,
             PapyrusMaker => Reeds,
             ScribalSchool => Papyrus,
+            Weaponsmith => Copper,
             _       => null,
         };
 
         public static bool IsPalace(int type) => type is >= FirstPalace and <= LastPalace;
+
+        /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
+        public static int? SupplyOf(int type) => type == Recruiter ? Weapons : MaterialOf(type);
 
         /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
         public static int? GodOf(int type) => type switch
@@ -135,19 +141,20 @@ namespace Pharaoh.Core.GameData
             General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
             new(Monument, Mastaba.Columns, Mastaba.Stake) { Rows = Mastaba.Rows },
-            General(112, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
-            General(94, 4, 1312, Sector.Military), General(95, 3, 1319, Sector.Military),
+            General(Weaponsmith, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
+            General(94, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
+            General(Forts.Infantry, Forts.Size, Forts.Image.Index), General(Forts.Archers, Forts.Size, Forts.Image.Index), General(Forts.Charioteers, Forts.Size, Forts.Image.Index),
         ];
 
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
-        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type)).ToDictionary(kind => kind.Image);
+        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers)).ToDictionary(kind => kind.Image);
 
         public static IEnumerable<BuildingKind> All => Kinds;
 
         /// <summary>Null if the type is not one of the square buildings.</summary>
         public static BuildingKind? Find(int type) => ByType.GetValueOrDefault(type);
 
-        /// <summary>The building drawn with this image, or null. All the farms have the same images: any of them will do.</summary>
+        /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
             Floodplain.IsSoil(image) ? Find(FigFarm) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
 

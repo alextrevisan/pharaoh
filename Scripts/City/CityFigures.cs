@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using pharaoh.Scripts.Core;
 using Pharaoh.Core.Simulation;
 using Pharaoh.Scripts.Core;
 
@@ -17,7 +18,7 @@ public partial class CityFigures : Node2D
 	private const int LayerHeight = 15; // bricks of a monument
 
 	private readonly Dictionary<int, Sprite2D> _sprites = new();
-	private readonly Dictionary<int, (ImageTexture Texture, Vector2I Foot)?> _images = new();
+	private readonly Dictionary<(string Archive, int Index), (ImageTexture Texture, Vector2I Foot)?> _images = new();
 
 	/// <summary>Shows these figures and hides the others.</summary>
 	public void Show(CityTerrain terrain, IEnumerable<VisibleFigure> figures)
@@ -25,7 +26,7 @@ public partial class CityFigures : Node2D
 		var gone = _sprites.Keys.ToHashSet();
 		foreach (var figure in figures)
 		{
-			if (Find(figure.Image) is not { } image) continue;
+			if ((figure.Standard is { } parts ? Find(parts.Pole, PharaohFiles.General) : Find(figure.Image)) is not { } image) continue;
 			gone.Remove(figure.Id);
 			if (!_sprites.TryGetValue(figure.Id, out var sprite))
 			{
@@ -36,7 +37,8 @@ public partial class CityFigures : Node2D
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
 			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * figure.Layers * LayerHeight;
-			ShowCart(sprite, figure.Cart);
+			if (figure.Standard is { } standard) ShowStandard(sprite, standard);
+			else ShowCart(sprite, figure.Cart);
 		}
 		foreach (int id in gone)
 		{
@@ -61,9 +63,25 @@ public partial class CityFigures : Node2D
 		sprite.Show();
 	}
 
-	private (ImageTexture Texture, Vector2I Foot)? Find(int index)
+	/// <summary>The badge over the pole, and the flag and the emblem one on top of the other above it.</summary>
+	private void ShowStandard(Sprite2D pole, VisibleStandard standard)
 	{
-		if (!_images.TryGetValue(index, out var image)) _images[index] = image = SGImageLoader.LoadSprite(Archive, index);
+		(int Image, bool IsAbove)[] parts = [(standard.Badge, false), (standard.Flag, true), (standard.Emblem, true)];
+		float above = 0;
+		for (int i = 0; i < parts.Length; i++)
+		{
+			if (pole.GetChildCount() <= i) pole.AddChild(new Sprite2D { Centered = false });
+			if (Find(parts[i].Image, PharaohFiles.General) is not { } image) continue;
+			if (parts[i].IsAbove) above += image.Texture.GetHeight();
+			var sprite     = pole.GetChild<Sprite2D>(i);
+			sprite.Texture = image.Texture;
+			sprite.Offset  = pole.Offset + Vector2.Up * above;
+		}
+	}
+
+	private (ImageTexture Texture, Vector2I Foot)? Find(int index, string archive = Archive)
+	{
+		if (!_images.TryGetValue((archive, index), out var image)) _images[(archive, index)] = image = SGImageLoader.LoadSprite(archive, index);
 		return image;
 	}
 }

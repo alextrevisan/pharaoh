@@ -13,7 +13,7 @@ namespace Pharaoh.Core.GameData
         public const int Housing = 0, Roads = 1, ClearLand = 2, Categories = 12;
 
         // The names of these menus are among the names of the buildings, with these numbers.
-        private const int Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Monuments = 48, Temples = 96, Shrines = 150;
+        private const int Farms = 2, RawMaterials = 3, Guilds = 4, Beautification = 91, Monuments = 48, Temples = 96, Shrines = 150, Soldiers = Forts.Fort;
 
         private static readonly MenuEntry[][] Menus =
         [
@@ -29,7 +29,7 @@ namespace Pharaoh.Core.GameData
             [One(BuildingCatalog.Well), One(BuildingCatalog.WaterSupply), One(49), One(46), One(206), One(47)],
             [One(BuildingCatalog.Firehouse), One(BuildingCatalog.Architect), One(BuildingCatalog.Police), One(BuildingCatalog.TaxCollector), One(BuildingCatalog.Courthouse), One(187), One(BuildingCatalog.Roadblock), Menu(Beautification, BuildingCatalog.Garden, BuildingCatalog.Plaza,
                 BuildingCatalog.SmallStatue, BuildingCatalog.MediumStatue, BuildingCatalog.LargeStatue)],
-            [One(95), One(94), One(112), One(205)],
+            [One(BuildingCatalog.Recruiter), Menu(Soldiers, Forts.Infantry, Forts.Archers, Forts.Charioteers), One(94), One(BuildingCatalog.Weaponsmith), One(205)],
         ];
 
         /// <summary>The entries of a category that the city may build now.</summary>

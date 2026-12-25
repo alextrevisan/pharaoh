@@ -79,6 +79,7 @@ public partial class City : Node2D
 			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
+			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind is { IsMonument: true })
@@ -129,6 +130,7 @@ public partial class City : Node2D
 			difficulty: SettingsManager.Instance.Difficulty, taxes: TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(SettingsManager.Instance.Difficulty))));
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
+		_construction.HasAllForts = () => _life.HasAllForts;
 		_interface.Report(Game, _life);
 		_life.Taught += lesson =>
 		{

@@ -113,4 +113,12 @@ public class PermissionsTests
         permissions.Give(Lesson.Monuments);
         Assert.True(permissions.Allows(BuildingCatalog.Monument) && permissions.Allows(BuildingCatalog.BricklayersGuild));
     }
+
+    [Fact]
+    public void EachFortHasItsPermission()
+    {
+        var permissions = With(new byte[26], 36, 37, 38);
+        Assert.True(permissions.Allows(BuildingCatalog.Recruiter) && permissions.Allows(Forts.Infantry) && permissions.Allows(Forts.Archers));
+        Assert.False(permissions.Allows(Forts.Charioteers) || permissions.Allows(BuildingCatalog.Weaponsmith));
+    }
 }
