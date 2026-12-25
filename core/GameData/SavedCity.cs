@@ -302,7 +302,7 @@ namespace Pharaoh.Core.GameData
         internal int LastImport { get => Get(LastTrades); set => Set(LastTrades, 0, value); }
 
         /// <summary>From 0 to 100.</summary>
-        internal int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
+        public int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
         internal void SetFertility(int x, int y, int value) => File[Fertility][Map.GridCell(x, y)] = (byte)value;
 
         /// <summary>How much the reeds of a marsh have grown, up to 255.</summary>

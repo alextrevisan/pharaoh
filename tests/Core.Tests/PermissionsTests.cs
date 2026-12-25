@@ -46,6 +46,17 @@ public class PermissionsTests
     }
 
     [Fact]
+    public void RoadblocksComeWithBeautificationInTheThirdMission()
+    {
+        Assert.False(new Permissions(Scenario([7]), new byte[26], mission: 1).Allows(BuildingCatalog.Roadblock));
+        Assert.True(new Permissions(Scenario([7]), new byte[26], mission: 3).Allows(BuildingCatalog.Roadblock));
+        var third = new Permissions(Scenario([7]), new byte[26], mission: 2);
+        Assert.False(third.Allows(BuildingCatalog.Roadblock));
+        third.Give(Lesson.Beautification);
+        Assert.True(third.Allows(BuildingCatalog.Roadblock));
+    }
+
+    [Fact]
     public void FirstMissionOpensWithItsLessons()
     {
         var permissions = With(new byte[26]);

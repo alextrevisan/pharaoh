@@ -696,6 +696,55 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void WhatIsUnderTheMouseIsWhatIsBuilt()
+    {
+        var (city, _, construction) = Village();
+        foreach (var (type, x, y) in new[]
+                 {
+                     (BuildingCatalog.StorageYard, 22, 11), (BuildingCatalog.Firehouse, 21, 9), (BuildingCatalog.Bazaar, 21, 16),
+                     (BuildingCatalog.Booth, 20, 10), (BuildingCatalog.Roadblock, 25, 10),
+                 })
+        {
+            var ghost = construction.GhostOf(BuildTool.For(BuildingCatalog.Find(type)!), x, y).ToArray();
+            Assert.Equal(BuildResult.Done, Place(construction, type, x, y));
+            foreach (var piece in ghost) Assert.Equal(piece.Image, city.Map.ImageAt(x + piece.X, y + piece.Y));
+            Assert.Equal(ghost.Sum(piece => piece.Size * piece.Size), Construction.CellsOf(BuildTool.For(BuildingCatalog.Find(type)!), x, y).Count());
+        }
+        construction.FertilityAt = (_, _) => 50;
+        Assert.Equal(Floodplain.Soil(50), construction.GhostOf(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.GrainFarm)!), 5, 5).Single().Image);
+    }
+
+    [Fact]
+    public void WanderersTurnBackAtARoadblock()
+    {
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.Roadblock, 24, 8));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Roadblock, 24, 10));
+        var block = city.Buildings().Single(b => b.Type == BuildingCatalog.Roadblock);
+        Assert.Equal(Terrain.Building | Terrain.Road, city.Map.TerrainAt(24, 10));
+        Assert.Equal(815, city.Map.ImageAt(24, 10)!.Value.Index);
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Firehouse, 22, 9));
+        var walking = new Walking(new CityScene(city, CityModels, new Random(1)));
+        var post    = city.Buildings().Single(b => b.Type == BuildingCatalog.Firehouse);
+        for (int side = 0; side < 4; side++)
+        {
+            var walker = walking.Appear(10, (22, 10), FigureAction.Roaming)!.Value;
+            walking.StartRoaming(walker, post, 1500);
+            while (walking.Roam(walker)) Assert.True(walker.At.X < 24);
+        }
+
+        // Those who know where they are going walk through, but no building opens to it.
+        Assert.Equal(6, Paths.Find(city.Map, (22, 10), (28, 10), onRoads: true)!.Length);
+        Assert.Null(Paths.RoadBeside(city.Map, 24, 9, 1));
+
+        construction.Preview(BuildTool.Clear, (24, 10), (24, 10));
+        construction.Commit();
+        Assert.Equal(Terrain.Road, city.Map.TerrainAt(24, 10));
+        Assert.False(block.InUse);
+        Assert.True(Construction.IsPlainRoad(city.Map, (24, 10)));
+    }
+
+    [Fact]
     public void WalkersCrossTheStagesOfTheOriginal()
     {
         // The original stores no image under a stage in the middle of a road.

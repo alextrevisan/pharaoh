@@ -93,6 +93,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
         public Func<int, int, bool>? IsOccupied { get; set; }
 
+        /// <summary>How fertile the floodplain is there, up to 100.</summary>
+        public Func<int, int, int>? FertilityAt { get; set; }
+
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
 
@@ -116,11 +119,20 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        /// <summary>Image shown under the mouse, or null if the tool has none.</summary>
-        public static GameImage? GhostOf(BuildTool tool) => tool.Kind is { } kind ? kind.Image
-            : tool == BuildTool.House ? Lot
-            : tool == BuildTool.Road ? new GameImage("Pharaoh_Terrain", FirstRoad)
-            : null;
+        /// <summary>
+        /// What the tool would put on the map: images, how many cells each one covers, and where its north corner is from
+        /// the cell under the mouse. From north to south.
+        /// </summary>
+        public IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(BuildTool tool, int x, int y)
+        {
+            if (tool == BuildTool.House) return [(0, 0, Lot, 1)];
+            if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
+            if (tool.Kind is not { } kind) return [];
+            if (kind.Site == Site.Crossing) return Venues.CellsOf(kind.Type).Select(cell => (cell.X, cell.Y, cell.Image, 1));
+            if (kind.Type == BuildingCatalog.StorageYard)
+                return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
+            return [(0, 0, ImageOf(kind, (x, y)), kind.Size)];
+        }
 
         /// <summary>The cells a building takes. The mouse holds it by the north corner, or a monument by its door.</summary>
         public static IEnumerable<(int X, int Y)> CellsOf(BuildTool tool, int x, int y)
@@ -144,6 +156,9 @@ namespace Pharaoh.Core.GameData
         {
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
+            if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
+                && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
+                && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             var venue    = Venues.CellsOf(tool.Kind.Type);
@@ -157,7 +172,7 @@ namespace Pharaoh.Core.GameData
 
         private bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
 
-        private bool IsRoadOrPreview((int X, int Y) at) => IsPlainRoad(at) || _tool.Kind?.Site == Site.Crossing && _before.ContainsKey(at);
+        private bool IsRoadOrPreview((int X, int Y) at) => IsPlainRoad(at) || _tool.Kind?.Site is Site.Crossing or Site.Road && _before.ContainsKey(at);
 
         public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to)
         {
@@ -262,7 +277,7 @@ namespace Pharaoh.Core.GameData
             {
                 Terrain.Tree or Terrain.Rubble or Terrain.Garden => true,
                 Terrain.Road     => IsPlainRoad(at) || Beautification.IsPlaza(_map.ImageAt(at.X, at.Y)),
-                Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null,
+                Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null || _map.IsRoadblock(at.X, at.Y),
                 Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null || TowerOf(at) != null),
                 _                => false,
             };
@@ -307,6 +322,15 @@ namespace Pharaoh.Core.GameData
                 Cost = _models[kind.Type].Cost;
                 return;
             }
+            if (kind.Site == Site.Road)
+            {
+                // Someone in the way is not the fault of the place.
+                _onWrongSite = !IsPlainRoad(north);
+                if (!FreeCells(_tool, north.X, north.Y)[0]) return;
+                Place(north, Terrain.Building | Terrain.Road, kind.Image);
+                Cost = _models[kind.Type].Cost;
+                return;
+            }
             if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
             if (!Suits(kind.Site, cells))
             {
@@ -320,7 +344,7 @@ namespace Pharaoh.Core.GameData
             }
             foreach (var at in cells)
                 if (kind.Type == BuildingCatalog.StorageYard) Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
-                else Place(at, Terrain.Building, ImageOf(kind, at), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+                else Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
         }
 
@@ -346,8 +370,9 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        // The best soil until the city says how fertile it is.
-        private static GameImage ImageOf(BuildingKind kind, (int X, int Y) at) => BuildingCatalog.IsFarm(kind.Type) ? Floodplain.Soil(100) : kind.Image;
+        // The soil of a farm is that of its north corner.
+        private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
+            BuildingCatalog.IsFarm(kind.Type) ? Floodplain.Soil(_map.Contains(north.X, north.Y) ? FertilityAt?.Invoke(north.X, north.Y) ?? 100 : 100) : kind.Image;
 
         private bool IsOre((int X, int Y) at) => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0
             && _map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain", Index: >= FirstOre and <= LastOre };
@@ -374,10 +399,10 @@ namespace Pharaoh.Core.GameData
             Rectangle((at.X - RoadReach, at.Y - RoadReach), (at.X + RoadReach, at.Y + RoadReach))
                 .Any(near => (_map.TerrainAt(near.X, near.Y) & Terrain.Road) != 0);
 
-        private IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b) =>
+        private IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b, bool isInside = true) =>
             from y in Enumerable.Range(Math.Min(a.Y, b.Y), Math.Abs(a.Y - b.Y) + 1)
             from x in Enumerable.Range(Math.Min(a.X, b.X), Math.Abs(a.X - b.X) + 1)
-            where _map.Contains(x, y)
+            where !isInside || _map.Contains(x, y)
             select (x, y);
 
         /// <summary>
@@ -416,7 +441,7 @@ namespace Pharaoh.Core.GameData
         }
 
         private bool CanCross((int X, int Y) at) => _map.Contains(at.X, at.Y)
-            && (_map.TerrainAt(at.X, at.Y) & ~Kept) is 0 or Terrain.Road;
+            && ((_map.TerrainAt(at.X, at.Y) & ~Kept) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y));
 
         private void Place((int X, int Y) at, Terrain what, GameImage image, byte edge = CityMap.SingleCell)
         {

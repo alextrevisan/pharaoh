@@ -99,7 +99,7 @@ namespace Pharaoh.Core.Simulation
             if (++figure.RoamLength >= figure.LongestRoam) return false;
             if (!figure.IsWandering)
             {
-                if (Walk(figure)) return true;
+                if (!MeetsRoadblock(figure) && Walk(figure)) return true;
                 _city.ClearRoute(figure);
                 figure.IsWandering     = true;
                 figure.RoamLength      = 0;
@@ -177,7 +177,14 @@ namespace Pharaoh.Core.Simulation
             return (byte)way;
         }
 
-        private bool IsRoad(int x, int y) => _map.Contains(x, y) && (_map.TerrainAt(x, y) & Terrain.Road) != 0;
+        private bool IsRoad(int x, int y) => _map.Contains(x, y) && (_map.TerrainAt(x, y) & Terrain.Road) != 0 && !_map.IsRoadblock(x, y);
+
+        private bool MeetsRoadblock(Figure figure)
+        {
+            if (!IsAtCrossing(figure) || figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return false;
+            var side = Paths.Directions[_city.RouteDirection(figure) % Paths.Directions.Length];
+            return _map.IsRoadblock(figure.At.X + side.X, figure.At.Y + side.Y);
+        }
 
         private static void Turn(Figure figure, byte direction)
         {

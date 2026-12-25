@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -30,7 +30,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
         public const int HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
-            WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
+            Roadblock = 138, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, ClayPit = 109,
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
@@ -42,6 +42,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Each part of a monument, and the way into the site.</summary>
         public const int Monument = 183, MonumentEntry = 215;
 
+        internal const int RoadblockImage = 815;
         public const int TaxCollector = 86;
         private const int FirstPalace = 187, LastPalace = 189, CattleRanch = 194;
 
@@ -120,7 +121,7 @@ namespace Pharaoh.Core.GameData
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
-            General(Police, 1, 1221, Sector.Infrastructure),
+            General(Police, 1, 1221, Sector.Infrastructure), General(Roadblock, 1, RoadblockImage, Sector.None, Site.Road),
             General(TaxCollector, 2, 1159, Sector.Government), General(184, 3, 1173, Sector.Government),
             General(FirstPalace, 4, 793, Sector.Government, Site.Groundwater),
             General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),

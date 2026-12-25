@@ -104,6 +104,7 @@ namespace Pharaoh.Core.GameData
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
             : BuildingCatalog.MaterialOf(type) is { } material ? Makes(material) || _resources!.Bought.Contains(material)
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
+            : type == BuildingCatalog.Roadblock ? !IsSecondMission
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
             : IsSecondMission && WasGiven(Lesson.Entertainment) && type is BuildingCatalog.Booth or BuildingCatalog.JugglerSchool ? true
             : FlagOf(type) is { } flag && (flag == 0 || Has(flag));
@@ -126,7 +127,7 @@ namespace Pharaoh.Core.GameData
         {
             BuildingCatalog.ClayPit or BuildingCatalog.Potter => Lesson.Industry,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
-                or BuildingCatalog.Garden or BuildingCatalog.Plaza => Lesson.Beautification,
+                or BuildingCatalog.Garden or BuildingCatalog.Plaza or BuildingCatalog.Roadblock => Lesson.Beautification,
             _              => null,
         };
 

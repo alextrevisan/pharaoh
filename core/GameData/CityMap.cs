@@ -74,6 +74,10 @@ namespace Pharaoh.Core.GameData
         /// </summary>
         public bool Contains(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && (IsInside(x, y) || (TerrainAt(x, y) & Terrain.Road) != 0);
 
+        /// <summary>A road where those who wander turn back, and those who know where they are going do not.</summary>
+        public bool IsRoadblock(int x, int y) => Contains(x, y) && (TerrainAt(x, y) & Terrain.Road) != 0
+            && ImageAt(x, y) is { Archive: "Pharaoh_General", Index: BuildingCatalog.RoadblockImage };
+
         /// <summary>The cell is part of the playable map.</summary>
         public bool IsInside(int x, int y) => _images[Cell(x, y)] != 0;
 

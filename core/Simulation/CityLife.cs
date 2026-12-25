@@ -244,12 +244,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
-        public IEnumerable<((int X, int Y) At, GameImage Image)> MovingImages() =>
+        public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> MovingImages() =>
             from building in _city.Buildings()
             where building.InUse && !building.IsHouse && IsMoving(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
-            select (at, _map.ImageAt(at.X, at.Y)!.Value);
+            select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0);
 
         private bool IsMoving(Building building) => building.Type is not (BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) && (building.Type is BuildingCatalog.BurningRuin or BuildingCatalog.StorageYard || _scene.Models[building.Type].Employees == 0
             || building.Workers > 0 && (BuildingCatalog.MaterialOf(building.Type) == null || building.Goods > 0 || building.Progress > 0));

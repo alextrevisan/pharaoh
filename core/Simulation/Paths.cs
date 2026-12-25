@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
             return path.ToArray();
         }
 
-        /// <summary>The first road touching a side of the building, clockwise from its north corner, or null.</summary>
+        /// <summary>The first road touching a side of the building, clockwise from its north corner, or null. Roadblocks do not count.</summary>
         public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size)
         {
             var ring = Enumerable.Range(0, size).Select(i => (X: x + i, Y: y - 1))
@@ -76,7 +76,7 @@ namespace Pharaoh.Core.Simulation
                 .Concat(Enumerable.Range(0, size).Select(i => (x + size - 1 - i, y + size)))
                 .Concat(Enumerable.Range(0, size).Select(i => (x - 1, y + size - 1 - i)));
             foreach ((int X, int Y) at in ring)
-                if (CanWalk(map, at.X, at.Y, onRoads: true)) return at;
+                if (CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y)) return at;
             return null;
         }
 
