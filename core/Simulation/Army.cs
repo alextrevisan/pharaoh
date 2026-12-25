@@ -20,6 +20,7 @@ namespace Pharaoh.Core.Simulation
 
         private const int AcademyExperience = 25, MostExperience = 100;
         private const int WeaponsPerSoldier = 100;
+        private const int Names = Forts.Most + 2; // two kinds may still wait for their fort, with their names
 
         // Lines of the warnings.
         private const int NeedsRecruiter = 40, NeedsWeapons = 41, TooFrightened = 51, NoWay = 211;
@@ -61,8 +62,9 @@ namespace Pharaoh.Core.Simulation
             (fort.Soldiers, fort.Next, fort.Sector) = (type, ground.Id, Sector.Military);
             (ground.Previous, ground.Sector)        = (fort.Id, Sector.None);
 
-            var names = _city.OwnCompanies().Select(each => each.Name).ToHashSet();
-            company.Create(Enumerable.Range(0, Forts.Most).First(name => !names.Contains(name)), type, fort.Id, home);
+            var veterans = _city.Veterans[type];
+            var names    = _city.OwnCompanies().Select(each => each.Name).Concat(_city.Veterans.All.Select(each => each.Name)).ToHashSet();
+            company.Create(veterans?.Name ?? Enumerable.Range(0, Names).First(name => !names.Contains(name)), type, fort.Id, home);
             fort.Company = ground.Company = company.Id;
             if (walking.Appear(Standard, home, default) is { } standard)
             {
@@ -73,6 +75,7 @@ namespace Pharaoh.Core.Simulation
                 Wave(standard);
             }
             _city.CountCompanies();
+            if (veterans is { } old) Rejoin(company, old);
 
             var recruiters = _city.Buildings().Where(b => b is { Type: BuildingCatalog.Recruiter, Workers: > 0 }).ToArray();
             if (recruiters.Length == 0) Warned?.Invoke(NeedsRecruiter);
@@ -83,6 +86,17 @@ namespace Pharaoh.Core.Simulation
                 part.Create(partType, at.X, at.Y, size, scene.Map);
                 foreach (var cell in CityScene.SquareFrom(part)) _city.SetBuildingAt(cell.X, cell.Y, part.Id);
             }
+        }
+
+        /// <summary>The soldiers of the mission before come into the map and go to their new fort.</summary>
+        private void Rejoin(Company company, Veterans veterans)
+        {
+            var from = Paths.Find(scene.Map, _city.Scenario.Entry, company.Home) != null ? _city.Scenario.Entry : _city.Scenario.Exit;
+            for (int i = 0; i < veterans.Count; i++)
+                if (walking.Appear(veterans.Soldier, from, ComingBack) is { } soldier) (soldier.Company, soldier.IsAtRest) = (company.Id, true);
+            Recount();
+            company.Experience = veterans.Experience;
+            _city.Veterans.Remove(veterans.Soldier);
         }
 
         /// <summary>Another day: each company with room for it asks for a soldier, and the recruiters send those that are ready.</summary>

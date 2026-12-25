@@ -58,6 +58,7 @@ namespace Pharaoh.Core.Simulation
             (part.Next, part.Previous, part.Company) = (0, 0, 0);
             if (company.IsOurs)
             {
+                if (City.Reservists.FirstOrDefault(each => each.Soldier == company.SoldierType && each.Name == company.Name) is { Count: > 0 } veterans) City.Veterans.Add(veterans);
                 int id = company.Id;
                 foreach (var figure in City.Figures().Where(f => (Army.IsSoldier(f.Type) || f.Type == Army.Standard) && f.Company == id).ToArray()) City.DeleteFigure(figure);
                 company.Delete();

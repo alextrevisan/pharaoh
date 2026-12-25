@@ -295,6 +295,7 @@ namespace Pharaoh.Core.Simulation
         {
             int people = _city.Population, funds = _city.Funds;
             var passed = _city.AdvanceClock();
+            if (_city.HasNewVeterans) TellVeterans();
             if (passed is TimePassed.Month or TimePassed.Year)
             {
                 _city.ArrivalsThisMonth = 0;
@@ -450,6 +451,26 @@ namespace Pharaoh.Core.Simulation
             if (!_city.IsLost) Announced?.Invoke(CityLost);
             _city.IsLost = true;
             Lost?.Invoke();
+        }
+
+        /// <summary>The best soldiers of the mission before want to come back, if the city may build a fort for them.</summary>
+        private void TellVeterans()
+        {
+            _city.HasNewVeterans = false;
+            string reason = (IsWaiting(Army.Infantryman, Forts.Infantry), IsWaiting(Army.Archer, Forts.Archers), IsWaiting(Army.Charioteer, Forts.Charioteers)) switch
+            {
+                (true, true, true)   => "all_three",
+                (true, true, false)  => "inf_arch",
+                (true, false, true)  => "inf_char",
+                (false, true, true)  => "arch_char",
+                (true, false, false) => "inf_only",
+                (false, true, false) => "arch_only",
+                (false, false, true) => "char_only",
+                _                    => string.Empty,
+            };
+            if (reason != string.Empty) Told?.Invoke(new EventNews("troopcarryover_title", "troopcarryover_initial_announcement", $"troopcarryover_{reason}", default, default, 0, GiftAnswer.None));
+
+            bool IsWaiting(int soldier, int fort) => _city.Veterans[soldier] != null && _city.Permissions.Allows(fort);
         }
 
         /// <summary>Tells when workers start to be missing, but not again too soon.</summary>

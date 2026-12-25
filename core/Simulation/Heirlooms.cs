@@ -11,6 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>
     /// The monuments that stay for the missions that come later in the same place: the tombs of the valley, and in Alexandria
     /// the mausoleum, the Library and the Pharos. As in the original, what the last city had of each kind counts as finished.
+    /// The best soldiers go to the next mission too, if it is a continuation.
     /// </summary>
     public sealed class Heirlooms
     {
@@ -22,10 +23,13 @@ namespace Pharaoh.Core.Simulation
         private sealed record Heirloom((int X, int Y, int Size)[] Parts, (int X, int Y) Origin, bool IsTurned);
 
         private readonly Dictionary<int, Heirloom> _all = [];
+        private Veterans[] _veterans = [];
 
-        /// <summary>Remembers the monuments of a city, in the place of those of the same kinds.</summary>
-        public void Take(SavedCity city)
+        /// <summary>Remembers the best soldiers of a city that was won and, if they stay for later missions, its monuments.</summary>
+        public void Take(SavedCity city, bool leavesMonuments = true)
         {
+            _veterans = Veterans.Of(city.OwnCompanies());
+            if (!leavesMonuments) return;
             foreach (var whole in city.Buildings().Where(b => b.InUse && b.Level == 0 && CountOf(b.Type) > 0))
             {
                 var parts = Enumerable.Range(whole.Id, CountOf(whole.Type)).Select(city.Building).ToArray();
@@ -34,9 +38,10 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        /// <summary>Puts in a city that starts now those that its mission has.</summary>
-        public void GiveTo(SavedCity city, Heritage heritage)
+        /// <summary>Puts in a city that starts now the monuments that its mission has, and has the soldiers wait for a fort.</summary>
+        public void GiveTo(SavedCity city, Heritage heritage, bool keepsTroops = false)
         {
+            city.Await(keepsTroops ? _veterans : []);
             var scene = new CityScene(city, new BuildingModels(), new Random());
             foreach (var (type, heirloom) in _all.Where(each => IsIn(each.Key, heritage, city.File.Mission)).OrderBy(each => each.Key).ToArray())
             {

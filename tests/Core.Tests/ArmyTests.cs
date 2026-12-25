@@ -102,6 +102,69 @@ public class ArmyTests
     }
 
     [Fact]
+    public void TheBestSoldiersOfTheMissionBeforeComeBackToANewFort()
+    {
+        BitConverter.TryWriteBytes(_city.File[75].AsSpan(908), (short)2); // where people come in
+        BitConverter.TryWriteBytes(_city.File[75].AsSpan(910), (short)10);
+        foreach (int flag in new[] { 6, 37, 38, 39 }) _city.File[75][1032 + flag * 2] = 1; // work camps and the forts
+        var city = SavedCity.From(_city.File)!;
+        city.Await([new Veterans(Army.Infantryman, 4, 30, 7), new Veterans(Army.Archer, 0, 60, 16), new Veterans(Army.Charioteer, 7, 100, 1)]);
+        Assert.True(city.HasNewVeterans);
+        Assert.Equal([new Veterans(Army.Infantryman, 4, 30, 7), new Veterans(Army.Archer, 0, 60, 16), new Veterans(Army.Charioteer, 7, 100, 1)], city.Veterans.All);
+
+        // They go on waiting in a saved game.
+        string path = Path.GetTempFileName();
+        city.Save(path);
+        city = SavedCity.Load(path)!;
+        File.Delete(path);
+        city.Await([.. city.Veterans.All]);
+        var life = new CityLife(city, Models, seed: 1);
+        var news = new List<string>();
+        life.Told += each => news.Add(each.Reason);
+        var construction = new Construction(city.Map, Models, city);
+        construction.Settled += life.OnBuilt;
+        void Put(BuildTool tool, int x, int y)
+        {
+            construction.Preview(tool, (x, y), (x, y));
+            Assert.Equal(BuildResult.Done, construction.Commit());
+        }
+
+        life.Advance();
+        life.Advance();
+        Assert.Equal(["troopcarryover_all_three"], news);
+
+        var archers = BuildTool.For(BuildingCatalog.Find(Forts.Archers)!);
+        Put(archers, 5, 20);
+        var company = city.OwnCompanies().Single();
+        Assert.Equal((0, 60, 16, Army.Archer), (company.Name, company.Experience, company.Count, company.SoldierType));
+        for (int i = 0; i < StepsPerMonth * 2; i++) life.Advance();
+        var soldiers = city.Figures().Where(f => f.Type == Army.Archer).ToArray();
+        Assert.Equal(16, soldiers.Length);
+        Assert.All(soldiers, soldier => Assert.True(soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
+
+        // Only the first fort of a kind has them, unless it is gone.
+        Put(archers, 25, 20);
+        Assert.Equal([1, 16], city.OwnCompanies().Select(each => Math.Max(1, each.Count)).Order());
+        Assert.Equal([0, 1], city.OwnCompanies().Select(each => each.Name).Order()); // the others wait with theirs
+        Put(BuildTool.Clear, 5, 20);
+        Assert.NotNull(city.Veterans[Army.Archer]);
+        Assert.Empty(city.Figures().Where(f => f.Type == Army.Archer));
+    }
+
+    [Fact]
+    public void TheMostExperiencedCompanyOfEachKindGoesOn()
+    {
+        foreach (var (name, type, experience, count) in new[] { (0, Army.Archer, 10, 3), (1, Army.Archer, 40, 2), (2, Army.Archer, 40, 5), (3, Army.Infantryman, 5, 0) })
+        {
+            var company = _city.NewCompany()!.Value;
+            company.Create(name, type, 0, (5, 5));
+            company.Experience = experience;
+            for (int i = 0; i < count; i++) company.Enlist(_city.NewFigure()!.Value, 1);
+        }
+        Assert.Equal([new Veterans(Army.Archer, 2, 40, 5)], Veterans.Of(_city.OwnCompanies()));
+    }
+
+    [Fact]
     public void RecruiterFillsTheFortWithArchers()
     {
         var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);

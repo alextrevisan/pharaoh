@@ -537,6 +537,21 @@ namespace Pharaoh.Core.GameData
         internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
             : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
 
+        private const int VeteransChunk = 175;
+        /// <summary>The best soldiers of the mission before who still have no fort here.</summary>
+        internal WaitingVeterans Veterans => new(File[VeteransChunk]);
+        /// <summary>All that came from the mission before. If their company is disbanded, they wait for another fort. It is not saved.</summary>
+        internal Veterans[] Reservists { get; private set; } = [];
+        /// <summary>Nobody told the player about them yet.</summary>
+        internal bool HasNewVeterans { get; set; }
+
+        internal void Await(Veterans[] companies)
+        {
+            Veterans.Clear();
+            foreach (var company in companies) Veterans.Add(company);
+            (Reservists, HasNewVeterans) = (companies, companies.Length > 0);
+        }
+
         internal void CountCompanies()
         {
             var companies = OwnCompanies().ToArray();
