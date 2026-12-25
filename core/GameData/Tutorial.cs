@@ -184,8 +184,9 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Courthouse  => 24,
             _ when BuildingCatalog.IsPalace(type)  => 25,
             _ when BuildingCatalog.IsMansion(type) => 26,
-            BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
-                or BuildingCatalog.Garden or BuildingCatalog.Plaza => 32,
+            BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue => 32,
+            BuildingCatalog.Garden      => 30,
+            BuildingCatalog.Plaza       => 31,
             BuildingCatalog.Recruiter   => 36,
             Forts.Infantry              => 37,
             Forts.Archers               => 38,
