@@ -54,7 +54,7 @@ namespace Pharaoh.Core.Simulation
         {
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
-            [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
+            [BuildingCatalog.WaterLift] = 107, [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192, [BuildingCatalog.StoneQuarry] = 118, [BuildingCatalog.LimestoneQuarry] = 119, [BuildingCatalog.SandstoneQuarry] = 194,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.Bandstand] = 71, [BuildingCatalog.Pavilion] = 74, [BuildingCatalog.WorkCamp] = 179, [BuildingCatalog.CattleRanch] = 117,
             [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
@@ -194,6 +194,7 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutLand(CityScene scene, int x, int y)
         {
+            if (Ditches.IsSeen(scene.Map, (x, y)) && (scene.Map.TerrainAt(x, y) & Terrain.Road) == 0) return AboutDitch(scene, x, y);
             int name   = scene.Map.BridgeAt(x, y) != 0 ? BridgeName : Name(scene.Map.TerrainAt(x, y) & (scene.Map.IsFerryLane(x, y) ? ~Terrain.Road : ~default(Terrain)));
             var people = PeopleReports.Around(scene, x, y);
             // The road only has a description when nobody is there to look at.
@@ -202,6 +203,16 @@ namespace Pharaoh.Core.Simulation
             {
                 Below  = isRoad && people.Count > 0 ? [] : [Line(Land, name + Descriptions)],
                 People = people,
+            };
+        }
+
+        private static Report AboutDitch(CityScene scene, int x, int y)
+        {
+            const int section = 141, hasWater = 1, isDry = 2;
+            return new Report(new GameTextLine(section, 0), [], [Line(Land, NoPeople)], IsLand: true)
+            {
+                Below  = [Line(section, Ditches.IsFull(scene.Map.ImageAt(x, y)) ? hasWater : isDry)],
+                People = PeopleReports.Around(scene, x, y),
             };
         }
 
@@ -251,6 +262,7 @@ namespace Pharaoh.Core.Simulation
 
             int type = building.Type;
             if (BuildingCatalog.IsFarm(type)) return scene.IsOnFloodplain(building) ? AboutFarm(scene, building, report) : AboutMeadowFarm(scene, building, report, section, staff);
+            if (type == BuildingCatalog.WaterLift) return report with { Text = [Line(section, building.Lift == LiftState.Dry ? 3 : staff == 0 ? 2 : 1)] };
             if (Rounds.Contains(type))
             {
                 report = report with { Text = [Line(section, building.Walker != 0 ? 2 : 3), Line(section, RoundsLine(staff))] };

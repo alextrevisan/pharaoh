@@ -28,6 +28,7 @@ namespace Pharaoh.Core.GameData
         private const int Wall       = Buildings + 60;
         private const int Black      = 2021;
         private const int Dune       = 2013;
+        private const int Ditch      = 2011;
         private const int SizesPerColor = 5;
         private const int FirstHouse = 10, LastHouse = 29;
 
@@ -86,6 +87,7 @@ namespace Pharaoh.Core.GameData
 
             if (Has(Terrain.Unmapped)) return Black;
             if (Has(Terrain.Road)) return Road;
+            if (Has(Terrain.Ditch) && !Has(Terrain.Water)) return Ditch;
             if (Has(Terrain.OpenSite)) return Monument;
             if (Has(Terrain.Garden)) return Garden;
             if (Has(Terrain.Water)) return Water + four;

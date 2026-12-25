@@ -50,6 +50,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Industry _industry;
         private readonly Flood _flood;
         private readonly Farming _farming;
+        private readonly Irrigation _irrigation;
         private readonly Monuments _monuments;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
@@ -140,6 +141,7 @@ namespace Pharaoh.Core.Simulation
             _flood       = new Flood(_scene);
             _monuments   = new Monuments(_scene, walking, _storage);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
+            _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
             _finance     = new Finance(_scene);
             _finance.Announced += message => Announced?.Invoke(message);
@@ -319,7 +321,10 @@ namespace Pharaoh.Core.Simulation
                     ShareWorkers();
                     _ferries.Update();
                     break;
-                case WaterStep:  _services.ReachWells(); break;
+                case WaterStep:
+                    _services.ReachWells();
+                    _irrigation.Flow();
+                    break;
                 case SendStep:
                     _mining.Work();
                     _industry.Work();
@@ -658,7 +663,7 @@ namespace Pharaoh.Core.Simulation
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
-                bool isFlooded = BuildingCatalog.Find(building.Type)?.Site != Site.Shore && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
+                bool isFlooded = BuildingCatalog.Find(building.Type)?.Site is not (Site.Shore or Site.Bank) && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
                 if (building.Type == BuildingCatalog.StorageYard) _storage.ShareRoad(building);

@@ -54,12 +54,12 @@ namespace Pharaoh.Core.Simulation
                     }
                     farm.DaysOfWork--;
                 }
-                if (farm.Workers > 0) farm.Progress = Math.Min(Ripe, farm.Progress + GrowthOf(farm));
+                if (farm.Workers > 0) farm.Progress = Math.Min(Ripe, farm.Progress + GrowthOf(scene, farm));
             }
         }
 
         /// <summary>How much it grows in a day.</summary>
-        private int GrowthOf(Building farm) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * farm.Workers / (MostFertile * Employees));
+        internal static int GrowthOf(CityScene scene, Building farm) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * farm.Workers / (MostFertile * Employees));
 
         /// <summary>How fertile the whole land of the farm is, from 1 to 99.</summary>
         public static int FertilityOf(CityScene scene, Building farm)

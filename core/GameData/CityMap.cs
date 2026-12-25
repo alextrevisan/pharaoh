@@ -214,6 +214,8 @@ namespace Pharaoh.Core.GameData
         Road       = 0x40,
         /// <summary>Does not prevent building. Almost all ground in the missions near the river has it.</summary>
         Groundwater = 0x80,
+        /// <summary>An irrigation ditch, which may have a road over it.</summary>
+        Ditch      = 0x100,
         Meadow     = 0x800,
         Rubble     = 0x1000,
         Wall       = 0x4000,
@@ -225,6 +227,8 @@ namespace Pharaoh.Core.GameData
         Unmapped   = 0x80000,
         /// <summary>What a wall is made of. There were mud ones too.</summary>
         Brick      = 0x800000,
+        /// <summary>Within reach of the water of a ditch. It is found again every day.</summary>
+        Watered    = 0x1000000,
         Dune       = 0x2000000,
         /// <summary>A road that comes back when the flood is over.</summary>
         SunkenRoad = 0x8000000,

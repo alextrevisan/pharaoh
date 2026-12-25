@@ -53,7 +53,7 @@ namespace Pharaoh.Core.GameData
 
         private static int? GrassAt(CityMap map, (int X, int Y) at)
         {
-            if ((map.TerrainAt(at.X, at.Y) & ~Terrain.Groundwater) != 0
+            if ((map.TerrainAt(at.X, at.Y) & ~(Terrain.Groundwater | Terrain.Watered)) != 0
                 || map.ImageAt(at.X, at.Y) is not { Archive: Archive } image) return null;
             return image.Index switch
             {

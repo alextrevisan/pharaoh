@@ -4,6 +4,9 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
 {
+    /// <summary>What a water lift does: it has no water, it has some to raise, or raises it.</summary>
+    internal enum LiftState : byte { Dry = 0, Working = 1, Ready = 2 }
+
     /// <summary>A city building, read and written directly in its saved game record.</summary>
     internal readonly struct Building(byte[] records, int id)
     {
@@ -61,6 +64,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a farm: a peasant works there, and for how many days more.</summary>
         /// <summary>Of a farm: there is an irrigation ditch close by.</summary>
         public bool IsIrrigated    { get => Record[53] != 0; internal set => Record[53] = value ? (byte)1 : (byte)0; }
+        /// <summary>Of a water lift, in the place of the above.</summary>
+        public LiftState Lift      { get => (LiftState)Record[53]; set => Record[53] = (byte)value; }
         public bool IsWorked       { set => Record[166] = value ? (byte)1 : (byte)0; }
         public byte DaysOfWork     { get => Record[167]; set => Record[167] = value; }
         /// <summary>Of a work camp or a guild: how many of its people are out. The original sends nobody else if it is wrong.</summary>
@@ -372,6 +377,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (Shore.Find(map.ImageAt(x, y)) is { } shore && shore.Type == type) Side = shore.Side;
+            if (type == BuildingCatalog.WaterLift) Side = Lifts.Find(map.ImageAt(x, y)) ?? 0;
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;

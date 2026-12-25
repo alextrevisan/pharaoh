@@ -181,6 +181,8 @@ namespace Pharaoh.Core.GameData
         {
             BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.Police => 0,
             BuildingCatalog.GoldMine                         => 2,
+            BuildingCatalog.WaterLift   => 3,
+            BuildingCatalog.Ditch       => 4,
             BuildingCatalog.FishingWharf => 5,
             BuildingCatalog.WorkCamp    => 6,
             BuildingCatalog.Granary     => 7,

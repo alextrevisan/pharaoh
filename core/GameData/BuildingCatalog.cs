@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearAnyRock, NearOre, NearTrees, NearMarsh, Crossing, Farmland, PavedRoad, Road, Shore, River, ThickWall }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearAnyRock, NearOre, NearTrees, NearMarsh, Crossing, Farmland, PavedRoad, Road, Shore, River, ThickWall, Bank }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -30,7 +30,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
         public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
-            Roadblock = 138, LowBridge = 82, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
+            Roadblock = 138, LowBridge = 82, WaterSupply = 180, WaterLift = 90, Ditch = 8, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
             Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, TransportWharf = 181, WarshipWharf = 182, Ferry = 136, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, CarpentersGuild = 177, StonemasonsGuild = 179, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
@@ -55,7 +55,7 @@ namespace Pharaoh.Core.GameData
         public const int SenetHouse = 32, Pavilion = 33, DanceSchool = 35, Mortuary = 47, Dentist = 49, Library = 53;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
-        public static bool IsGround(int type) => type is Garden or Plaza or Wall;
+        public static bool IsGround(int type) => type is Garden or Plaza or Wall or Ditch;
 
         public static bool IsFarm(int type) => type is FigFarm or >= BarleyFarm and <= ChickpeaFarm;
 
@@ -163,6 +163,7 @@ namespace Pharaoh.Core.GameData
             General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(143, 1, 2741), General(144, 1, 2744),
             General(Bazaar, 2, 816, Sector.Food), General(Granary, 4, 2284, Sector.Food),
             General(HuntingLodge, 2, 1050, Sector.Food), General(CattleRanch, 3, 2200, Sector.Food),
+            new(Ditch, 1, Ditches.Dry), new(WaterLift, Lifts.Size, Lifts.ImageOf(0), Sector.Food, Site.Bank),
             General(WorkCamp, 2, 2177, Sector.Food), Farm(FigFarm),
             Farm(GrainFarm), Farm(LettuceFarm), Farm(ChickpeaFarm), Farm(PomegranateFarm), Farm(BarleyFarm), Farm(FlaxFarm),
             // The tower. The rest of its square are the spaces.
@@ -213,7 +214,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
-            Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known
+            Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : Lifts.Find(image) != null ? Find(WaterLift) : image is { } known
                 ? ByImage.GetValueOrDefault(known) ?? Kinds.FirstOrDefault(kind => FineImageOf(kind.Type) == known) : null;
 
         private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);

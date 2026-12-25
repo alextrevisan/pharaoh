@@ -142,8 +142,7 @@ public class FloodplainTests
         Days(10);
         Assert.Equal((10, before + 80), (farm.Workers, farm.Progress)); // 8 a day with 52% of fertility
         farm.IsIrrigated = true;
-        Days(1);
-        Assert.Equal(before + 80 + 14, farm.Progress); // as the original does
+        Assert.Equal(14, Farming.GrowthOf(new CityScene(_city, Models, new Random(1)), farm)); // as the original does
     }
 
     [Fact]

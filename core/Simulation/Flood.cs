@@ -82,6 +82,18 @@ namespace Pharaoh.Core.Simulation
             if (step == 0 && cycle % 2 == 0 && (cycle < Start || cycle >= Start + highest)) Grow();
         }
 
+        /// <summary>
+        /// Where the river gets into the ditches of the floodplain: in the rows about the end of the water or, when there is no
+        /// flood, in the closest one to the river. From the farthest row: the cell where the
+        /// water gets in does not wet the land by itself.
+        /// </summary>
+        public IEnumerable<(int X, int Y)> Banks()
+        {
+            int end = Rows.Where(cell => IsWet(cell.Key)).Select(cell => cell.Value).DefaultIfEmpty().Max();
+            return Rows.Where(cell => cell.Value >= Math.Max(1, end - 1) && cell.Value <= end + 1)
+                .OrderByDescending(cell => cell.Value).Select(cell => cell.Key);
+        }
+
         private void Turn(int row, int step, Action<(int X, int Y)> change)
         {
             foreach (var (at, _) in Rows.Where(cell => cell.Value == row && _map.RandomAt(cell.Key.X, cell.Key.Y) % StepsPerCycle == step)) change(at);
@@ -121,7 +133,7 @@ namespace Pharaoh.Core.Simulation
             terrain &= ~(Terrain.Water | Terrain.SunkenRoad);
             if (isRoad) terrain |= Terrain.Road;
             if (_city.BuildingAt(at.X, at.Y) != 0) terrain |= Terrain.Building;
-            scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain));
+            scene.SetCell(at, new CityCell(_map.NumberOf((terrain & Terrain.Ditch) != 0 ? Ditches.For(_map, at, isFull: true) : Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain));
             if (isRoad) JoinRoads(at);
             ShowWaterAround(at);
             if (_city.BuildingAt(at.X, at.Y) is not (not 0 and var id)) return;

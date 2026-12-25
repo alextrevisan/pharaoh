@@ -19,7 +19,7 @@ namespace Pharaoh.Core.GameData
         [
             [], [], [],
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
-                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.CattleRanch), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
+                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.WaterLift), One(BuildingCatalog.Ditch), One(BuildingCatalog.CattleRanch), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
             [Menu(RawMaterials, BuildingCatalog.WoodCutter, BuildingCatalog.ClayPit, BuildingCatalog.StoneQuarry, BuildingCatalog.LimestoneQuarry, BuildingCatalog.GraniteQuarry,
                 BuildingCatalog.SandstoneQuarry, BuildingCatalog.ReedGatherer, BuildingCatalog.GemMine, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.Shipwright),
                 Menu(Guilds, BuildingCatalog.CarpentersGuild, BuildingCatalog.StonemasonsGuild, BuildingCatalog.BricklayersGuild)],

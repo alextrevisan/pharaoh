@@ -140,6 +140,7 @@ public partial class City : Node2D
 			Site.ThickWall   => (47, "You can only build Towers on thick Walls"),
 			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
 			Site.Shore       => (23, "Scout along the river to find a suitable site"),
+			Site.Bank        => (23, "Scout along the river to find a suitable site"),
 			Site.River       => (23, "Scout along the river to find a suitable site"),
 			_                => (56, "Build Reed Gatherers near marshland."),
 		};
