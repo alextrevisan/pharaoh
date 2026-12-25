@@ -20,20 +20,20 @@ public partial class CityAnimations : Node2D
 	private const int YardRoof = 1369;
 	private static readonly Vector2I RoofPlace = new(-4, -42);
 
-	// Those who work in the mines, quarries and yards come from another archive. The places were measured in the original.
+	// Those who work in the mines, quarries and yards come from another archive. The place is that of their point of support.
 	private const string People = "Data/SprAmbient.sg3";
-	private const int Keeper = 2702, Miner = 2671, FirstQuarryman = 2688, SecondQuarryman = 2695;
-	private static readonly (int First, Vector2I At)[] Quarrymen = [(FirstQuarryman, new(76, 14)), (SecondQuarryman, new(27, 5))];
+	private const int Keeper = 2701, Miner = 2670, FirstQuarryman = 2687, SecondQuarryman = 2694;
+	private static readonly (int First, Vector2I At)[] Quarrymen = [(FirstQuarryman, new(90, 17)), (SecondQuarryman, new(40, 20))];
 	private static readonly Dictionary<GameImage, (int First, Vector2I At)[]> Workers = new()
 	{
-		[Yard] = [(Keeper, new(11, -15))],
+		[Yard] = [(Keeper, new(22, 24))],
 		[new GameImage("Pharaoh_General", 925)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 928)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 931)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 933)] = Quarrymen,
-		[new GameImage("Pharaoh_General", 926)] = [(Miner, new(29, 4))],
-		[new GameImage("Pharaoh_General", 927)] = [(Miner, new(29, 4))],
-		[new GameImage("Pharaoh_General", 930)] = [(Miner, new(29, 4))],
+		[new GameImage("Pharaoh_General", 926)] = [(Miner, new(54, 15))],
+		[new GameImage("Pharaoh_General", 927)] = [(Miner, new(54, 15))],
+		[new GameImage("Pharaoh_General", 930)] = [(Miner, new(54, 15))],
 	};
 
 	private readonly Dictionary<Vector2I, (GameImage Image, AnimatedSprite2D[] Sprites)> _shown = new();
@@ -94,12 +94,12 @@ public partial class CityAnimations : Node2D
 			return Find(image, hasWorkers);
 		}
 		if (Workers.ContainsKey(image)) return _animations[image] = LoadWorkers(image, archive).ToArray();
-		return _animations[image] = SGImageLoader.LoadAnimation(archive, image.Index) is { } found ? [Make(found)] : [];
+		return _animations[image] = SGImageLoader.LoadAnimation(archive, image.Index) is { } found ? [Make(found.Frames, found.Pace, CornerOf(found.Size) + found.At)] : [];
 	}
 
 	/// <summary>What stands over an image even with nobody there, and its corner from the middle of the cell. Null for the others.</summary>
 	public static (Texture2D Texture, Vector2 Offset)? RoofOver(GameImage image) =>
-		image == Yard && SGImageLoader.LoadImage($"Data/{image.Archive}.sg3", YardRoof) is { } roof ? (roof, CornerOf(new Vector2I(58, 30)) + RoofPlace) : null;
+		image == Yard && SGImageLoader.LoadImage($"Data/{image.Archive}.sg3", YardRoof) is { } roof ? (roof, SingleCell + RoofPlace) : null;
 
 	private static SpriteFrames OfOne(Texture2D texture)
 	{
@@ -111,15 +111,18 @@ public partial class CityAnimations : Node2D
 	// An image starts at the left of its cell, which is in the middle row of the building, and ends half a building below.
 	private static Vector2 CornerOf(Vector2I size) => new(-30, (size.X + 2) / 4 - size.Y - 1);
 
+	// People are placed from the corner of the first cell, however tall the building is.
+	private static readonly Vector2 SingleCell = CornerOf(new Vector2I(58, 30));
+
 	private static IEnumerable<(SpriteFrames, Vector2)> LoadWorkers(GameImage image, string archive) =>
 		Workers[image].Select(worker => SGImageLoader.LoadAnimation(archive, image.Index, People, worker.First, worker.At))
-			.OfType<(Texture2D[], Vector2I, int, Vector2I)>().Select(Make);
+			.OfType<(Texture2D[] Frames, Vector2I At, int Pace)>().Select(found => Make(found.Frames, found.Pace, SingleCell + found.At));
 
-	private static (SpriteFrames, Vector2) Make((Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size) animation)
+	private static (SpriteFrames, Vector2) Make(Texture2D[] images, int pace, Vector2 offset)
 	{
 		var frames = new SpriteFrames();
-		frames.SetAnimationSpeed("default", 1 / (PaceSeconds * (animation.Pace + 1)));
-		foreach (var frame in animation.Frames) frames.AddFrame("default", frame);
-		return (frames, CornerOf(animation.Size) + animation.At);
+		frames.SetAnimationSpeed("default", 1 / (PaceSeconds * (pace + 1)));
+		foreach (var frame in images) frames.AddFrame("default", frame);
+		return (frames, offset);
 	}
 }

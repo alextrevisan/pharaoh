@@ -75,17 +75,31 @@ namespace Pharaoh.Scripts.Core
 		// The original stays twice as long in the first and the last ones when it turns back.
 		private static Texture2D[] ThereAndBack(SGImage image, Texture2D[] frames) => image.AnimationReturns ? [..frames, ..frames.Reverse()] : frames;
 
-		/// <summary>The same for the images whose frames are in another archive, where the image says only how many and how slow.</summary>
-		public static (Texture2D[] Frames, Vector2I At, int Pace, Vector2I Size)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I at)
+		/// <summary>The same for the images whose frames are in another archive, where the image says only how many and how slow. Each frame has
+		/// its own size and point of support, which all go to the same place, so here they come with the size of the largest.</summary>
+		public static (Texture2D[] Frames, Vector2I At, int Pace)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I place)
 		{
 			lock (_sgFileCache)
 			{
 				if (LoadPixelsLocked(sgPath, imageIndex) == null) return null;
 				var image  = _sgFileCache[sgPath].Images[imageIndex];
-				var frames = Enumerable.Range(first, image.AnimationFrames)
-					.Select(index => ToTexture(LoadPixelsLocked(framesPath, index))).OfType<Texture2D>().ToArray();
-				return frames.Length == 0 ? null : (ThereAndBack(image, frames), at, image.AnimationPace, new Vector2I(image.Width, image.Height));
+				var frames = Enumerable.Range(first, image.AnimationFrames).Select(index => (Index: index, Pixels: LoadPixelsLocked(framesPath, index)))
+					.Where(frame => frame.Pixels != null)
+					.Select(frame => (frame.Pixels, Area: new Rect2I(-FootOf(_sgFileCache[framesPath].Images[frame.Index]), frame.Pixels.GetSize()))).ToArray();
+				if (frames.Length == 0) return null;
+				var whole = frames.Select(frame => frame.Area).Aggregate((one, other) => one.Merge(other));
+				return (ThereAndBack(image, frames.Select(frame => (Texture2D)ToTexture(Within(frame.Pixels, frame.Area, whole))).ToArray()),
+					place + whole.Position, image.AnimationPace);
 			}
+		}
+
+		private static Vector2I FootOf(SGImage image) => new(image.OffX, image.OffY);
+
+		private static Image Within(Image pixels, Rect2I area, Rect2I whole)
+		{
+			var image = Image.CreateEmpty(whole.Size.X, whole.Size.Y, false, pixels.GetFormat());
+			image.BlitRect(pixels, new Rect2I(Vector2I.Zero, area.Size), area.Position - whole.Position);
+			return image;
 		}
 
 		/// <summary>
