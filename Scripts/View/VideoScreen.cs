@@ -20,11 +20,9 @@ public partial class VideoScreen : CanvasLayer
 		player.Finished += () => screen._over.TrySetResult();
 		from.GetTree().Root.AddChild(screen);
 		SoundManager.Instance.PauseMusic(true);
-		CrtScreen.Instance.ShowsVideo = true;
 		player.Play();
 		await screen._over.Task;
 		SoundManager.Instance.PauseMusic(false);
-		CrtScreen.Instance.ShowsVideo = false;
 		screen.QueueFree();
 	}
 

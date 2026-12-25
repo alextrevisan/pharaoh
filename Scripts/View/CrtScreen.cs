@@ -7,16 +7,9 @@ namespace pharaoh.Scripts.View;
 public partial class CrtScreen : CanvasLayer
 {
 	// Its layer is right above the one where Godot draws the menus, which is 1024.
-	private const float VideoCurvature = 0.04f;
-
-	public static CrtScreen Instance { get; private set; }
-
-	/// <summary>The glass bends only over videos: anywhere else the mouse would be off from what it points at.</summary>
-	public bool ShowsVideo { set => ((ShaderMaterial)GetNode<ColorRect>("%Glass").Material).SetShaderParameter("curvature", value ? VideoCurvature : 0f); }
 
 	public override void _Ready()
 	{
-		Instance = this;
 		UpdateVisibility();
 		SettingsManager.Instance.SettingsChanged += UpdateVisibility;
 	}

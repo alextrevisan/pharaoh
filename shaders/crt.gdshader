@@ -9,7 +9,6 @@ uniform float glow : hint_range(0.0, 1.0) = 0.08;
 uniform float softness : hint_range(0.0, 1.0) = 0.35; // how much of the pixels at the sides each one takes
 uniform float corner_shade : hint_range(0.0, 1.0) = 0.25;
 uniform float brightness : hint_range(1.0, 2.0) = 1.2; // makes up for what the lines and the mask take
-uniform float curvature : hint_range(0.0, 0.2) = 0.0;
 uniform float least_height = 480.0; // lines of the original screen, as far as whole pixels allow
 
 vec3 at(vec2 uv, float level) {
@@ -17,9 +16,7 @@ vec3 at(vec2 uv, float level) {
 }
 
 void fragment() {
-	vec2 from_middle = SCREEN_UV * 2.0 - 1.0;
-	from_middle *= 1.0 + curvature * from_middle.yx * from_middle.yx;
-	vec2 uv = from_middle * 0.5 + 0.5;
+	vec2 uv = SCREEN_UV;
 
 	vec2 side = vec2(SCREEN_PIXEL_SIZE.x, 0.0);
 	vec3 colour = mix(at(uv, 0.0), (at(uv - side, 0.0) + at(uv + side, 0.0)) * 0.5, softness * 0.5);
@@ -36,8 +33,8 @@ void fragment() {
 	mask[phosphor] = 1.0;
 	colour *= mask * brightness;
 
+	vec2 from_middle = uv * 2.0 - 1.0;
 	vec2 edge = 1.0 - from_middle * from_middle;
 	colour *= mix(1.0, pow(clamp(edge.x * edge.y, 0.0, 1.0), 0.25), corner_shade);
-	if (abs(from_middle.x) > 1.0 || abs(from_middle.y) > 1.0) colour = vec3(0.0);
 	COLOR = vec4(colour, 1.0);
 }
