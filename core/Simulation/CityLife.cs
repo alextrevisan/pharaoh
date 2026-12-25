@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
         private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31, FirstCommandStep = 5, SecondCommandStep = 29,
-            DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
+            FirstDayOfGoods = 0, SecondDayOfGoods = 7, DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
         private const int OverTheMast = 82; // how high the emblem of a company goes in its ship
@@ -32,6 +32,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city;
         private readonly CityMap _map;
         private readonly CityScene _scene;
+        private readonly HouseGrowth _growth;
         private readonly Immigration _immigration;
         private readonly Labor _labor;
         private readonly Services _services;
@@ -108,7 +109,8 @@ namespace Pharaoh.Core.Simulation
             _map   = city.Map;
             _scene = new CityScene(city, models, seed is { } fixedSeed ? new Random(fixedSeed) : new Random());
             var walking  = new Walking(_scene);
-            _immigration = new Immigration(_scene, walking);
+            _growth      = new HouseGrowth(_scene);
+            _immigration = new Immigration(_scene, walking, _growth);
             _immigration.Warned += line => Warned?.Invoke(line);
             _mood        = new Mood(_scene, taxes ?? TaxTolerance.None, difficulty);
             _mood.Warned += line => Warned?.Invoke(line);
@@ -125,7 +127,7 @@ namespace Pharaoh.Core.Simulation
             _fleets      = new Fleets(_scene, walking, _combat, _invasions);
             _services    = new Services(_scene, walking, _fires);
             _desirability = new Desirability(_scene);
-            _evolution   = new Evolution(_scene);
+            _evolution   = new Evolution(_scene, _growth);
             _hunting     = new Hunting(_scene, walking);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
@@ -278,6 +280,7 @@ namespace Pharaoh.Core.Simulation
                     case Docks.Docker: _docks.Move(figure); break;
                     case Ferries.Boat: _ferries.Move(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
+                    case Food.Boy: _food.MoveBoy(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Shoals.Shoal: _shoals.Move(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
@@ -331,6 +334,7 @@ namespace Pharaoh.Core.Simulation
                 case DesirabilityStep: _desirability.Update(); break;
                 case EvolutionStep:
                     _evolution.Update();
+                    if (_city.CurrentDay is FirstDayOfGoods or SecondDayOfGoods) _food.UseGoods(_city.CurrentDay == FirstDayOfGoods);
                     if (_city.Permissions.WillGive(Lesson.Education) && _city.Buildings().Any(b => b.Type == Permissions.HouseToTeach)) Teach(Lesson.Education);
                     if (_city.Permissions.WillGive(Lesson.Monuments) && _storage.StockOf(Permissions.Bricks) >= Permissions.BricksToBuild) Teach(Lesson.Monuments);
                     break;
@@ -561,7 +565,7 @@ namespace Pharaoh.Core.Simulation
                 if (id != 0 && !built) _scene.Remove(_city.Building(id));
                 if (id != 0 || !built) continue;
 
-                if (_map.ImageAt(x, y) == Construction.Lot) _immigration.CreateLot(x, y);
+                if (_map.ImageAt(x, y) == Construction.Lot) _growth.Create(x, y);
                 else if (Venues.Find(_map, x, y) is { Type: not BuildingCatalog.FestivalSquare } venue) _entertainment.Build(venue);
                 else if (Gatehouse.Find(_map, x, y) is { } gate) CreateGatehouse(gate);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)

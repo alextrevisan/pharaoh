@@ -7,11 +7,9 @@ namespace Pharaoh.Core.Simulation
 {
     internal static class HouseModels
     {
-        // From this level on, the table already counts the people of the whole house.
-        private const int FirstLargeLevel = 10;
-
+        /// <summary>The table counts the people of the whole house, except for four that were merged.</summary>
         public static int CapacityOf(this BuildingModels models, Building house) =>
-            models.House(house.Level).Capacity * (house.Level < FirstLargeLevel ? house.Size * house.Size : 1);
+            models.House(house.Level).Capacity * (house.IsMerged ? house.Size * house.Size : 1);
     }
 
     /// <summary>What the parts of the simulation share: the city, chance and the cells to redraw.</summary>
@@ -181,7 +179,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         public void ShowHouse(Building house) =>
-            Show(house, HouseImages.For(house.Type - Building.FirstHouse, house.Size, Map.RandomAt(house.X, house.Y)));
+            Show(house, HouseImages.For(house.Type - Building.FirstHouse, house.IsMerged, Map.RandomAt(house.X, house.Y)));
 
         /// <summary>Draws again the walls around cells that changed.</summary>
         public void JoinWalls(IEnumerable<(int X, int Y)> cells)

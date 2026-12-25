@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
         /// <summary>The first resources are the foods, from 1.</summary>
-        public const int FoodKinds = 8;
+        public const int FoodKinds = 8, StockKinds = FoodKinds + 4;
         public const int Pottery = 13, Beer = 15, Linen = 17, Luxuries = 19;
         // The goods come after the foods in every stock.
         private static readonly int[] GoodsOrder = [Beer, Pottery, Linen, Luxuries];
@@ -32,6 +32,8 @@ namespace Pharaoh.Core.Simulation
         public byte Size           { get => Record[3]; set => Record[3] = value; }
         public bool IsMerged       { get => Record[4] != 0; set => Record[4] = value ? (byte)1 : (byte)0; }
         public byte HouseSize      { set => Record[5] = value; }
+        /// <summary>Of a house that would be better if there was ground for it to grow.</summary>
+        public bool HasNoSpace     { get => Record[126] != 0; set => Record[126] = value ? (byte)1 : (byte)0; }
         public int X               { get => Get(6); set => Set(6, value); }
         public int Y               { get => Get(8); set => Set(8, value); }
         public int Type            { get => Get(16); set => Set(16, value); }
@@ -214,8 +216,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What a house has of one of the goods.</summary>
         public int GoodStock(int resource) => Get(FoodsAt + 2 + 2 * SlotOf(resource));
         public void SetGoodStock(int resource, int amount) => Set(FoodsAt + 2 + 2 * SlotOf(resource), amount);
+        /// <summary>The same stocks by place: the foods and then the goods.</summary>
+        public int Stock(int slot)                 => Get(FoodsAt + 2 + 2 * slot);
+        public void SetStock(int slot, int amount) => Set(FoodsAt + 2 + 2 * slot, amount);
 
         public int BazaarStock(int resource) => Get(BazaarAt + 2 + 2 * SlotOf(resource));
+        /// <summary>Of the goods: for how many buyers more someone wants it.</summary>
+        public int Demand(int good)                => Get(DemandAt(good));
+        public void SetDemand(int good, int times) => Set(DemandAt(good), times);
+        private static int DemandAt(int good)      => good switch { Pottery => 158, Luxuries => 160, Linen => 162, _ => 164 };
         public void AddToBazaar(int resource, int amount) => Set(BazaarAt + 2 + 2 * SlotOf(resource), BazaarStock(resource) + amount);
 
         public int GranaryStock(int food) => Get(GranaryAt + 2 * food);
@@ -293,10 +302,16 @@ namespace Pharaoh.Core.Simulation
             Record[0] = Record[1] = 1; // in use, and owned by the player
         }
 
+        public void MoveTo(int x, int y, CityMap map)
+        {
+            (X, Y) = (x, y);
+            WriteInt32LittleEndian(Record[12..], map.GridCell(x, y));
+        }
+
         public void Create(int type, int x, int y, int size, CityMap map)
         {
-            (Type, X, Y, Size) = (type, x, y, (byte)size);
-            WriteInt32LittleEndian(Record[12..], map.GridCell(x, y));
+            (Type, Size) = (type, (byte)size);
+            MoveTo(x, y, map);
             Delay = (byte)(map.RandomAt(x, y) & 0x7f);
             // Values the original gives everything new.
             if (type is >= FirstHouse and <= LastHouse)

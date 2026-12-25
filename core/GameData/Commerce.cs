@@ -41,6 +41,22 @@ namespace Pharaoh.Core.GameData
         /// <summary>The cities that trade, whether or not their route is open.</summary>
         public IEnumerable<TradeCity> Partners => Cities.Where(city => city.CanTrade);
 
+        /// <summary>
+        /// How many kinds of luxuries people can have. Those of each city are of one kind, and ours are of the first one.
+        /// Only what is imported now counts.
+        /// </summary>
+        public int KindsOfLuxuries(bool makesOwn)
+        {
+            // By the name of the city.
+            const string kinds = "001000020304564000300403205100010000420000034270704071400510030011";
+            bool isImported = OrderOf(Luxuries) is TradeOrder.Import or TradeOrder.ImportAsNeeded;
+            var found = Partners.Where(city => isImported && city.IsOpen && city.Sells(Luxuries) && QuotaOf(city, Luxuries) > 0)
+                .Select(city => city.Name < kinds.Length ? kinds[city.Name] : kinds[0]).ToHashSet();
+            if (makesOwn) found.Add(kinds[0]);
+            return found.Count;
+        }
+        private const int Luxuries = 19;
+
         /// <summary>What a load costs to whoever buys it, and what the one who sells it gets.</summary>
         public (int Buyer, int Seller) PriceOf(int resource) =>
             (ReadInt32LittleEndian(_file[PriceList].AsSpan(resource * 8)), ReadInt32LittleEndian(_file[PriceList].AsSpan(resource * 8 + 4)));

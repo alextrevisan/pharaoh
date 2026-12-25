@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
         private const int Priest = 27;
 
         // Sections of names, with how many there are in each.
-        private static readonly (int Section, int Count) People = (254, 128), Women = (259, 32), Entertainers = (264, 32), Healers = (272, 32);
+        private static readonly (int Section, int Count) People = (254, 128), Women = (259, 32), Entertainers = (264, 32), Healers = (272, 32), Boys = (260, 16);
         private const int FirstGodNames = 266, GodNames = 16;
 
         // Sections of what each type says about the city.
@@ -21,10 +21,10 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, int> Phrases = new()
         {
             [1] = 202, [2] = 203, [3] = 204, [4] = 222, [5] = 213, [7] = 245, [8] = 243, [9] = 223, [10] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229,
-            [19] = 225, [21] = 225, [Fishing.Boat] = FishermenPhrases, [26] = 219, [29] = 235, [30] = 236, [31] = 238, [32] = 239, [33] = 241, [34] = 240, [39] = 219, [73] = 209, [87] = 237, [88] = 244, [90] = 215,
+            [19] = 225, [21] = 225, [Fishing.Boat] = FishermenPhrases, [26] = 219, [29] = 235, [30] = 236, [31] = 238, [32] = 239, [33] = 241, [34] = 240, [39] = 219, [Food.Boy] = 221, [73] = 209, [87] = 237, [88] = 244, [90] = 215,
         };
         // Those that only talk about what they do, and not about the city.
-        private static readonly int[] WithOwnPhrases = [1, 2, 3, 4, 9, 19, 21, Fishing.Boat, 73, 90];
+        private static readonly int[] WithOwnPhrases = [1, 2, 3, 4, 9, 19, 21, Fishing.Boat, Food.Boy, 73, 90];
 
         /// <summary>Whoever is in the cell or next to it, the nearest first.</summary>
         public static IReadOnlyList<PersonReport> Around(CityScene scene, int x, int y) =>
@@ -91,6 +91,7 @@ namespace Pharaoh.Core.Simulation
             var (section, count) = figure.Type switch
             {
                 Food.Trader or Food.Buyer => Women,
+                Food.Boy                  => Boys,
                 >= 15 and <= 18           => Entertainers,
                 >= 31 and <= 34           => Healers,
                 _                         => People,

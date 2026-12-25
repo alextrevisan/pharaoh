@@ -88,9 +88,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The building it goes to, or the animal a hunter is after.</summary>
         public int Target     { get => Get(94); set => Set(94, value); }
         public int Amount     { get => Get(116); set => Set(116, value); }
-        /// <summary>For a buyer: the place in the stocks of what it goes for, and how much it got.</summary>
-        public int Wanted     { get => Get(156); set => Set(156, value); }
-        public int Bought     { get => Get(188); set => Set(188, value); }
+        /// <summary>For a buyer: the places in the stocks of the four things it goes for, or -1, how much it got of each, and in how many stores it was.</summary>
+        public int Wanted(int item)                => Whole(156 + 4 * item);
+        public void SetWanted(int item, int slot)  => PutWhole(156 + 4 * item, slot);
+        public int Bought(int item)                => Whole(188 + 4 * item);
+        public void SetBought(int item, int amount) => PutWhole(188 + 4 * item, amount);
+        public bool HasBought => Bought(0) + Bought(1) + Bought(2) + Bought(3) > 0;
+        public byte StoresVisited { get => Record[147]; set => Record[147] = value; }
+        /// <summary>For a boy: the place in the stocks of what he takes to the bazaar.</summary>
+        public byte Carries   { get => Record[122]; set => Record[122] = value; }
         /// <summary>The cart in front of a delivery man, or zero.</summary>
         public int CartImage  { get => Get(384); set => Set(384, value); }
         /// <summary>Where the cart is drawn, in pixels from the figure.</summary>

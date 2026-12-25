@@ -6,7 +6,7 @@ namespace Pharaoh.Core.GameData
     /// malaria, disease and crime grow, and how low that of crime can get. For water, 1 is any kind and 2 is brought by a carrier.
     /// </summary>
     public readonly record struct HouseModel(int DevolvesAt, int EvolvesAt, int Entertainment, int Water, int Religion,
-        int Education, int Bazaar, int Dentist, int Physician, int Health, int Foods, int Pottery, int Linen, int Luxuries,
+        int Education, int Bazaar, int Dentist, int Magistrate, int Health, int Foods, int Pottery, int Linen, int Luxuries,
         int Beer, int Prosperity, int Capacity, int Tax, int Malaria = 0, int Disease = 0,
         int Crime = 0, int LeastCrime = 0);
 }

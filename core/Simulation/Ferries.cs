@@ -197,7 +197,7 @@ namespace Pharaoh.Core.Simulation
             return IsHeld(figure) && (isLeader || figure.Action == Aboard);
         }
 
-        private static bool IsTail(Figure figure) => figure is { InUse: true, Type: Caravans.Donkey or Monuments.Puller or Monuments.Sled, Follows: > 0 };
+        private static bool IsTail(Figure figure) => figure is { InUse: true, Type: Caravans.Donkey or Food.Boy or Monuments.Puller or Monuments.Sled, Follows: > 0 };
 
         private bool IsHeld(Figure figure) => figure.Action switch
         {

@@ -12,16 +12,19 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Food(CityScene scene, Walking walking, Storage storage)
     {
-        public const int Trader = 26, Buyer = 39;
+        public const int Trader = 26, Buyer = 39, Boy = 66;
 
         private const FigureAction Delivering = (FigureAction)10, BackFromDelivery = (FigureAction)15;
-        private const FigureAction ToGranary = (FigureAction)8, ToBazaar = (FigureAction)9;
-        private const int TraderImage = 1776, BuyerImage = 1672;
-        private const int Load = Carts.Load, MostBought = 800, MostGoods = 400;
-        // What a bazaar has before it goes for more. Only food goes up to the second one.
-        private const int LowStock = 50, EnoughFood = 600, DaysBetweenBuyers = 8;
+        private const FigureAction ToStore = (FigureAction)8, ToBazaar = (FigureAction)9;
+        private const int TraderImage = 1776, BuyerImage = 1672, BoyImage = 1355;
+        private const int Load = Carts.Load, NoItem = -1;
+        // What a buyer goes for in a trip, how many loads of each it takes from a store, and in how many stores.
+        private const int MostItems = 4, MostFoodLoads = 8, MostGoodsLoads = 4, MostStores = 3, FarthestStore = 40;
+        // What a bazaar has when it goes for more, and what it wants to have. The food there is less of comes first.
+        private const int LowFood = 50, EnoughFood = 600, MostGrain = 800, EnoughGoods = 100, MostGoods = 400, TimesAsked = 10, DaysBetweenBuyers = 8;
         private const int TraderLength = 384, Reach = 2;
-        private const int StockPerPerson = 4, GoodsPerCell = 2, PeoplePerMeal = 4;
+        private const int Grain = 1, Fish = 7;
+        private const int StockPerPerson = 6, BoughtPerPerson = 2, MostKinds = 4, MonthsOfGoods = 2, PlotsOfLarge = 4, PeoplePerMeal = 4;
 
         /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
         private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =
@@ -53,14 +56,6 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The nearest one by road that fits, or null.</summary>
         private Building? ClosestGranary(Building from, Func<Building, bool> fits) =>
             scene.Nearest(from.Road, _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && fits(b)));
-
-        private Building? ClosestWith(Building bazaar, int resource) => resource > Building.FoodKinds
-            ? scene.Nearest(bazaar.Road, _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard && storage.StockOf(b, resource) >= Load))
-            : ClosestGranary(bazaar, granary => granary.GranaryStock(resource) >= Load);
-
-        /// <summary>Some house needs it to stay as it is or to evolve.</summary>
-        private bool IsWanted(Func<HouseModel, int> needed) =>
-            _city.Buildings().Any(b => b is { IsHouse: true, Population: > 0 } && needed(scene.Models.House(b.Level + 1)) > 0);
 
         private Figure? Start(int type, Building from, (int X, int Y) to, FigureAction action, int image)
         {
@@ -130,26 +125,45 @@ namespace Pharaoh.Core.Simulation
             }
             // The buyers of each bazaar have their days to leave. The first one takes turns with the recruiter.
             if (_city.CurrentDay % DaysBetweenBuyers != bazaar.Id % DaysBetweenBuyers) return;
-            if (bazaar.Recruiter == 0) bazaar.Recruiter = SendBuyer(bazaar);
-            if (bazaar.OtherBuyer == 0) bazaar.OtherBuyer = SendBuyer(bazaar);
+            if (bazaar.Recruiter == 0) bazaar.Recruiter = SendBuyer(bazaar, isForFood: true);
+            if (bazaar.OtherBuyer == 0) bazaar.OtherBuyer = SendBuyer(bazaar, isForFood: false);
         }
 
-        /// <summary>The number of the buyer that leaves, or zero.</summary>
-        private int SendBuyer(Building bazaar)
+        /// <summary>The number of the buyer that leaves, or zero. One goes for food, and the other for goods.</summary>
+        private int SendBuyer(Building bazaar, bool isForFood)
         {
-            var expected = _city.Figures().Where(f => f.Type == Buyer && f.Building == bazaar.Id).Select(f => Building.ResourceIn(f.Wanted)).ToHashSet();
-            var goods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) < EnoughFood);
-            goods = goods.Concat(Goods.Where(good => bazaar.BazaarStock(good.Resource) < LowStock && IsWanted(good.Needed)).Select(good => good.Resource));
-            // First what is missing, then what is about to be, and then more food.
-            foreach (int resource in goods.Where(r => _city.Accepts(bazaar, r) && !expected.Contains(r)).OrderBy(r => bazaar.BazaarStock(r) is var stock && stock == 0 ? 0 : stock < LowStock ? 1 : 2).ThenBy(bazaar.BazaarStock))
+            var sources = SourcesOf(bazaar, bazaar, isForFood);
+            int enough  = isForFood ? EnoughFood : EnoughGoods;
+            // First everything that is missing, and then what there is little of.
+            var items = sources.Keys.Where(r => bazaar.BazaarStock(r) == 0).Concat(sources.Keys.Where(r => bazaar.BazaarStock(r) > 0 && bazaar.BazaarStock(r) < enough)).Take(MostItems).ToArray();
+            if (items.Length == 0) return 0;
+            int first = items.MinBy(bazaar.BazaarStock);
+            if (isForFood && bazaar.BazaarStock(first) >= LowFood) first = items[^1];
+            if (Start(Buyer, bazaar, sources[first].Road, ToStore, BuyerImage) is not { } buyer) return 0;
+            buyer.Target = sources[first].Id;
+            for (int i = 0; i < MostItems; i++) buyer.SetWanted(i, i < items.Length ? Building.SlotOf(items[i]) : NoItem);
+            return buyer.Id;
+        }
+
+        /// <summary>The closest store to a building that has each of the things the bazaar takes.</summary>
+        private Dictionary<int, Building> SourcesOf(Building bazaar, Building from, bool areFoods)
+        {
+            var found = new Dictionary<int, Building>();
+            foreach (int resource in areFoods ? Enumerable.Range(1, Building.FoodKinds) : Goods.Select(good => good.Resource))
             {
-                if (ClosestWith(bazaar, resource) is not { } source) continue;
-                if (Start(Buyer, bazaar, source.Road, ToGranary, BuyerImage) is not { } buyer) return 0;
-                buyer.Target     = source.Id;
-                buyer.Wanted     = Building.SlotOf(resource);
-                return buyer.Id;
+                if (!areFoods)
+                {
+                    // Someone asked for it not long ago.
+                    if (bazaar.Demand(resource) <= 0) continue;
+                    bazaar.SetDemand(resource, bazaar.Demand(resource) - 1);
+                }
+                if (!_city.Accepts(bazaar, resource) || _city.Commerce.IsStockpiled(resource)) continue;
+                bool isImported = _city.Commerce.OrderOf(resource) is TradeOrder.Import or TradeOrder.ImportAsNeeded;
+                var stores = _city.Buildings().Where(b => (b.Type == BuildingCatalog.StorageYard && (!areFoods || isImported) || areFoods && b.Type == BuildingCatalog.Granary)
+                    && Math.Max(Math.Abs(b.X - from.X), Math.Abs(b.Y - from.Y)) < FarthestStore && storage.StockOf(b, resource) >= Load);
+                if (scene.Nearest(from.Road, stores) is { } store) found[resource] = store;
             }
-            return 0;
+            return found;
         }
 
         public void MoveBuyer(Figure buyer)
@@ -165,33 +179,80 @@ namespace Pharaoh.Core.Simulation
                 Walking.Animate(buyer, BuyerImage);
                 return;
             }
-            if (buyer.Action == ToGranary)
-            {
-                Buy(buyer);
-                if (walking.Head(buyer, bazaar.Road, onRoads: true))
-                {
-                    buyer.Action = ToBazaar;
-                    return;
-                }
-            }
-            else if (buyer.Bought > 0) bazaar.AddToBazaar(Building.ResourceIn(buyer.Wanted), buyer.Bought);
+            if (buyer.Action == ToStore && (BuyAt(buyer, bazaar) || buyer.HasBought && walking.Head(buyer, bazaar.Road, onRoads: true))) return;
             if (bazaar.OtherBuyer == buyer.Id) bazaar.OtherBuyer = 0;
             else bazaar.Recruiter = 0;
-            _city.DeleteFigure(buyer);
+            _city.DeleteFigure(buyer); // the boys leave what they have when they get there
         }
 
-        private void Buy(Figure buyer)
+        /// <summary>Takes what there is of what it wants, and goes to another store if something is missing. False to go back.</summary>
+        private bool BuyAt(Figure buyer, Building bazaar)
         {
-            var granary  = _city.Building(buyer.Target);
-            int resource = Building.ResourceIn(buyer.Wanted);
-            if (!granary.InUse) return;
-            if (resource > Building.FoodKinds)
+            var store = _city.Building(buyer.Target);
+            bool areFoods = false;
+            for (int i = 0; i < MostItems; i++)
             {
-                if (granary.Type == BuildingCatalog.StorageYard) buyer.Bought = storage.Take(granary, resource, MostGoods);
+                if (ItemOf(buyer, i) is not { } resource) continue;
+                areFoods |= resource <= Building.FoodKinds;
+                if (!Storage.Has(store) || !store.InUse || _city.Commerce.IsStockpiled(resource)) continue;
+                int missing = Missing(buyer, bazaar, i), most = resource <= Building.FoodKinds ? MostFoodLoads : MostGoodsLoads;
+                int loads   = missing < 1 ? 0 : Math.Min(Math.Min(storage.StockOf(store, resource) / Load, most), missing / Load + 1);
+                if (loads == 0) continue;
+                storage.Take(store, resource, loads * Load);
+                buyer.SetBought(i, buyer.Bought(i) + loads * Load);
+                SendBoys(buyer, resource, loads);
+            }
+            buyer.StoresVisited++;
+            if (buyer.StoresVisited < MostStores)
+            {
+                var sources = SourcesOf(bazaar, store, areFoods);
+                foreach (int i in Enumerable.Range(0, MostItems).Where(i => Missing(buyer, bazaar, i) >= Load).OrderByDescending(i => Missing(buyer, bazaar, i) / Load))
+                    if (sources.TryGetValue(ItemOf(buyer, i)!.Value, out var next) && next.Id != store.Id && walking.Head(buyer, next.Road, onRoads: true))
+                    {
+                        buyer.Target = next.Id;
+                        return true;
+                    }
+            }
+            buyer.Action = ToBazaar;
+            return false;
+        }
+
+        private static int? ItemOf(Figure buyer, int item) => buyer.Wanted(item) is >= 0 and < Building.StockKinds and var slot ? Building.ResourceIn(slot) : null;
+
+        /// <summary>How much more of one of its things the buyer wants.</summary>
+        private static int Missing(Figure buyer, Building bazaar, int item)
+        {
+            if (ItemOf(buyer, item) is not { } resource) return 0;
+            return (resource == Grain ? MostGrain : resource <= Building.FoodKinds ? EnoughFood : MostGoods) - bazaar.BazaarStock(resource) - buyer.Bought(item);
+        }
+
+        /// <summary>A line of boys behind the buyer, each with a load.</summary>
+        private void SendBoys(Figure buyer, int resource, int loads)
+        {
+            int ahead = buyer.Id;
+            for (int i = 0; i < loads && walking.Appear(Boy, buyer.At, FigureAction.Roaming) is { } boy; i++)
+            {
+                boy.Follows  = ahead;
+                boy.Carries  = (byte)Building.SlotOf(resource);
+                boy.Building = buyer.Building;
+                boy.Image    = BoyImage;
+                boy.IsHidden = true;
+                ahead        = boy.Id;
+            }
+        }
+
+        public void MoveBoy(Figure boy)
+        {
+            var ahead = _city.Figure(boy.Follows);
+            if (boy.Follows == 0 || !ahead.InUse || ahead.Type is not (Buyer or Boy) || ahead.Action == Combat.Dying)
+            {
+                var bazaar = _city.Building(boy.Building);
+                if (!ahead.InUse && bazaar is { InUse: true, Type: BuildingCatalog.Bazaar }) bazaar.AddToBazaar(Building.ResourceIn(boy.Carries), Load);
+                _city.DeleteFigure(boy);
                 return;
             }
-            if (granary.Type != BuildingCatalog.Granary) return;
-            buyer.Bought = storage.Take(granary, resource, Math.Min(granary.GranaryStock(resource), MostBought) / Load * Load);
+            if (walking.Trail(boy, ahead.Previous)) Walking.Animate(boy, BoyImage);
+            boy.IsHidden = boy.At == boy.Source || ahead.IsHidden;
         }
 
         public void MoveTrader(Figure trader)
@@ -213,23 +274,29 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        /// <summary>The house stocks as many kinds of food as the next level needs, enough for two months.</summary>
+        /// <summary>
+        /// The house buys one kind of food more than the next level needs, and goods for two months. It takes some food
+        /// each time, and of what is not grain or fish only half of that.
+        /// </summary>
         private void Sell(Building bazaar, Building house)
         {
-            int kinds = scene.Models.House(house.Level + 1).Foods, most = StockPerPerson * Math.Max(house.HighestPopulation, house.Population);
-            var foods = Enumerable.Range(1, Building.FoodKinds).Where(food => bazaar.BazaarStock(food) > 0)
-                .OrderByDescending(food => house.FoodStock(food) > 0).ThenByDescending(bazaar.BazaarStock).Take(kinds);
-            foreach (int food in foods.ToArray())
+            var model = scene.Models.House(house.Level + 1);
+            int kinds = model.Foods is > 0 and < MostKinds ? model.Foods + 1 : model.Foods;
+            for (int food = 1; food <= Building.FoodKinds && kinds > 0; food++)
             {
-                int sold = Math.Min(most - house.FoodStock(food), bazaar.BazaarStock(food));
-                if (sold <= 0) continue;
+                int stock = bazaar.BazaarStock(food), wanted = Math.Min(StockPerPerson * house.Population - house.FoodStock(food), BoughtPerPerson * house.Population);
+                if (stock <= 0 || wanted <= 0) continue;
+                bool isWhole = food is Grain or Fish;
+                int sold = Math.Min(stock, isWhole ? wanted : wanted / 2);
                 bazaar.AddToBazaar(food, -sold);
                 house.AddFood(food, sold);
+                kinds--;
             }
             foreach (var (resource, needed) in Goods)
             {
-                if (needed(scene.Models.House(house.Level + 1)) == 0) continue;
-                int sold = Math.Min(GoodsPerCell * house.Size * house.Size - house.GoodStock(resource), bazaar.BazaarStock(resource));
+                if (needed(model) > 0) bazaar.SetDemand(resource, TimesAsked);
+                int most = MonthsOfGoods * needed(model) * (house.Size > 1 ? PlotsOfLarge : 1);
+                int sold = Math.Min(most - house.GoodStock(resource), bazaar.BazaarStock(resource));
                 if (sold <= 0) continue;
                 bazaar.AddToBazaar(resource, -sold);
                 house.SetGoodStock(resource, house.GoodStock(resource) + sold);
@@ -237,14 +304,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>
-        /// A month of meals: four people eat one unit, split between the kinds the house needs. Some of the goods
-        /// run out at the same time.
+        /// A month of meals: four people eat one unit, split between the kinds the house needs.
         /// </summary>
         public void Eat()
         {
             foreach (var house in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
-                UseGoods(house);
                 int kinds = scene.Models.House(house.Level).Foods;
                 if (kinds == 0) continue;
                 int each = house.Population / PeoplePerMeal / kinds;
@@ -260,10 +325,18 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private void UseGoods(Building house)
+        /// <summary>
+        /// Goods run out twice a month: the larger houses use what the table says each time, and a plot only one, in the first.
+        /// </summary>
+        public void UseGoods(bool isFirst)
         {
-            foreach (var (resource, needed) in Goods)
-                if (needed(scene.Models.House(house.Level)) > 0) house.SetGoodStock(resource, Math.Max(0, house.GoodStock(resource) - house.Size));
+            foreach (var house in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
+                foreach (var (resource, needed) in Goods)
+                {
+                    int used = needed(scene.Models.House(house.Level));
+                    if (house.Size == 1) used = isFirst ? Math.Min(used, 1) : 0;
+                    if (used > 0) house.SetGoodStock(resource, Math.Max(0, house.GoodStock(resource) - used));
+                }
         }
     }
 }

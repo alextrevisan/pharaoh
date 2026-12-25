@@ -1092,6 +1092,37 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void OneBuyerBringsManyGoodsWithBoysBehind()
+    {
+        const int beer = Building.Beer, pottery = Building.Pottery, linen = Building.Linen;
+        var (city, life, construction) = Village();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 16));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Bazaar, 21, 24));
+        var yards   = city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray();
+        var bazaar  = city.Buildings().Single(b => b.Type == BuildingCatalog.Bazaar);
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        Pass(life, 20);
+        storage.Add(yards[0], beer, 300);
+        storage.Add(yards[1], pottery, 800);
+        storage.Add(yards[1], linen, 800); // nobody asked for it
+        bazaar.SetDemand(beer, 10);
+        bazaar.SetDemand(pottery, 10);
+
+        int most = 0;
+        for (int i = 0; i < 24 * SavedCity.StepsPerDay && bazaar.BazaarStock(beer) * bazaar.BazaarStock(pottery) == 0; i++)
+        {
+            life.Advance();
+            most = Math.Max(most, city.Figures().Count(f => f.Type == Food.Boy));
+            Assert.True(city.Figures().Count(f => f.Type == Food.Buyer) <= 1);
+        }
+        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        Assert.Equal((300, 400, 0), (bazaar.BazaarStock(beer), bazaar.BazaarStock(pottery), bazaar.BazaarStock(linen)));
+        Assert.Equal((7, 0), (most, city.Figures().Count(f => f.Type == Food.Boy)));
+        Assert.Equal((0, 400, 800), (storage.StockOf(yards[0], beer), storage.StockOf(yards[1], pottery), storage.StockOf(yards[1], linen)));
+    }
+
+    [Fact]
     public void GranariesAndBazaarsFollowTheirOrders()
     {
         const int figs = 6, pottery = 13;

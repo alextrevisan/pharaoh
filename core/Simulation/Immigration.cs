@@ -8,7 +8,7 @@ namespace Pharaoh.Core.Simulation
     /// People arriving to occupy the plots or leaving a city they dislike, and the plots and houses themselves. Some rules were measured in saved
     /// games of the original.
     /// </summary>
-    internal class Immigration(CityScene scene, Walking walking)
+    internal class Immigration(CityScene scene, Walking walking, HouseGrowth growth)
     {
         private const int DaysToVanish = 5;
 
@@ -24,14 +24,6 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The line of a warning about people who come or leave.</summary>
         public event Action<int>? Warned;
-
-        public void CreateLot(int x, int y)
-        {
-            if (_city.NewBuilding() is not { } lot) return;
-            lot.Create(Building.FirstHouse, x, y, 1, _map);
-            lot.HouseSize = 1;
-            _city.SetBuildingAt(x, y, lot.Id);
-        }
 
         public void UpdateHouses()
         {
@@ -49,7 +41,7 @@ namespace Pharaoh.Core.Simulation
         public void MergeHouses()
         {
             foreach (var house in _city.Buildings().Where(b => b.IsHouse).ToArray())
-                if (house.InUse && house.Population > 0) Merge(house); // a neighbor may have just merged it into itself
+                if (house.InUse && house.Population > 0) growth.Merge(house); // a neighbor may have just merged it into itself
         }
 
         private void FindRoad(Building house, int[,] distances)
@@ -68,33 +60,6 @@ namespace Pharaoh.Core.Simulation
             scene.Remove(lot);
             scene.SetCell(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell,
                 _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
-        }
-
-        /// <summary>Merges into a single 2x2 an inhabited house and three neighbors of the same level.</summary>
-        private void Merge(Building house)
-        {
-            if (house.Size != 1 || (_map.RandomAt(house.X, house.Y) & 7) >= 5) return;
-
-            var others = new[] { (1, 0), (0, 1), (1, 1) }
-                .Select(side => (X: house.X + side.Item1, Y: house.Y + side.Item2))
-                .Select(at => _map.Contains(at.X, at.Y) ? _city.BuildingAt(at.X, at.Y) : 0)
-                .Where(id => id != 0).Select(_city.Building)
-                .Where(other => other.IsHouse && other.Size == 1 && other.Type == house.Type).ToArray();
-            if (others.Length != 3) return;
-
-            foreach (var other in others)
-            {
-                house.Population += other.Population;
-                other.Population  = 0; // nobody left
-                scene.Remove(other);
-            }
-            house.Size     = house.HouseSize = 2;
-            house.IsMerged = true;
-            house.Room     = Math.Max(0, Capacity(house) - house.Population);
-            house.HighestPopulation = Math.Max(house.HighestPopulation, house.Population);
-            for (int y = 0; y < 2; y++)
-                for (int x = 0; x < 2; x++) _city.SetBuildingAt(house.X + x, house.Y + y, house.Id);
-            scene.ShowHouse(house);
         }
 
         /// <summary>How many come and leave today, by how people feel. Nobody comes just after others left, nor the other way around.</summary>
@@ -209,7 +174,7 @@ namespace Pharaoh.Core.Simulation
             for (int y = house.Y; y < house.Y + size; y++)
                 for (int x = house.X; x < house.X + size; x++)
                 {
-                    if ((x, y) != (house.X, house.Y)) CreateLot(x, y);
+                    if ((x, y) != (house.X, house.Y)) growth.Create(x, y);
                     scene.SetCell((x, y), new CityCell(_map.NumberOf(Construction.Lot), CityMap.SingleCell, _map.TerrainAt(x, y)));
                 }
         }
