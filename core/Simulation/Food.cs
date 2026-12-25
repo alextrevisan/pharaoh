@@ -108,15 +108,6 @@ namespace Pharaoh.Core.Simulation
 
         public const int GranaryCapacity = 3200;
 
-        private const int MostPiles = 8, FirstPile = 600, NextPiles = 400;
-
-        /// <summary>The food of each pile that a granary shows. There is no place for more than eight, and the last foods may not show.</summary>
-        public static IReadOnlyList<int> PilesIn(Building granary) =>
-            Enumerable.Range(1, Building.FoodKinds).SelectMany(food => Enumerable.Repeat(food, PilesOf(granary.GranaryStock(food)))).Take(MostPiles).ToArray();
-
-        private static int PilesOf(int stock) =>
-            stock <= 0 ? 0 : Math.Min(MostPiles, 1 + (Math.Max(0, stock - FirstPile) + NextPiles - 1) / NextPiles);
-
         private void SendFrom(Building bazaar)
         {
             if (Pace.Bazaar.DaysFor(bazaar.Workers * 100 / scene.Models[bazaar.Type].Employees) is not { } days) return;

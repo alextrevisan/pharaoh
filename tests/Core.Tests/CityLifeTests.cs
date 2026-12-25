@@ -220,7 +220,25 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Granary, 21, 6));
         var granary = city.Buildings().Single(b => b.Type == BuildingCatalog.Granary);
         for (int i = 0; i < stocks.Length; i += 2) granary.AddToGranary(stocks[i], stocks[i + 1]);
-        Assert.Equal(piles, Assert.Single(life.VisiblePiles()).Foods);
+        Assert.Equal(piles.Select(food => 2286 + food), life.VisiblePiles().SelectMany(shown => shown.Piles).Select(pile => pile.Image));
+    }
+
+    /// <summary>What a workplace shows changes with each load that it has, up to the last image.</summary>
+    [Theory]
+    [InlineData(BuildingCatalog.Potter, 0, 0)]
+    [InlineData(BuildingCatalog.Potter, 50, 0, 1500)]
+    [InlineData(BuildingCatalog.Potter, 200, 0, 1501)]
+    [InlineData(BuildingCatalog.Potter, 500, 0, 1501)]
+    [InlineData(BuildingCatalog.HuntingLodge, 300, 0, 1493)]
+    [InlineData(BuildingCatalog.Brickworks, 100, 200, 1497, 1500)]
+    [InlineData(BuildingCatalog.Recruiter, 0, 100, 1529)]
+    public void WorkplacesShowTheirGoods(int type, int goods, int others, params int[] images)
+    {
+        var (city, _, _) = Village();
+        var workplace = city.NewBuilding()!.Value;
+        workplace.Create(type, 21, 6, 2, city.Map);
+        (workplace.Goods, workplace.OtherGoods) = (goods, others);
+        Assert.Equal(images, Piles.Of(workplace).Select(pile => pile.Image));
     }
 
     /// <summary>Someone from the conservatory plays all the way to the stage, and whoever walks past houses finds workers for the place they left.</summary>

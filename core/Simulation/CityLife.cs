@@ -424,13 +424,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How many steps of a monument are under what the cell shows.</summary>
         public static int StepsUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.StepsUnder(city.Building(id)) : 0;
 
-        /// <summary>The foods of the piles in each granary, at the cell that shows its image.</summary>
-        public IEnumerable<((int X, int Y) At, IReadOnlyList<int> Foods)> VisiblePiles() =>
+        /// <summary>The piles of goods of each building that shows them, at the cell that has its image.</summary>
+        public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
             from building in _city.Buildings()
-            where building is { InUse: true, Type: BuildingCatalog.Granary }
+            where building.InUse
+            let piles = Piles.Of(building)
+            where piles.Count > 0
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y)
-            select (at, Food.PilesIn(building));
+            select (at, piles);
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> MovingImages() =>
