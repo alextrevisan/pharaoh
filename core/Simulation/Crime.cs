@@ -63,9 +63,23 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>Thieves leave the houses with the highest risk, however low it is.</summary>
+        public void Break(int thieves)
+        {
+            for (int i = 0; i < thieves; i++)
+            {
+                var worst = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0, CrimeRisk: > 0 } && !HasThief(b))
+                    .OrderByDescending(b => b.CrimeRisk).Select(b => (Building?)b).FirstOrDefault();
+                if (worst is not { } house) return;
+                SendThief(house);
+            }
+        }
+
+        private bool HasThief(Building house) => house.Walker != 0 && _city.Figures().Any(f => f.Id == house.Walker && f.Type == Thief && f.Building == house.Id);
+
         private void SendThief(Building house)
         {
-            if (house.Walker != 0 && _city.Figures().Any(f => f.Id == house.Walker && f.Type == Thief && f.Building == house.Id)) return;
+            if (HasThief(house)) return;
             house.Walker = 0;
             if (Paths.ClosestRoad(scene.Map, house.X, house.Y, house.Size, DoorReach) is not { } road
                 || walking.Appear(Thief, road, FigureAction.Waiting) is not { } thief) return;

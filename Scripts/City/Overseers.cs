@@ -17,7 +17,7 @@ public abstract partial class OverseerReport : Control
 public partial class Overseers : Control
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
-	public const int Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10;
+	public const int Workers = 0, Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
 	private const int Menu = 4, Tips = 68; // text sections
@@ -36,7 +36,7 @@ public partial class Overseers : Control
 	private CityLife _life;
 	private TextureButton[] _tabs;
 
-	public static bool IsReady(int overseer) => overseer is Political or Ratings or Commerce or Temples or Treasury;
+	public static bool IsReady(int overseer) => overseer is Workers or Political or Ratings or Commerce or Temples or Treasury;
 
 	/// <summary>The missions that ask for no rating do not have its overseer, and trade may come with a lesson.</summary>
 	public static bool IsIn(int overseer, SavedCity city) => overseer == Commerce ? city.Permissions.CanTrade : overseer != Ratings

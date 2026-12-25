@@ -72,4 +72,21 @@ public class SavedCityTests
         Assert.Null(SavedCity.StartMission("/does/not/exist.pak", 0));
         Assert.Null(SavedCity.StartMap("/does/not/exist.map", "/does/not/exist.pak"));
     }
+
+    [Fact]
+    public void PrioritiesMakeRoomForEachOther()
+    {
+        var city = City(-300, 5);
+        city.SetPriority(Sector.Food, 1);
+        city.SetPriority(Sector.Religion, 1);
+        city.SetPriority(Sector.Military, 3);
+        Assert.Equal((2, 1, 3, 0), Priorities());
+        city.SetPriority(Sector.Religion, 3);
+        Assert.Equal((1, 3, 2, 0), Priorities());
+        city.SetPriority(Sector.Food, 0);
+        Assert.Equal((0, 2, 1, 0), Priorities());
+
+        (int, int, int, int) Priorities() =>
+            (city.PriorityOf(Sector.Food), city.PriorityOf(Sector.Religion), city.PriorityOf(Sector.Military), city.PriorityOf(Sector.Health));
+    }
 }

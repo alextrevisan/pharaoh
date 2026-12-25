@@ -9,10 +9,14 @@ namespace Pharaoh.Core.GameData
     {
         None, Request, Invasion, Earthquake, SeaTradeProblem = 6, LandTradeProblem, WagesRise, WagesFall, BadWater, MineCollapse, ClayPitFlood,
         DemandRises, DemandFalls, PriceRises, PriceFalls, KingdomRises, KingdomFalls, CityStatus, Message, FailedFlood, PerfectFlood, Gift,
+        CrimeWave = 28,
     }
 
     /// <summary>When an event happens. The copies are of events that only happen because of others.</summary>
     public enum EventTrigger { Once, OnlyByEvent, Recurring, Spent = 4, RequestCopy = 8, Copy = 12, KingdomFavor = 16 }
+
+    /// <summary>What the messages that change nothing are about.</summary>
+    public enum MessageKind { CitySaved, BattleWon, BattleLost, Acknowledgement }
 
     public enum CityChange { Falls, Conquered, NewRoute, LostRoute, Siege }
 
@@ -41,6 +45,7 @@ namespace Pharaoh.Core.GameData
         public int Months     => Get(MonthsAt);
         public bool IsFromPharaoh => Record[FromPharaohAt] != 0;
         public CityChange Change  => (CityChange)Record[SubtypeAt];
+        public MessageKind Message => (MessageKind)Record[SubtypeAt];
         public RequestKind Request => (RequestKind)Record[SubtypeAt];
 
         public int OnCompleted => Get(CompletedAt);

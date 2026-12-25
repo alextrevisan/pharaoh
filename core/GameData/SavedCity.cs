@@ -42,6 +42,8 @@ namespace Pharaoh.Core.GameData
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
         // Each sector: workers needed and employed, houses found, buildings and priority.
+        public const int Sectors = 9;
+        private const int HighestWages = 100;
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // How many people there are of each age.
         private const int AgesAt = 28572, Ages = 100, OldestArrival = 50;
@@ -126,6 +128,17 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>How people feel, from 0 to 100.</summary>
         public int Mood => this[PeopleFact.Mood];
+
+        private const int SeaRoutesAt = 36436, SeaDelayAt = 36440;
+
+        /// <summary>Days until the traders come again, after a storm or the like stopped them.</summary>
+        internal int TradeDelay(bool isBySea) => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaDelayAt : SeaDelayAt + 2));
+        internal void SetTradeDelay(bool isBySea, int days) =>
+            BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaDelayAt : SeaDelayAt + 2), (short)days);
+
+        /// <summary>The open routes, which the saved game keeps counted.</summary>
+        internal void SetOpenRoutes(bool isBySea, int count) =>
+            BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaRoutesAt : SeaRoutesAt + 2), (short)count);
 
         /// <summary>Those who live in huts only change their mood every other time.</summary>
         internal bool IsTimeForSlums { get => File[CityData][SlumsAt] != 0; set => File[CityData][SlumsAt] = value ? (byte)1 : (byte)0; }
@@ -560,7 +573,29 @@ namespace Pharaoh.Core.GameData
             Enumerable.Range(youngest, oldest - youngest + 1).Sum(PeopleAged);
 
         /// <summary>From 1, served first, to 9; 0 if the player did not choose.</summary>
-        internal int PriorityOf(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 16);
+        public int PriorityOf(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 16);
+
+        /// <summary>Puts a sector at that place, or at none if it is zero. The others make room and leave no gaps.</summary>
+        internal void SetPriority(Sector sector, int priority)
+        {
+            int before = PriorityOf(sector);
+            if (priority == before) return;
+            // It goes after the one that has the place now if it comes from an earlier one.
+            int side  = before == 0 || priority < before ? -1 : 1;
+            var order = Enumerable.Range(0, Sectors).Select(each => (Sector)each)
+                .Select(each => (Sector: each, Priority: each == sector ? priority : PriorityOf(each)))
+                .Where(each => each.Priority > 0)
+                .OrderBy(each => each.Priority).ThenBy(each => each.Sector == sector ? side : 0).Select(each => each.Sector).ToList();
+            for (int i = 0; i < Sectors; i++) Set(CityData, SectorsAt + i * SectorSize + 16, order.IndexOf((Sector)i) + 1);
+        }
+
+        public int NeededIn(Sector sector)   => Get(CityData, SectorsAt + (int)sector * SectorSize);
+        public int EmployedIn(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 4);
+
+        /// <summary>What ten workers get in a year.</summary>
+        public int Wages { get => this[PeopleFact.Wages]; set => this[PeopleFact.Wages] = Math.Clamp(value, 0, HighestWages); }
+        /// <summary>What they get in the rest of the kingdom.</summary>
+        public int UsualWages => this[PeopleFact.UsualWages];
 
         internal void SetSector(Sector sector, int needed, int employed, int houses, int buildings)
         {
@@ -588,6 +623,7 @@ namespace Pharaoh.Core.GameData
         public int Employed  => Get(CityData, EmployedAt);
         /// <summary>Workers that the open buildings still lack.</summary>
         public int MissingWorkers => Get(CityData, EmployedAt + 16);
+        public int Unemployed => Get(CityData, EmployedAt + 4);
         /// <summary>Percentage of the workforce.</summary>
         public int Unemployment  => Get(CityData, EmployedAt + 8);
         public int WorkersNeeded => Get(CityData, EmployedAt + 16);
@@ -702,6 +738,7 @@ namespace Pharaoh.Core.GameData
     internal enum PeopleFact
     {
         Mood = 18920, LastMood = 36624, Complaint = 36632, Wages = 30176, UsualWages = 30180,
+        WagesThisYear = 36532, WagesLastYear = 36736,
         FewLeaving = 28872, FewComing = 28876, Refused = 28928, Flow = 28932, DaysToLeave = 28940, DaysToCome = 28944,
     }
 

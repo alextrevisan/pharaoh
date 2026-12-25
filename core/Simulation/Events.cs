@@ -19,7 +19,7 @@ namespace Pharaoh.Core.Simulation
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
     /// what the others trade and of the standing in the kingdom. Once a month.
     /// </summary>
-    internal class Events(CityScene scene, Storage storage, Ratings ratings, EventReasons? reasons)
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, EventReasons? reasons)
     {
         private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
         private const int LongestTravel = 4; // in months, of what is sent
@@ -27,7 +27,15 @@ namespace Pharaoh.Core.Simulation
         private const int LongestChain = 8;
         private const int Completed = 0, Refused = 1, TooLate = 2;
         private const int GiftCause = 51, GiftEffect = 35, FirstRequestCause = 8, FirstRequestEffect = 2;
+        private const int LowestWages = 5, HighestWages = 45;
+        private const int DaysOfStorm = 48;
+        private const int LeastFloodChange = 3, MostFloodChange = 10, FloodChange = 10;
+        private const int Desert = 2;
+        private const int FloodedPit = 271, WaveOfCrime = 491; // messages
         private const string Because = "A", ByTheWay = "B", Although = "C";
+
+        // How much health bad water takes from a city that has more than so much of it.
+        private static readonly (int Health, int Loss)[] BadWaterHarm = [(80, 50), (60, 40), (-1, 25)];
 
         private static readonly string[] RequestNames = ["general_request", "", "", "great_festival", "project", "famine", "threat"];
         // As in the table of reasons, which has the requests that may be answered with goods one after the other.
@@ -41,6 +49,8 @@ namespace Pharaoh.Core.Simulation
         private EventList List => _city.Events;
 
         public event Action<EventNews>? Told;
+        /// <summary>The number of a message of the game that tells what happened, instead of the phrases about events.</summary>
+        public event Action<int>? Announced;
         /// <summary>There is enough to answer a request that could not be answered before.</summary>
         public event Action<ScenarioEvent>? Ready;
 
@@ -108,6 +118,34 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case EventKind.PriceRises or EventKind.PriceFalls:
                     ChangePrice(each);
+                    break;
+                case EventKind.SeaTradeProblem or EventKind.LandTradeProblem:
+                    StopTrade(each);
+                    break;
+                case EventKind.WagesRise or EventKind.WagesFall:
+                    ChangeWages(each);
+                    break;
+                case EventKind.BadWater:
+                    _city.Health = Math.Max(0, _city.Health - BadWaterHarm.First(harm => _city.Health > harm.Health).Loss);
+                    Tell(each);
+                    break;
+                case EventKind.MineCollapse:
+                    if (LoseOne(BuildingCatalog.GoldMine)) Tell(each);
+                    break;
+                case EventKind.ClayPitFlood:
+                    if (LoseOne(BuildingCatalog.ClayPit)) Announced?.Invoke(FloodedPit);
+                    break;
+                case EventKind.FailedFlood or EventKind.PerfectFlood:
+                    int change = scene.Random.Next(LeastFloodChange, MostFloodChange + 1) * FloodChange;
+                    flood.Improve(each.Kind == EventKind.PerfectFlood ? change : -change);
+                    Tell(each);
+                    break;
+                case EventKind.CrimeWave:
+                    crime.Break(each.Amount);
+                    Announced?.Invoke(WaveOfCrime);
+                    break;
+                case EventKind.Message:
+                    Tell(each);
                     break;
                 case EventKind.CityStatus:
                     ChangeCity(each);
@@ -362,13 +400,40 @@ namespace Pharaoh.Core.Simulation
             Tell(each);
         }
 
+        // ---- Misfortunes
+
+        /// <summary>Traders stop coming, if there were any.</summary>
+        private void StopTrade(ScenarioEvent each)
+        {
+            bool isBySea = each.Kind == EventKind.SeaTradeProblem;
+            if (!_city.Commerce.Partners.Any(city => city.IsOpen && city.IsBySea == isBySea)) return;
+            _city.SetTradeDelay(isBySea, DaysOfStorm);
+            Tell(each);
+        }
+
+        private void ChangeWages(ScenarioEvent each)
+        {
+            int next = _city.UsualWages + (each.Kind == EventKind.WagesRise ? each.Amount : -each.Amount);
+            if (each.Kind == EventKind.WagesRise ? next > HighestWages : next < LowestWages) return;
+            _city[PeopleFact.UsualWages] = next;
+            Tell(each);
+        }
+
+        /// <summary>The first building of a type falls. False if there is none.</summary>
+        private bool LoseOne(int type)
+        {
+            if (_city.Buildings().Where(b => b.InUse && b.Type == type).Select(b => (Building?)b).FirstOrDefault() is not { } building) return false;
+            fires.Raze(building);
+            return true;
+        }
+
         // ---- News
 
         private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, each.MonthsLeft, CityOf(each)?.Name ?? -1);
 
         private static string SideOf(ScenarioEvent each) => each.IsFromPharaoh ? "_P" : "_C";
 
-        private static Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
+        private Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
         {
             EventKind.Request      => RequestPhrase(each),
             EventKind.Gift         => new Phrase("gift", SideOf(each), GiftCause, GiftEffect),
@@ -378,6 +443,21 @@ namespace Pharaoh.Core.Simulation
             EventKind.DemandFalls  => new Phrase("demand_change", "_D", 38, 22),
             EventKind.PriceRises   => new Phrase("price_change", "_I", 39, 23),
             EventKind.PriceFalls   => new Phrase("price_change", "_D", 40, 24),
+            EventKind.SeaTradeProblem  => new Phrase("stormy_seas", "", 44, 29),
+            EventKind.LandTradeProblem => new Phrase(_city.Scenario.Climate == Desert ? "sandstorm" : "landslide", "", 45, 30),
+            EventKind.WagesRise        => new Phrase("wage_change", "_I", 41, 25),
+            EventKind.WagesFall        => new Phrase("wage_change", "_D", 42, 26),
+            EventKind.BadWater         => new Phrase("bad_water", "", 46, 31),
+            EventKind.MineCollapse     => new Phrase("goldmine_cavein", "", 47, 32),
+            EventKind.FailedFlood      => new Phrase("flood_fails", "", 48, 33),
+            EventKind.PerfectFlood     => new Phrase("perfect_flood", "", 49, 34),
+            EventKind.Message          => each.Message switch
+            {
+                MessageKind.CitySaved  => new Phrase("eg_city_saved", "", 28, 12),
+                MessageKind.BattleWon  => new Phrase("battle_won", "", 29, 13),
+                MessageKind.BattleLost => new Phrase("battle_lost", "", 30, 14),
+                _                      => new Phrase("acknowledgement", "", 31, 15),
+            },
             EventKind.CityStatus   => each.Change switch
             {
                 CityChange.Falls     => new Phrase("eg_city_falls", "", 23, 7),

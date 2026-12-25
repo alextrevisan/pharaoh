@@ -28,13 +28,14 @@ public class EventsTests
         _city.Funds   = 1000;
 
         var scene = new CityScene(_city, Models, new Random(1));
+        var walking = new Walking(scene);
         _storage = new Storage(scene);
         _yard    = _city.NewBuilding()!.Value;
         _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
         _storage.Build(_yard);
         var yard = _yard;
         yard.Workers = 6;
-        _events = new Events(scene, _storage, new Ratings(scene, new Finance(scene)), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
+        _events = new Events(scene, _storage, new Ratings(scene, new Finance(scene)), new Fires(scene, walking), new Flood(scene), new Crime(scene, walking, 2), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
         _events.Told += _news.Add;
     }
 
@@ -279,5 +280,91 @@ public class EventsTests
             { ["greeting"] = "O", ["name"] = "Kiya", ["reason"] = "now", ["city"] = "Nekhen" }));
         Assert.Equal("O Kiya, go to Nekhen.", EventPhrases.Fill(phrases["route_text"], new Dictionary<string, string>
             { ["greeting"] = "O", ["name"] = "Kiya", ["city"] = "Nekhen" }));
+    }
+
+    [Fact]
+    public void StormsStopTheTradersForAWhile()
+    {
+        Add(EventKind.SeaTradeProblem, 1);
+        Add(EventKind.LandTradeProblem, 2);
+        PassMonths(1);
+        Assert.Empty(_news); // no route goes by sea
+        PassMonths(1);
+        Assert.Equal("landslide_title", _news.Single().Title);
+        Assert.Equal((0, 48), (_city.TradeDelay(isBySea: true), _city.TradeDelay(isBySea: false)));
+    }
+
+    [Fact]
+    public void TheWagesOfTheKingdomChangeWithinLimits()
+    {
+        _city[PeopleFact.UsualWages] = 30;
+        Add(EventKind.WagesRise, 1, (Amount, 10));
+        Add(EventKind.WagesRise, 2, (Amount, 6)); // too much
+        Add(EventKind.WagesFall, 3, (Amount, 4));
+        PassMonths(2);
+        Assert.Equal((40, "wage_change_title_I"), (_city.UsualWages, _news.Single().Title));
+        PassMonths(1);
+        Assert.Equal((36, "wage_change_title_D"), (_city.UsualWages, _news.Last().Title));
+    }
+
+    [Theory]
+    [InlineData(90, 40)]
+    [InlineData(80, 40)]
+    [InlineData(60, 35)]
+    [InlineData(10, 0)]
+    public void BadWaterHarmsTheHealthiestTheMost(int before, int after)
+    {
+        _city.Health = before;
+        Add(EventKind.BadWater, 1);
+        PassMonths(1);
+        Assert.Equal((after, "bad_water_title"), (_city.Health, _news.Single().Title));
+    }
+
+    [Fact]
+    public void AMineFallsIfThereIsOne()
+    {
+        var mine = _city.NewBuilding()!.Value;
+        mine.Create(BuildingCatalog.GoldMine, 5, 5, 2, _city.Map);
+        Add(EventKind.MineCollapse, 1);
+        Add(EventKind.MineCollapse, 2);
+        PassMonths(2);
+        Assert.False(_city.Building(mine.Id).InUse);
+        Assert.Equal("goldmine_cavein_title", _news.Single().Title);
+    }
+
+    [Fact]
+    public void AFloodedPitHasAMessageOfItsOwn()
+    {
+        var pit = _city.NewBuilding()!.Value;
+        pit.Create(BuildingCatalog.ClayPit, 5, 5, 2, _city.Map);
+        List<int> messages = [];
+        _events.Announced += messages.Add;
+        Add(EventKind.ClayPitFlood, 1);
+        PassMonths(1);
+        Assert.False(_city.Building(pit.Id).InUse);
+        Assert.Equal([271], messages);
+        Assert.Empty(_news);
+    }
+
+    [Fact]
+    public void FloodsTurnOutBetterOrWorse()
+    {
+        _city.SetRiver(River.NextCopy, 50);
+        Add(EventKind.FailedFlood, 1);
+        Add(EventKind.PerfectFlood, 2);
+        PassMonths(1);
+        int worse = _city.River(River.NextCopy);
+        Assert.InRange(worse, 0, 20);
+        PassMonths(1);
+        Assert.InRange(_city.River(River.NextCopy), worse + 30, 100);
+        Assert.Equal(["flood_fails_title", "perfect_flood_title"], _news.Select(news => news.Title));
+    }
+
+    [Fact]
+    public void SomeEventsOnlyTell()
+    {
+        Add(EventKind.Message, 1, (Subtype, (int)MessageKind.BattleLost));
+        PassMonths(1);
+        Assert.Equal("battle_lost_initial_announcement", _news.Single().Text);
     }
 }

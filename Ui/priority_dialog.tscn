@@ -1,0 +1,224 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/PriorityDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="PriorityDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 176.0
+offset_right = 480.0
+offset_bottom = 320.0
+
+[node name="Title" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 7.0
+offset_right = 320.0
+offset_bottom = 37.0
+theme_type_variation = &"TitleLabel"
+text = "Priority level"
+horizontal_alignment = 1
+
+[node name="Levels" type="HBoxContainer" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 18.0
+offset_top = 45.0
+offset_right = 301.0
+offset_bottom = 72.0
+theme_override_constants/separation = 5
+
+[node name="Level1" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level2" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level3" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level4" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "4"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level5" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level5"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level6" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level6"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "6"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level7" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level7"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "7"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level8" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level8"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "8"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level9" type="Button" parent="Panel/Levels"]
+custom_minimum_size = Vector2(27, 27)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+
+[node name="Number" type="Label" parent="Panel/Levels/Level9"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 7.0
+theme_type_variation = &"TitleLabel"
+text = "9"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="None" type="Button" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 80.0
+offset_right = 300.0
+offset_bottom = 105.0
+focus_mode = 0
+theme_type_variation = &"BoxButton"
+text = "No priority"
+
+[node name="Hint" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 118.0
+offset_right = 320.0
+offset_bottom = 138.0
+theme_type_variation = &"DarkLabel"
+text = "Right-click to continue"
+horizontal_alignment = 1
+

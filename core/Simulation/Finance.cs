@@ -10,8 +10,6 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Finance(CityScene scene)
     {
-        // For each ten workers in a year.
-        private const int Wages = 30;
         // The rate applies to half of what the table says.
         private const int TaxedPart = 2;
         private const int FirstNobleLevel = 14;
@@ -26,10 +24,17 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The last year ended in debt, so no tribute was paid.</summary>
         public bool IsTributeMissing => _city.Accounts.BalanceLastYear <= 0;
 
+        /// <summary>What the workers get each month. The wages are for ten of them in a year.</summary>
+        private int Payroll => _city.Employed * _city.Wages / 10 / SavedCity.MonthsPerYear;
+
+        /// <summary>What the year costs if the wages and the workers stay as they are.</summary>
+        public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (SavedCity.MonthsPerYear - _city.CurrentMonth) * Payroll;
+
         public void TurnMonth()
         {
             CollectTaxes();
-            Spend(Entry.Wages, _city.Employed * Wages / 10 / SavedCity.MonthsPerYear);
+            Spend(Entry.Wages, Payroll);
+            _city[PeopleFact.WagesThisYear] += _city.Wages;
             if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * _city.Scenario.InterestRate / 100 / SavedCity.MonthsPerYear);
         }
 
@@ -71,6 +76,8 @@ namespace Pharaoh.Core.Simulation
         {
             var accounts = _city.Accounts;
             accounts.TurnYear();
+            _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
+            _city[PeopleFact.WagesThisYear] = 0;
             if (_city.Funds > 0)
             {
                 int profit = accounts.IncomeLastYear - accounts.SpentLastYear;

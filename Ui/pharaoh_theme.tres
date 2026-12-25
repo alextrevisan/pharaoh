@@ -238,12 +238,45 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.42, 0.1, 0.03, 1)
 
+[sub_resource type="StyleBoxFlat" id="box"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="box_hover"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="box_disabled"]
+bg_color = Color(0.27, 0.27, 0.27, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
 BaseButton/sounds/pressed_sound = ExtResource("click")
 BlueLabel/base_type = &"Label"
 BlueLabel/fonts/font = ExtResource("font_blue")
+BoxButton/base_type = &"Button"
+BoxButton/colors/font_disabled_color = Color(0.25, 0.25, 0.25, 1)
+BoxButton/fonts/font = ExtResource("font_dark")
+BoxButton/styles/disabled = SubResource("box_disabled")
+BoxButton/styles/focus = SubResource("empty")
+BoxButton/styles/hover = SubResource("box_hover")
+BoxButton/styles/hover_pressed = SubResource("box_hover")
+BoxButton/styles/normal = SubResource("box")
+BoxButton/styles/pressed = SubResource("box_hover")
 Button/colors/font_color = Color(1, 1, 1, 1)
 Button/colors/font_disabled_color = Color(1, 1, 1, 0.5)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)

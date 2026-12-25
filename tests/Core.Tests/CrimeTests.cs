@@ -175,4 +175,17 @@ public class CrimeTests
     }
 
     private Figure Appear(int type, int x) => new Walking(new CityScene(_city, Models, new Random(1))).Appear(type, (x, 10), FigureAction.Waiting)!.Value;
+
+    [Fact]
+    public void AWaveOfCrimeStartsInTheWorstHouses()
+    {
+        var calm  = AddHouse(5);
+        var worse = AddHouse(9);
+        AddHouse(12);
+        (calm.CrimeRisk, worse.CrimeRisk) = (10, 200);
+        _life.Crime.Break(1);
+        Assert.Equal(worse.Id, Assert.Single(Thieves).Building);
+        _life.Crime.Break(5);
+        Assert.Equal([worse.Id, calm.Id], Thieves.Select(thief => thief.Building)); // nobody leaves the house with no risk
+    }
 }

@@ -228,4 +228,15 @@ public class CommerceTests
         Assert.Equal([(508, 382), (520, 399)], _city.Commerce.PathOf(City(Partner)));
         Assert.Empty(_city.Commerce.PathOf(City(SeaPartner)));
     }
+
+    [Fact]
+    public void NoCaravanComesDuringAStorm()
+    {
+        Open(Partner);
+        _city.SetTradeDelay(isBySea: false, 12);
+        Pass(11);
+        Assert.Empty(_city.Figures());
+        Pass(12);
+        Assert.NotEmpty(_city.Figures());
+    }
 }

@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/WorkersReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://Ui/sector_row.tscn" id="row"]
+[ext_resource type="PackedScene" path="res://Ui/priority_dialog.tscn" id="dialog"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/17.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/16.png" id="down_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/15.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/14.png" id="up_pressed"]
+
+[node name="WorkersReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Row = ExtResource("row")
+Dialog = ExtResource("dialog")
+
+[node name="PriorityHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 54.0
+offset_right = 160.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "PriorityHeader"
+
+[node name="SectorHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 170.0
+offset_top = 54.0
+offset_right = 370.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "SectorHeader"
+
+[node name="NeedHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 400.0
+offset_top = 54.0
+offset_right = 480.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "NeedHeader"
+
+[node name="HaveHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 500.0
+offset_top = 54.0
+offset_right = 580.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "HaveHeader"
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 70.0
+offset_right = 608.0
+offset_bottom = 310.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Sectors" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 77.0
+offset_right = 600.0
+offset_bottom = 299.0
+theme_override_constants/separation = 3
+
+[node name="Employed" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 318.0
+offset_right = 270.0
+offset_bottom = 338.0
+theme_type_variation = &"DarkLabel"
+text = "Employed"
+
+[node name="Unemployed" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 268.0
+offset_top = 318.0
+offset_right = 608.0
+offset_bottom = 338.0
+theme_type_variation = &"DarkLabel"
+text = "Unemployed"
+
+[node name="WageInset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 350.0
+offset_right = 576.0
+offset_bottom = 382.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="WageHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 357.0
+offset_right = 160.0
+offset_bottom = 377.0
+theme_type_variation = &"WhiteLabel"
+text = "WageHeader"
+
+[node name="Wages" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 238.0
+offset_top = 357.0
+offset_right = 568.0
+offset_bottom = 377.0
+theme_type_variation = &"WhiteLabel"
+text = "Wages"
+
+[node name="Payroll" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 388.0
+offset_right = 564.0
+offset_bottom = 408.0
+theme_type_variation = &"DarkLabel"
+text = "Payroll"
+
+[node name="Lower" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 158.0
+offset_top = 354.0
+offset_right = 182.0
+offset_bottom = 378.0
+focus_mode = 0
+texture_normal = ExtResource("down")
+texture_pressed = ExtResource("down_pressed")
+
+[node name="Raise" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 182.0
+offset_top = 354.0
+offset_right = 206.0
+offset_bottom = 378.0
+focus_mode = 0
+texture_normal = ExtResource("up")
+texture_pressed = ExtResource("up_pressed")
+

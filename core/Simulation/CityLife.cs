@@ -105,7 +105,8 @@ namespace Pharaoh.Core.Simulation
             _finance     = new Finance(_scene);
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
-            _events      = new Events(_scene, _storage, _ratings, reasons);
+            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, reasons);
+            _events.Announced += message => Announced?.Invoke(message);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
             _health      = new Health(_scene, walking);
@@ -328,6 +329,16 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What the taxes of the whole year should come to.</summary>
         public int ExpectedTaxes => _finance.ExpectedTaxes();
+
+        /// <summary>What the wages of the whole year should come to.</summary>
+        public int ExpectedPayroll => _finance.ExpectedPayroll;
+
+        /// <summary>Chooses which sectors get workers first, from 1 to 9, or 0 for no preference.</summary>
+        public void SetPriority(Sector sector, int priority)
+        {
+            _city.SetPriority(sector, priority);
+            _labor.ShareWorkers();
+        }
 
         /// <summary>Lines of the section of texts about ratings that explain one of them.</summary>
         public IReadOnlyList<int> AdviceOn(Rating rating) => _ratings.AdviceOn(rating);

@@ -33,10 +33,15 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
         private readonly Commerce _commerce = scene.City.Commerce;
 
-        /// <summary>A day passes. At most one caravan arrives, and none while Ra keeps them away.</summary>
+        /// <summary>A day passes. At most one caravan arrives, and none while Ra or a storm keeps them away.</summary>
         public void Update()
         {
-            if (_city.MonthsOf(DivineEffect.NoTrade) > 0) return;
+            foreach (bool isBySea in new[] { true, false })
+            {
+                _city.SetOpenRoutes(isBySea, _commerce.Partners.Count(city => city.IsOpen && city.IsBySea == isBySea));
+                _city.SetTradeDelay(isBySea, Math.Max(0, _city.TradeDelay(isBySea) - 1));
+            }
+            bool isClosed = _city.MonthsOf(DivineEffect.NoTrade) > 0 || _city.TradeDelay(isBySea: false) > 0;
             foreach (var each in _commerce.Partners.Where(city => city is { IsOpen: true, IsBySea: false }))
             {
                 var city = each;
@@ -46,6 +51,7 @@ namespace Pharaoh.Core.Simulation
                     continue;
                 }
                 city.Delay = DaysBetween;
+                if (isClosed) continue;
                 int slot = Enumerable.Range(0, SizeOf(city)).FirstOrDefault(slot => city.Trader(slot) == 0, -1);
                 if (slot >= 0 && Arrive(city, slot)) return;
             }

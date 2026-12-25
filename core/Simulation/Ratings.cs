@@ -125,7 +125,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How much it goes up or down, and the line about what holds it back the most, or zero.</summary>
         private (int Change, int Reason) ProsperityChange()
         {
-            const int finances = 24, unemployment = 25, huts = 27, tribute = 28, workers = 30, trade = 31;
+            const int finances = 24, unemployment = 25, wages = 26, huts = 27, tribute = 28, workers = 30, trade = 31;
             var accounts = _city.Accounts;
             var houses   = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
             int construction = accounts.LastYear(Entry.Construction);
@@ -138,6 +138,7 @@ namespace Pharaoh.Core.Simulation
             Add(Math.Sign(accounts.LastYear(Entry.Exports) - accounts.LastYear(Entry.Imports)), trade);
             if (_city.WorkersNeeded > 0) Add(-1, workers);
             else Add(_city.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 }, unemployment);
+            Add((_city[PeopleFact.WagesLastYear] / SavedCity.MonthsPerYear - _city.UsualWages) switch { > 5 => 2, > 0 => 1, 0 => 0, < -10 => -3, < -5 => -2, _ => -1 }, wages);
             if (houses.Select(house => house.Foods).DefaultIfEmpty().Max() < 2) change--; // the original does not say it
             if (ShareOfPeople(houses.Where(house => house.Level <= LastShantyLevel).Sum(house => house.Population)) > MostShanties) Add(-1, huts);
             if (ShareOfPeople(houses.Where(house => house.Level >= FirstManorLevel).Sum(house => house.Population)) > ManyManors) change += 2;
