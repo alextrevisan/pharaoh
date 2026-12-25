@@ -19,9 +19,10 @@ namespace Pharaoh.Core.GameData
         [
             [], [], [],
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
-                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(194), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
-            [Menu(RawMaterials, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine, BuildingCatalog.GemMine, BuildingCatalog.ClayPit, BuildingCatalog.ReedGatherer, BuildingCatalog.WoodCutter, BuildingCatalog.GraniteQuarry), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.Shipwright),
-                Menu(Guilds, 177, BuildingCatalog.BricklayersGuild, 179)],
+                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.CattleRanch), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
+            [Menu(RawMaterials, BuildingCatalog.WoodCutter, BuildingCatalog.ClayPit, BuildingCatalog.StoneQuarry, BuildingCatalog.LimestoneQuarry, BuildingCatalog.GraniteQuarry,
+                BuildingCatalog.SandstoneQuarry, BuildingCatalog.ReedGatherer, BuildingCatalog.GemMine, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.Shipwright),
+                Menu(Guilds, 177, 179, BuildingCatalog.BricklayersGuild)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard), One(BuildingCatalog.Dock)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35), One(BuildingCatalog.FestivalSquare)],
             [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, BuildingCatalog.Monument, BuildingCatalog.MediumMonument)],

@@ -11,7 +11,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the ground must have for a building to fit there.</summary>
-    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River, ThickWall }
+    public enum Site { Anywhere, Groundwater, NearWater, NearRock, NearAnyRock, NearOre, NearTrees, NearMarsh, Crossing, Floodplain, PavedRoad, Road, Shore, River, ThickWall }
 
     /// <summary>A kind of building. The type is its number in saved games, texts and price tables.</summary>
     public sealed record BuildingKind(int Type, int Size, GameImage Image, Sector Sector = Sector.None,
@@ -37,7 +37,7 @@ namespace Pharaoh.Core.GameData
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
             Wall = 169, Tower = 173, Gatehouse = 202,
             WoodCutter = 108, Brickworks = 204, ChariotMaker = 205, Academy = 94,
-            CopperMine = 217, GemMine = 162, GraniteQuarry = 216, Weaver = 111, Jeweler = 113;
+            CopperMine = 217, GemMine = 162, GraniteQuarry = 216, StoneQuarry = 106, LimestoneQuarry = 107, SandstoneQuarry = 221, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
@@ -50,7 +50,7 @@ namespace Pharaoh.Core.GameData
         internal const int RoadblockImage = 815;
         public const int TaxCollector = 86;
         public const int FirstPalace = 187, LastPalace = 189;
-        private const int CattleRanch = 194;
+        public const int CattleRanch = 194;
         public const int FirstMansion = 77, LastMansion = 79;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
@@ -60,7 +60,7 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29;
+            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Stone = 24, Limestone = 25, Granite = 26, Copper = 29, Sandstone = 30;
         public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
@@ -83,6 +83,9 @@ namespace Pharaoh.Core.GameData
             CopperMine   => Copper,
             GemMine      => Gems,
             GraniteQuarry => Granite,
+            StoneQuarry  => Stone,
+            LimestoneQuarry => Limestone,
+            SandstoneQuarry => Sandstone,
             Weaver       => Linen,
             Jeweler      => Luxuries,
             ReedGatherer => Reeds,
@@ -109,8 +112,12 @@ namespace Pharaoh.Core.GameData
             Jeweler => Gems,
             Brickworks => Clay,
             ChariotMaker => Wood,
+            CattleRanch => Straw,
             _       => null,
         };
+
+        /// <summary>Takes stones or metals out of the rocks.</summary>
+        public static bool IsMine(int type) => type is GoldMine or CopperMine or GemMine or StoneQuarry or LimestoneQuarry or GraniteQuarry or SandstoneQuarry;
 
         public static bool IsPalace(int type) => type is >= FirstPalace and <= LastPalace;
         public static bool IsMansion(int type) => type is >= FirstMansion and <= LastMansion;
@@ -169,6 +176,8 @@ namespace Pharaoh.Core.GameData
             General(ReedGatherer, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(GemMine, 2, 927, Sector.Industry, Site.NearRock), General(CopperMine, 2, 930, Sector.Industry, Site.NearOre),
             General(GraniteQuarry, 2, 925, Sector.Industry, Site.NearRock),
+            General(StoneQuarry, 2, 928, Sector.Industry, Site.NearAnyRock), General(LimestoneQuarry, 2, 933, Sector.Industry, Site.NearRock),
+            General(SandstoneQuarry, 2, 931, Sector.Industry, Site.NearRock),
             General(Brewery, 2, 1014, Sector.Industry), General(Weaver, 2, 945, Sector.Industry),
             General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(Brickworks, 2, 934, Sector.Industry),

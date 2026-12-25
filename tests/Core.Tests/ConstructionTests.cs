@@ -47,7 +47,12 @@ public class ConstructionTests
     [InlineData(BuildingCatalog.CopperMine, 550, false)]
     [InlineData(BuildingCatalog.GemMine, 550, true)]
     [InlineData(BuildingCatalog.GemMine, 563, false)]
-    public void MetalComesFromOreAndGemsFromPlainRock(int mine, int rock, bool isRight)
+    [InlineData(BuildingCatalog.StoneQuarry, 550, true)]
+    [InlineData(BuildingCatalog.StoneQuarry, 563, true)]
+    [InlineData(BuildingCatalog.LimestoneQuarry, 550, true)]
+    [InlineData(BuildingCatalog.LimestoneQuarry, 563, false)]
+    [InlineData(BuildingCatalog.SandstoneQuarry, 563, false)]
+    public void MetalComesFromOreAndGemsAndStonesFromPlainRock(int mine, int rock, bool isRight)
     {
         var (_, city) = City(1000, (4, 5, (uint)(rock + Shift), 0x40, (uint)Terrain.Rock));
 

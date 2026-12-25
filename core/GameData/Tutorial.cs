@@ -107,7 +107,8 @@ namespace Pharaoh.Core.GameData
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
-            : type == BuildingCatalog.Brickworks ? UsesStraw
+            : type == BuildingCatalog.Brickworks ? MakesBricks
+            : type == BuildingCatalog.CattleRanch ? Makes(BuildingCatalog.ResourceOf(type))
             : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && CanHave(material)
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
@@ -121,8 +122,11 @@ namespace Pharaoh.Core.GameData
         /// <summary>The city makes it or may buy it.</summary>
         private bool CanHave(int resource) => Makes(resource) || _resources!.Bought.Contains(resource);
 
-        /// <summary>There is something to do with the straw that comes with the grain. In the first missions there is not, even if the city could have it.</summary>
-        internal bool UsesStraw => !_isBeforeBrickworks && CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Brickworks)!.Value) && (CanHave(BuildingCatalog.Straw) || Makes(BuildingCatalog.ResourceOf(BuildingCatalog.GrainFarm)));
+        /// <summary>There is something to do with the straw that comes with the grain.</summary>
+        internal bool UsesStraw => MakesBricks || Allows(BuildingCatalog.CattleRanch);
+
+        /// <summary>It needs clay, and straw or the grain it comes with. The first missions do without it, even if they have both.</summary>
+        private bool MakesBricks => !_isBeforeBrickworks && CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Brickworks)!.Value) && (CanHave(BuildingCatalog.Straw) || Makes(BuildingCatalog.ResourceOf(BuildingCatalog.GrainFarm)));
 
         private const int FirstMediumRank = 6, FirstLargeRank = 8;
         private int Rank => Scenario.RankAt + 2 <= _scenario.Length ? BitConverter.ToInt16(_scenario, Scenario.RankAt) : 0;

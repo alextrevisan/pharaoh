@@ -296,6 +296,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (type == BuildingCatalog.Jeweler) Level = JewelerLevel;
             if (type == BuildingCatalog.Shipwright) Level = ShipwrightLevel;
+            if (type == BuildingCatalog.CattleRanch) Level = StrawLevel;
             if (type == BuildingCatalog.Recruiter)
             {
                 Level = RecruiterLevel;

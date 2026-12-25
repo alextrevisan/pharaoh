@@ -55,8 +55,8 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
-            [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192, [BuildingCatalog.StoneQuarry] = 118, [BuildingCatalog.LimestoneQuarry] = 119, [BuildingCatalog.SandstoneQuarry] = 194,
+            [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [BuildingCatalog.CattleRanch] = 117,
             [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
@@ -291,17 +291,18 @@ namespace Pharaoh.Core.Simulation
                     Text = [new ReportLine(new GameTextLine(section, type != BuildingCatalog.HuntingLodge ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
                             { Resource = building.Output }, Line(section, staffLine)],
                 };
-            if (type is not (BuildingCatalog.GoldMine or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.ClayPit) && BuildingCatalog.MaterialOf(type) == null)
+            if (!BuildingCatalog.IsMine(type) && type != BuildingCatalog.ClayPit && BuildingCatalog.MaterialOf(type) == null)
                 return report with { Text = [Line(section, 1)] };
 
             int percent = type == BuildingCatalog.GoldMine ? building.Progress / 2 : building.Progress * 100 / Industry.ProgressFor(type);
             var work = new List<ReportLine> { new(new GameTextLine(section, ProductionIs), $"{percent}%", new GameTextLine(section, Complete)) };
             if (BuildingCatalog.MaterialOf(type) is { } material)
             {
-                work.Add(new ReportLine(new GameTextLine(section, type == BuildingCatalog.Brickworks ? StoredClay : StoredMaterial), building.Goods, new GameTextLine(Units, 11)) { Resource = material });
+                var stored = type == BuildingCatalog.CattleRanch ? new GameTextLine(Resources, material) : new GameTextLine(section, type == BuildingCatalog.Brickworks ? StoredClay : StoredMaterial);
+                work.Add(new ReportLine(stored, building.Goods, new GameTextLine(Units, 11)) { Resource = material });
                 if (type == BuildingCatalog.Brickworks)
                     work.Add(new ReportLine(new GameTextLine(section, StoredStraw), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Straw });
-                if (staff > 0 && building.Goods == 0 && building.Progress == 0) staffLine = NoMaterial;
+                if (type != BuildingCatalog.CattleRanch && staff > 0 && building.Goods == 0 && building.Progress == 0) staffLine = NoMaterial;
                 else if (staff > 0 && type == BuildingCatalog.Brickworks && building.OtherGoods == 0) staffLine = NoStraw;
             }
             work.Add(Line(section, staffLine));

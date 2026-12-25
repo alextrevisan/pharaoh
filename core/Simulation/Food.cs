@@ -35,7 +35,7 @@ namespace Pharaoh.Core.Simulation
 
         public void Send(Building building)
         {
-            if (building.Goods >= Load && building.Output is >= 1 and <= Building.FoodKinds && building.Walker == 0) SendDelivery(building);
+            if (building.Goods >= Load && building.Output is >= 1 and <= Building.FoodKinds && BuildingCatalog.MaterialOf(building.Type) == null && building.Walker == 0) SendDelivery(building);
             if (building.Type == BuildingCatalog.Bazaar && building.Workers > 0) SendFrom(building);
         }
 

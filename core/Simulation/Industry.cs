@@ -36,8 +36,9 @@ namespace Pharaoh.Core.Simulation
         public static bool Has(Building building) =>
             BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
-                or BuildingCatalog.FishingWharf or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
-                or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker;
+                or BuildingCatalog.FishingWharf or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
+                or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker or BuildingCatalog.CattleRanch
+                || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 

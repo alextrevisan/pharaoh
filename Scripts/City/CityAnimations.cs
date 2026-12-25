@@ -23,10 +23,14 @@ public partial class CityAnimations : Node2D
 	// Those who work in the mines, quarries and yards come from another archive. The places were measured in the original.
 	private const string People = "Data/SprAmbient.sg3";
 	private const int Keeper = 2702, Miner = 2671, FirstQuarryman = 2688, SecondQuarryman = 2695;
+	private static readonly (int First, Vector2I At)[] Quarrymen = [(FirstQuarryman, new(76, 14)), (SecondQuarryman, new(27, 5))];
 	private static readonly Dictionary<GameImage, (int First, Vector2I At)[]> Workers = new()
 	{
 		[Yard] = [(Keeper, new(11, -15))],
-		[new GameImage("Pharaoh_General", 925)] = [(FirstQuarryman, new(76, 14)), (SecondQuarryman, new(27, 5))],
+		[new GameImage("Pharaoh_General", 925)] = Quarrymen,
+		[new GameImage("Pharaoh_General", 928)] = Quarrymen,
+		[new GameImage("Pharaoh_General", 931)] = Quarrymen,
+		[new GameImage("Pharaoh_General", 933)] = Quarrymen,
 		[new GameImage("Pharaoh_General", 926)] = [(Miner, new(29, 4))],
 		[new GameImage("Pharaoh_General", 927)] = [(Miner, new(29, 4))],
 		[new GameImage("Pharaoh_General", 930)] = [(Miner, new(29, 4))],

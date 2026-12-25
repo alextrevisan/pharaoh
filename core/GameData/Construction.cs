@@ -677,6 +677,7 @@ namespace Pharaoh.Core.GameData
                 Site.Groundwater => cells.All(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Groundwater) != 0),
                 Site.NearWater   => Around(2).Any(terrain => (terrain & Terrain.Water) != 0),
                 Site.NearRock    => Rectangle((north.X - 1, north.Y - 1), (south.X + 1, south.Y + 1)).Any(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0 && !IsOre(at)),
+                Site.NearAnyRock => Around(1).Any(terrain => (terrain & Terrain.Rock) != 0),
                 Site.NearOre     => Rectangle((north.X - 1, north.Y - 1), (south.X + 1, south.Y + 1)).Any(IsOre),
                 Site.NearTrees   => Around(1).Any(terrain => (terrain & Terrain.Tree) != 0),
                 Site.NearMarsh   => Around(1).Any(terrain => (terrain & Terrain.Marsh) != 0),

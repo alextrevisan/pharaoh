@@ -11,6 +11,8 @@ public class WoodAndBricksTests
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "108,Wood Cutter,{,75,-2,1,1,2,8,0,0,0,0,}\n204,Brickworks,{,80,-3,1,1,3,12,0,0,0,0,}\n205,Chariot Maker,{,250,-6,1,1,4,30,0,0,0,0,}\n"
+        + "194,Cattle Ranch,{,75,-4,1,1,4,12,5,0,0,0,}\n106,Stone,{,75,-6,1,1,6,12,0,5,0,0,}\n107,Limestone,{,75,-6,1,1,6,12,0,5,0,0,}\n"
+        + "221,Sandstone,{,50,-6,1,1,6,12,0,5,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
         + "72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,0,0,0,0,}\n95,Recruiter,{,150,-6,1,1,3,10,0,0,0,0,}\n");
 
     private readonly SavedCity _city;
@@ -66,6 +68,13 @@ public class WoodAndBricksTests
             _life.Advance();
             each?.Invoke();
         }
+    }
+
+    private static byte[] AllFlags()
+    {
+        var scenario = new byte[2000];
+        for (int flag = 1; flag < 46; flag++) scenario[1032 + flag * 2] = 1;
+        return scenario;
     }
 
     private void BuildYard(int x, int y)
@@ -191,9 +200,51 @@ public class WoodAndBricksTests
     [InlineData(12, new[] { 1 }, new[] { 11 }, true)]
     public void BrickworksNeedClayAndGrainOrStraw(int mission, int[] made, int[] bought, bool isAllowed)
     {
-        var scenario = new byte[2000];
-        for (int flag = 1; flag < 46; flag++) scenario[1032 + flag * 2] = 1;
-        var permissions = new Permissions(scenario, new byte[26], mission, resources: new CityResources(made.ToHashSet(), bought.ToHashSet()));
+        var permissions = new Permissions(AllFlags(), new byte[26], mission, resources: new CityResources(made.ToHashSet(), bought.ToHashSet()));
         Assert.Equal(isAllowed, permissions.Allows(BuildingCatalog.Brickworks));
+    }
+
+    [Fact]
+    public void RanchesTurnStrawIntoMeatForTheGranary()
+    {
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.CattleRanch, 4, 11));
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Granary, 10, 11));
+        BuildYard(16, 11);
+        _city.RemoveOrders(Only(BuildingCatalog.Granary));
+        new Storage(new CityScene(_city, Models, new Random(1))).Add(Only(BuildingCatalog.StorageYard), BuildingCatalog.Straw, 100);
+
+        Days(12);
+        Assert.Equal(100, Only(BuildingCatalog.CattleRanch).Goods);
+        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(23, BuildingCatalog.Straw)));
+
+        Days(40);
+        Assert.Equal(0, Only(BuildingCatalog.CattleRanch).Goods);
+        Assert.Equal(100, Only(BuildingCatalog.Granary).GranaryStock(BuildingCatalog.ResourceOf(BuildingCatalog.CattleRanch)));
+    }
+
+    [Theory]
+    [InlineData(BuildingCatalog.StoneQuarry, 24, 118)]
+    [InlineData(BuildingCatalog.LimestoneQuarry, 25, 119)]
+    [InlineData(BuildingCatalog.SandstoneQuarry, 30, 194)]
+    public void QuarriesSendTheirStoneToTheYard(int quarry, int stone, int section)
+    {
+        Map.SetCell(3, 11, Map.CellAt(3, 11) with { Terrain = Terrain.Rock });
+        Assert.Equal(BuildResult.Done, Build(quarry, 4, 11));
+        BuildYard(10, 11);
+
+        Days(25);
+
+        Assert.Equal(100, _life.StockOf(stone));
+        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(section, 2)));
+        Assert.Equal(2, _life.ReportOn(4, 11).Text.Count);
+    }
+
+    [Theory]
+    [InlineData(new[] { 1, 2 }, true, true)]
+    [InlineData(new[] { 1 }, false, false)]
+    public void RanchesNeedOnlyThePermissionForMeatAndMakeStrawUseful(int[] made, bool isAllowed, bool usesStraw)
+    {
+        var permissions = new Permissions(AllFlags(), new byte[26], 16, resources: new CityResources(made.ToHashSet(), new HashSet<int>()));
+        Assert.Equal((isAllowed, usesStraw), (permissions.Allows(BuildingCatalog.CattleRanch), permissions.UsesStraw));
     }
 }
