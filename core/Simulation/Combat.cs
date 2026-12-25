@@ -44,6 +44,8 @@ namespace Pharaoh.Core.Simulation
             (FigureSide.Soldier, FigureSide.Enemy or FigureSide.Criminal)                      => true,
             (FigureSide.Enemy, FigureSide.Civilian or FigureSide.Soldier or FigureSide.Criminal) => true,
             (FigureSide.Criminal, FigureSide.Soldier or FigureSide.Enemy)                      => true,
+            (FigureSide.Animal, FigureSide.Civilian or FigureSide.Soldier or FigureSide.Enemy or FigureSide.Criminal) => true,
+            (FigureSide.Civilian or FigureSide.Soldier or FigureSide.Enemy or FigureSide.Criminal, FigureSide.Animal) => true,
             _ => false,
         };
 
@@ -52,7 +54,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>When someone gets to a cell, they fight whoever there is against them.</summary>
         public void Meet(Figure figure)
         {
-            if (!IsAlive(figure) || IsFighting(figure) || IsShip(figure) || ModelOf(figure).Side is var side && side is FigureSide.None or FigureSide.Civilian) return;
+            if (!IsAlive(figure) || IsFighting(figure) || IsShip(figure) || ModelOf(figure).Side is var side && side == FigureSide.None) return;
             foreach (var other in _city.FiguresAt(figure.At.X, figure.At.Y).ToArray())
             {
                 if (other.Id == figure.Id || !IsAlive(other) || IsShip(other) || !AreHostile(side, ModelOf(other).Side)) continue;
@@ -94,6 +96,7 @@ namespace Pharaoh.Core.Simulation
             {
                 int first = figure.Image - DeathFrame(figure.Wait);
                 if (++figure.Wait >= StepsToVanish) _city.DeleteFigure(figure);
+                else if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
                 else figure.Image = first + DeathFrame(figure.Wait);
                 return;
             }
@@ -115,7 +118,8 @@ namespace Pharaoh.Core.Simulation
                 if (figure.Action != Fighting) return;
             }
             if (CompanyOf(figure) is { } company) company.FightHalt = FightHalt;
-            if (Fighters.FightOf(figure.Type, Nation) is { } fight)
+            if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
+            else if (Fighters.FightOf(figure.Type, Nation) is { } fight)
             {
                 figure.Image = fight + figure.FightSide + Sides * (Math.Max(0, figure.FightFrame - BlowEvery) / 2);
                 if (Fighters.HasChariot(figure.Type)) Army.ShowChariot(figure, figure.FightSide, 0);

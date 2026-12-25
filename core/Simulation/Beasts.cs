@@ -8,27 +8,38 @@ namespace Pharaoh.Core.Simulation
     /// <summary>
     /// The beasts of the map. Hippopotamuses and crocodiles rest, swim to a cell of water beside theirs or open their
     /// mouths, and hyenas stroll around the place they come from. What the ones of the water do next depends on what
-    /// they have just done, with the odds of the original. They do not attack anyone yet.
+    /// they have just done, with the odds of the original. While they rest they look for someone nearby to go after, but
+    /// those of the water never leave it.
     /// </summary>
-    internal class Beasts(CityScene scene, Walking walking)
+    internal class Beasts(CityScene scene, Walking walking, Combat combat)
     {
         public const int Crocodile = 82, Hyena = 83, Hippopotamus = 84;
 
-        private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)9, Resting = (FigureAction)18, Moving = (FigureAction)19, Yawning = (FigureAction)26;
+        private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)9, Resting = (FigureAction)18, Moving = (FigureAction)19, Hunting = (FigureAction)21, Yawning = (FigureAction)26;
         private const int ShortestRest = 250, LongestRest = 350, StrollShare = 30; // in steps, and percent of the times
         private const int YawnFrames = 12, WidestYawn = 5, YawnPause = 20; // the mouth stays open for some steps
         private const int StrollReach = 3, HerdReach = 1;
 
         /// <summary>First images and how many frames they have. Those of the water are for when there is only water around.</summary>
-        private sealed record Look(int Walk, int Rest, int Swim, int Float, int WalkFrames = 12, int RestFrames = 12, int SwimFrames = 12, int Pace = 12, int SwimPace = 6, int? Yawn = null);
+        private sealed record Look(int Walk, int Rest, int Swim, int Float, int WalkFrames = 12, int RestFrames = 12, int SwimFrames = 12, int Pace = 12, int SwimPace = 6, int? Yawn = null,
+            int Fight = 0, int FightFrames = 12, int SwimFight = 0, int Death = 0, int DeathFrames = 8);
 
         private const int Main = 683, Ambient = 15831; // what separates the number of an image from its place in the archive
         private static readonly Dictionary<int, Look> Looks = new()
         {
-            [Hippopotamus] = new(Ambient + 773, Ambient + 1221, Ambient + 933, Ambient + 1125, Pace: 9, SwimPace: 4, Yawn: Ambient + 1029),
-            [Crocodile]    = new(Main + 1373, Main + 1373, Main + 1533, Main + 1621, RestFrames: 1, SwimFrames: 11),
-            [Hyena]        = new(Main + 8110, Main + 8260, Main + 8110, Main + 8260, RestFrames: 6, Pace: 15),
+            [Hippopotamus] = new(Ambient + 773, Ambient + 1221, Ambient + 933, Ambient + 1125, Pace: 9, SwimPace: 4, Yawn: Ambient + 1029,
+                Fight: Ambient + 1221, SwimFight: Ambient + 1125, Death: Ambient + 869),
+            [Crocodile]    = new(Main + 1373, Main + 1373, Main + 1533, Main + 1621, RestFrames: 1, SwimFrames: 11,
+                Fight: Main + 1477, FightFrames: 7, SwimFight: Main + 1477, Death: Main + 1469),
+            [Hyena]        = new(Main + 8110, Main + 8260, Main + 8110, Main + 8260, RestFrames: 6, Pace: 15,
+                Fight: Main + 8206, FightFrames: 6, SwimFight: Main + 8206, Death: Main + 8254, DeathFrames: 6),
         };
+
+        // How many steps of rest there are between two looks around, and how many cells away they see.
+        private static readonly Dictionary<int, (int Steps, int Reach)> Senses = new() { [Hippopotamus] = (90, 4), [Crocodile] = (50, 2), [Hyena] = (16, 10) };
+        private const int StepsPerCell = 18; // that they go after someone, for each cell that they see
+        private const int Ripple = Ambient + 214, RippleFrames = 23; // what is seen of one that dies in deep water
+        private const int LongestAttack = 200;
 
         private readonly SavedCity _city = scene.City;
 
@@ -48,13 +59,66 @@ namespace Pharaoh.Core.Simulation
             {
                 if (!walking.Walk(beast, IsInDeep(beast) ? look.SwimPace : look.Pace) && !(beast.Action == Strolling && Return(beast))) Choose(beast);
             }
+            else if (beast.Action == Hunting) Hunt(beast, look);
             else if (beast.Action == Yawning)
             {
                 if (beast.Frame == WidestYawn && beast.Wait > 0) (beast.Wait, isTurning) = (beast.Wait - 1, false);
                 else if (beast.Frame >= YawnFrames - 1) Choose(beast);
             }
             else if (--beast.Wait <= 0 && !(beast.Action == Resting && Return(beast))) Choose(beast);
+            else if (beast.Action == Resting) LookForPrey(beast);
             Show(beast, isTurning);
+        }
+
+        private void LookForPrey(Figure beast)
+        {
+            var (steps, reach) = Senses[beast.Type];
+            if (++beast.Hunger < steps) return;
+            beast.Hunger = 0;
+            GoAfterSomeone(beast, reach, reach * StepsPerCell);
+        }
+
+        private bool GoAfterSomeone(Figure beast, int reach, int steps)
+        {
+            if (combat.ClosestFoe(beast, beast.At, reach, Prey) is not { } prey || !Chase(beast, prey)) return false;
+            (beast.Action, beast.Target, beast.Wait, beast.Frame) = (Hunting, prey.Id, steps, 0);
+            return true;
+        }
+
+        /// <summary>Goes after someone, who may move meanwhile, until it gets tired. There is a fight if they meet.</summary>
+        private void Hunt(Figure beast, Look look)
+        {
+            bool isWalking = walking.Walk(beast, IsInDeep(beast) ? look.SwimPace : look.Pace);
+            var prey = _city.Figure(beast.Target);
+            if (--beast.Wait > 0 && prey is { InUse: true, IsHidden: false } && prey.Action != Combat.Dying
+                && (prey.At == beast.Destination ? isWalking : !Walking.IsAtCrossing(beast) || Chase(beast, prey))) return;
+            (beast.Target, beast.Hunger) = (0, 0);
+            if (beast.Type != Hyena || !Stroll(beast)) Choose(beast);
+        }
+
+        private bool Chase(Figure beast, Figure prey)
+        {
+            _city.ClearRoute(beast);
+            return beast.Type == Hyena ? walking.Head(beast, prey.At) : walking.Head(beast, prey.At, (x, y) => IsWater((x, y)) && !IsFloodplain((x, y)));
+        }
+
+        private static readonly FigureSide[] Prey = [FigureSide.Civilian, FigureSide.Soldier, FigureSide.Enemy, FigureSide.Criminal];
+
+        /// <summary>First image of a beast that dies.</summary>
+        public static int DeathOf(int type) => Looks[type].Death;
+
+        /// <summary>The image of one that fights towards a side, or that is dying.</summary>
+        public static void ShowFight(CityScene scene, Figure beast)
+        {
+            var look = Looks[beast.Type];
+            if (beast.Action == Combat.Dying)
+            {
+                var (first, frames) = IsInDeep(scene, beast) ? (Ripple, RippleFrames) : (look.Death, look.DeathFrames);
+                beast.Image = first + Math.Min(beast.Wait, frames - 1);
+                return;
+            }
+            beast.Frame = (byte)((beast.Frame + 1) % look.FightFrames);
+            beast.Image = (IsInDeep(scene, beast) ? look.SwimFight : look.Fight) + beast.FightSide + Paths.Directions.Length * beast.Frame;
         }
 
         /// <summary>Percent of the times that it moves and that it rests after what it has just done. It yawns the others.</summary>
@@ -64,7 +128,8 @@ namespace Pharaoh.Core.Simulation
             (_, Deciding)           => (50, 50),
             (Hippopotamus, Moving)  => (75, 5),
             (Hippopotamus, Yawning) => (90, 1),
-            (Hippopotamus, _)       => (29, 71), // one of these is for going after a figure nearby
+            (Hippopotamus, Resting) => (29, 70), // and the other time it goes after someone, from farther away
+            (Hippopotamus, _)       => (29, 71),
             (_, Moving)             => (90, 10),
             _                       => (25, 75),
         };
@@ -72,11 +137,14 @@ namespace Pharaoh.Core.Simulation
         private void Choose(Figure beast)
         {
             var (move, rest) = OddsAfter(beast.Type, beast.Action);
+            bool wasResting = beast.Action == Resting;
             int drawn = scene.Random.Next(100);
             _city.ClearRoute(beast);
             beast.Frame = 0;
             if (drawn < move && (beast.Type == Hyena ? Stroll(beast) : Swim(beast))) return;
-            (beast.Action, beast.Wait) = drawn < move + rest ? (Resting, scene.Random.Next(ShortestRest, LongestRest)) : (Yawning, YawnPause);
+            bool isAttacking = beast.Type == Hippopotamus && wasResting && drawn >= move + rest;
+            if (isAttacking && GoAfterSomeone(beast, 2 * Senses[beast.Type].Reach, LongestAttack)) return;
+            (beast.Action, beast.Wait) = isAttacking || drawn < move + rest ? (Resting, scene.Random.Next(ShortestRest, LongestRest)) : (Yawning, YawnPause);
         }
 
         /// <summary>Sets out to the first cell of water beside it, from a random side on.</summary>
@@ -122,7 +190,7 @@ namespace Pharaoh.Core.Simulation
             var look = Looks[beast.Type];
             bool isInDeep = IsInDeep(beast);
             bool isYawning = beast.Action == Yawning;
-            var (first, frames) = (beast.Action is Moving or Strolling, isInDeep) switch
+            var (first, frames) = (beast.Action is Moving or Strolling or Hunting, isInDeep) switch
             {
                 _ when isYawning => (isInDeep ? look.Yawn ?? look.Float : look.Walk, YawnFrames), // by the shore it only stands
                 (true, true)   => (look.Swim, look.SwimFrames),
@@ -134,13 +202,15 @@ namespace Pharaoh.Core.Simulation
             beast.Image = first + beast.Facing % Paths.Directions.Length + Paths.Directions.Length * (isYawning && !isInDeep ? 0 : beast.Frame);
         }
 
-        private bool IsWater((int X, int Y) at) => scene.Map.Contains(at.X, at.Y) && (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0;
+        private bool IsWater((int X, int Y) at) => IsWater(scene, at);
+        private static bool IsWater(CityScene scene, (int X, int Y) at) => scene.Map.Contains(at.X, at.Y) && (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0;
 
         /// <summary>The flood wets it, and would leave the beast on dry land when it goes.</summary>
         private bool IsFloodplain((int X, int Y) at) => (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;
 
         /// <summary>There is water in its cell and in all of those around.</summary>
-        private bool IsInDeep(Figure beast) =>
-            IsWater(beast.At) && Paths.Directions.All(side => IsWater((beast.At.X + side.X, beast.At.Y + side.Y)));
+        private static bool IsInDeep(CityScene scene, Figure beast) =>
+            IsWater(scene, beast.At) && Paths.Directions.All(side => IsWater(scene, (beast.At.X + side.X, beast.At.Y + side.Y)));
+        private bool IsInDeep(Figure beast) => IsInDeep(scene, beast);
     }
 }

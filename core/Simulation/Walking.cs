@@ -49,7 +49,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The same by water.</summary>
         public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);
 
-        private bool Head(Figure figure, (int X, int Y) to, Func<int, int, bool> canPass)
+        /// <summary>The same through the cells that whoever walks can pass.</summary>
+        public bool Head(Figure figure, (int X, int Y) to, Func<int, int, bool> canPass)
         {
             figure.Destination = to;
             if (Paths.Find(_map, figure.At, to, canPass) is not { } path || !_city.SetRoute(figure, path)) return false;

@@ -75,7 +75,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>First image of the death. That of the others is found from the image of their walk.</summary>
         public static int DeathOf(Figure figure, int nation) =>
-            (WalkOf(figure.Type, nation) ?? figure.Image - figure.Facing - Paths.Directions.Length * figure.Frame) + ToDeath;
+            Beasts.Has(figure.Type) ? Beasts.DeathOf(figure.Type) : (WalkOf(figure.Type, nation) ?? figure.Image - figure.Facing - Paths.Directions.Length * figure.Frame) + ToDeath;
 
         /// <summary>The missiles have an image for each of 32 directions.</summary>
         public static int MissileOf(int type) => type == Arrow ? People : Ambient + 2506;

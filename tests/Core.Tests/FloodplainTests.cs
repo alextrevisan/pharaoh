@@ -345,6 +345,82 @@ public class FloodplainTests
         Assert.InRange(beast.At.Y, 1, 3);
     }
 
+
+    private static readonly FigureAction Resting = (FigureAction)18, Hunting = (FigureAction)21;
+    private const int Villager = 107, Ghost = 97; // nobody moves these, and the second one is on no side
+
+    private Figure Put(int type, (int X, int Y) at)
+    {
+        var figure = _city.NewFigure()!.Value;
+        (figure.Type, figure.Action, figure.Source, figure.Wait) = (type, Resting, at, 5000);
+        _city.MoveFigure(figure, at);
+        return figure;
+    }
+
+    private CityLife LifeWithVillagers() => new(_city, Models, seed: 1, figures: FigureModels.Parse(
+        "107,Villager,{,1,10,0,0,0,0,0,0,0,6,0,0,0,0,0,}\n83,Hyena,{,7,10,5,0,0,0,0,0,0,7,0,0,0,0,0,}\n84,Hippo,{,7,6,20,16,19,0,0,0,0,5,0,0,0,0,0,}\n"));
+
+    [Fact]
+    public void AHyenaGoesAfterWhoeverIsNearbyAndThenBackToItsPlace()
+    {
+        var hyena = Put(Beasts.Hyena, (20, 20));
+        var ghost = Put(Ghost, (22, 20));
+        var life  = LifeWithVillagers();
+        for (int step = 0; step < 100; step++) life.Advance();
+        Assert.Equal(Resting, hyena.Action);
+
+        var victim = Put(Villager, (27, 20));
+        bool hasHunted = false, hasFought = false;
+        for (int step = 0; step < 600 && victim.InUse; step++)
+        {
+            bool wasFighting = hyena.Action == Combat.Fighting;
+            life.Advance();
+            hasHunted |= hyena.Action == Hunting;
+            if (hyena.Action != Combat.Fighting || !wasFighting) continue; // it is still running in the step they meet
+            Assert.InRange(hyena.Image, 8889, 8889 + 47);
+            hasFought = true;
+        }
+        Assert.True(hasHunted && hasFought && !victim.InUse && hyena.InUse && ghost.InUse);
+        for (int step = 0; step < 400; step++) life.Advance();
+        Assert.InRange(Combat.Distance(hyena.At, hyena.Source), 0, 3);
+    }
+
+    [Fact]
+    public void AHippopotamusOnlyAttacksThoseInTheWater()
+    {
+        var hippo = Put(Beasts.Hippopotamus, (2, 20));
+        var ashore = Put(Villager, (4, 20));
+        var life  = LifeWithVillagers();
+        for (int step = 0; step < 1000; step++)
+        {
+            life.Advance();
+            Assert.NotEqual(Hunting, hippo.Action);
+        }
+        Assert.True(ashore.InUse);
+        _city.DeleteFigure(ashore);
+
+        var bather = Put(Villager, (hippo.At.X, hippo.At.Y + 2));
+        for (int step = 0; step < 6000 && bather.InUse; step++)
+        {
+            life.Advance();
+            Assert.True(IsWet(hippo.At.X, hippo.At.Y));
+        }
+        Assert.False(bather.InUse);
+    }
+
+    [Fact]
+    public void ADyingBeastFallsAndThenGoesAway()
+    {
+        var hyena = Put(Beasts.Hyena, (20, 20));
+        var life  = LifeWithVillagers();
+        hyena.Action = Combat.Dying;
+        hyena.Wait = 0;
+        for (int step = 0; step < 3; step++) life.Advance();
+        Assert.Equal(8937 + 3, hyena.Image);
+        for (int step = 0; step < 130; step++) life.Advance();
+        Assert.False(hyena.InUse);
+    }
+
     [Fact]
     public void PeasantsGrowFigsThatGoToTheGranaryAtOnce()
     {
