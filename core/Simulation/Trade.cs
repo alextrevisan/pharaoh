@@ -68,13 +68,7 @@ namespace Pharaoh.Core.Simulation
             _commerce.Cities.Where(city => city.Number == trader.TradeCity).Select(city => (TradeCity?)city).FirstOrDefault();
 
         /// <summary>Whoever came is gone, and another one may come.</summary>
-        public void Dismiss(Figure trader)
-        {
-            if (HomeOf(trader) is { } city)
-                for (int slot = 0; slot < TradeCity.Slots; slot++)
-                    if (city.Trader(slot) == trader.Id) city.SetTrader(slot, 0);
-            _city.DeleteFigure(trader);
-        }
+        public void Dismiss(Figure trader) => _city.DeleteFigure(trader);
 
         public bool MayBuy(TradeCity city, int resource) => city.Buys(resource) && LoadsToBuy(city, resource) > 0;
 

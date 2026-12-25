@@ -604,6 +604,8 @@ namespace Pharaoh.Core.GameData
 
         internal void DeleteFigure(Figure figure)
         {
+            if (figure.TradeCity != 0)
+                foreach (var city in Commerce.Cities.Where(city => city.Number == figure.TradeCity)) city.Forget(figure.Id); // and it may send another
             if (HasTeam(figure.Type) && figure.Building > 0)
             {
                 var house = Building(figure.Building);
@@ -616,6 +618,14 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Those that a building sends out several at a time: hunters, and those who cut trees or reeds.</summary>
         private static bool HasTeam(int figure) => figure is Hunting.Hunter or Gathering.TreeCutter or Gathering.ReedCutter;
+
+        /// <summary>The cities forget the traders that are no more. Older versions did not when they were killed.</summary>
+        internal void ForgetLostTraders()
+        {
+            foreach (var city in Commerce.Cities)
+                for (int slot = 0; slot < TradeCity.Slots; slot++)
+                    if (city.Trader(slot) is > 0 and < FigureCount and var trader && (!Figure(trader).InUse || Figure(trader).TradeCity != city.Number)) city.SetTrader(slot, 0);
+        }
 
         /// <summary>Counts who is out for each building. Older versions did not take away those who died.</summary>
         internal void CountTeams()

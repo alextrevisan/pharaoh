@@ -133,6 +133,7 @@ namespace Pharaoh.Core.Simulation
             _surroundings = new Surroundings(_scene);
             _evolution   = new Evolution(_scene, _growth);
             city.CountTeams();
+            city.ForgetLostTraders();
             _hunting     = new Hunting(_scene, walking);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);

@@ -209,5 +209,12 @@ namespace Pharaoh.Core.GameData
 
         internal int Trader(int slot) => ReadInt16LittleEndian(Record[(SlotsAt + slot * 2)..]);
         internal void SetTrader(int slot, int figure) => WriteInt16LittleEndian(Record[(SlotsAt + slot * 2)..], (short)figure);
+
+        /// <summary>A trader is gone, wherever that was.</summary>
+        internal void Forget(int figure)
+        {
+            for (int slot = 0; slot < Slots; slot++)
+                if (Trader(slot) == figure) SetTrader(slot, 0);
+        }
     }
 }

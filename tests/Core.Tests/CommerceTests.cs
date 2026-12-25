@@ -178,6 +178,33 @@ public class CommerceTests
     }
 
     [Fact]
+    public void ACityThatLosesItsCaravansSendsOthers()
+    {
+        Open(Partner);
+        Pass(12);
+        foreach (var figure in _city.Figures().ToArray()) _city.DeleteFigure(figure); // killed by the enemy
+        Assert.All(Enumerable.Range(0, TradeCity.Slots), slot => Assert.Equal(0, City(Partner).Trader(slot)));
+
+        Pass(12);
+
+        Assert.Equal(2, _city.Figures().Count(figure => figure.Type == Caravans.Leader));
+    }
+
+    [Fact]
+    public void TheCaravansThatWereLostAreForgottenWhenACityIsLoaded()
+    {
+        Open(Partner);
+        Pass(12);
+        var before = City(Partner).Trader(0);
+        City(Partner).SetTrader(2, 900); // an older version forgot to take away the dead
+
+        _ = new CityLife(_city, BuildingModels.Parse(""), seed: 1);
+
+        Assert.Equal(before, City(Partner).Trader(0));
+        Assert.Equal(0, City(Partner).Trader(2));
+    }
+
+    [Fact]
     public void WhatCanBeTradedNowDependsOnTheOpenRoutes()
     {
         Assert.False(_city.Commerce.CanBuy(Bricks, isOpen: true));
