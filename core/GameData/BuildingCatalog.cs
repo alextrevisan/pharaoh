@@ -63,8 +63,8 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Limestone = 25, Granite = 26, Copper = 29, Sandstone = 30;
-        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Chariot = 28, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
+            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29, Sandstone = 30;
+        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Limestone = 25, Chariot = 28, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch

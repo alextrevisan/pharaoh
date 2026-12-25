@@ -30,8 +30,7 @@ namespace Pharaoh.Core.GameData
         }
 
         public override string Archive => "mastaba";
-        public override int Material => BuildingCatalog.Bricks;
-        public override int Guild => BuildingCatalog.BricklayersGuild;
+        public override IReadOnlyList<int> Materials { get; } = [BuildingCatalog.Bricks];
 
         public override int HeightOf(int part) => part == 0 ? 1 : Layers;
 

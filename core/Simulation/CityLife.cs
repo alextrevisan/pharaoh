@@ -183,7 +183,7 @@ namespace Pharaoh.Core.Simulation
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
-            _monuments.Finished += plan => Told?.Invoke(new EventNews($"{plan.Archive}_congratulations_title", $"{plan.Archive}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
+            _monuments.Finished += plan => Told?.Invoke(new EventNews($"{plan.Archive.ToLowerInvariant()}_congratulations_title", $"{plan.Archive.ToLowerInvariant()}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
             _beasts.Show();
             _shoals      = new Shoals(_scene);
@@ -460,12 +460,12 @@ namespace Pharaoh.Core.Simulation
 
         public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm)));
 
-        /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many steps are under it.</summary>
-        public IEnumerable<((int X, int Y) At, int Steps, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps().Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.StepsUnder(each.Part), each.Ramp));
+        /// <summary>The ramps of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
+        public IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> VisibleRamps() =>
+            _monuments.Ramps().Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.LayersUnder(_city, each.Part), each.Ramp));
 
-        /// <summary>How many steps of a monument are under what the cell shows.</summary>
-        public static int StepsUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.StepsUnder(city.Building(id)) : 0;
+        /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
+        public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.LayersUnder(city, city.Building(id)) : 0;
 
         /// <summary>What the map shows of the city.</summary>
         public Overlay Overlay => _overlays.Current;

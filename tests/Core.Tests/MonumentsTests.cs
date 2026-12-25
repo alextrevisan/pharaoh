@@ -1,0 +1,224 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+using static CityLifeTests;
+
+public class MonumentsTests
+{
+    [Theory]
+    [InlineData(18, 55, 5, 9)]
+    [InlineData(19, 121, 6, 11)]
+    public void PeasantsAndBricklayersBuildAMastaba(int number, int blocks, int halfway, int finished)
+    {
+        const int bricks = 12, east = 22, north = 14;
+        var plan = MonumentPlan.Numbered(number)!;
+        var (city, life, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)number);
+        city.Map.Monument = "mastaba";
+        BuildResult Mark() => Place(construction, plan.Type, east + plan.Handle.X, north + plan.Handle.Y);
+        Building Door() => city.Buildings().First(b => b.Type == BuildingCatalog.Monument);
+
+        Assert.Equal(BuildResult.Done, Mark());
+        Assert.Equal(plan.Parts.Count, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument));
+        Assert.Equal((blocks, 1), (Door().BlocksLeft, city.Buildings().Count(b => b.Type == BuildingCatalog.MonumentEntry)));
+        construction.Undo();
+        Assert.DoesNotContain(city.Buildings(), b => b.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry);
+
+        // The parts have numbers in a row, even when there are a few free ones before.
+        var between = city.NewBuildings(3)!;
+        between[0].Delete();
+        Mark();
+        Assert.Equal(Enumerable.Range(Door().Id, plan.Parts.Count), city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Id));
+        Assert.Equal(Door().Id, city.Buildings().Single(b => b.Type == BuildingCatalog.MonumentEntry).Site);
+        foreach (var each in between) each.Delete();
+        var news = new List<string>();
+        life.Told += each => news.Add(each.Text);
+        bool IsOpen() => (city.Map.TerrainAt(east + 1, north + 1) & Terrain.OpenSite) != 0;
+        Assert.True(IsOpen());
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WorkCamp, 18, 14));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 18, 18));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
+        for (int day = 0; day < 24 * 16 && Door().Stage > 1; day++) SafeDay();
+        Assert.Equal((0, 0), (Door().Stage, city.Monument));
+        Assert.False(IsOpen());
+        Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
+
+        int brought = 0;
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        var yard    = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+        for (int day = 0; day < 12 * 12 * 16 && Door().BlocksLeft > 0; day++)
+        {
+            if (storage.StockOf(yard, bricks) < 400)
+            {
+                var space = storage.SpacesOf(yard).First();
+                brought += 400 - space.Goods;
+                (space.Stored, space.Goods) = (bricks, 400);
+            }
+            SafeDay();
+            if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Monument);
+        }
+        Assert.Equal((0, finished), (Door().BlocksLeft, city.Monument));
+        Assert.True(Door().IsAnnounced);
+        Assert.Equal(["mastaba_congratulations"], news);
+        Assert.InRange(brought, blocks * 200, (blocks + 5) * 200 + 400);
+        Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
+        Assert.False(life.Allows(plan.Type));
+
+        // Without marshals nor architects the village would not last.
+        void SafeDay()
+        {
+            foreach (var each in city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0);
+            }
+            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        }
+    }
+
+    [Fact]
+    public void TheMediumSteppedPyramidIsLaidOutAsInTheOriginal()
+    {
+        var plan = (Pyramid)MonumentPlan.Numbered(9)!;
+        Assert.Equal((12, 12, 36, 336, (4, 4)), (plan.Columns, plan.Rows, plan.Parts.Count, plan.Blocks, plan.Handle));
+        Assert.Equal([(4, 4), (6, 6), (2, 2), (8, 2), (2, 4), (8, 8), (0, 0), (10, 10)], new[] { 0, 3, 4, 7, 8, 15, 16, 35 }.Select(part => plan.Parts[part]));
+        Assert.Equal([18, 12, 6], new[] { 3, 4, 16 }.Select(plan.HeightOf));
+        Assert.Equal([Pyramid.NorthWest, Pyramid.NorthEast, Pyramid.West, Pyramid.South, Pyramid.SouthEast], new[] { 16, 21, 22, 31, 35 }.Select(plan.DirectionOf));
+        Assert.Equal(21, plan.Pivot);
+        // Ramps cover the part in front: the next row of parts, or the one after for the nearest corner.
+        Assert.Equal([(313, 2), (321, 4)], new[] { plan.RampOf(29, 5)!.Value, plan.RampOf(35, 4)!.Value }.Select(ramp => (ramp.Image.Index, ramp.Rows)));
+        Assert.Null(plan.RampOf(6, 8)); // out of sight
+        // The steps that others will cover have two kinds of blocks, and the last one of a part has a side.
+        Assert.Equal([296, 307, 240, 247], new[] { plan.BlocksOf(0, 1, 0), plan.BlocksOf(0, 12, 1), plan.BlocksOf(0, 18, 0), plan.BlocksOf(17, 6, 0) }.Select(image => image.Index));
+    }
+
+    [Theory]
+    [InlineData(1, 192, 4)]
+    [InlineData(2, 444, 10)]
+    [InlineData(3, 216, 4)]
+    [InlineData(4, 552, 12)]
+    [InlineData(5, 1104, 26)]
+    [InlineData(10, 720, 20)]
+    [InlineData(13, 216, 4)]
+    [InlineData(14, 552, 12)]
+    [InlineData(15, 1104, 26)]
+    public void PyramidsHaveTheBlocksOfTheOriginal(int number, int blocks, int points)
+    {
+        var plan = MonumentPlan.Numbered(number)!;
+        Assert.Equal((blocks, points), (plan.Blocks, plan.Points));
+        Assert.Same(plan, MonumentPlan.Of(plan.Archive, plan.Size));
+        Assert.Same(plan, MonumentPlan.OfType(plan.Type));
+    }
+
+    /// <summary>The higher steps of a bent pyramid have half the layers, and blocks and ramps of their own.</summary>
+    [Fact]
+    public void BentPyramidsGetFlatter()
+    {
+        var plan = (Pyramid)MonumentPlan.Numbered(2)!;
+        Assert.Equal([6, 3, 3], Enumerable.Range(0, 3).Select(plan.LayersOf));
+        Assert.Equal([1, 6, 7, 9, 13, 15], new[] { 0, 5, 6, 8, 9, 14 }.Select(plan.NextHeight));
+        Assert.Equal([15, 9, 6], new[] { 3, 4, 16 }.Select(plan.HeightOf));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9], plan.Ramps.Select(ramp => ramp.Height));
+        Assert.Equal([200, 311, 335, 354, 293], new[] { plan.BlocksOf(16, 1, 0), plan.BlocksOf(4, 7, 0), plan.SmoothedOf(4, 2), plan.SmoothedOf(7, 0), plan.SmoothedOf(31, 0) }.Select(image => image.Index));
+        Assert.Equal([BuildingCatalog.Stone, BuildingCatalog.Limestone, BuildingCatalog.Limestone], new[] { (0, 9), (0, 13), (16, 1) }.Select(at => plan.MaterialOf(at.Item1, at.Item2)));
+        Assert.True(plan.Needs(0, 8, BuildingCatalog.Stone));
+        Assert.False(plan.Needs(0, 9, BuildingCatalog.Stone));
+        Assert.Equal([6, 9], MonumentPlan.LayersUnder(plan.BlocksOf(4, 7, 0)));
+    }
+
+    [Theory]
+    [InlineData(8, 11, 120)]
+    [InlineData(1, 13, 192)]
+    [InlineData(3, 13, 216)]
+    [InlineData(13, 13, 216)]
+    public void PyramidsNeedTheirMaterialsAndRamps(int number, int finished, int blocks)
+    {
+        const int east = 22, north = 14;
+        var plan = (Pyramid)MonumentPlan.Numbered(number)!;
+        var (city, life, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)number);
+        city.Map.Monument = plan.Archive;
+        Assert.Equal(BuildResult.Done, Place(construction, plan.Type, east + plan.Handle.X, north + plan.Handle.Y));
+        Building Part(int part) => city.Buildings().First(b => b.Type == BuildingCatalog.Monument && b.Level == part);
+        Assert.Equal((blocks, 2, 15), (Part(0).BlocksLeft, Part(0).Stage, Part(0).ReadyCells));
+        Assert.Equal(4, city.Buildings().Count(b => b is { Type: BuildingCatalog.Monument, Stage: 3, ReadyCells: 0 }));
+        var news = new List<string>();
+        life.Told += each => news.Add(each.Text);
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WorkCamp, 18, 14));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StonemasonsGuild, 18, 18));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 13, 8));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        var yard    = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+
+        var stages = new HashSet<int>();
+        for (int day = 0; day < 40 * 12 * 16 && (Part(0).Stage != 0 || Part(0).BlocksLeft == blocks); day++)
+        {
+            stages.Add(Part(0).Stage);
+            SafeDay();
+        }
+        Assert.Superset(Enumerable.Range(4, 7).ToHashSet(), stages);
+
+        // Nobody goes over the first layer before the first ramp.
+        for (int day = 0; day < 6 * 12 * 16 && Heights().Sum() < plan.Parts.Count; day++) SafeDay();
+        for (int day = 0; day < 2 * 16; day++) SafeDay();
+        Assert.All(city.Buildings().Where(b => b.Type == BuildingCatalog.Monument), part => Assert.Equal(1, part.Height));
+        Assert.Empty(life.VisibleRamps());
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 10, 8));
+
+        int ramps = 0;
+        for (int day = 0; day < 60 * 12 * 16 && Part(0).BlocksLeft > 0; day++)
+        {
+            SafeDay();
+            ramps = Math.Max(ramps, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument && b.Ramp > 0));
+            Assert.All(plan.Ramps, ramp => Assert.True(Part(ramp.Part).Ramp > 0 || Part(0).BlocksLeft == 0 || Lowest() <= ramp.Height));
+        }
+        Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Monument));
+        Assert.Equal(plan.Ramps.Count + plan.Ramps.Count(ramp => ramp.Partner != null), ramps);
+        Assert.Equal([$"{plan.Archive.ToLowerInvariant()}_congratulations"], news);
+        Assert.Empty(life.VisibleRamps());
+        Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
+        Assert.Equal(6, CityLife.LayersUnder(city, Part(0).X, Part(0).Y));
+
+        IEnumerable<int> Heights() => city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Height);
+        int Lowest() => city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Stage: 0 }).Select(b => b.Height).DefaultIfEmpty(0).Min();
+
+        void SafeDay()
+        {
+            var spaces = storage.SpacesOf(yard).ToArray();
+            (spaces[0].Stored, spaces[0].Goods) = (BuildingCatalog.Stone, 400);
+            (spaces[1].Stored, spaces[1].Goods) = (BuildingCatalog.Wood, 400);
+            (spaces[2].Stored, spaces[2].Goods) = (BuildingCatalog.Limestone, 400);
+            (spaces[3].Stored, spaces[3].Goods) = (BuildingCatalog.Bricks, 400);
+            foreach (var each in city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0);
+            }
+            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        }
+    }
+
+    [Fact]
+    public void TheMediumMastabaIsLaidOutAsInTheOriginal()
+    {
+        var plan = Mastaba.Medium;
+        Assert.Equal((6, 14, 21, 121), (plan.Columns, plan.Rows, plan.Parts.Count, plan.Blocks));
+        // Every cell belongs to one part.
+        var cells = plan.Parts.SelectMany(part => from y in Enumerable.Range(0, 2) from x in Enumerable.Range(0, 2) select (part.X + x, part.Y + y)).ToArray();
+        Assert.Equal(plan.Columns * plan.Rows, cells.Distinct().Count());
+        Assert.Equal((4, 6), plan.Handle);
+        Assert.Equal([207, 205, 296, 302], new[] { plan.BlocksOf(10, 1, 0), plan.BlocksOf(20, 1, 0), plan.BlocksOf(1, 1, 0), plan.BlocksOf(1, 1, 1) }.Select(image => image.Index));
+    }
+
+    [Fact]
+    public void AScenarioAsksForEachMastabaByItsSize()
+    {
+        var file = Village().City.File;
+        BitConverter.TryWriteBytes(file[75].AsSpan(1288), (short)Mastaba.Medium.Number);
+        file[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
+        var life = new CityLife(SavedCity.From(file)!, CityModels, seed: 1);
+        Assert.True(life.Allows(BuildingCatalog.MediumMonument) && life.Allows(BuildingCatalog.BricklayersGuild));
+        Assert.False(life.Allows(BuildingCatalog.Monument));
+    }
+}

@@ -286,12 +286,15 @@ namespace Pharaoh.Core.Simulation
         }
 
         // Only the parts of a monument have what follows.
-        /// <summary>Layers of blocks already laid, counting those of every step.</summary>
+        /// <summary>How high it is: the layers of the step it is at, and six for each one below.</summary>
         public int Height
         {
             get => Record[87] * MonumentPlan.Layers + Record[86];
             set => (Record[87], Record[86]) = value == 0 ? ((byte)0, (byte)0) : ((byte)((value - 1) / MonumentPlan.Layers), (byte)((value - 1) % MonumentPlan.Layers + 1));
         }
+        /// <summary>The step it is at, from zero, and the layers of that one.</summary>
+        public int Step            => Record[87];
+        public byte Layer          { get => Record[86]; set => Record[86] = value; }
         /// <summary>The height of the ramp against the part, or zero.</summary>
         public byte Ramp           { get => Record[89]; set => Record[89] = value; }
         /// <summary>While the ground is prepared, how far that has gone. Afterwards, one if the part is finished.</summary>
@@ -302,7 +305,7 @@ namespace Pharaoh.Core.Simulation
         public int BlocksLeft      { get => Get(200); set => Set(200, value); }
 
         /// <summary>Puts a ramp against the part, or takes it away if the height is zero, with what the original keeps to draw it.</summary>
-        public void SetRamp(SteppedPyramid plan, int height)
+        public void SetRamp(Pyramid plan, int height)
         {
             var seen = height == 0 ? null : plan.RampAt(Level, height);
             Ramp = (byte)height;

@@ -410,25 +410,27 @@ namespace Pharaoh.Core.Simulation
             var plan      = monuments.PlanOf(door);
             bool isLeveled = !monuments.IsBeingLeveled(door);
             int line = !isLeveled || door.BlocksLeft > 0
-                ? !Has(BuildingCatalog.WorkCamp) ? noCamp : !Works(BuildingCatalog.WorkCamp) ? noPeasants : plan is SteppedPyramid ? AboutPyramid() : AboutMastaba()
-                : plan is SteppedPyramid ? 38 : 41;
+                ? !Has(BuildingCatalog.WorkCamp) ? noCamp : !Works(BuildingCatalog.WorkCamp) ? noPeasants : plan is Pyramid ? AboutPyramid() : AboutMastaba()
+                : plan is Pyramid ? 38 : 41;
             return new Report(new GameTextLine(MonumentNames, plan.Number), [Line(Foreman, line)], [Line(Foreman, name)]);
 
             int AboutMastaba()
             {
                 const int clearing = 4, noGuild = 15, noBricklayers = 19, noBricks = 27, clearingWithoutBricks = 39, fine = 40;
-                bool hasBricks = IsInStock(plan.Material);
+                bool hasBricks = IsInStock(plan.Materials[0]);
                 return !isLeveled ? hasBricks ? clearing : clearingWithoutBricks
-                    : !Has(plan.Guild) ? noGuild
-                    : !Works(plan.Guild) ? noBricklayers
+                    : !Has(BuildingCatalog.BricklayersGuild) ? noGuild
+                    : !Works(BuildingCatalog.BricklayersGuild) ? noBricklayers
                     : hasBricks ? fine : noBricks;
             }
 
             int AboutPyramid()
             {
-                const int clearing = 3, trenches = 5, water = 6, draining = 7, cutting = 8, filling = 9, roofing = 11, clearingWithoutStone = 36,
-                    noGuild = 14, noCarpenters = 16, noMasons = 18, noCarpentersToday = 20, waitingForCarpenter = 21, noStone = 22, noWood = 28, fine = 37;
-                bool hasStone = IsInStock(plan.Material);
+                const int clearing = 3, trenches = 5, water = 6, draining = 7, cutting = 8, filling = 9, roofing = 11,
+                    noMasonsGuild = 14, noBricklayersGuild = 15, noCarpenters = 16, noMasons = 18, noBricklayers = 19, noCarpentersToday = 20,
+                    waitingForCarpenter = 21, noStone = 22, noLimestone = 23, noBricks = 27, noWood = 28;
+                // Each kind has three lines of its own: the ground is cleared, all goes well, and there is only the fine work left.
+                int own = !plan.IsSmoothed ? 36 : plan.Materials.Contains(BuildingCatalog.Bricks) ? 33 : 30, fine = own + 1, smoothing = own + 2;
                 if (!isLeveled)
                     return monuments.GroundOf(door) switch
                     {
@@ -438,15 +440,27 @@ namespace Pharaoh.Core.Simulation
                         GroundStage.Filled  => filling,
                         GroundStage.Smooth  => cutting,
                         GroundStage.Tomb    => roofing,
-                        _                   => hasStone ? clearing : clearingWithoutStone,
+                        _                   => plan.Materials.All(IsInStock) ? clearing : own,
                     };
-                if (!Has(plan.Guild)) return noGuild;
-                if (!Works(plan.Guild)) return noMasons;
+                var needed = plan.Materials.Where(material => monuments.Needs(door, material)).ToArray();
+                bool isSmoothing = needed.Length == 0;
+                foreach (int guild in isSmoothing ? [BuildingCatalog.StonemasonsGuild] : needed.Select(MonumentPlan.GuildFor).Distinct())
+                {
+                    bool isOfMasons = guild == BuildingCatalog.StonemasonsGuild;
+                    if (!Has(guild)) return isOfMasons ? noMasonsGuild : noBricklayersGuild;
+                    if (!Works(guild)) return isOfMasons ? noMasons : noBricklayers;
+                }
+                if (isSmoothing) return smoothing;
                 if (monuments.NeedsRamp(door))
                     return !Has(BuildingCatalog.CarpentersGuild) ? noCarpenters
                         : !Works(BuildingCatalog.CarpentersGuild) ? noCarpentersToday
                         : !buildings.Any(b => b.Type == BuildingCatalog.CarpentersGuild && b.Goods > 0) && !IsInStock(BuildingCatalog.Wood) ? noWood : waitingForCarpenter;
-                return hasStone ? fine : noStone;
+                return needed.Where(material => !IsInStock(material)).Select(material => (int?)(material switch
+                {
+                    BuildingCatalog.Bricks    => noBricks,
+                    BuildingCatalog.Limestone => noLimestone,
+                    _                         => noStone,
+                })).FirstOrDefault() ?? fine;
             }
 
             bool Has(int type)   => buildings.Any(b => b.Type == type);

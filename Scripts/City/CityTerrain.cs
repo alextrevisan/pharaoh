@@ -26,8 +26,8 @@ public partial class CityTerrain : TileMapLayer
 	// The tops are what stands over the ground. The figures are sorted among them, and are hidden by what is in front.
 	private TileMapLayer _gaps, _crops, _bridges, _tops, _fronts;
 
-	/// <summary>How many steps of a monument are under what the cell shows.</summary>
-	public System.Func<int, int, int> StepsUnder { private get; set; } = (_, _) => 0;
+	/// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
+	public System.Func<int, int, int> LayersUnder { private get; set; } = (_, _) => 0;
 	/// <summary>What each cell draws, or null if another one draws it. An overlay changes it.</summary>
 	public System.Func<int, int, GameImage?> ImageOf { private get; set; }
 	private TerrainTiles _tiles;
@@ -146,7 +146,7 @@ public partial class CityTerrain : TileMapLayer
 	private void ShowTop(Vector2I cell, Vector2I? tile)
 	{
 		// The whole image, as its ground is up there too.
-		if (tile is { } high && StepsUnder(cell.X, cell.Y) is > 0 and var steps) _tops.SetCell(cell, _tiles.SourceId, high, steps);
+		if (tile is { } high && LayersUnder(cell.X, cell.Y) is > 0 and var layers) _tops.SetCell(cell, _tiles.SourceId, high, layers / TerrainTiles.LayersApart);
 		else if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
 		else _tops.EraseCell(cell);
 	}

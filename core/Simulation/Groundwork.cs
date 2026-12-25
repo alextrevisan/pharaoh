@@ -6,10 +6,10 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// The ground of a stepped pyramid, that peasants take through several stages: they clear it, pave it, find its
+    /// The ground of a pyramid, that peasants take through several stages: they clear it, pave it, find its
     /// level with trenches full of water, and at last roof the tomb. The order of the works was measured in the original.
     /// </summary>
-    internal class Groundwork(CityScene scene, SteppedPyramid plan, IReadOnlyList<Building> parts)
+    internal class Groundwork(CityScene scene, Pyramid plan, IReadOnlyList<Building> parts)
     {
         private const byte AllCells = 15;
         private const int FarAway = 1000;
@@ -70,7 +70,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var part = parts[i];
                 part.Stage = (byte)GroundStage.Laying;
-                if (SteppedPyramid.IsOverTomb(i)) scene.Show(part, plan.TombUnder(i));
+                if (Pyramid.IsOverTomb(i)) scene.Show(part, plan.TombUnder(i));
                 foreach (var at in CityScene.SquareFrom(part))
                     scene.SetCell(at, scene.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
             }

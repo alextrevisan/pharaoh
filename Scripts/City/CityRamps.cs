@@ -17,11 +17,11 @@ public partial class CityRamps : Node2D
 
 	private readonly Dictionary<Vector2I, (RampImage Ramp, Sprite2D Sprite)> _shown = new();
 
-	/// <summary>Shows these ramps, each at the cell on the left of its part and over some steps, and no others.</summary>
-	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, int Steps, RampImage Ramp)> ramps)
+	/// <summary>Shows these ramps, each at the cell on the left of its part and over some layers of blocks, and no others.</summary>
+	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> ramps)
 	{
 		var gone = _shown.Keys.ToHashSet();
-		foreach (var ((x, y), steps, ramp) in ramps)
+		foreach (var ((x, y), layers, ramp) in ramps)
 		{
 			var cell = new Vector2I(x, y);
 			gone.Remove(cell);
@@ -34,7 +34,7 @@ public partial class CityRamps : Node2D
 			}
 			float down = ramp.Rows * RowHeight + OverRow; // changes the order only, as the offset takes it back
 			shown.Sprite.Position = terrain.CenterOf(cell) + new Vector2(0, down);
-			shown.Sprite.Offset   = Corner + new Vector2(ramp.X, ramp.Y - down - steps * TerrainTiles.StepHeight);
+			shown.Sprite.Offset   = Corner + new Vector2(ramp.X, ramp.Y - down - layers * TerrainTiles.LayerHeight);
 		}
 		foreach (var cell in gone)
 		{

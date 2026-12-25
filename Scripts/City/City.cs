@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
@@ -56,7 +57,7 @@ public partial class City : Node2D
 		_camera    = GetNode<CityCamera>("%Camera");
 		_interface = GetNode<CityInterface>("%Interface");
 
-		_terrain.StepsUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.StepsUnder(Game, x, y);
+		_terrain.LayersUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.LayersUnder(Game, x, y);
 		Tiles.Build();
 		_terrain.ShowMap(Map, Tiles);
 		Tiles = null;
@@ -115,12 +116,7 @@ public partial class City : Node2D
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) is { } plan)
 			{
-				if (plan is SteppedPyramid)
-				{
-					_interface.Warn(GameText.Get(Warnings, 155, "This monument needs plain stone"));
-					if (!_life.HasBuilding(BuildingCatalog.StoneQuarry)) _interface.Warn(GameText.Get(Warnings, 149, "Build a Plain Stone Quarry"));
-				}
-				else _interface.Warn(GameText.Get(Warnings, 161, "This monument needs bricks"));
+				WarnAboutMaterials(plan);
 				_builder.Tool = null;
 			}
 			ShowMoney();
@@ -139,6 +135,17 @@ public partial class City : Node2D
 			_construction.Undo();
 			ShowMoney();
 		};
+	}
+
+	private void WarnAboutMaterials(MonumentPlan plan)
+	{
+		bool NeedsAll(params int[] materials) => materials.All(plan.Materials.Contains);
+		var (line, fallback) = NeedsAll(BuildingCatalog.Stone, BuildingCatalog.Limestone) ? (148, "This monument needs plain stone and limestone")
+			: NeedsAll(BuildingCatalog.Bricks, BuildingCatalog.Limestone) ? (157, "This monument needs bricks and limestone")
+			: NeedsAll(BuildingCatalog.Stone) ? (155, "This monument needs plain stone") : (161, "This monument needs bricks");
+		_interface.Warn(GameText.Get(Warnings, line, fallback));
+		if (NeedsAll(BuildingCatalog.Stone) && !_life.HasBuilding(BuildingCatalog.StoneQuarry)) _interface.Warn(GameText.Get(Warnings, 149, "Build a Plain Stone Quarry"));
+		if (NeedsAll(BuildingCatalog.Limestone) && !_life.HasBuilding(BuildingCatalog.LimestoneQuarry)) _interface.Warn(GameText.Get(Warnings, 152, "Build a Limestone Quarry"));
 	}
 
 	private void WarnAboutSite(BuildingKind kind)
