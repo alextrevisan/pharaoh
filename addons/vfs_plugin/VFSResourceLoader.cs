@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Godot;
 using Pharaoh.Core.Vfs;
 using pharaoh.Scripts.Core;
@@ -13,6 +14,10 @@ namespace Pharaoh.VFS;
 [GlobalClass]
 public partial class VFSResourceLoader : ResourceFormatLoader
 {
+	// A resource that no scene uses any more stays in the cache of Godot until the garbage collector gets to it, and a
+	// scene that asks for it meanwhile finds a dead one ("Handle is not initialized"). So the few of the screens stay.
+	private static readonly ConcurrentDictionary<string, Resource> Kept = new();
+
 	private static bool IsVfs(string path) => path.StartsWith(VfsPath.Scheme);
 
 	public override string[] _GetRecognizedExtensions() => [];
@@ -34,6 +39,13 @@ public partial class VFSResourceLoader : ResourceFormatLoader
 
 	// Never fails: without the game data, the scene still opens and keeps the reference when saved.
 	public override Variant _Load(string path, string originalPath, bool useSubThreads, int cacheMode)
+	{
+		var resource = Load(path);
+		Kept[path] = resource;
+		return resource;
+	}
+
+	private static Resource Load(string path)
 	{
 		if (PharaohFont.IsFontPath(path))
 			return PharaohFont.Load(path) ?? new FontFile();
