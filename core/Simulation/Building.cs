@@ -215,11 +215,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of the way into a monument: its first part.</summary>
         public int Site            { get => Get(18); set => Set(18, value); }
 
-        /// <summary>Makes it a part of a small mastaba that has just been marked on the ground.</summary>
-        public void StartPart(int part, byte stage)
+        /// <summary>Which of the mastabas it is a part of, by size.</summary>
+        public byte MonumentSize   { get => Record[84]; set => Record[84] = value; }
+
+        /// <summary>Makes it a part of a mastaba that has just been marked on the ground.</summary>
+        public void StartPart(int size, int part, byte stage)
         {
             Level       = part;
-            Set(20, 2); // what the original writes for the small ones
+            MonumentSize = (byte)size;
+            Set(20, 2); // what the original writes for the mastabas
             Sector      = Sector.None;
             Stage       = stage;
             IsFireproof = true;

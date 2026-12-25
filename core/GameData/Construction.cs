@@ -151,7 +151,7 @@ namespace Pharaoh.Core.GameData
                 yield break;
             }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
-            if (tool.Kind is { IsMonument: true }) (x, y) = (x - Mastaba.Handle.X, y - Mastaba.Handle.Y);
+            if (tool.Kind is { } monument && Mastaba.OfType(monument.Type) is { } mastaba) (x, y) = (x - mastaba.Handle.X, y - mastaba.Handle.Y);
             for (int row = 0; row < rows; row++)
                 for (int column = 0; column < columns; column++) yield return (x + column, y + row);
         }
@@ -366,9 +366,9 @@ namespace Pharaoh.Core.GameData
                 _onWrongSite = true;
                 return;
             }
-            if (kind.IsMonument)
+            if (Mastaba.OfType(kind.Type) is { } mastaba)
             {
-                MarkSite(cells);
+                MarkSite(mastaba, cells);
                 return;
             }
             if (Forts.Has(kind.Type))
@@ -399,11 +399,11 @@ namespace Pharaoh.Core.GameData
         /// A monument starts as stakes in the corners of the site, whose ground stays as it is, and planks beside it,
         /// where people come in.
         /// </summary>
-        private void MarkSite((int X, int Y)[] cells)
+        private void MarkSite(Mastaba mastaba, (int X, int Y)[] cells)
         {
             var (west, north) = cells[0];
             var (east, south) = cells[^1];
-            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1))
+            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1)).Prepend((X: west + mastaba.EntryColumn, Y: south + 1))
                 .Concat(Enumerable.Range(north, south - north + 1).Reverse().Select(y => (X: west - 1, Y: y)))
                 .Concat(Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: north - 1)))
                 .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
@@ -413,7 +413,7 @@ namespace Pharaoh.Core.GameData
             foreach (var at in cells)
             {
                 SplitPiece(at);
-                Place(at, Terrain.Building, Mastaba.IsCorner(at.X - west, at.Y - north) ? Mastaba.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+                Place(at, Terrain.Building | Terrain.OpenSite, mastaba.IsCorner(at.X - west, at.Y - north) ? Mastaba.Stake : _map.ImageAt(at.X, at.Y)!.Value);
             }
         }
 

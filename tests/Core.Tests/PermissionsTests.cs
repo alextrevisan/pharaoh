@@ -107,7 +107,7 @@ public class PermissionsTests
         Array.Resize(ref scenario, 1300);
         Assert.False(new Permissions(scenario, new byte[26], mission: 5).Allows(BuildingCatalog.Monument));
 
-        BitConverter.TryWriteBytes(scenario.AsSpan(1288), (short)Mastaba.Small);
+        BitConverter.TryWriteBytes(scenario.AsSpan(1288), (short)Mastaba.Small.Number);
         var permissions = new Permissions(scenario, new byte[26], mission: 4);
         Assert.False(permissions.Allows(BuildingCatalog.Monument) || permissions.Allows(BuildingCatalog.BricklayersGuild));
         permissions.Give(Lesson.Monuments);

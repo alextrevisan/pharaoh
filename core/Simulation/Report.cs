@@ -280,7 +280,7 @@ namespace Pharaoh.Core.Simulation
                 : !Has(BuildingCatalog.BricklayersGuild) ? noGuild
                 : !Works(BuildingCatalog.BricklayersGuild) ? noBricklayers
                 : hasBricks ? fine : noBricks;
-            return new Report(new GameTextLine(MonumentNames, Mastaba.Small), [Line(Foreman, line)], [Line(Foreman, name)]);
+            return new Report(new GameTextLine(MonumentNames, (Mastaba.OfSize(door.MonumentSize) ?? Mastaba.Small).Number), [Line(Foreman, line)], [Line(Foreman, name)]);
 
             bool Has(int type)   => buildings.Any(b => b.Type == type);
             bool Works(int type) => buildings.Any(b => b.Type == type && b.Workers > 0);

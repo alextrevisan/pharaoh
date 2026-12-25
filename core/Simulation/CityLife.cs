@@ -407,7 +407,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
-        public bool Allows(int type) => _city.Permissions.Allows(type) && (type != BuildingCatalog.Monument || _monuments.CanBuild);
+        public bool Allows(int type) => _city.Permissions.Allows(type) && (Mastaba.OfType(type) is not { } mastaba || _monuments.CanBuild(mastaba));
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
@@ -442,9 +442,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
-            if (placed is { IsMonument: true })
+            if (placed != null && Mastaba.OfType(placed.Type) is { } mastaba)
             {
-                _monuments.Build(cells);
+                _monuments.Build(mastaba, cells);
                 return;
             }
             int before = _city.Population;

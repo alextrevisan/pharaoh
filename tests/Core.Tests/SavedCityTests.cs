@@ -65,6 +65,29 @@ public class SavedCityTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>Without this the original hangs on loading the city, or does not show its monuments.</summary>
+    [Fact]
+    public void AMissionStartsAsTheOriginalConvertsIt()
+    {
+        const int refresh = 131, slots = ScenarioFile.MissionSlots;
+        var file = City().File;
+        file[refresh][0] = 1;
+        file[75][996] = file[75][997] = 255; // no images of monuments
+        string path = Path.GetTempFileName();
+        try
+        {
+            using (var stream = File.Create(path))
+            {
+                stream.Write(BitConverter.GetBytes(slots * 4));
+                stream.Write(new byte[(slots - 1) * 4]);
+                file.Write(stream);
+            }
+            var started = SavedCity.StartMission(path, 0)!.File;
+            Assert.Equal((0, 1, 0), (started[refresh][0], started[75][996], started[75][997]));
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void MissingFilesAreNull()
     {

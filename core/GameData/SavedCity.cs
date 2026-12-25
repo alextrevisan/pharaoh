@@ -40,13 +40,17 @@ namespace Pharaoh.Core.GameData
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81;
         private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
+        // Days until the original shows the whole map again and puts the shoals of fish back on it.
+        private const int MapRefresh = 131;
+        // In the scenario: which monuments have their images loaded (the ones asked for), and two later additions.
+        private const int MonumentImagesAt = 996, AskedMonuments = 1, NewerFactsAt = 1122, NewerFactsSize = 110;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
         private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
-        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
+        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         public const int Sectors = 9;
         private const int HighestWages = 100;
@@ -161,9 +165,6 @@ namespace Pharaoh.Core.GameData
             mark = 1;
             return true;
         }
-
-        /// <summary>The bricks still to be taken to the monument. The original has it finished when there are none.</summary>
-        internal int BricksMissing { get => Get(CityData, BricksMissingAt); set => Set(CityData, BricksMissingAt, value); }
 
         public int Population
         {
@@ -723,6 +724,12 @@ namespace Pharaoh.Core.GameData
                 for (int i = 0; i < file[176].Length / 24; i++) WriteItem(176, i, 56 + Math.Max(0, i - 3));
             EventItems.Renumber(file[EventsChunk], old.Version);
             if (old[175].Length == 0) new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }.CopyTo(file[175], 0);
+            // The missions were packed with it running: with the shoals already there, the original would never finish.
+            Array.Clear(file[MapRefresh]);
+            // As the original does with files this old. Without it, it does not load the images of the monuments.
+            file[ScenarioChunk][MonumentImagesAt]     = AskedMonuments;
+            file[ScenarioChunk][MonumentImagesAt + 1] = 0;
+            Array.Clear(file[ScenarioChunk], NewerFactsAt, NewerFactsSize);
             return file;
 
             void WriteItem(int chunk, int item, int number)

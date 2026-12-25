@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Cells to the south; Size are those to the east.</summary>
         public int Rows { get; init; } = Size;
 
-        public bool IsMonument => Type == BuildingCatalog.Monument;
+        public bool IsMonument => Mastaba.OfType(Type) != null;
         public bool NeedsRoad => Sector != Sector.None || Site == Site.Floodplain;
     }
 
@@ -42,6 +42,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Each part of a monument, and the way into the site.</summary>
         public const int Monument = 183, MonumentEntry = 215;
+        /// <summary>Of the menus only: a medium mastaba has the same number as a small one everywhere else.</summary>
+        public const int MediumMonument = 10183;
 
         internal const int RoadblockImage = 815;
         public const int TaxCollector = 86;
@@ -153,7 +155,7 @@ namespace Pharaoh.Core.GameData
             General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
-            new(Monument, Mastaba.Columns, Mastaba.Stake) { Rows = Mastaba.Rows },
+            Monumental(Mastaba.Small), Monumental(Mastaba.Medium),
             General(Weaponsmith, 2, 1027, Sector.Military), General(205, 4, 901, Sector.Military),
             General(94, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
             General(Forts.Infantry, Forts.Size, Forts.Image.Index), General(Forts.Archers, Forts.Size, Forts.Image.Index), General(Forts.Charioteers, Forts.Size, Forts.Image.Index),
@@ -172,6 +174,8 @@ namespace Pharaoh.Core.GameData
             Floodplain.IsSoil(image) ? Find(FigFarm) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
 
         private static BuildingKind Farm(int type) => General(type, 3, 2169, Sector.None, Site.Floodplain);
+
+        private static BuildingKind Monumental(Mastaba mastaba) => new(mastaba.Type, mastaba.Columns, Mastaba.Stake) { Rows = mastaba.Rows };
 
         private static BuildingKind General(int type, int size, int image, Sector sector = Sector.None, Site site = Site.Anywhere) =>
             new(type, size, new GameImage("Pharaoh_General", image), sector, site);

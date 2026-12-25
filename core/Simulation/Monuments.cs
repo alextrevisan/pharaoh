@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// Small mastabas. Peasants from the work camps level the site and pull sleds of bricks from the storage yards;
+    /// Mastabas. Peasants from the work camps level the site and pull sleds of bricks from the storage yards;
     /// bricklayers from the guilds wait on the parts and lay them, one layer of the whole mastaba at a time. What is
     /// stored, and how much brick it takes, were measured in the original.
     /// </summary>
@@ -23,34 +23,31 @@ namespace Pharaoh.Core.Simulation
 
         private const byte LevelingStage = 4, AllCells = 15;
         private const int Bricks = Permissions.Bricks, BricksPerBlock = 200, BricksPerSled = 400, Pullers = 5, BlocksPerSled = BricksPerSled / BricksPerBlock;
-        private const int BricksAsked = 12800; // some are left over in the end
         private const int BricklayersPerGuild = 4;
         private const int StepsToLevel = 60, StepsToLay = 110;
 
         private const int LevelingImage = 6709, LevelingFrames = 13, PullingImage = 7037, OtherPullingImage = 7133, SledImage = 9087;
         private const int BricklayerImage = 6099, LayingImage = 6203, LayingFrames = 23, ExpectingImage = 6387, ExpectingFrames = 10;
 
-        private const int PointsOfMastaba = 2;
-
         private readonly SavedCity _city = scene.City;
 
         public event Action? Finished;
 
         /// <summary>Makes the parts of a mastaba that was just marked on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public void Build(Mastaba mastaba, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var site = cells.Where(at => TerrainAt(at) == Terrain.Building).ToArray();
-            if (site.Length != Mastaba.Columns * Mastaba.Rows) return;
+            if (site.Length != mastaba.Columns * mastaba.Rows) return;
             var (west, north) = (site.Min(at => at.X), site.Min(at => at.Y));
 
-            if (_city.NewBuildings(Mastaba.Parts.Count) is not { } parts) return;
+            if (_city.NewBuildings(mastaba.Parts.Count) is not { } parts) return;
 
             Building? last = null;
-            for (int i = 0; i < Mastaba.Parts.Count; i++)
+            for (int i = 0; i < mastaba.Parts.Count; i++)
             {
                 var part = parts[i];
-                part.Create(BuildingCatalog.Monument, west + Mastaba.Parts[i].X, north + Mastaba.Parts[i].Y, Mastaba.PartSize, scene.Map);
-                part.StartPart(i, LevelingStage);
+                part.Create(BuildingCatalog.Monument, west + mastaba.Parts[i].X, north + mastaba.Parts[i].Y, Mastaba.PartSize, scene.Map);
+                part.StartPart(mastaba.Size, i, LevelingStage);
                 if (last is { } previous)
                 {
                     part.Previous = previous.Id;
@@ -58,8 +55,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 else
                 {
-                    part.BlocksLeft     = Mastaba.Blocks;
-                    _city.BricksMissing = BricksAsked;
+                    part.BlocksLeft = mastaba.Blocks;
                 }
                 last = part;
                 foreach (var (x, y) in CityScene.SquareFrom(part)) _city.SetBuildingAt(x, y, part.Id);
@@ -77,16 +73,19 @@ namespace Pharaoh.Core.Simulation
             Terrain TerrainAt((int X, int Y) at) => scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.Road);
         }
 
-        /// <summary>The scenario asks for one more than there are.</summary>
-        public bool CanBuild => Doors().Count() < _city.Scenario.Monuments.Count(monument => monument == Mastaba.Small);
+        /// <summary>The scenario asks for one more like it than there are.</summary>
+        public bool CanBuild(Mastaba mastaba) =>
+            Doors().Count(door => door.MonumentSize == mastaba.Size) < _city.Scenario.Monuments.Count(monument => monument == mastaba.Number);
+
+        private static Mastaba PlanOf(Building door) => Mastaba.OfSize(door.MonumentSize) ?? Mastaba.Small;
 
         // The first part of each one, which has the door and stands for the whole.
-        private IEnumerable<Building> Doors() => _city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 });
+        private IEnumerable<Building> Doors() => _city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 } && Mastaba.OfSize(b.MonumentSize) != null);
 
         private List<Building> PartsOf(Building door)
         {
             var parts = new List<Building> { door };
-            for (int id = door.Next; id != 0 && parts.Count < Mastaba.Parts.Count; id = parts[^1].Next)
+            for (int id = door.Next; id != 0 && parts.Count < PlanOf(door).Parts.Count; id = parts[^1].Next)
             {
                 if (_city.Building(id) is not { InUse: true, Type: BuildingCatalog.Monument } part) break;
                 parts.Add(part);
@@ -100,7 +99,7 @@ namespace Pharaoh.Core.Simulation
             if (part.Type == BuildingCatalog.MonumentEntry)
                 foreach (var door in Doors())
                     if (EntryOf(door) == (part.X, part.Y)) return door;
-            for (int i = 0; i < Mastaba.Parts.Count && part.Level != 0 && part.Previous != 0; i++) part = _city.Building(part.Previous);
+            for (int i = PlanOf(part).Parts.Count; i > 0 && part.Level != 0 && part.Previous != 0; i--) part = _city.Building(part.Previous);
             return part;
         }
 
@@ -112,9 +111,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Where people come into the site.</summary>
         private (int X, int Y)? EntryOf(Building door)
         {
-            var (west, north) = (door.X - Mastaba.Handle.X, door.Y - Mastaba.Handle.Y);
+            var plan = PlanOf(door);
+            var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
             foreach (var b in _city.Buildings())
-                if (b.Type == BuildingCatalog.MonumentEntry && b.X >= west - 1 && b.X <= west + Mastaba.Columns && b.Y >= north - 1 && b.Y <= north + Mastaba.Rows)
+                if (b.Type == BuildingCatalog.MonumentEntry && b.X >= west - 1 && b.X <= west + plan.Columns && b.Y >= north - 1 && b.Y <= north + plan.Rows)
                     return (b.X, b.Y);
             return null;
         }
@@ -260,21 +260,22 @@ namespace Pharaoh.Core.Simulation
                 int cell = Array.IndexOf(CityScene.SquareFrom(part), at);
                 if (cell < 0) continue;
                 part.ReadyCells |= (byte)(1 << cell);
-                Draw(at, Mastaba.Dirt(scene.Map.RandomAt(at.X, at.Y)));
+                Draw(at, Mastaba.Dirt(scene.Map.RandomAt(at.X, at.Y)), Terrain.OpenSite);
             }
             if (parts.Any(part => part.ReadyCells != AllCells)) return;
 
-            var (west, north) = (door.X - Mastaba.Handle.X, door.Y - Mastaba.Handle.Y);
+            var plan = PlanOf(door);
+            var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
             foreach (var each in parts)
             {
                 var part = each;
                 part.Stage = 0;
-                foreach (var (x, y) in CityScene.SquareFrom(part)) Draw((x, y), Mastaba.Base(x - west, y - north, scene.Map.RandomAt(x, y)));
+                foreach (var (x, y) in CityScene.SquareFrom(part)) Draw((x, y), plan.Base(x - west, y - north, scene.Map.RandomAt(x, y)));
             }
         }
 
-        private void Draw((int X, int Y) at, GameImage image) =>
-            scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building));
+        private void Draw((int X, int Y) at, GameImage image, Terrain stage = 0) =>
+            scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building | stage));
 
         /// <summary>Five more peasants show up at the yard to pull the sled. False if the bricks are gone.</summary>
         private bool Load(Figure leader, (int X, int Y) entry)
@@ -283,7 +284,6 @@ namespace Pharaoh.Core.Simulation
             if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, Bricks) < BricksPerSled) return false;
             if (!walking.Head(leader, entry)) return false;
             leader.Amount = storage.Take(yard, Bricks, BricksPerSled);
-            _city.BricksMissing = Math.Max(BricksPerSled, _city.BricksMissing - BricksPerSled);
             leader.Action = Hauling;
             int ahead = leader.Id;
             for (int i = 0; i <= Pullers && walking.Appear(i < Pullers ? Puller : Sled, leader.At, ToWork) is { } figure; i++)
@@ -413,7 +413,7 @@ namespace Pharaoh.Core.Simulation
         {
             part.Layers++;
             part.Stage = part.Layers == Mastaba.LayersOf(part.Level) ? (byte)1 : (byte)0;
-            scene.Show(part, Mastaba.Bricks(part.Level, part.Layers));
+            scene.Show(part, PlanOf(part).Bricks(part.Level, part.Layers, scene.Map.RandomAt(part.X, part.Y)));
             door.BlocksLeft--;
             Rate();
             if (door.BlocksLeft > 0) return;
@@ -430,12 +430,17 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The rating of the finished ones, and half of what the others add once they are halfway up.</summary>
         private void Rate()
         {
-            int done  = Doors().Count(door => door.BlocksLeft == 0);
-            int half  = Doors().Count(door => door.BlocksLeft > 0 && door.BlocksLeft < Mastaba.Blocks / 2);
+            int done = 0, half = 0;
+            foreach (var door in Doors())
+            {
+                var plan = PlanOf(door);
+                if (door.BlocksLeft == 0) done += plan.Points;
+                else if (door.BlocksLeft < plan.Blocks / 2) half += plan.Points;
+            }
             int least = RatingOf(done), most = RatingOf(done + half);
             _city.Monument = Math.Max(_city.Monument, least + (most - least + 1) / 2);
 
-            static int RatingOf(int mastabas) => Math.Min(100, (int)(6.32 * Math.Sqrt(mastabas * PointsOfMastaba) + 0.5));
+            static int RatingOf(int points) => Math.Min(100, (int)(6.32 * Math.Sqrt(points) + 0.5));
         }
 
         /// <summary>Layers of bricks under someone's feet.</summary>
