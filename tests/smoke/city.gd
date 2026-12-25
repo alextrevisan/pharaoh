@@ -244,7 +244,9 @@ func run() -> void:
 	var video: CanvasLayer = load("res://Ui/video_screen.tscn").instantiate()
 	root.add_child(video)
 	await settle()
-	check("videos fill the window", video.get_node("%Player").get_global_rect().grow(1).encloses(root.get_visible_rect()))
+	var picture: Rect2 = video.get_node("%Player").get_global_rect()
+	var window := root.get_visible_rect()
+	check("videos fill the window without being cut", window.grow(1).encloses(picture) and (absf(picture.size.x - window.size.x) < 1 or absf(picture.size.y - window.size.y) < 1))
 	video.free()
 
 	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
