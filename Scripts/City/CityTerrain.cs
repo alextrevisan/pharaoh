@@ -70,7 +70,7 @@ public partial class CityTerrain : TileMapLayer
 
 	/// <summary>The images that the map needs, with those of the monuments that the scenario asks for, still to be built as tiles. It takes a while, and may be done on any thread.</summary>
 	public static TerrainTiles TilesOf(CityMap map, IEnumerable<int> asked) =>
-		new(PiecesOf(map, CellsOf(map)).Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)).Concat(RoyalTomb.ImagesFor(asked)).Concat(AbuSimbel.ImagesFor(asked)));
+		new(PiecesOf(map, CellsOf(map)).Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)).Concat(RoyalTomb.ImagesFor(asked)).Concat(AbuSimbel.ImagesFor(asked)).Concat(AlexandrianMonument.ImagesFor(asked)));
 
 	private static Vector2I[] CellsOf(CityMap map) => (from y in Enumerable.Range(0, map.Size)
 		from x in Enumerable.Range(0, map.Size)

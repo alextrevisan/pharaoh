@@ -153,6 +153,6 @@ namespace Pharaoh.Core.GameData
         }
     }
 
-    /// <summary>What the workers of Abu Simbel do.</summary>
-    internal enum CliffAct { Walk, Climb, Build, Join, Measure, Carve }
+    /// <summary>What the workers of Abu Simbel and of the monuments of Alexandria do.</summary>
+    internal enum CliffAct { Walk, Climb, Build, Join, Measure, Carve, Wait }
 }

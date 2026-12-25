@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -104,6 +104,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
         public Func<int, int, bool>? IsOccupied { get; set; }
+        /// <summary>Tells whether what is in a cell may never be cleared.</summary>
+        public Func<int, int, bool>? IsIndestructible { get; set; }
 
         /// <summary>The god whose statues the gatehouses have, from 0.</summary>
         public int Patron { get; set; }
@@ -205,6 +207,13 @@ namespace Pharaoh.Core.GameData
                     for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
                 yield break;
             }
+            if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { } alexandrian)
+            {
+                foreach (var part in alexandrian.Parts)
+                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
+                if (alexandrian.OwnsDoor) yield return (x + alexandrian.Door.X, y + alexandrian.Door.Y);
+                yield break;
+            }
             if (tool.Kind?.Type == AbuSimbel.Type)
             {
                 foreach (var part in AbuSimbel.Parts)
@@ -252,6 +261,9 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind?.Type == AbuSimbel.Type)
                 return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
+            if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { IsOnRock: true } lighthouse)
+                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                    && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
             if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
@@ -337,12 +349,13 @@ namespace Pharaoh.Core.GameData
             else if (tool == BuildTool.Clear)
             {
                 var cells = Rectangle(from, to).ToArray();
-                foreach (var at in cells.Where(CanClear).SelectMany(Whole).Distinct().ToArray())
+                foreach (var at in cells.Where(at => CanClear(at) && IsIndestructible?.Invoke(at.X, at.Y) != true).SelectMany(Whole).Distinct().ToArray())
                 {
                     ClearCell(at);
                     Cost += _models.ClearCost;
                 }
                 foreach (var at in cells.Where(at => _map.BridgeAt(at.X, at.Y) != 0)) ClearBridge(at);
+                if (_before.Count == 0 && cells.Any(at => _map.Contains(at.X, at.Y) && IsIndestructible?.Invoke(at.X, at.Y) == true)) _refusal = BuildResult.Indestructible;
             }
             else if (tool.Kind is { } ground && BuildingCatalog.IsGround(ground.Type)) PlaceGround(ground, from, to);
             else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
@@ -575,6 +588,11 @@ namespace Pharaoh.Core.GameData
                 foreach (var piece in Gatehouse.PiecesOf(_tool.IsTurned, Patron))
                     PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
                 Cost = _models[kind.Type].Cost;
+                return;
+            }
+            if (AlexandrianMonument.OfType(kind.Type) is { } alexandrian)
+            {
+                PlaceAlexandrian(alexandrian, north, cells);
                 return;
             }
             if (kind.Type == AbuSimbel.Type)
@@ -854,6 +872,24 @@ namespace Pharaoh.Core.GameData
                 else MarkPart(at, part.IsStaked);
             }
         }
+
+        private void PlaceAlexandrian(AlexandrianMonument monument, (int X, int Y) handle, (int X, int Y)[] cells)
+        {
+            if (!FreeCells(_tool, handle.X, handle.Y).All(free => free))
+            {
+                if (monument.IsOnRock && !cells.Where((at, i) => !IsDoorOf(monument, i)).All(at => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)) _refusal = BuildResult.NotInCliff;
+                return;
+            }
+            for (int i = 0; i < monument.Parts.Count; i++)
+                PutSquare((handle.X + monument.Parts[i].X, handle.Y + monument.Parts[i].Y), monument.Parts[i].Size, monument.ImageAt(i, 0), Terrain.Building);
+            if (!monument.OwnsDoor) return;
+            var door = (X: handle.X + monument.Door.X, Y: handle.Y + monument.Door.Y);
+            SplitPiece(door);
+            var ground = _map.CellAt(door.X, door.Y);
+            Write(door, ground with { Terrain = ground.Terrain | Terrain.Building | Terrain.OpenSite }, remember: true);
+        }
+
+        private static bool IsDoorOf(AlexandrianMonument monument, int cell) => monument.OwnsDoor && cell == monument.Parts.Sum(part => part.Size * part.Size);
 
         /// <summary>All of it looks like bare ground at first, but the room by the entrance, which has no light yet.</summary>
         private void PlaceTomb(RoyalTomb tomb, (int X, int Y) handle, (int X, int Y)[] cells)

@@ -408,6 +408,11 @@ namespace Pharaoh.Core.Simulation
         internal bool HasScaffold(int scaffold) => Record[97 + scaffold] != 0;
         internal void SetScaffold(int scaffold, bool stands) => Record[97 + scaffold] = stands ? (byte)1 : (byte)0;
 
+        /// <summary>Of the first part of a monument of Alexandria: the trades that finished their work in this stage, a bit for each.</summary>
+        internal byte TradesDone  { get => Record[105]; set => Record[105] = value; }
+        /// <summary>Of its first part too: nobody has to work there any more.</summary>
+        internal bool IsMonumentDone { get => (Record[100] & 1) != 0; set => Record[100] = (byte)(Record[100] & ~1 | (value ? 1 : 0)); }
+
         /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
         public void StartPart(MonumentPlan plan, int part, GroundStage stage)
         {

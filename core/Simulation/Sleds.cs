@@ -16,6 +16,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The closest storage yard that can fill a sled.</summary>
         public Building? YardFor((int X, int Y) entry, int material)
         {
+            if (_city.Commerce.IsStockpiled(material)) return null;
             var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.StockOf(b, material) >= Units).ToArray();
             return yards.Length == 0 ? null : yards.MinBy(yard => Math.Abs(yard.X - entry.X) + Math.Abs(yard.Y - entry.Y));
         }

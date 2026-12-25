@@ -79,6 +79,8 @@ namespace Pharaoh.Core.GameData
             (Site,              SiteFirst, 15791, SiteFirst),
             // The complex of the city.
             (Complexes[0],      15792, 15829, 15592),
+            ("caesareum",       24164, 24172, 23964),
+            ("LtHouse",         24173, 24183, 23973),
             ("TombThut",        24226, 24386, 24026),
             ("AbuSimbel",       24387, 24456, 24187),
             ("TombTut",         24457, 24641, 24257),
@@ -96,7 +98,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The opposite of <see cref="FromNumber"/>. The file must be one of the known ones.</summary>
         public int ToNumber()
         {
-            string archive = Complexes.Contains(Archive) ? Complexes[0] : MonumentFiles.Contains(Archive) ? "mastaba" : Archive;
+            string archive = Complexes.Contains(Archive) ? Complexes[0] : MonumentFiles.Contains(Archive) ? "mastaba" : AlexandrianMonument.SharedFile(Archive) ?? Archive;
             return Index + Archives.First(a => a.Archive == archive).Offset;
         }
 

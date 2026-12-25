@@ -97,6 +97,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.Mausoleum) return AboutMausoleum(scene, building);
             if (RoyalTomb.OfType(building.Type) != null) return AboutTomb(scene, building);
             if (building.Type == AbuSimbel.Type) return AboutAbuSimbel(scene, building);
+            if (AlexandrianMonument.OfType(building.Type) != null) return AboutAlexandrian(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -456,6 +457,34 @@ namespace Pharaoh.Core.Simulation
                 var guilds = scene.City.Buildings().Where(b => b.Type == guild).ToArray();
                 return guilds.Length == 0 ? noGuild : guilds.All(b => b.Workers == 0) && !scene.City.Figures().Any(f => f.Type == worker) ? nobody : working;
             }
+        }
+
+        private static Report AboutAlexandrian(CityScene scene, Building part)
+        {
+            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noGranite = 25, noMarble = 26, marbleIsKept = 101, graniteIsKept = 102, noWay = 149;
+            var (walking, storage) = (new Walking(scene), new Storage(scene));
+            var works = new AlexandrianWorks(scene, walking, storage, new Sleds(scene, walking, storage));
+            var whole = works.WholeOf(part);
+            var kind  = AlexandrianWorks.KindOf(whole);
+            int stage = whole.PartStage;
+            int progress = kind == AlexandrianMonument.Pharos
+                ? stage switch { 0 => 133, 1 => 134, < 4 => 135, 4 => 136, < 7 => 137, 7 => 138, 8 => 139, _ => 140 }
+                : stage switch { 0 => 123, < 6 => 124, < 9 => 125, < 12 => 126, < 14 => 127, < 17 => 128, 17 => 129, 18 => 130, _ => 131 };
+            int line = AlexandrianWorks.IsDone(whole) ? progress
+                : AlexandrianWorks.RoadTo(whole) == null ? noWay
+                : works.MissingFor(whole) is { } material && (scene.City.Commerce.IsStockpiled(material) || storage.StockOf(material) < Sleds.Units) ? material == BuildingCatalog.Granite
+                    ? scene.City.Commerce.IsStockpiled(material) ? graniteIsKept : noGranite : scene.City.Commerce.IsStockpiled(material) ? marbleIsKept : noMarble
+                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Works(BuildingCatalog.WorkCamp, Farming.Peasant) ? noPeasants
+                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : AlexandrianWorks.Needs(whole, Monuments.Stonemason) && !Works(BuildingCatalog.StonemasonsGuild, Monuments.Stonemason) ? noMasons
+                : AlexandrianWorks.Needs(whole, Monuments.Carpenter) && !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
+                : AlexandrianWorks.Needs(whole, Monuments.Carpenter) && !Works(BuildingCatalog.CarpentersGuild, Monuments.Carpenter) ? noCarpenters
+                : progress;
+            return new Report(new GameTextLine(MonumentNames, kind.Number), [Line(Foreman, line)], [Line(Foreman, foreman)]);
+
+            bool Has(int type) => scene.City.Buildings().Any(b => b.Type == type);
+            bool Works(int type, int figure) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0) || scene.City.Figures().Any(f => f.Type == figure);
         }
 
         private static Report AboutSunTemple(CityScene scene, Building part)

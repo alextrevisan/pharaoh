@@ -20,7 +20,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>Cells to the south; Size are those to the east.</summary>
         public int Rows { get; init; } = Size;
 
-        public bool IsMonument => MonumentPlan.OfType(Type) != null || Mausoleum.OfType(Type) != null || RoyalTomb.OfType(Type) != null || Type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type;
+        public bool IsMonument => MonumentPlan.OfType(Type) != null || Mausoleum.OfType(Type) != null || RoyalTomb.OfType(Type) != null || Type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || AlexandrianMonument.OfType(Type) != null;
         public bool NeedsRoad => Sector != Sector.None || Site == Site.Farmland;
     }
 
@@ -43,7 +43,7 @@ namespace Pharaoh.Core.GameData
         public const int FirstTemple = 60, FirstComplex = 65, FirstShrine = 140, Gods = 5;
 
         /// <summary>Each part of a monument, and the way into the site.</summary>
-        public const int Monument = 183, MonumentEntry = 215, Mausoleum = 222, SmallTomb = 229, MediumTomb = 234, LargeTomb = 235, GrandTomb = 236;
+        public const int Monument = 183, MonumentEntry = 215, Mausoleum = 222, SmallTomb = 229, MediumTomb = 234, LargeTomb = 235, GrandTomb = 236, Pharos = 228, Caesareum = 227;
         /// <summary>The workshops of the royal tombs.</summary>
         public const int ArtisansGuild = 231, LampMaker = 232, PaintMaker = 233, HennaFarm = 224;
         /// <summary>Of the menus only: a medium mastaba has the same number as a small one everywhere else.</summary>
@@ -208,6 +208,7 @@ namespace Pharaoh.Core.GameData
             .. GameData.Mausoleum.All.Select(mausoleum => new BuildingKind(mausoleum.Type, GameData.Mausoleum.PieceSize, mausoleum.Rough)),
             .. RoyalTomb.All.Select(tomb => new BuildingKind(tomb.Type, 2, tomb.Rough)),
             new(GameData.AbuSimbel.Type, 6, GameData.AbuSimbel.Rough),
+            .. AlexandrianMonument.All.Select(monument => new BuildingKind(monument.Type, monument.Parts[0].Size, monument.Rough)),
             General(Weaponsmith, 2, 1027, Sector.Military), General(ChariotMaker, 4, 901, Sector.Military),
             General(Academy, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
             General(Wall, 1, Walls.Alone.Index), General(Tower, 2, 2338, Sector.Military, Site.ThickWall), General(Gatehouse, GameData.Gatehouse.TowerSize, 2332),

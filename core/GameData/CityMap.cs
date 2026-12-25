@@ -151,12 +151,16 @@ namespace Pharaoh.Core.GameData
         /// <summary>The place of an obelisk that is not carved yet among the monuments of the scenario, or -1.</summary>
         internal int SiteOf(Obelisk obelisk) => Array.IndexOf(Site, obelisk.FileAt(Obelisk.Unbuilt));
         internal void ShowSite(int place, string file) => Site[place] = file;
+        // The files of the monuments of Alexandria, by the name that those of all the stages share.
+        private readonly Dictionary<string, string> _stages = AlexandrianMonument.All.ToDictionary(each => AlexandrianMonument.SharedFile(each.FileAt(0))!, each => each.FileAt(0));
+        internal void ShowStage(AlexandrianMonument monument, int stage) => _stages[AlexandrianMonument.SharedFile(monument.FileAt(0))!] = monument.FileAt(stage);
 
         private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
         {
             { Archive: "mastaba" } monument                         => monument with { Archive = Monument },
             { } complex when complex.Archive == GameImage.Complexes[0] => complex with { Archive = Complex },
             { Archive: GameImage.Site } site                        => site.In(Site),
+            { } monument when _stages.TryGetValue(monument.Archive, out string? file) => monument with { Archive = file },
             var other                                               => other,
         };
 

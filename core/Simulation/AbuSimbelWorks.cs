@@ -178,7 +178,7 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private static (int Image, int Frames, int Sides) LookOf(CliffAct act, bool isCarpenter)
+        internal static (int Image, int Frames, int Sides) LookOf(CliffAct act, bool isCarpenter)
         {
             const int carpenterClimbing = 8145, joining = 8089, measuring = 8329, masonClimbing = 8385, climbingFrames = 12, climbingSides = 2, sides = 8, frames = 7;
             return act switch
@@ -188,6 +188,7 @@ namespace Pharaoh.Core.Simulation
                 CliffAct.Join    => (joining, frames, sides),
                 CliffAct.Measure => (measuring, frames, sides),
                 CliffAct.Carve   => (Monuments.CarvingImage, Monuments.CarvingFrames, sides),
+                CliffAct.Wait    => (Monuments.WaitingMasonImage, 1, sides),
                 _                 => (isCarpenter ? Monuments.CarpenterImage : Monuments.StonemasonImage, Walking.Frames, sides),
             };
         }

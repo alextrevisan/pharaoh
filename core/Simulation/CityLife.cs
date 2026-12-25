@@ -65,6 +65,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Mausoleums _mausoleums;
         private readonly RoyalTombs _tombs;
         private readonly AbuSimbelWorks _abuSimbel;
+        private readonly AlexandrianWorks _alexandria;
         private readonly Sphinxes _sphinxes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
@@ -167,8 +168,9 @@ namespace Pharaoh.Core.Simulation
             _mausoleums  = new Mausoleums(_scene, walking, _storage, _sleds);
             _tombs       = new RoyalTombs(_scene, walking, _storage, _sleds);
             _abuSimbel   = new AbuSimbelWorks(_scene, walking, _sleds);
+            _alexandria  = new AlexandrianWorks(_scene, walking, _storage, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel], _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -226,6 +228,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate("abu_simbel");
+            };
+            _alexandria.Finished += monument =>
+            {
+                _monuments.Rate();
+                Congratulate(monument.Message);
             };
             _sunTemples.Finished += () =>
             {
@@ -484,7 +491,7 @@ namespace Pharaoh.Core.Simulation
         private IEnumerable<VisibleFigure> OnScaffold()
         {
             if (!_overlays.IsWholeCity) yield break;
-            var workers = _sphinxes.OnStone().Concat(_abuSimbel.OnScaffold());
+            var workers = _sphinxes.OnStone().Concat(_abuSimbel.OnScaffold()).Concat(_alexandria.OnScaffold());
             if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } onScaffold) workers = workers.Append(onScaffold);
             foreach (var worker in workers)
                 yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
@@ -663,7 +670,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
             && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum))
-            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild);
+            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild) && (AlexandrianMonument.OfType(type) is not { } alexandrian || _alexandria.CanBuild(alexandrian));
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -726,6 +733,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
+        public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
 
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
@@ -748,6 +756,11 @@ namespace Pharaoh.Core.Simulation
             if (RoyalTomb.OfType(placed?.Type ?? 0) is { } tomb)
             {
                 _tombs.Build(tomb, cells);
+                return;
+            }
+            if (AlexandrianMonument.OfType(placed?.Type ?? 0) is { } alexandrian)
+            {
+                _alexandria.Build(alexandrian, cells);
                 return;
             }
             if (placed?.Type == AbuSimbel.Type)
@@ -797,6 +810,11 @@ namespace Pharaoh.Core.Simulation
             if (RoyalTomb.OfType(building.Type) != null)
             {
                 _tombs.Remove(building);
+                return;
+            }
+            if (AlexandrianMonument.OfType(building.Type) != null)
+            {
+                _alexandria.Remove(building);
                 return;
             }
             if (building.Type == AbuSimbel.Type)
@@ -859,6 +877,7 @@ namespace Pharaoh.Core.Simulation
         {
             var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             var networks  = Paths.RoadNetworks(_map);
+            _alexandria.FindDoors(distances);
             foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0))
             {
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
