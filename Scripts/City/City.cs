@@ -138,6 +138,7 @@ public partial class City : Node2D
 		_life.Struck += (disaster, type) => _interface.Tell(disaster, type, Game);
 		_life.Told   += _interface.Tell;
 		_life.Announced += _interface.Announce;
+		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
 		_life.Won    += () => _interface.OpenVictory(Win);
 		Offer();

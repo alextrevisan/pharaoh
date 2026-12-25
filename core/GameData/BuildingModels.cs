@@ -11,9 +11,12 @@ namespace Pharaoh.Core.GameData
     /// </summary>
     public readonly record struct DesirabilityModel(int Value, int Step, int Change, int Range);
 
-    /// <summary>Numbers of a kind of building that depend on the difficulty level.</summary>
+    /// <summary>
+    /// Numbers of a kind of building that depend on the difficulty level. The cure is how much a visit from there lowers
+    /// the risk of a disease.
+    /// </summary>
     public readonly record struct BuildingModel(int Cost, int Employees = 0, int FireRisk = 0, int DamageRisk = 0,
-        DesirabilityModel Desirability = default);
+        DesirabilityModel Desirability = default, int Cure = 0);
 
     /// <summary>
     /// Buildings of the Pharaoh_Model_*.txt tables, by type. Each line is
@@ -31,7 +34,7 @@ namespace Pharaoh.Core.GameData
             [Road] = new(4), [Clear] = new(2), [Plot] = new(10, 0, 15),
         };
 
-        private const int HouseLevels = 20, HouseColumns = 20;
+        private const int HouseLevels = 20, HouseColumns = 20, HouseRisks = 2;
 
         private readonly Dictionary<int, BuildingModel> _models = new(Fallbacks);
         private readonly HouseModel[] _houses = Enumerable.Repeat(new HouseModel(-99, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0), HouseLevels).ToArray();
@@ -63,7 +66,7 @@ namespace Pharaoh.Core.GameData
                     .ToArray();
                 if (values.Length == 0 || values[0] < 0) continue;
                 models._models[type] = new BuildingModel(values[0], At(5), At(6), At(7),
-                    new DesirabilityModel(Signed(1), At(2), Signed(3), At(4)));
+                    new DesirabilityModel(Signed(1), At(2), Signed(3), At(4)), At(9));
 
                 int At(int index)     => Math.Max(0, Signed(index));
                 int Signed(int index) => index < values.Length ? values[index] : 0;
@@ -79,11 +82,11 @@ namespace Pharaoh.Core.GameData
             {
                 int data = line.IndexOf('{');
                 if (data < 0 || !line.StartsWith("House ") || level == _houses.Length) continue;
-                int[] n = line[(data + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).Take(HouseColumns)
+                int[] n = line[(data + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).Take(HouseColumns + HouseRisks)
                     .Select(value => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : 0).ToArray();
                 if (n.Length < HouseColumns) continue;
                 _houses[level++] = new HouseModel(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13],
-                    n[14], n[17], n[18], n[19]);
+                    n[14], n[17], n[18], n[19], n.ElementAtOrDefault(20), n.ElementAtOrDefault(21));
             }
         }
 

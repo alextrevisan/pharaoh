@@ -2,9 +2,10 @@ namespace Pharaoh.Core.GameData
 {
     /// <summary>
     /// What a house level needs to stay as it is, in the order of the table of the original. The desirability at which
-    /// it goes down and up a level comes first, and what does not depend on it last. For water, 1 is any kind and 2 is brought by a carrier.
+    /// it goes down and up a level comes first, and what does not depend on it last, such as how much the risks of
+    /// malaria and disease grow. For water, 1 is any kind and 2 is brought by a carrier.
     /// </summary>
     public readonly record struct HouseModel(int DevolvesAt, int EvolvesAt, int Entertainment, int Water, int Religion,
         int Education, int Bazaar, int Dentist, int Physician, int Health, int Foods, int Pottery, int Linen, int Luxuries,
-        int Beer, int Prosperity, int Capacity, int Tax);
+        int Beer, int Prosperity, int Capacity, int Tax, int Malaria = 0, int Disease = 0);
 }

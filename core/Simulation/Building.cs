@@ -119,6 +119,7 @@ namespace Pharaoh.Core.Simulation
         public byte Health         { get => Record[130]; private set => Record[130] = value; }
         public byte Physician      { get => Record[110]; set => Record[110] = value; }
         public byte Apothecary     { get => Record[118]; set => Record[118] = value; }
+        public byte Mortuary       => Record[120];
         /// <summary>How many gods the house can worship.</summary>
         public byte Gods           { get => Record[131]; private set => Record[131] = value; }
 
@@ -128,7 +129,17 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How people in the house feel, from 0 to 100.</summary>
         public int Spirits         { get => (sbyte)Record[194]; set => Record[194] = (byte)value; }
         /// <summary>Months until people come back after a disease or the frogs drove them out.</summary>
-        public int MonthsShut      { get => ReadInt32LittleEndian(Record[240..]); set => WriteInt32LittleEndian(Record[240..], value); }
+        public int MonthsShut      { get => GetInt(240); set => SetInt(240, value); }
+        /// <summary>The people died of a disease, and nobody lives there yet.</summary>
+        public bool IsSick         { get => Record[135] != 0; set => Record[135] = value ? (byte)1 : (byte)0; }
+        /// <summary>The risks grow every month, and at the worst one the people die.</summary>
+        public const int WorstRisk = 1000;
+        public int MalariaRisk     { get => GetInt(232); set => SetInt(232, Math.Clamp(value, 0, WorstRisk)); }
+        public int DiseaseRisk     { get => GetInt(252); set => SetInt(252, Math.Clamp(value, 0, WorstRisk)); }
+        /// <summary>Months until the malaria of a house nearby gets there, or zero.</summary>
+        public int MonthsToMalaria { get => GetInt(236); set => SetInt(236, value); }
+        public int WaterDistance   { get => GetInt(244); set => SetInt(244, value); }
+        public int MarshDistance   { get => GetInt(248); set => SetInt(248, value); }
         public int Linen           => Get(104);
         public int Luxuries        => Get(106);
         /// <summary>How many kinds of food there are in the house.</summary>
@@ -144,7 +155,7 @@ namespace Pharaoh.Core.Simulation
         }
         public int FoodStock(int food) => Get(FoodsAt + 2 * food);
         public void AddFood(int food, int amount) => Set(FoodsAt + 2 * food, FoodStock(food) + amount);
-        public byte FoodsEaten     { set => Record[127] = value; }
+        public byte FoodsEaten     { get => Record[127]; set => Record[127] = value; }
 
         /// <summary>Place of a resource in the stocks, as buyers remember it.</summary>
         public static int SlotOf(int resource) => Array.IndexOf(GoodsOrder, resource) is >= 0 and var good ? FoodKinds + good : resource - 1;
@@ -240,6 +251,8 @@ namespace Pharaoh.Core.Simulation
 
         public void Delete() => Record.Clear();
 
+        private int GetInt(int at) => ReadInt32LittleEndian(Record[at..]);
+        private void SetInt(int at, int value) => WriteInt32LittleEndian(Record[at..], value);
         private int Get(int at) => ReadInt16LittleEndian(Record[at..]);
         private void Set(int at, int value) => WriteInt16LittleEndian(Record[at..], (short)value);
     }

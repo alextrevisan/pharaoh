@@ -4,7 +4,7 @@ namespace Pharaoh.Core.GameData
     /// What the first missions teach step by step. Each lesson unlocks buildings. Gods and entertainment are of the
     /// second one, industry and beautification of the third, and the last three of the fifth. The numbers are their places in the saved game.
     /// </summary>
-    public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Industry = 7, Beautification = 9, Education = 11, Trade = 12, Monuments = 13 }
+    public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Health, Industry, Beautification = 9, Education = 11, Trade = 12, Monuments = 13 }
 
     /// <summary>The numbers of the resources a city makes and of those it can buy.</summary>
     internal sealed record CityResources(IReadOnlySet<int> Made, IReadOnlySet<int> Bought);
@@ -80,7 +80,7 @@ namespace Pharaoh.Core.GameData
             && lesson switch
             {
                 Lesson.Gods or Lesson.Entertainment      => IsSecondMission,
-                Lesson.Industry or Lesson.Beautification => IsThirdMission,
+                Lesson.Health or Lesson.Industry or Lesson.Beautification => IsThirdMission,
                 Lesson.Education or Lesson.Trade or Lesson.Monuments => IsFifthMission,
                 _                                        => IsFirstMission,
             };
@@ -128,6 +128,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.ClayPit or BuildingCatalog.Potter => Lesson.Industry,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
                 or BuildingCatalog.Garden or BuildingCatalog.Plaza or BuildingCatalog.Roadblock => Lesson.Beautification,
+            BuildingCatalog.Physician or BuildingCatalog.Apothecary => Lesson.Health,
             _              => null,
         };
 

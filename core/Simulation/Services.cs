@@ -20,6 +20,8 @@ namespace Pharaoh.Core.Simulation
             public FigureAction Returning => Roaming + 1;
             /// <summary>What is used up each time someone leaves.</summary>
             public int Material { get; init; }
+            /// <summary>Lowers a risk of the houses, by as much as the table of buildings tells.</summary>
+            public Action<Building, int>? Cure { get; init; }
             /// <summary>Those who leave less often than the others.</summary>
             public bool IsRare { get; init; }
         }
@@ -32,8 +34,10 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Booth, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
             new(BuildingCatalog.Bandstand, Entertainment.Musician, (FigureAction)13, Entertainment.MusicianImage, 512, house => { if (house.IsHouse) house.Musicians = FullService; }),
             new(BuildingCatalog.Bandstand, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
-            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; }),
-            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; }),
+            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; })
+                { Cure = (house, amount) => house.DiseaseRisk -= amount },
+            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; })
+                { Cure = (house, amount) => house.MalariaRisk -= amount },
             new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
             new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, house => { if (house.IsHouse) house.School = FullService; })
                 { Material = 10, IsRare = true },
@@ -95,7 +99,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (figure.Type == Fires.Marshal && fires.Fight(figure)) return;
             if (figure.Action != round.Roaming && figure.Action != round.Returning) return; // something not known yet
-            if (Walking.IsAtCrossing(figure)) Serve(figure.At, round.Serve); // on the way back too
+            if (Walking.IsAtCrossing(figure)) Serve(figure.At, round); // on the way back too
             if (walking.Patrol(figure, building, round.Roaming)) Walking.Animate(figure, round.Image);
             else
             {
@@ -104,9 +108,13 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private void Serve((int X, int Y) at, Action<Building> serve)
+        private void Serve((int X, int Y) at, Round round)
         {
-            foreach (var building in scene.BuildingsAround(at.X, at.Y, 1, Reach)) serve(building);
+            foreach (var building in scene.BuildingsAround(at.X, at.Y, 1, Reach))
+            {
+                round.Serve(building);
+                if (building.IsHouse) round.Cure?.Invoke(building, scene.Models[round.Building].Cure);
+            }
         }
 
         /// <summary>Every service is forgotten little by little.</summary>

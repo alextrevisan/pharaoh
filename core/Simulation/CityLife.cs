@@ -8,7 +8,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in SprMain.</summary>
     public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0);
 
-    public enum Disaster { Fire, Collapse }
+    public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
     /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
     public readonly record struct VisibleCart(int Image, int X, int Y);
@@ -49,11 +49,16 @@ namespace Pharaoh.Core.Simulation
         private readonly Ratings _ratings;
         private readonly Events _events;
         private readonly Gods _gods;
+        private readonly Health _health;
+        private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
+        private static readonly int[] Milestones = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000];
+        private const int FirstMilestone = 101, EmployeesNeeded = 136, MonthsBetweenComplaints = 6; // the first two are messages
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
+        internal Health Health => _health;
         public Festivals Festivals { get; }
 
         /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
@@ -92,7 +97,11 @@ namespace Pharaoh.Core.Simulation
             _events      = new Events(_scene, _storage, _ratings, reasons);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
-            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, difficulty);
+            _health      = new Health(_scene, walking);
+            _health.Struck += (disaster, type) => Struck?.Invoke(disaster, type);
+            _health.Killed += () => Teach(Lesson.Health);
+            _health.Warned += line => Warned?.Invoke(line);
+            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health, difficulty);
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
@@ -128,7 +137,7 @@ namespace Pharaoh.Core.Simulation
         public event Action? StatusChanged;
         /// <summary>One of the first missions gave a lesson, and allows new buildings.</summary>
         public event Action<Lesson>? Taught;
-        /// <summary>A building was lost, of this type. The first ones come as lessons instead.</summary>
+        /// <summary>A building of this type was lost, or its people died. The first fire and collapse come as lessons instead.</summary>
         public event Action<Disaster, int>? Struck;
         /// <summary>The scenario had something happen, such as a request or a new trade route.</summary>
         public event Action<EventNews>? Told;
@@ -136,6 +145,8 @@ namespace Pharaoh.Core.Simulation
         public event Action<int>? Announced;
         /// <summary>A request that had to wait can be answered now.</summary>
         public event Action<ScenarioEvent>? RequestReady;
+        /// <summary>The line, in the section of texts about warnings, of something that the player should know.</summary>
+        public event Action<int>? Warned;
         /// <summary>The goals of the mission were met. Happens once.</summary>
         public event Action? Won;
         private bool _isWon;
@@ -157,6 +168,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 _ratings.TurnMonth();
                 _events.TurnMonth();
+                _monthsWithoutComplaint--;
             }
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
@@ -183,6 +195,7 @@ namespace Pharaoh.Core.Simulation
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
+                    case Health.Plagued: _health.Move(figure); break;
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
                 }
@@ -196,7 +209,7 @@ namespace Pharaoh.Core.Simulation
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:   FindRoads(); break;
                 case HouseStep:  _immigration.UpdateHouses(); break;
-                case WorkStep:   _labor.ShareWorkers(); break;
+                case WorkStep:   ShareWorkers(); break;
                 case WaterStep:  _services.ReachWells(); break;
                 case SendStep:
                     _mining.Work();
@@ -225,12 +238,24 @@ namespace Pharaoh.Core.Simulation
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
+            for (int i = 0; i < Milestones.Length && _city.Population >= Milestones[i]; i++)
+                if (_city.Reach(i)) Announced?.Invoke(FirstMilestone + i);
             if (!_isWon && Victory.IsWon(_city))
             {
                 _isWon = true;
                 Won?.Invoke();
             }
             return passed;
+        }
+
+        /// <summary>Tells when workers start to be missing, but not again too soon.</summary>
+        private void ShareWorkers()
+        {
+            bool hadAll = _city.MissingWorkers <= 0;
+            _labor.ShareWorkers();
+            if (!hadAll || _city.MissingWorkers <= 0 || _monthsWithoutComplaint > 0) return;
+            _monthsWithoutComplaint = MonthsBetweenComplaints;
+            Announced?.Invoke(EmployeesNeeded);
         }
 
         private void Tell(Disaster disaster, Lesson lesson, int type)

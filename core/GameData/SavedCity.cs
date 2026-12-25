@@ -32,12 +32,13 @@ namespace Pharaoh.Core.GameData
         private const int FourthMission = 3, FifthMission = 4;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
-        private const int StorageOrdersChunk = 113, EmpireCities = 142;
+        private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81;
         private const int Fertility = 135, ReedGrowth = 144, RiverChunk = 147;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
+        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
@@ -102,6 +103,22 @@ namespace Pharaoh.Core.GameData
         public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
         public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
         public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
+
+        /// <summary>How healthy the city is, from 0 to 100, and where that is going. The latter may go beyond 100.</summary>
+        public int Health           { get => Get(CityData, HealthAt);     internal set => Set(CityData, HealthAt, value); }
+        internal int HealthDeserved { get => Get(CityData, HealthAt - 4); set => Set(CityData, HealthAt - 4, value); }
+        /// <summary>Times that malaria and plague broke out.</summary>
+        internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
+        internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
+
+        /// <summary>Marks a milestone of the population, from 0. False if it was marked before.</summary>
+        internal bool Reach(int milestone)
+        {
+            ref byte mark = ref File[Milestones][milestone + 1];
+            if (mark != 0) return false;
+            mark = 1;
+            return true;
+        }
 
         /// <summary>The bricks still to be taken to the monument. The original has it finished when there are none.</summary>
         internal int BricksMissing { get => Get(CityData, BricksMissingAt); set => Set(CityData, BricksMissingAt, value); }
@@ -547,6 +564,8 @@ namespace Pharaoh.Core.GameData
 
         public int Workforce => Get(CityData, WorkforceAt);
         public int Employed  => Get(CityData, EmployedAt);
+        /// <summary>Workers that the open buildings still lack.</summary>
+        public int MissingWorkers => Get(CityData, EmployedAt + 16);
         /// <summary>Percentage of the workforce.</summary>
         public int Unemployment  => Get(CityData, EmployedAt + 8);
         public int WorkersNeeded => Get(CityData, EmployedAt + 16);

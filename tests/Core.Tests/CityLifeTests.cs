@@ -43,7 +43,7 @@ public class CityLifeTests
                     (int)(isOre ? Terrain.Rock : isRoad ? Terrain.Road : Terrain.Groundwater));
             }
         var city = SavedCity.From(file)!;
-        city.Funds = 5000;
+        (city.Funds, city.Health) = (5000, 50); // the health that maps start with
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
         construction.Settled += life.OnBuilt;
@@ -275,7 +275,7 @@ public class CityLifeTests
                 if (y == 10) BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)Terrain.Road);
             }
         _city         = SavedCity.From(file)!;
-        _city.Funds   = 1000;
+        (_city.Funds, _city.Health) = (1000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
         _construction.Settled += _life.OnBuilt;

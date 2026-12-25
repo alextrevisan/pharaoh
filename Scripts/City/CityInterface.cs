@@ -272,6 +272,7 @@ public partial class CityInterface : Control
 	{
 		Lesson.Gods  => 258,
 		Lesson.Entertainment => 240,
+		Lesson.Health => 250,
 		Lesson.Industry => 259,
 		Lesson.Beautification => 256,
 		Lesson.Education => 254,
@@ -283,12 +284,25 @@ public partial class CityInterface : Control
 		_            => 253,
 	});
 
-	/// <summary>Tells that a building of this type was lost.</summary>
+	/// <summary>Tells that a building of this type was lost, or that its people died.</summary>
 	public void Tell(Disaster disaster, int type, SavedCity city)
 	{
-		if (HasDialog) return; // one at a time
-		var window = MessageWindow.Open(_dialogs, disaster == Disaster.Fire ? 111 : 112);
-		window.ShowEvent(DateOf(city), GameText.Get(28, type, string.Empty));
+		int message = disaster switch
+		{
+			Disaster.Fire     => 111,
+			Disaster.Collapse => 112,
+			Disaster.Disease  => 326,
+			Disaster.Plague   => 327,
+			_                 => 328,
+		};
+		string date = DateOf(city), place = GameText.Get(28, type, string.Empty);
+		if (disaster is Disaster.Fire or Disaster.Collapse)
+		{
+			if (!HasDialog) Open(); // one at a time
+		}
+		else _news.Enqueue(Open);
+
+		void Open() => MessageWindow.Open(_dialogs, message).ShowEvent(date, place);
 	}
 
 	/// <summary>Tells what the scenario had happen. The news wait for one another.</summary>

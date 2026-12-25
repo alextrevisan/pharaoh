@@ -132,7 +132,7 @@ namespace Pharaoh.Core.Simulation
         private byte? ChooseWay(Figure figure)
         {
             var (x, y) = figure.At;
-            var roads  = Paths.Directions.Select(side => IsRoad(x + side.X, y + side.Y)).ToArray();
+            var roads  = Paths.Directions.Select(side => IsRoad(x + side.X, y + side.Y, passesRoadblocks: figure.Type == Health.Plagued)).ToArray();
             int around = roads.Count(road => road);
             for (int corner = 1; corner < roads.Length; corner += 2) roads[corner] = false;
             int sides  = roads.Count(road => road);
@@ -177,7 +177,7 @@ namespace Pharaoh.Core.Simulation
             return (byte)way;
         }
 
-        private bool IsRoad(int x, int y) => _map.Contains(x, y) && (_map.TerrainAt(x, y) & Terrain.Road) != 0 && !_map.IsRoadblock(x, y);
+        private bool IsRoad(int x, int y, bool passesRoadblocks) => _map.Contains(x, y) && (_map.TerrainAt(x, y) & Terrain.Road) != 0 && (passesRoadblocks || !_map.IsRoadblock(x, y));
 
         private bool MeetsRoadblock(Figure figure)
         {

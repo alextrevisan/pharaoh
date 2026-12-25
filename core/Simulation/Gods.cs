@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// towards what the temples and festivals deserve and one of the gods grows kinder or angrier. Each month one of
     /// them may act.
     /// </summary>
-    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, int difficulty)
+    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, Health health, int difficulty)
     {
         public const int Osiris = 0, Ra = 1, Ptah = 2, Seth = 3, Bast = 4;
         /// <summary>The mood of Bast for the lesson about entertainment.</summary>
@@ -43,7 +43,7 @@ namespace Pharaoh.Core.Simulation
         private const int FullWorkshop = 200;
 
         private const int BestHouses = 20;
-        private const int FrogsReach = 65, FrogsMonths = 6, PlagueMonths = 2; // the reach is a percentage of the people
+        private const int FrogsReach = 65, FrogsMonths = 6; // the reach is a percentage of the people
         private const int KilledByHail = 76;
 
         private readonly SavedCity _city = scene.City;
@@ -117,12 +117,8 @@ namespace Pharaoh.Core.Simulation
             foreach (var effect in Enum.GetValues<DivineEffect>())
                 if (effect < DivineEffect.StrikesEnemies && _city.MonthsOf(effect) > 0) _city.SetMonthsOf(effect, _city.MonthsOf(effect) - 1);
             foreach (int god in Known) _city.SetMonthsSinceFestival(god, _city.MonthsSinceFestival(god) + 1);
+            health.TurnMonth();
             festivals.TurnMonth();
-            foreach (var each in _city.Buildings().Where(b => b.IsHouse && b.MonthsShut > 0))
-            {
-                var house = each;
-                house.MonthsShut--;
-            }
 
             int chosen = scene.Random.Next(BuildingCatalog.Gods);
             if (Knows(chosen) && Choose(chosen) is { } deed) Act(chosen, deed);
@@ -270,7 +266,7 @@ namespace Pharaoh.Core.Simulation
                     return 292;
                 case Seth: return 143; // there are no forts yet
                 default:
-                    SendPlague();
+                    health.StartPlague(isSent: true);
                     return 294;
             }
         }
@@ -351,24 +347,8 @@ namespace Pharaoh.Core.Simulation
             {
                 left -= house.Population;
                 if (left < 0) return;
-                if (Toss()) Empty(house, FrogsMonths);
+                if (Toss()) health.Empty(house, FrogsMonths);
             }
-        }
-
-        private void SendPlague()
-        {
-            var houses = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
-            if (houses.Length > 0) Empty(houses[scene.Random.Next(houses.Length)], PlagueMonths);
-        }
-
-        /// <summary>Nobody lives there for some months.</summary>
-        private void Empty(Building house, int months)
-        {
-            _city.RemovePeople(house.Population, scene.Random);
-            house.Population = 0;
-            house.Room       = 0;
-            house.Immigrant  = 0;
-            house.MonthsShut = months;
         }
 
         /// <summary>Kills people in the streets, but not those of caravans and monuments, who go in groups.</summary>
