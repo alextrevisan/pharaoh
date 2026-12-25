@@ -22,6 +22,9 @@ namespace Pharaoh.Core.GameData
         public const int Load = 100;
 
         private const int CityData = 28, CityList = 50, PriceList = 53, Quotas = 114, Traded = 115, KingdomMap = 142, KingdomPaths = 143;
+        // Months left of each change by the gods, in the city data.
+        private const int MoreTradeAt = 37724, MuchLessTradeAt = 37726, LessTradeAt = 37728;
+        internal static readonly int[] QuotaSteps = [0, 15, 25, 40];
         private const int OrdersAt = 29182, LevelsAt = 29254, StockpiledAt = 29792;
         private const int MapObjects = 200, OpenAt = 27;
 
@@ -42,8 +45,19 @@ namespace Pharaoh.Core.GameData
         public (int Buyer, int Seller) PriceOf(int resource) =>
             (ReadInt32LittleEndian(_file[PriceList].AsSpan(resource * 8)), ReadInt32LittleEndian(_file[PriceList].AsSpan(resource * 8 + 4)));
 
-        /// <summary>Loads that the city trades in a year, and how many it already did in this one.</summary>
-        public int QuotaOf(TradeCity city, int resource)  => ReadUInt16LittleEndian(_file[Quotas].AsSpan(OnRoute(city, resource)));
+        /// <summary>Loads that the city trades in a year, which Ra may change for some months.</summary>
+        public int QuotaOf(TradeCity city, int resource)
+        {
+            int step = Array.IndexOf(QuotaSteps, UsualQuotaOf(city, resource));
+            if (step <= 0) return UsualQuotaOf(city, resource);
+            int change = (Get(MoreTradeAt) > 0 ? 1 : 0) - (Get(MuchLessTradeAt) > 0 ? 2 : 0) - (Get(LessTradeAt) > 0 ? 1 : 0);
+            return QuotaSteps[Math.Clamp(step + Math.Max(change, -2), 0, QuotaSteps.Length - 1)];
+        }
+
+        /// <summary>The same, whatever the gods do.</summary>
+        internal int UsualQuotaOf(TradeCity city, int resource) => ReadUInt16LittleEndian(_file[Quotas].AsSpan(OnRoute(city, resource)));
+
+        /// <summary>Loads of it already traded in this year.</summary>
         public int TradedWith(TradeCity city, int resource) => ReadUInt16LittleEndian(_file[Traded].AsSpan(OnRoute(city, resource)));
 
         internal void SetPrice(int resource, (int Buyer, int Seller) price)

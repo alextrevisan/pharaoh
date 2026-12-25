@@ -39,16 +39,38 @@ namespace Pharaoh.Core.Simulation
         /// <summary>From the harvest until the fields are dry again nothing grows.</summary>
         public bool IsSeason => StepOfYear / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
 
+        /// <summary>The month when the water starts to climb.</summary>
+        public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
+
+        /// <summary>The next flood will be better, or worse if negative, than was foretold.</summary>
+        public void Improve(int change) =>
+            _city.SetRiver(River.NextCopy, Math.Clamp(_city.River(River.NextCopy) + change, 0, PerfectFlood));
+
+        /// <summary>The water takes every farm away with it, if Osiris said so.</summary>
+        private void Wash()
+        {
+            if (_city.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
+            _city.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
+            foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)).ToArray())
+            {
+                var cells = CityScene.SquareFrom(farm);
+                scene.Remove(farm);
+                foreach (var at in cells)
+                    scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
+            }
+        }
+
         public void Advance()
         {
             if (Rows.Count == 0 || _city.River(River.Season) == 0) return;
             int cycle = StepOfYear / StepsPerCycle, step = StepOfYear % StepsPerCycle;
             if (step == 0 && cycle == Harvest)
             {
-                _city.SetRiver(River.Current, _city.River(River.Next));
+                _city.SetRiver(River.Current, _city.River(River.NextCopy));
                 HarvestTime?.Invoke();
             }
             if (step == 0 && cycle == End) Foretell();
+            if (step == 0 && cycle == Start) Wash();
 
             int rising = cycle - Start + 1, falling = End - cycle, highest = _city.River(River.Current) / 10;
             if (rising >= 1 && rising <= highest) Turn(rising, step, Wet);

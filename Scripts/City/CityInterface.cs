@@ -299,6 +299,13 @@ public partial class CityInterface : Control
 			answer => _life.Answer(news.Event, answer)));
 	}
 
+	/// <summary>Tells something with a message of the game, such as what a god did.</summary>
+	public void Announce(int message)
+	{
+		string date = DateOf(_city);
+		_news.Enqueue(() => MessageWindow.Open(_dialogs, message).ShowEvent(date, string.Empty));
+	}
+
 	/// <summary>Tells that a request can be answered now.</summary>
 	public void TellReady(ScenarioEvent request) => Warn(
 		$"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)} {GameText.Get(52, request.Item == EventItems.Deben ? 44 : 43, string.Empty)}");

@@ -52,7 +52,7 @@ namespace Pharaoh.Core.Simulation
             int distance = Paths.RoadNear(_map, house.X, house.Y, house.Size) is { } road ? distances[road.X, road.Y] : 0;
             house.EntryDistance   = distance;
             house.DaysWithoutRoad = distance > 0 ? 0 : Math.Min(house.DaysWithoutRoad + 1, DaysToVanish);
-            house.Room            = distance > 0 ? Math.Max(0, Capacity(house) - house.Population) : 0;
+            house.Room            = distance > 0 && house.MonthsShut <= 0 ? Math.Max(0, Capacity(house) - house.Population) : 0;
         }
 
         private int Capacity(Building house) => scene.Models.CapacityOf(house);

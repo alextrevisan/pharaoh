@@ -50,12 +50,18 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private void Collapse(Building building)
+        /// <summary>Leaves only rubble of the building.</summary>
+        public void Raze(Building building)
         {
             var cells = scene.GroundOf(building);
-            int type  = building.Type;
             scene.Remove(building);
             foreach (var at in cells) LeaveRubble(at);
+        }
+
+        private void Collapse(Building building)
+        {
+            int type = building.Type;
+            Raze(building);
             Collapsed?.Invoke(type);
         }
 

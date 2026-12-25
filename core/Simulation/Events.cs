@@ -29,7 +29,6 @@ namespace Pharaoh.Core.Simulation
         private const int GiftCause = 51, GiftEffect = 35, FirstRequestCause = 8, FirstRequestEffect = 2;
         private const string Because = "A", ByTheWay = "B", Although = "C";
 
-        private static readonly int[] Quotas = [0, 15, 25, 40];
         private static readonly string[] RequestNames = ["general_request", "", "", "great_festival", "project", "famine", "threat"];
         // As in the table of reasons, which has the requests that may be answered with goods one after the other.
         private static readonly RequestKind[] RequestOrder = [RequestKind.General, RequestKind.Festival, RequestKind.Project, RequestKind.Famine, RequestKind.Threat];
@@ -322,9 +321,9 @@ namespace Pharaoh.Core.Simulation
         private void ChangeDemand(ScenarioEvent each)
         {
             if (CityOf(each) is not { } city || !city.Buys(each.Item) && !city.Sells(each.Item)) return;
-            int quota = _city.Commerce.QuotaOf(city, each.Item);
+            int quota = _city.Commerce.UsualQuotaOf(city, each.Item);
             int next  = each.Kind == EventKind.DemandRises
-                ? Quotas.Where(step => step > quota).DefaultIfEmpty(quota).Min() : Quotas.Where(step => step < quota).DefaultIfEmpty(quota).Max();
+                ? Commerce.QuotaSteps.Where(step => step > quota).DefaultIfEmpty(quota).Min() : Commerce.QuotaSteps.Where(step => step < quota).DefaultIfEmpty(quota).Max();
             if (next == quota) return;
             _city.Commerce.SetQuota(city, each.Item, next);
             if (city.IsOpen) Tell(each);

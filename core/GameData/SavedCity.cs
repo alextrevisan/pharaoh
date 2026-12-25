@@ -229,6 +229,40 @@ namespace Pharaoh.Core.GameData
 
         internal EventList Events => new(File[EventsChunk]);
 
+        // What the gods feel, five numbers for each fact, and the months since the last festival of each god.
+        private const int DivineAt = 36200, FestivalsAt = 36280;
+
+        internal int DivineOf(Divine fact, int god) => (sbyte)File[CityData][DivineAt + (int)fact + god];
+        internal void SetDivine(Divine fact, int god, int value) => File[CityData][DivineAt + (int)fact + god] = (byte)Math.Clamp(value, 0, 100);
+
+        internal int MonthsSinceFestival(int god) => Get(CityData, FestivalsAt + god * 4);
+        internal void SetMonthsSinceFestival(int god, int months) => Set(CityData, FestivalsAt + god * 4, months);
+
+        // Where each effect of the gods is, and whether it takes two bytes instead of four.
+        private static (int At, bool IsShort) PlaceOf(DivineEffect effect) => effect switch
+        {
+            DivineEffect.DearExports      => (36772, false),
+            DivineEffect.StrikesEnemies   => (36776, false),
+            DivineEffect.NoTrade          => (37260, false),
+            DivineEffect.MoreTrade        => (37724, true),
+            DivineEffect.MuchLessTrade    => (37726, true),
+            DivineEffect.LessTrade        => (37728, true),
+            DivineEffect.ProtectsSoldiers => (37732, false),
+            DivineEffect.DoubleHarvest    => (37740, false),
+            _                             => (37744, false),
+        };
+
+        /// <summary>For how many months the effect lasts. Those about a harvest or a flood last until it comes.</summary>
+        internal int MonthsOf(DivineEffect effect) => PlaceOf(effect) is var (at, isShort) && isShort
+            ? BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(at)) : Get(CityData, PlaceOf(effect).At);
+
+        internal void SetMonthsOf(DivineEffect effect, int months)
+        {
+            var (at, isShort) = PlaceOf(effect);
+            if (isShort) BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(at), (short)months);
+            else Set(CityData, at, months);
+        }
+
         internal Building Building(int id) => new(File[BuildingChunk], id);
 
         /// <summary>The buildings in use. Number 0 belongs to none.</summary>
@@ -577,6 +611,12 @@ namespace Pharaoh.Core.GameData
 
     /// <summary>What the city knows about the river, by its place in the saved game. The season is in 392nds of a year.</summary>
     internal enum River { Season = 0, Duration = 1, Usual = 2, Next = 5, NextCopy = 7, Current = 8 }
+
+    /// <summary>What the city keeps about each god, by its place in the saved game.</summary>
+    internal enum Divine { Deserved = 0, Mood = 10, Anger = 20, Kindness = 1158 }
+
+    /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>
+    internal enum DivineEffect { DearExports, NoTrade, MoreTrade, MuchLessTrade, LessTrade, StrikesEnemies, ProtectsSoldiers, DoubleHarvest, DeadlyFlood }
 
     public enum TimePassed { Step, Day, Month, Year }
 }

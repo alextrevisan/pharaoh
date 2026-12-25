@@ -28,13 +28,15 @@ namespace Pharaoh.Core.Simulation
             [(1000, 6, 4, 3, 2), (2500, 12, 8, 6, 4), (5000, 24, 16, 12, 8), (int.MaxValue, 40, 30, 20, 15)];
         private const int KeptPerWorkshop = 2, KeptToBuild = 5, KeptOfOthers = 10;
         private const int Bricks = 12, Linen = 17, Luxuries = 19, Papyrus = 23;
+        private const int BlessedPrice = 150; // percentage
 
         private readonly SavedCity _city = scene.City;
         private readonly Commerce _commerce = scene.City.Commerce;
 
-        /// <summary>A day passes. At most one caravan arrives.</summary>
+        /// <summary>A day passes. At most one caravan arrives, and none while Ra keeps them away.</summary>
         public void Update()
         {
+            if (_city.MonthsOf(DivineEffect.NoTrade) > 0) return;
             foreach (var each in _commerce.Partners.Where(city => city is { IsOpen: true, IsBySea: false }))
             {
                 var city = each;
@@ -174,6 +176,7 @@ namespace Pharaoh.Core.Simulation
             if (resource == 0) return false;
             storage.Take(yard, resource, Commerce.Load);
             var (paid, received) = _commerce.PriceOf(resource);
+            if (_city.MonthsOf(DivineEffect.DearExports) > 0) received = received * BlessedPrice / 100;
             _city.Funds += received;
             _city.Accounts.Add(Entry.Exports, received);
             _commerce.CountLoad(city, resource);

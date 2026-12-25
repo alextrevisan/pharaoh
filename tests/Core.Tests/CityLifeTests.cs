@@ -209,11 +209,19 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Conservatory, 16, 7));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Physician, 14, 8));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Apothecary, 13, 9));
-        for (int i = 0; i < 90 * SavedCity.StepsPerDay; i++) life.Advance();
-        var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
-        Assert.Contains(houses, house => house.Musicians > 0 && house.Entertainment >= 20);
-        Assert.Contains(houses, house => house is { Physician: > 0, Health: 1 });
-        Assert.Contains(houses, house => house.Apothecary > 0);
+        // At any time, as a fire may take the houses: there are no firehouses.
+        bool hasMusic = false, isCured = false, hasMedicine = false;
+        for (int i = 0; i < 90 * SavedCity.StepsPerDay; i++)
+        {
+            life.Advance();
+            foreach (var house in city.Buildings().Where(b => b.IsHouse))
+            {
+                hasMusic    |= house.Musicians > 0 && house.Entertainment >= 20;
+                isCured     |= house is { Physician: > 0, Health: 1 };
+                hasMedicine |= house.Apothecary > 0;
+            }
+        }
+        Assert.Equal((true, true, true), (hasMusic, isCured, hasMedicine));
         var stages = city.Buildings().Where(b => Venues.Has(b.Type)).ToArray();
         Assert.True(stages[0].Workers > 0);
         Assert.All(stages.Skip(1), stage => Assert.Equal(0, stage.Workers));

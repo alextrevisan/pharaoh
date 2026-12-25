@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
     public class CityLife
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
-        private const int ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
+        private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
@@ -48,9 +48,15 @@ namespace Pharaoh.Core.Simulation
         private readonly Caravans _caravans;
         private readonly Ratings _ratings;
         private readonly Events _events;
+        private readonly Gods _gods;
+
+        private const int NormalDifficulty = 2;
+
+        /// <summary>What the gods feel and do.</summary>
+        internal Gods Gods => _gods;
 
         /// <summary>The table of reasons tells how the news of the events explain each other.</summary>
-        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null)
+        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty)
         {
             _city  = city;
             _map   = city.Map;
@@ -75,6 +81,8 @@ namespace Pharaoh.Core.Simulation
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, reasons);
+            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, difficulty);
+            _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
             _monuments.Finished += () => Told?.Invoke(new EventNews("mastaba_congratulations_title", "mastaba_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
@@ -85,7 +93,6 @@ namespace Pharaoh.Core.Simulation
             {
                 if (_city.GoldMined < Permissions.GoldToWorship) return;
                 Teach(Lesson.Gods);
-                Teach(Lesson.Entertainment);
             };
             _fires.Ignited   += type => Tell(Disaster.Fire, Lesson.Fire, type);
             _fires.Collapsed += type => Tell(Disaster.Collapse, Lesson.Collapse, type);
@@ -114,6 +121,8 @@ namespace Pharaoh.Core.Simulation
         public event Action<Disaster, int>? Struck;
         /// <summary>The scenario had something happen, such as a request or a new trade route.</summary>
         public event Action<EventNews>? Told;
+        /// <summary>Something happened that the message with this number tells, such as what a god did.</summary>
+        public event Action<int>? Announced;
         /// <summary>A request that had to wait can be answered now.</summary>
         public event Action<ScenarioEvent>? RequestReady;
         /// <summary>The goals of the mission were met. Happens once.</summary>
@@ -141,6 +150,7 @@ namespace Pharaoh.Core.Simulation
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
             _flood.Advance();
+            _farming.Suffer();
             if (_city.CurrentStep == TradeStep) _caravans.Update();
 
             foreach (var figure in _city.Figures())
@@ -168,6 +178,10 @@ namespace Pharaoh.Core.Simulation
 
             switch (_city.CurrentStep)
             {
+                case GodsStep:
+                    _gods.Update();
+                    if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
+                    break;
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:   FindRoads(); break;
                 case HouseStep:  _immigration.UpdateHouses(); break;

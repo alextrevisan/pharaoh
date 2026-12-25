@@ -21,8 +21,12 @@ namespace Pharaoh.Core.Simulation
         public const int Ripe = 2000;
         private const int BestHarvest = 800;
         private const int LeftByHarvest = 20;
+        private const int LocustsTime = 2632, LocustsFeast = 1000; // in steps
+        private const int MonthsBeforeFlood = 2;
 
         private readonly SavedCity _city = scene.City;
+        private bool _expectsLocusts;
+        private int _locusts;
 
         /// <summary>A day of growth, where someone works.</summary>
         public void Grow()
@@ -50,12 +54,33 @@ namespace Pharaoh.Core.Simulation
             return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
         }
 
+        /// <summary>Osiris sends locusts, two months before the next flood.</summary>
+        public void ExpectLocusts() => _expectsLocusts = true;
+
+        /// <summary>The locusts eat what grows, little by little. The saved game does not have them.</summary>
+        public void Suffer()
+        {
+            if (_expectsLocusts && _city.CurrentMonth == (flood.Month + SavedCity.MonthsPerYear - MonthsBeforeFlood) % SavedCity.MonthsPerYear)
+                (_expectsLocusts, _locusts) = (false, LocustsTime);
+            if (_locusts == 0) return;
+            _locusts--;
+            foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
+            {
+                var farm = each;
+                farm.DaysOfWork = 0;
+                farm.Progress   = Math.Min(farm.Progress, Math.Max(0, _locusts - LocustsFeast));
+            }
+        }
+
         public void Harvest()
         {
+            bool isDouble = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0;
+            _city.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
             foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)).ToArray())
             {
                 var farm   = each;
                 int amount = BestHarvest / 100 * (farm.Progress * 100 / Ripe);
+                if (isDouble) amount *= 2;
                 farm.Progress = 0;
                 if (amount == 0) continue;
                 if (farm is { HasRoad: true, Walker: 0 }) industry.SendLoad(farm, amount);
@@ -71,7 +96,7 @@ namespace Pharaoh.Core.Simulation
             if (Services.DaysBetween(camp.Workers * 100 / scene.Models[camp.Type].Employees) is not { } days) return;
             if (++camp.DaysSinceWalker <= days) return;
             var expected = _city.Figures().Where(f => f.Type == Peasant).Select(f => f.Target).ToHashSet();
-            var waiting  = _city.Buildings().Where(b => !flood.IsSeason && BuildingCatalog.IsFarm(b.Type) && b.DaysOfWork < FewDays && !expected.Contains(b.Id));
+            var waiting  = _city.Buildings().Where(b => !flood.IsSeason && _locusts == 0 && BuildingCatalog.IsFarm(b.Type) && b.DaysOfWork < FewDays && !expected.Contains(b.Id));
             if (scene.Nearest(camp.Road, waiting) is not { } farm)
             {
                 if (camp.DaysSinceWalker <= days + ExtraDays) return;

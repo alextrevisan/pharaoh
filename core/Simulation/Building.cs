@@ -125,6 +125,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A priest of the god, from 0, passed by.</summary>
         public void Worship(int god, byte service) => Record[FirstGod + god] = service;
         public byte DaysDevolving  { get => Record[132]; set => Record[132] = value; }
+        /// <summary>How people in the house feel, from 0 to 100.</summary>
+        public int Spirits         { get => (sbyte)Record[194]; set => Record[194] = (byte)value; }
+        /// <summary>Months until people come back after a disease or the frogs drove them out.</summary>
+        public int MonthsShut      { get => ReadInt32LittleEndian(Record[240..]); set => WriteInt32LittleEndian(Record[240..], value); }
         public int Linen           => Get(104);
         public int Luxuries        => Get(106);
         /// <summary>How many kinds of food there are in the house.</summary>

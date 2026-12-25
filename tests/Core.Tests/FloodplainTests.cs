@@ -8,7 +8,7 @@ public class FloodplainTests
     private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, River = 3, Dry = 7;
     private const int Fertility = 85;
 
-    private static readonly BuildingModels Models = BuildingModels.Parse(
+    internal static readonly BuildingModels Models = BuildingModels.Parse(
         "199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n196,Fig Farm,{,40,-2,1,1,2,10,0,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,0,0,0,0,}\n"
         + "109,Clay Pit,{,40,-3,1,1,2,8,0,0,0,0,}\n114,Potter,{,60,-4,1,1,4,12,0,0,0,0,}\n72,Storage Yard,{,70,-5,2,2,3,6,0,0,0,0,}\n"
         + "110,Brewery,{,75,-5,1,1,5,12,0,0,0,0,}\n"
@@ -30,6 +30,7 @@ public class FloodplainTests
         BitConverter.TryWriteBytes(file[147], 240);
         BitConverter.TryWriteBytes(file[147].AsSpan(4), 60);
         BitConverter.TryWriteBytes(file[147].AsSpan(20), 100);
+        BitConverter.TryWriteBytes(file[147].AsSpan(28), 100);
         for (int y = 0; y < Size; y++)
             for (int x = 0; x < Size; x++)
             {
