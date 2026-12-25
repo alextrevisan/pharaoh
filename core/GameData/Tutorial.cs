@@ -103,7 +103,8 @@ namespace Pharaoh.Core.GameData
             : Mastaba.OfType(type) is { } mastaba ? Asked.Contains(mastaba.Number)
             : type == BuildingCatalog.BricklayersGuild ? Asked.Any(number => Mastaba.Numbered(number) != null)
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
-            : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type))
+            : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
+            : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
             : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && (Makes(material) || _resources!.Bought.Contains(material))
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
@@ -153,6 +154,8 @@ namespace Pharaoh.Core.GameData
         };
 
         private const int SchoolFlag = 16;
+        // Fishing boats, warships and transports.
+        private static readonly int[] ShipFlags = [5, 43, 44];
 
         // The monuments of the scenario. Only the mastabas can be built yet.
         private const int MonumentsAt = 1288, MostMonuments = 3;
@@ -164,6 +167,7 @@ namespace Pharaoh.Core.GameData
         {
             BuildingCatalog.Firehouse or BuildingCatalog.Architect or BuildingCatalog.Well or BuildingCatalog.Police => 0,
             BuildingCatalog.GoldMine                         => 2,
+            BuildingCatalog.FishingWharf => 5,
             BuildingCatalog.WorkCamp    => 6,
             BuildingCatalog.Granary     => 7,
             BuildingCatalog.Bazaar      => 8,

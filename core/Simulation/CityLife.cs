@@ -52,6 +52,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Caravans _caravans;
         private readonly Trade _trade;
         private readonly Ships _ships;
+        private readonly Fishing _fishing;
         private readonly Docks _docks;
         private readonly Ratings _ratings;
         private readonly Events _events;
@@ -126,6 +127,7 @@ namespace Pharaoh.Core.Simulation
             _caravans    = new Caravans(_scene, walking, _storage, _trade);
             _ships       = new Ships(_scene, walking, _trade);
             _ships.Announced += message => Announced?.Invoke(message);
+            _fishing     = new Fishing(_scene, walking, _industry);
             _docks       = new Docks(_scene, walking, _storage, _trade);
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _army, reasons);
@@ -243,6 +245,7 @@ namespace Pharaoh.Core.Simulation
                     case Caravans.Leader: _caravans.Move(figure); break;
                     case Caravans.Donkey: _caravans.Follow(figure); break;
                     case Ships.Ship: _ships.Move(figure); break;
+                    case Fishing.Boat: _fishing.Move(figure); break;
                     case Docks.Docker: _docks.Move(figure); break;
                     case Food.Buyer: _food.MoveBuyer(figure); break;
                     case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
@@ -279,6 +282,7 @@ namespace Pharaoh.Core.Simulation
                 case SendStep:
                     _mining.Work();
                     _industry.Work();
+                    _fishing.Work();
                     _farming.Grow();
                     _reeds.Grow();
                     _army.Update();
@@ -535,7 +539,7 @@ namespace Pharaoh.Core.Simulation
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
-                bool isFlooded = building.Type != BuildingCatalog.Dock && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
+                bool isFlooded = BuildingCatalog.Find(building.Type)?.Site != Site.Shore && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
                 if (building.Type == BuildingCatalog.StorageYard) _storage.ShareRoad(building);

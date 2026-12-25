@@ -11,27 +11,34 @@ namespace Pharaoh.Core.GameData
     /// </summary>
     internal static class Shore
     {
-        public const int Size = 3, Sides = 4, MostDocks = 10;
+        public const int Sides = 4, MostDocks = 10;
         private const string Archive = "Pharaoh_Terrain";
-        private const int FirstDock = 846;
+        // The first image of each kind. The other sides follow.
+        private static readonly (int Type, int First)[] Kinds =
+            [(BuildingCatalog.Dock, 846), (BuildingCatalog.FishingWharf, 826), (BuildingCatalog.Shipwright, 834)];
 
         // The water must go on past both ends of the building.
-        private static readonly (int X, int Y)[][] Ends =
-            [[(-1, 0), (Size, 0)], [(Size - 1, -1), (Size - 1, Size)], [(Size, Size - 1), (-1, Size - 1)], [(0, -1), (0, Size)]];
+        private static (int X, int Y)[] EndsOf(int side, int size) => side switch
+        {
+            0 => [(-1, 0), (size, 0)],
+            1 => [(size - 1, -1), (size - 1, size)],
+            2 => [(size, size - 1), (-1, size - 1)],
+            _ => [(0, -1), (0, size)],
+        };
 
-        public static GameImage DockOn(int side) => new(Archive, FirstDock + side);
-        public static IEnumerable<GameImage> Images => Enumerable.Range(0, Sides).Select(DockOn);
+        public static GameImage ImageOf(int type, int side) => new(Archive, Kinds.First(kind => kind.Type == type).First + side);
+        public static IEnumerable<GameImage> Images => Kinds.SelectMany(kind => Enumerable.Range(kind.First, Sides)).Select(image => new GameImage(Archive, image));
 
-        /// <summary>The side of the water of the dock drawn with this image, or null if it is something else.</summary>
-        public static int? SideOf(GameImage? image) =>
-            image is { Archive: Archive, Index: >= FirstDock and < FirstDock + Sides } dock ? dock.Index - FirstDock : null;
+        /// <summary>The building drawn with this image and the side of its water, or null if it is something else.</summary>
+        public static (int Type, int Side)? Find(GameImage? image) => image is not { Archive: Archive } known ? null
+            : Kinds.Where(kind => known.Index >= kind.First && known.Index < kind.First + Sides).Select(kind => ((int, int)?)(kind.Type, known.Index - kind.First)).FirstOrDefault();
 
         /// <summary>The side the building would have there, or null if that is not a straight shore.</summary>
-        public static int? SideAt(CityMap map, int x, int y)
+        public static int? SideAt(CityMap map, int x, int y, int size)
         {
             for (int side = 0; side < Sides; side++)
-                if (Cells(x, y).All(at => map.Contains(at.X, at.Y) && Fits(map.TerrainAt(at.X, at.Y), IsOnWater(at.X - x, at.Y - y, side)))
-                    && Ends[side].All(end => map.Contains(x + end.X, y + end.Y) && (map.TerrainAt(x + end.X, y + end.Y) & Terrain.Water) != 0))
+                if (Cells(x, y, size).All(at => map.Contains(at.X, at.Y) && Fits(map.TerrainAt(at.X, at.Y), IsOnWater(at.X - x, at.Y - y, side, size)))
+                    && EndsOf(side, size).All(end => map.Contains(x + end.X, y + end.Y) && (map.TerrainAt(x + end.X, y + end.Y) & Terrain.Water) != 0))
                     return side;
             return null;
         }
@@ -40,21 +47,21 @@ namespace Pharaoh.Core.GameData
             ? (terrain & Terrain.Water) != 0
             : (terrain & (Terrain.Water | Terrain.Floodplain)) == 0;
 
-        public static bool IsOnWater(int column, int row, int side) =>
-            side switch { 0 => row == 0, 1 => column == Size - 1, 2 => row == Size - 1, _ => column == 0 };
+        public static bool IsOnWater(int column, int row, int side, int size) =>
+            side switch { 0 => row == 0, 1 => column == size - 1, 2 => row == size - 1, _ => column == 0 };
 
-        private static IEnumerable<(int X, int Y)> Cells(int x, int y) => Enumerable.Range(0, Size * Size).Select(i => (x + i % Size, y + i / Size));
+        private static IEnumerable<(int X, int Y)> Cells(int x, int y, int size) => Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size));
 
-        /// <summary>Where a ship stops at the dock: the first cell beside it that ships can get into. Null if there is none.</summary>
-        public static (int X, int Y)? BerthOf(CityMap map, int x, int y) =>
-            Paths.Around(x, y, Size).Where(((int X, int Y) at) => map.CanSail(at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault();
+        /// <summary>Where a ship stops at the building: the first cell beside it that ships can get into. Null if there is none.</summary>
+        public static (int X, int Y)? BerthOf(CityMap map, int x, int y, int size) =>
+            Paths.Around(x, y, size).Where(((int X, int Y) at) => map.CanSail(at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault();
 
         /// <summary>Where other ships wait in front of the dock, some cells away from it.</summary>
-        public static (int X, int Y) QueueOf(int x, int y, int side, int away) => side switch
+        public static (int X, int Y) QueueOf(int x, int y, int side, int away, int size) => side switch
         {
             0 => (x + 1, y - 1 - away),
-            1 => (x + Size + away, y + 1),
-            2 => (x + 1, y + Size + away),
+            1 => (x + size + away, y + 1),
+            2 => (x + 1, y + size + away),
             _ => (x - 1 - away, y + 1),
         };
 

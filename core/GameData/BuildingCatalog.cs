@@ -31,7 +31,7 @@ namespace Pharaoh.Core.GameData
         public const int BurningRuin = 99;
         public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             Roadblock = 138, WaterSupply = 180, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
-            Potter = 114, Dock = 75, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
+            Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
             SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
@@ -57,7 +57,7 @@ namespace Pharaoh.Core.GameData
         public static bool IsFarm(int type) => type is FigFarm or >= BarleyFarm and <= ChickpeaFarm;
 
         // Numbers of the resources.
-        private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13,
+        private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
             Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29;
         public const int Weapons = 10, Chariot = 28;
 
@@ -74,6 +74,7 @@ namespace Pharaoh.Core.GameData
             CattleRanch  => Meat,
             Brewery      => Beer,
             HuntingLodge => GameMeat,
+            FishingWharf => Fish,
             ClayPit      => Clay,
             Potter       => Pottery,
             GoldMine     => Gold,
@@ -140,7 +141,7 @@ namespace Pharaoh.Core.GameData
             Farm(GrainFarm), Farm(LettuceFarm), Farm(ChickpeaFarm), Farm(PomegranateFarm), Farm(BarleyFarm), Farm(FlaxFarm),
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
-            new BuildingKind(Dock, Shore.Size, Shore.DockOn(0), Sector.Industry, Site.Shore),
+            OnShore(Dock, 3, Sector.Industry), OnShore(FishingWharf, 2, Sector.Food), OnShore(Shipwright, 3, Sector.Industry),
             General(Firehouse, 1, 1234, Sector.Infrastructure), General(Architect, 1, 1247, Sector.Infrastructure),
             General(Police, 1, 1221, Sector.Infrastructure), General(Roadblock, 1, RoadblockImage, Sector.None, Site.Road),
             General(TaxCollector, 2, 1159, Sector.Government), General(Courthouse, 3, 1173, Sector.Government),
@@ -172,7 +173,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
-            Floodplain.IsSoil(image) ? Find(FigFarm) : Shore.SideOf(image) != null ? Find(Dock) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
+            Floodplain.IsSoil(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
+
+        private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);
 
         private static BuildingKind Farm(int type) => General(type, 3, 2169, Sector.None, Site.Floodplain);
 

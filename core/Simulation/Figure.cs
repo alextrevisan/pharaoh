@@ -111,6 +111,9 @@ namespace Pharaoh.Core.Simulation
         public int SecondFoe  { get => (ushort)Get(142); set => Set(142, value); }
         /// <summary>The one it is hitting now.</summary>
         public int Foe        { get => (ushort)Get(144); set => Set(144, value); }
+        /// <summary>Of a boat: how much it can still take, and when it was new.</summary>
+        public int Life       { get => ReadInt32LittleEndian(Record[296..]); set => WriteInt32LittleEndian(Record[296..], value); }
+        public int MostLife   { set => WriteInt32LittleEndian(Record[300..], value); }
         public int Home       { get => Get(92); set => Set(92, value); }
         /// <summary>Of a soldier or a standard: the number of the company, and the place in it, from 0.</summary>
         public int Company    { get => Get(96); set => Set(96, value); }

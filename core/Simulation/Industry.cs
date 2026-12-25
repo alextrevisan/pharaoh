@@ -36,14 +36,14 @@ namespace Pharaoh.Core.Simulation
         public static bool Has(Building building) =>
             BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
-                or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.Weaver or BuildingCatalog.Jeweler;
+                or BuildingCatalog.FishingWharf or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.Weaver or BuildingCatalog.Jeweler;
 
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
         /// <summary>A day of work: each worker counts one. A full building stops until its man is back.</summary>
         public void Work()
         {
-            foreach (var each in _city.Buildings().Where(b => Has(b) && !BuildingCatalog.IsFarm(b.Type) && b.HasRoad).ToArray())
+            foreach (var each in _city.Buildings().Where(b => Has(b) && !BuildingCatalog.IsFarm(b.Type) && b.Type != BuildingCatalog.FishingWharf && b.HasRoad).ToArray())
             {
                 var maker = each;
                 bool isWorkshop = BuildingCatalog.MaterialOf(maker.Type) != null;

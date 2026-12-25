@@ -17,14 +17,14 @@ namespace Pharaoh.Core.Simulation
         private const int FirstGodNames = 266, GodNames = 16;
 
         // Sections of what each type says about the city.
-        private const int FirstGodPhrases = 230;
+        private const int FirstGodPhrases = 230, FishermenPhrases = 211;
         private static readonly Dictionary<int, int> Phrases = new()
         {
             [1] = 202, [2] = 203, [3] = 204, [4] = 222, [5] = 213, [7] = 245, [8] = 243, [9] = 223, [10] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229,
-            [19] = 225, [21] = 225, [26] = 219, [29] = 235, [30] = 236, [31] = 238, [32] = 239, [33] = 241, [34] = 240, [39] = 219, [73] = 209, [87] = 237, [88] = 244, [90] = 215,
+            [19] = 225, [21] = 225, [Fishing.Boat] = FishermenPhrases, [26] = 219, [29] = 235, [30] = 236, [31] = 238, [32] = 239, [33] = 241, [34] = 240, [39] = 219, [73] = 209, [87] = 237, [88] = 244, [90] = 215,
         };
         // Those that only talk about what they do, and not about the city.
-        private static readonly int[] WithOwnPhrases = [1, 2, 3, 4, 9, 19, 21, 73, 90];
+        private static readonly int[] WithOwnPhrases = [1, 2, 3, 4, 9, 19, 21, Fishing.Boat, 73, 90];
 
         /// <summary>Whoever is in the cell or next to it, the nearest first.</summary>
         public static IReadOnlyList<PersonReport> Around(CityScene scene, int x, int y) =>
@@ -111,6 +111,7 @@ namespace Pharaoh.Core.Simulation
                     : System.Math.Max(System.Math.Abs(at.X - from.X), System.Math.Abs(at.Y - from.Y)) >= farAway ? new GameTextLine(section, 2)
                     : figure.Target == 0 ? new GameTextLine(section, 1) : null,
                 Figure.Immigrant => new GameTextLine(section, figure.Id % 3),
+                Fishing.Boat     => new GameTextLine(section, figure.Action switch { Fishing.Returning => 1, Fishing.Moored => 2, _ => 0 }),
                 _                => new GameTextLine(section, figure.Id % 2),
             };
         }

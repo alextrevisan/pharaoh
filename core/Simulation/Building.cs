@@ -90,10 +90,16 @@ namespace Pharaoh.Core.Simulation
         public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }
         /// <summary>The first stage of a venue has the workers and the shows of all of it.</summary>
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
-        /// <summary>Of a dock: the side of the water, from 0 for the north, whether ships can get there, and the one that is there.</summary>
+        /// <summary>Of what is on the shore: the side of the water, from 0 for the north. Of a dock: whether ships can get there, and the one that is there.</summary>
         public int Side            { get => Record[170]; set => Record[170] = (byte)value; }
         public bool HasRiver       { get => Record[53] != 0; set => Record[53] = value ? (byte)1 : (byte)0; }
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
+        /// <summary>Of a fishing wharf: the boat that a shipwright made for it, which should be the one there, and what it brought.</summary>
+        public int OrderedBoat     { get => (ushort)Get(182); set => Set(182, value); }
+        public bool HasCatch       { get => Record[50] != 0; set => Record[50] = value ? (byte)1 : (byte)0; }
+        public int Catches         { get => Get(100); set => Set(100, value); }
+        /// <summary>Of a shipwright: what it is building or repairing, or zero.</summary>
+        public int Order           { get => (ushort)Get(180); set => Set(180, value); }
         /// <summary>Of a dock: its three dockers, and the one whose turn it is to load or unload the ship.</summary>
         public int Docker(int place) => (ushort)Get(174 + 2 * place);
         public void SetDocker(int place, int figure) => Set(174 + 2 * place, figure);
@@ -274,7 +280,7 @@ namespace Pharaoh.Core.Simulation
                 Set(206, RecruiterOther);
             }
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
-            if (type == BuildingCatalog.Dock) Side = Shore.SideOf(map.ImageAt(x, y)) ?? 0;
+            if (Shore.Find(map.ImageAt(x, y)) is { } shore && shore.Type == type) Side = shore.Side;
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;

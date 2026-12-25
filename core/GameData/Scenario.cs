@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
@@ -18,6 +19,7 @@ namespace Pharaoh.Core.GameData
         private const int SubtitleSize  = 64;
         private const int MonumentCount = 3;
         private const int InvasionPointCount = 16;
+        private const int FishingPlacesAt = 668, MostFishingPlaces = 8;
 
         private static readonly int[] DifficultyLimits = [100, 200, 400, 600, 900, 1300, 1700, 2100, 2500];
 
@@ -59,6 +61,8 @@ namespace Pharaoh.Core.GameData
         public (int X, int Y) RiverEntry { get; private init; }
         public (int X, int Y) RiverExit { get; private init; }
         public bool HasRiver => RiverEntry is { X: >= 0, Y: >= 0 };
+        /// <summary>Where the fishing boats go.</summary>
+        public IReadOnlyList<(int X, int Y)> FishingPlaces { get; private init; } = [];
 
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
@@ -96,6 +100,7 @@ namespace Pharaoh.Core.GameData
                 Exit           = (Short(912), Short(914)),
                 RiverEntry     = (Short(948), Short(950)),
                 RiverExit      = (Short(952), Short(954)),
+                FishingPlaces  = Enumerable.Range(0, MostFishingPlaces).Select(i => (X: Short(FishingPlacesAt + 2 * i), Y: Short(FishingPlacesAt + 2 * (MostFishingPlaces + i)))).Where(place => place.X > 0).ToArray(),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),
                 Monument       = Goal(852, scenario[870] != 0),

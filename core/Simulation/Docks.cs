@@ -30,7 +30,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in docks)
             {
                 var dock  = each;
-                dock.HasRiver = distances != null && Shore.BerthOf(scene.Map, dock.X, dock.Y) is { } berth && distances[berth.X, berth.Y] > 0;
+                dock.HasRiver = distances != null && Shore.BerthOf(scene.Map, dock.X, dock.Y, dock.Size) is { } berth && distances[berth.X, berth.Y] > 0;
             }
         }
 

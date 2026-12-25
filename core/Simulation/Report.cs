@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
             [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
-            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
+            [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
@@ -119,6 +119,33 @@ namespace Pharaoh.Core.Simulation
             int section = Sections[BuildingCatalog.Dock];
             int line    = staff <= 0 ? 0 : staff < half ? 1 : staff < all ? 2 : 3;
             return report with { Text = [Line(section, (dock.Ship != 0 && Ships.IsAt(scene.City.Figure(dock.Ship)) ? withShip : withoutShip) + line)], Below = [Line(section, about)] };
+        }
+
+        /// <summary>What the boat of the wharf is doing.</summary>
+        private static int FishingLine(SavedCity city, Building wharf)
+        {
+            const int noBoat = 2, goingOut = 3, fishing = 4, coming = 5, preparing = 6, returning = 7, noFish = 8;
+            return Fishing.DoingOf(city, wharf) switch
+            {
+                null or Fishing.Sinking => noBoat,
+                _ when city.Scenario.FishingPlaces.Count == 0 => noFish,
+                Fishing.GoingToFish => goingOut,
+                Fishing.AtWork      => fishing,
+                Fishing.Moored      => preparing,
+                Fishing.Returning   => returning,
+                _                   => coming,
+            };
+        }
+
+        private static Report AboutShipwright(Building shipwright, Report report, int section)
+        {
+            const int about = 1, production = 2, complete = 3, nothing = 4, building = 5;
+            return report with
+            {
+                Text  = [new ReportLine(new GameTextLine(section, production), $"{shipwright.Progress * 100 / Fishing.BoatProgress}%", new GameTextLine(section, complete)),
+                         Line(section, shipwright.Order == 0 ? nothing : building)],
+                Below = [Line(section, about)],
+            };
         }
 
         private static ReportLine Staff(Building building, int needed) =>
@@ -225,6 +252,8 @@ namespace Pharaoh.Core.Simulation
             }
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
             if (type == BuildingCatalog.Dock) return AboutDock(scene, building, report, staff);
+            if (type == BuildingCatalog.FishingWharf) return report with { Text = [Line(section, FishingLine(scene.City, building))], Below = [Line(section, 1)] };
+            if (type == BuildingCatalog.Shipwright) return AboutShipwright(building, report, section);
             if (type == BuildingCatalog.Booth)
             {
                 if (building.DaysOfJugglers > 0) inset.Add(new ReportLine(new GameTextLine(section, 6), building.DaysOfJugglers, new GameTextLine(Units, 45)));

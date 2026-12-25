@@ -124,7 +124,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in DocksOf(_city).Skip(ship.Tries).Where(dock => IsOpen(dock) && dock.Ship == 0))
             {
                 var dock = each;
-                if (Shore.BerthOf(scene.Map, dock.X, dock.Y) is not { } berth || !walking.Sail(ship, berth))
+                if (Shore.BerthOf(scene.Map, dock.X, dock.Y, dock.Size) is not { } berth || !walking.Sail(ship, berth))
                 {
                     if (!_isBlocked) Announced?.Invoke(CannotReach);
                     _isBlocked = true;
@@ -142,7 +142,7 @@ namespace Pharaoh.Core.Simulation
             for (int place = 1; place <= LongestQueue; place++)
                 foreach (var dock in DocksOf(_city).Skip(ship.Tries).Where(IsOpen))
                 {
-                    var at = Shore.QueueOf(dock.X, dock.Y, dock.Side, place);
+                    var at = Shore.QueueOf(dock.X, dock.Y, dock.Side, place, dock.Size);
                     if (!scene.Map.Contains(at.X, at.Y) || _city.FiguresAt(at.X, at.Y).Any() || !walking.Sail(ship, at)) continue;
                     ship.Action = GoingToQueue;
                     return true;

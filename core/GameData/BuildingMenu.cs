@@ -19,8 +19,8 @@ namespace Pharaoh.Core.GameData
         [
             [], [], [],
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
-                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.HuntingLodge), One(194), One(BuildingCatalog.WorkCamp)],
-            [Menu(RawMaterials, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine, BuildingCatalog.GemMine, BuildingCatalog.ClayPit, BuildingCatalog.ReedGatherer, 108, BuildingCatalog.GraniteQuarry), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(204),
+                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(194), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
+            [Menu(RawMaterials, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine, BuildingCatalog.GemMine, BuildingCatalog.ClayPit, BuildingCatalog.ReedGatherer, 108, BuildingCatalog.GraniteQuarry), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(204), One(BuildingCatalog.Shipwright),
                 Menu(Guilds, 177, BuildingCatalog.BricklayersGuild, 179)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard), One(BuildingCatalog.Dock)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(32), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(35), One(BuildingCatalog.FestivalSquare)],

@@ -356,7 +356,7 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var figure in _city.Figures().ToArray())
             {
-                if (Hunting.IsAnimal(figure.Type) || figure.Type is Caravans.Leader or Caravans.Donkey or Ships.Ship or Monuments.Bricklayer or Monuments.Puller or Monuments.Sled
+                if (Hunting.IsAnimal(figure.Type) || figure.Type is Caravans.Leader or Caravans.Donkey or Ships.Ship or Fishing.Boat or Monuments.Bricklayer or Monuments.Puller or Monuments.Sled
                     || scene.Random.Next(100) >= KilledByHail) continue;
                 foreach (var each in _city.Buildings())
                 {

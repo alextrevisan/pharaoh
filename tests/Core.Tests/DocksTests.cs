@@ -100,7 +100,7 @@ public class DocksTests
         Assert.Equal(side == null ? BuildResult.WrongSite : BuildResult.Done, side == 2 ? Build(BuildingCatalog.Dock, x, y) : Relaxed(x, y));
         if (side == null) return;
         Assert.Equal(side, Dock.Side);
-        Assert.Equal(Shore.DockOn(side.Value), _city.Map.ImageAt(x, y));
+        Assert.Equal(Shore.ImageOf(BuildingCatalog.Dock, side.Value), _city.Map.ImageAt(x, y));
         Assert.Equal(3, Enumerable.Range(0, 9).Count(i => _city.Map.TerrainAt(x + i % 3, y + i / 3) == (Terrain.Building | Terrain.Water)));
 
         BuildResult Relaxed(int atX, int atY) => Build(BuildingCatalog.Dock, atX, atY) is var result && result == BuildResult.NoRoad ? BuildResult.Done : result;
