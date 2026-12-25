@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+using static System.Buffers.Binary.BinaryPrimitives;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>One of the messages the player received, read and written directly in its saved game record.</summary>
+    public readonly struct StoredMessage(byte[] records, int index)
+    {
+        internal const int Size = 48;
+        private const int TypeAt = 0, YearAt = 8, NumberAt = 10, OrderAt = 12, ReadAt = 14, MonthAt = 15, TextAt = 16, TitleAt = 18, OtherTextAt = 20;
+        private const int CityAt = 22, AmountAt = 24, ItemAt = 26, MonthsAt = 28, MonthsToAttackAt = 30, ReasonAt = 32, ReasonCityAt = 34, GrantedAt = 36;
+        private const int ReasonAmountAt = 40, ReasonItemAt = 42;
+
+        private Span<byte> Record => records.AsSpan(index * Size, Size);
+        private short Get(int at) => ReadInt16LittleEndian(Record[at..]);
+        private void Set(int at, int value) => WriteInt16LittleEndian(Record[at..], (short)value);
+
+        /// <summary>The place of the message in the list of the file, which does not change until it is deleted.</summary>
+        public int Index    => index;
+        /// <summary>The number of its text in the file of messages, or 0 if there is no message here.</summary>
+        public int Number   { get => Get(NumberAt); internal set => Set(NumberAt, value); }
+        public int Year     => Get(YearAt);
+        public int Month    => Record[MonthAt];
+        /// <summary>The type of the building it is about, or 0.</summary>
+        public int Building => ReadInt32LittleEndian(Record[TypeAt..]);
+        public bool IsRead  { get => Record[ReadAt] != 0; set => Record[ReadAt] = value ? (byte)1 : (byte)0; }
+        internal int Order  => (ushort)Get(OrderAt);
+        /// <summary>Whether its text is made of the phrases of the events.</summary>
+        public bool HasPhrases => Get(TitleAt) >= 0;
+
+        internal void Write(int number, int year, int month, int order, int building)
+        {
+            Record.Clear();
+            WriteInt32LittleEndian(Record[TypeAt..], building);
+            (Number, Record[MonthAt]) = (number, (byte)month);
+            Set(YearAt, year);
+            Set(OrderAt, order);
+            foreach (int at in new[] { TitleAt, TextAt, OtherTextAt }) Set(at, -1);
+        }
+
+        internal void Write(EventNews news, EventPhrases phrases, Func<int, int> cityOf)
+        {
+            Set(TitleAt, phrases.NumberOf(news.Title));
+            Set(TextAt, phrases.NumberOf(news.Text));
+            Set(ReasonAt, phrases.NumberOf(news.Reason));
+            Set(CityAt, cityOf(news.Facts.City));
+            Set(AmountAt, news.Facts.Amount);
+            Set(GrantedAt, news.Facts.Amount);
+            Set(ItemAt, news.Facts.Item);
+            Set(MonthsAt, news.Facts.Months);
+            Set(MonthsToAttackAt, news.Facts.Months);
+            Set(ReasonCityAt, cityOf(news.ReasonFacts.City));
+            Set(ReasonAmountAt, news.ReasonFacts.Amount);
+            Set(ReasonItemAt, news.ReasonFacts.Item);
+        }
+
+        internal EventNews Read(EventPhrases phrases, Func<int, int> nameOf)
+        {
+            int months = Get(MonthsAt) != 0 ? Get(MonthsAt) : Get(MonthsToAttackAt);
+            return new EventNews(phrases.NameOf(Get(TitleAt)), phrases.NameOf(Get(TextAt)), phrases.NameOf(Get(ReasonAt)),
+                new EventFacts(Get(ItemAt), Get(AmountAt), months, nameOf(Get(CityAt))),
+                new EventFacts(Get(ReasonItemAt), Get(ReasonAmountAt), months, nameOf(Get(ReasonCityAt))), 0, GiftAnswer.None);
+        }
+    }
+
+    /// <summary>The messages the player received, which stay in the saved game until they are deleted.</summary>
+    public sealed class MessageLog(SavedCity city)
+    {
+        public const int Request = 130, General = 131, Gift = 132, Attack = 113;
+        private const int RecordsChunk = 77, OrderChunk = 78, CountChunk = 79;
+
+        private byte[] Records => city.File[RecordsChunk];
+        private IEnumerable<StoredMessage> Slots => Enumerable.Range(0, Records.Length / StoredMessage.Size).Select(index => new StoredMessage(Records, index));
+
+        /// <summary>All of them, from the last one that came.</summary>
+        public IReadOnlyList<StoredMessage> All => Slots.Where(each => each.Number != 0).OrderByDescending(each => each.Order).ToArray();
+
+        public bool HasUnread => Slots.Any(each => each.Number != 0 && !each.IsRead);
+
+        /// <summary>Keeps a message with the date of today. Null when there is no room for more.</summary>
+        public StoredMessage? Add(int number, int building = 0)
+        {
+            var free = Slots.Where(each => each.Number == 0).Take(1).ToArray();
+            if (free.Length == 0) return null;
+            int order = BitConverter.ToInt32(city.File[OrderChunk]);
+            free[0].Write(number, city.CurrentYear, city.CurrentMonth, order, building);
+            BitConverter.TryWriteBytes(city.File[OrderChunk], order + 1);
+            Count();
+            return free[0];
+        }
+
+        /// <summary>Keeps the news of an event.</summary>
+        public StoredMessage? Add(EventNews news, EventPhrases phrases)
+        {
+            int number = news.Answers != GiftAnswer.None || news.Title.StartsWith("gift", StringComparison.Ordinal) ? Gift
+                : news.Title.Contains("_attacks_you", StringComparison.Ordinal) ? Attack
+                : news.Title.EndsWith("_P", StringComparison.Ordinal) || news.Title.EndsWith("_C", StringComparison.Ordinal) ? Request : General;
+            if (Add(number) is not { } message) return null;
+            message.Write(news, phrases, name => city.Commerce.Cities.Where(each => name >= 0 && each.Name == name).Select(each => each.Number).FirstOrDefault(-1));
+            return message;
+        }
+
+        /// <summary>What a message made of phrases said. The gifts can no longer be answered here.</summary>
+        public EventNews NewsOf(StoredMessage message, EventPhrases phrases) =>
+            message.Read(phrases, number => city.Commerce.Cities.Where(each => each.Number == number).Select(each => each.Name).FirstOrDefault(-1));
+
+        public void Delete(StoredMessage message)
+        {
+            message.Number = 0;
+            Count();
+        }
+
+        /// <summary>Deletes those already read, except the ones to keep, such as the lessons.</summary>
+        public void DeleteRead(Func<StoredMessage, bool> isKept)
+        {
+            foreach (var message in All.Where(each => each.IsRead && !isKept(each)).ToArray()) Delete(message);
+        }
+
+        private void Count() => BitConverter.TryWriteBytes(city.File[CountChunk], Slots.Count(each => each.Number != 0));
+    }
+}

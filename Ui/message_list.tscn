@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/MessageList.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+
+[node name="MessageList" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 32.0
+offset_right = 496.0
+offset_bottom = 384.0
+mouse_filter = 1
+
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 42.0
+offset_right = 496.0
+offset_bottom = 76.0
+theme_type_variation = &"DarkTitleLabel"
+text = "Messages"
+horizontal_alignment = 1
+
+[node name="DateHeader" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 74.0
+offset_top = 82.0
+offset_right = 224.0
+offset_bottom = 102.0
+theme_type_variation = &"DarkLabel"
+text = "Date"
+
+[node name="SubjectHeader" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 232.0
+offset_top = 82.0
+offset_right = 448.0
+offset_bottom = 102.0
+theme_type_variation = &"DarkLabel"
+text = "Subject"
+
+[node name="Inset" type="Panel" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 102.0
+offset_right = 448.0
+offset_bottom = 310.0
+mouse_filter = 1
+theme_type_variation = &"InsetPanel"
+
+[node name="None" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 48.0
+offset_top = 150.0
+offset_right = 432.0
+offset_bottom = 300.0
+theme_type_variation = &"WhiteLabel"
+text = "You currently have no messages to read."
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 106.0
+offset_right = 487.0
+offset_bottom = 306.0
+mouse_filter = 1
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 4
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Hint" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 72.0
+offset_top = 310.0
+offset_right = 440.0
+offset_bottom = 344.0
+theme_type_variation = &"DarkLabel"
+theme_override_constants/line_spacing = -7
+text = "Left-click on a message to read it. Right-click on a message to delete it."
+autowrap_mode = 2
+
+[node name="DeleteRead" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 116.0
+offset_top = 346.0
+offset_right = 396.0
+offset_bottom = 372.0
+focus_mode = 0
+text = "Delete opened messages"
+
+[node name="Close" type="TextureButton" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 446.0
+offset_top = 347.0
+offset_right = 485.0
+offset_bottom = 374.0
+focus_mode = 0
+texture_normal = ExtResource("close")
+texture_pressed = ExtResource("close_pressed")
+texture_hover = ExtResource("close_hover")

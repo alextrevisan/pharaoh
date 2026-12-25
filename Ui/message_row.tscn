@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/304.png" id="icon"]
+
+[node name="MessageRow" type="Button"]
+custom_minimum_size = Vector2(400, 20)
+focus_mode = 0
+theme = ExtResource("theme")
+flat = true
+button_mask = 1
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 34.0
+offset_bottom = 18.0
+mouse_filter = 2
+texture = ExtResource("icon")
+stretch_mode = 3
+
+[node name="Month" type="Label" parent="."]
+layout_mode = 0
+offset_left = 42.0
+offset_top = 1.0
+offset_right = 88.0
+offset_bottom = 21.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Year" type="Label" parent="."]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 1.0
+offset_right = 196.0
+offset_bottom = 21.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Subject" type="Label" parent="."]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 1.0
+offset_right = 400.0
+offset_bottom = 21.0
+theme_type_variation = &"WhiteLabel"
+clip_text = true

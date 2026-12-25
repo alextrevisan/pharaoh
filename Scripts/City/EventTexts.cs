@@ -16,10 +16,12 @@ public static class EventTexts
 	private static readonly int[] Whole = [EventItems.Deben, EventItems.Troops, 10, 24, 25, 26, 28, 30];
 
 	private static EventPhrases _phrases;
-	private static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
+	public static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
 
 	/// <summary>The nation of the foreign armies of the scenario.</summary>
 	public static int Enemy { get; set; }
+
+	public static EventNews NewsOf(StoredMessage message, SavedCity city) => city.Messages.NewsOf(message, Phrases);
 
 	public static string TitleOf(EventNews news) => EventPhrases.Fill(Phrases[news.Title], ValuesOf(news.Facts));
 

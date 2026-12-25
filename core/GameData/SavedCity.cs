@@ -108,6 +108,8 @@ namespace Pharaoh.Core.GameData
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
+        /// <summary>The messages that came to the player.</summary>
+        public MessageLog Messages => new(this);
         /// <summary>The luxuries made here and those of the cities we buy from.</summary>
         public int KindsOfLuxuries => Commerce.KindsOfLuxuries(Buildings().Any(b => b.Type == BuildingCatalog.Jeweler));
         public Family Family { get; }

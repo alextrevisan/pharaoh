@@ -11,9 +11,24 @@ namespace Pharaoh.Core.GameData
     /// <summary>Reads eventmsg.txt, with the news of the events: each line has a name and a text between quotes.</summary>
     public sealed class EventPhrases
     {
-        private readonly Dictionary<string, string> _phrases;
+        // The original numbers them by the order of the file, but with the other ways of giving a reason after all the rest,
+        // and then the praise for the monuments and what comes after it.
+        private static readonly Regex OtherReason = new("reason(_[PCID])?_[BC]$", RegexOptions.IgnoreCase);
+        private static readonly Regex Last = new("congratulations|troopcarryover|pyramid_", RegexOptions.IgnoreCase);
 
-        private EventPhrases(Dictionary<string, string> phrases) => _phrases = phrases;
+        private readonly Dictionary<string, string> _phrases;
+        private readonly string[] _names;
+
+        private EventPhrases(Dictionary<string, string> phrases)
+        {
+            _phrases = phrases;
+            _names   = phrases.Keys.OrderBy(name => OtherReason.IsMatch(name) ? 1 : Last.IsMatch(name) ? 2 : 0).ToArray();
+        }
+
+        /// <summary>The number of a phrase in the saved games, or -1.</summary>
+        public int NumberOf(string name) => Array.FindIndex(_names, each => each.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        public string NameOf(int number) => _names.ElementAtOrDefault(number) ?? string.Empty;
 
         public static EventPhrases Parse(string content)
         {

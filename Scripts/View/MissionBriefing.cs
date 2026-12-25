@@ -20,21 +20,40 @@ public partial class MissionBriefing : Control
 	/// <summary>What the family has from the mission before.</summary>
 	public static int Savings { get; set; }
 
+	private SavedCity _city; // only when it is reviewed from there
+
+	/// <summary>Shows the goals again, over the city.</summary>
+	public static void Review(Node parent, SavedCity city)
+	{
+		var briefing = GD.Load<PackedScene>("res://Ui/mission_briefing.tscn").Instantiate<MissionBriefing>();
+		briefing._city = city;
+		parent.AddChild(briefing);
+	}
+
 	public override void _Ready()
 	{
-		var mission = MissionData.Missions[MissionId];
-		GetNode<Label>("%Title").Text       = mission.Title;
-		GetNode<Label>("%Subtitle").Text    = mission.Subtitle;
-		GetNode<Label>("%Description").Text = "\n" + Indent + mission.Description.Replace("\n\n", "\n" + Indent);
+		int number   = _city?.File.Mission ?? MissionId;
+		var mission  = MissionData.Missions.ElementAtOrDefault(number);
+		var scenario = _city?.Scenario ?? MissionData.GetScenario(number);
+		GetNode<Label>("%Title").Text       = mission?.Title ?? scenario?.Subtitle ?? string.Empty; // a map of its own has no mission
+		GetNode<Label>("%Subtitle").Text    = mission?.Subtitle ?? string.Empty;
+		GetNode<Label>("%Description").Text = mission != null ? "\n" + Indent + mission.Description.Replace("\n\n", "\n" + Indent)
+			: scenario is { OpenPlay: true } ? "\n" + Indent + GameText.Get(145, 0, string.Empty) : string.Empty;
 		GetNode<Label>("%ObjectivesTitle").Text = GameText.Get(TextSection, 10, "Objectives");
 
-		string[] goals = MissionData.GetScenario(MissionId) is { } scenario ? Goals(scenario) : [];
+		string[] goals = scenario != null ? Goals(scenario) : [];
 		var boxes = GetNode("%Goals").GetChildren();
 		for (int i = 0; i < boxes.Count; i++)
 			ShowBox((Control)boxes[i], goals.ElementAtOrDefault(i));
-		ShowBox(GetNode<Control>("%Hint"), Hints.First(MissionId) is { } hint ? GameText.Get(TextSection, hint, string.Empty) : string.Empty);
+		ShowBox(GetNode<Control>("%Hint"), Hints.First(number) is { } hint ? GameText.Get(TextSection, hint, string.Empty) : string.Empty);
 
 		GemScrollBar.Cover(GetNode<ScrollContainer>("Screen/DescriptionScroll").GetVScrollBar());
+		if (_city != null)
+		{
+			GetNode<CanvasItem>("%Difficulty").Hide();
+			GetNode<BaseButton>("%Continue").Pressed += QueueFree;
+			return;
+		}
 
 		SoundManager.Instance.PlaySpeech(PharaohFiles.BriefingVoice(MissionId));
 		var screen = GetNode<Control>("Screen");
@@ -45,12 +64,22 @@ public partial class MissionBriefing : Control
 		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId, Savings));
 	}
 
-	public override void _ExitTree() => SoundManager.Instance.StopSpeech();
+	public override void _ExitTree()
+	{
+		if (_city == null) SoundManager.Instance.StopSpeech();
+	}
 
 	public override void _Input(InputEvent @event)
 	{
 		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-			GoBack();
+		{
+			if (_city == null) GoBack();
+			else
+			{
+				GetViewport().SetInputAsHandled();
+				QueueFree();
+			}
+		}
 	}
 
 	private static string[] Goals(Scenario s) => new[]

@@ -635,7 +635,6 @@ texture_normal = ExtResource("i2491")
 texture_pressed = ExtResource("i2493")
 texture_hover = ExtResource("i2492")
 texture_disabled = ExtResource("i2494")
-disabled = true
 
 [node name="Trouble" type="TextureButton" parent="Panel"]
 unique_name_in_owner = true
@@ -663,7 +662,6 @@ texture_normal = ExtResource("i2499")
 texture_pressed = ExtResource("i2501")
 texture_hover = ExtResource("i2500")
 texture_disabled = ExtResource("i2502")
-disabled = true
 
 [node name="SmallPanel" type="ColorRect" parent="."]
 unique_name_in_owner = true

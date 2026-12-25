@@ -74,6 +74,7 @@ public partial class CityInterface : Control
 	private Control _panel, _smallPanel, _dialogs;
 	private readonly Queue<Action> _news = new();
 	private CityLife _life;
+	private Texture2D _quietMessages;
 	private SavedCity _city;
 	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
@@ -107,9 +108,9 @@ public partial class CityInterface : Control
 		OnPressed("%WorldMap", 42, "Go to the map of the world", OpenKingdom);
 		OnPressed("%OverseersButton", 41, "Visit your overseers", () => Visit(_lastOverseer));
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
-		SetTip("%Messages", 33, "View messages");
+		OnPressed("%Messages", 33, "View messages", OpenMessages);
 		SetTip("%Trouble", 34, "Cycle through any recent trouble spots in the city");
-		SetTip("%Mission", 35, "Review your mission");
+		OnPressed("%Mission", 35, "Review your mission", () => MissionBriefing.Review(_dialogs, _city));
 		SetTip("%Minimap", 36, "Click on this overview map to move to distant parts of your city");
 		SetTip("%Funds", 61, "Current city funds");
 		SetTip("%Population", 62, "Current city population");
@@ -297,11 +298,11 @@ public partial class CityInterface : Control
 	public void Introduce(int mission)
 	{
 		const int first = 249, second = 241, last = 8;
-		if (mission is >= 0 and <= last) MessageWindow.Open(_dialogs, mission == 0 ? first : second + mission - 1);
+		if (mission is >= 0 and <= last) OpenLesson(mission == 0 ? first : second + mission - 1);
 	}
 
 	/// <summary>Explains what the mission has just allowed.</summary>
-	public void Teach(Lesson lesson) => MessageWindow.Open(_dialogs, lesson switch
+	public void Teach(Lesson lesson) => OpenLesson(lesson switch
 	{
 		Lesson.Gods  => 258,
 		Lesson.Entertainment => 240,
@@ -328,29 +329,81 @@ public partial class CityInterface : Control
 			Disaster.Plague   => 327,
 			_                 => 328,
 		};
+		var kept = Keep(_city.Messages.Add(message, type));
 		string date = DateOf(city), place = GameText.Get(28, type, string.Empty);
 		if (disaster is Disaster.Fire or Disaster.Collapse)
 		{
-			if (!HasDialog) Open(); // one at a time
+			if (!HasDialog) Open(); // one at a time, and the others are in the list
 		}
 		else _news.Enqueue(Open);
 
-		void Open() => MessageWindow.Open(_dialogs, message).ShowEvent(date, place);
+		void Open()
+		{
+			MarkRead(kept);
+			MessageWindow.Open(_dialogs, message).ShowEvent(date, place);
+		}
 	}
 
 	/// <summary>Tells what the scenario had happen. The news wait for one another.</summary>
 	public void Tell(EventNews news)
 	{
 		string date = DateOf(_city);
-		_news.Enqueue(() => MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers,
-			answer => _life.Answer(news.Event, answer)));
+		var kept = Keep(_city.Messages.Add(news, EventTexts.Phrases));
+		_news.Enqueue(() =>
+		{
+			MarkRead(kept);
+			MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer));
+		});
 	}
 
 	/// <summary>Tells something with a message of the game, such as what a god did.</summary>
 	public void Announce(int message)
 	{
 		string date = DateOf(_city);
-		_news.Enqueue(() => MessageWindow.Open(_dialogs, message).ShowEvent(date, string.Empty));
+		var kept = Keep(_city.Messages.Add(message));
+		_news.Enqueue(() =>
+		{
+			MarkRead(kept);
+			MessageWindow.Open(_dialogs, message).ShowEvent(date, string.Empty);
+		});
+	}
+
+	private void OpenLesson(int message)
+	{
+		MarkRead(Keep(_city.Messages.Add(message)));
+		MessageWindow.Open(_dialogs, message);
+	}
+
+	/// <summary>All the messages that came, to read them again.</summary>
+	private void OpenMessages()
+	{
+		if (_city == null) return;
+		MessageList.Open(_dialogs, _city, message =>
+		{
+			MarkRead(message);
+			MessageWindow.Open(_dialogs, message, _city);
+		}).TreeExited += ShowUnread;
+	}
+
+	private StoredMessage? Keep(StoredMessage? message)
+	{
+		ShowUnread();
+		return message;
+	}
+
+	private void MarkRead(StoredMessage? message)
+	{
+		if (message is { } kept) kept.IsRead = true;
+		ShowUnread();
+	}
+
+	/// <summary>The button stays lit while there are messages to read.</summary>
+	private void ShowUnread()
+	{
+		if (!IsInsideTree()) return;
+		var button = GetNode<TextureButton>("%Messages");
+		_quietMessages ??= button.TextureNormal;
+		button.TextureNormal = _city.Messages.HasUnread ? button.TextureHover : _quietMessages;
 	}
 
 	/// <summary>Tells that a request can be answered now.</summary>
@@ -378,7 +431,11 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>The city the overseers report on.</summary>
-	public void Report(SavedCity city, CityLife life) => (_city, _life) = (city, life);
+	public void Report(SavedCity city, CityLife life)
+	{
+		(_city, _life) = (city, life);
+		ShowUnread();
+	}
 
 	/// <summary>Opens the report of an overseer, by its place in the menu.</summary>
 	private void Visit(int overseer)

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Text;
 
 namespace pharaoh.Scripts.Core.Data;
@@ -27,7 +28,7 @@ public static class CampaignParser
     };
 
     /// <summary>Main text without the marks, and as in the file.</summary>
-    public record MmBriefing(string Title, string Caption, string MainText, string Marked);
+    public record MmBriefing(string Title, string Caption, string MainText, string Marked, int Kind);
     public record CampaignSection(string Key, List<(int MissionId, int MmId)> Missions);
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
@@ -215,11 +216,12 @@ public static class CampaignParser
         string caption    = string.Empty;
         var mainBuf       = new StringBuilder();
         bool inMain       = false;
+        int  kind         = 0;
 
         void CommitSection()
         {
             if (section >= 0)
-                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString());
+                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString(), kind);
         }
 
         foreach (var line in lines)
@@ -247,13 +249,18 @@ public static class CampaignParser
                 section = int.Parse(line[1..i]);
                 title    = string.Empty;
                 caption  = string.Empty;
+                kind     = 0;
                 mainBuf.Clear();
                 continue;
             }
 
             if (section < 0) continue;
 
-            if (line.StartsWith("TITLE_TEXT="))
+            if (line.StartsWith("TYPE=") && Regex.Match(line, @"SUB_TYPE=(\d+)") is { Success: true } match)
+            {
+                kind = int.Parse(match.Groups[1].Value);
+            }
+            else if (line.StartsWith("TITLE_TEXT="))
             {
                 title = ExtractQuotedValue(line["TITLE_TEXT=".Length..]);
             }

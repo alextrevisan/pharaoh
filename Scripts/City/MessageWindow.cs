@@ -3,12 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Godot;
+using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
+
+/// <summary>What the messages of the file are about: something in particular in the city, how to play, or anything else.</summary>
+public enum TextKind { Usual, Trouble, Lesson }
 
 /// <summary>
 /// A message of Pharaoh_MM.txt. Lessons take the whole screen, and news of the city a window over the map. The right
@@ -23,18 +27,43 @@ public partial class MessageWindow : Control
 	private bool _mustAnswer;
 
 	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
+	private static Dictionary<int, CampaignParser.MmBriefing> Messages => _messages ??= CampaignParser.ParseMmFile(PharaohFiles.Briefings);
 
 	public static MessageWindow Open(Node parent, int number)
 	{
-		_messages ??= CampaignParser.ParseMmFile(PharaohFiles.Briefings);
 		var window  = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
-		var message = _messages.GetValueOrDefault(number);
+		var message = Messages.GetValueOrDefault(number);
 		window.GetNode<Label>("%Title").Text = message?.Title ?? string.Empty;
 		window._marked = message?.Marked ?? string.Empty;
 		window.Write(window._marked);
 		parent.AddChild(window);
 		return window;
 	}
+
+	/// <summary>Opens again a message that came before.</summary>
+	public static MessageWindow Open(Node parent, StoredMessage message, SavedCity city)
+	{
+		string date = $"{GameText.Get(25, message.Month, string.Empty)}  {ScenarioText.Year(message.Year)}";
+		if (message.HasPhrases)
+		{
+			var news = EventTexts.NewsOf(message, city);
+			return OpenNews(parent, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), GiftAnswer.None, null);
+		}
+		var window = Open(parent, message.Number);
+		if (KindOf(message.Number) != TextKind.Lesson)
+			window.ShowEvent(date, message.Building > 0 ? GameText.Get(28, message.Building, string.Empty) : string.Empty);
+		return window;
+	}
+
+	public static string TitleOf(StoredMessage message, SavedCity city) =>
+		message.HasPhrases ? EventTexts.TitleOf(EventTexts.NewsOf(message, city)) : Messages.GetValueOrDefault(message.Number)?.Title ?? string.Empty;
+
+	public static TextKind KindOf(int number) => (Messages.GetValueOrDefault(number)?.Kind ?? 0) switch
+	{
+		1 => TextKind.Trouble,
+		4 => TextKind.Lesson,
+		_ => TextKind.Usual,
+	};
 
 	/// <summary>Shows the news of an event. Those that offer something only close with an answer.</summary>
 	public static MessageWindow OpenNews(Node parent, string title, string date, string text, GiftAnswer answers, Action<GiftAnswer> onAnswer)
