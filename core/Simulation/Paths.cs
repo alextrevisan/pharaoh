@@ -18,7 +18,7 @@ namespace Pharaoh.Core.Simulation
             [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
         // Those who know where they are going, and those who move in or out.
-        private static readonly int[] Passengers = [4, 9, 11, 12, 13, 15, 16, 17, 18, 19, 38, 39, 42, 73, 75, 79, 80, 81, 85, 90, 105, 108], Migrants = [Figure.Immigrant, Figure.Emigrant, 3, 94];
+        private static readonly int[] Passengers = [4, 9, 11, 12, 13, 15, 16, 17, 18, 19, 38, 39, 42, 73, 75, 79, 80, 81, 85, 90, 105, 108], Migrants = [Figure.Immigrant, Figure.Emigrant, Figure.Homeless, 94];
 
         public static Crossing CrossingOf(int figureType) =>
             Migrants.Contains(figureType) ? Crossing.OwnBoat : Passengers.Contains(figureType) ? Crossing.Ferry : Crossing.None;

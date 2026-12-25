@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// towards what the temples and festivals deserve and one of the gods grows kinder or angrier. Each month one of
     /// them may act.
     /// </summary>
-    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, Health health)
+    internal class Gods(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Farming farming, Festivals festivals, Health health, Immigration immigration)
     {
         public const int Osiris = 0, Ra = 1, Ptah = 2, Seth = 3, Bast = 4;
         /// <summary>The mood of Bast for the lesson about entertainment.</summary>
@@ -356,6 +356,7 @@ namespace Pharaoh.Core.Simulation
                 if (left < 0) return;
                 if (!Toss()) continue;
                 var fled = house;
+                immigration.Evict(fled, fled.Population);
                 health.Empty(fled, FrogsMonths);
                 fled.Misfortune = Misfortune.Frogs;
             }

@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
     internal readonly struct Figure(byte[] records, int id)
     {
         public const int RecordSize = 388;
-        public const int Immigrant = 1, Emigrant = 2, Recruiter = 5;
+        public const int Immigrant = 1, Emigrant = 2, Homeless = 3, Recruiter = 5;
 
         /// <summary>One map cell, in the fine measure used for walking.</summary>
         public const int CellLength = 15;

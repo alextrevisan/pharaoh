@@ -178,7 +178,7 @@ namespace Pharaoh.Core.Simulation
             _health.Struck += (disaster, type) => Struck?.Invoke(disaster, type);
             _health.Killed += () => Teach(Lesson.Health);
             _health.Warned += line => Warned?.Invoke(line);
-            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health);
+            _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health, _immigration);
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
@@ -304,6 +304,7 @@ namespace Pharaoh.Core.Simulation
                     case Shoals.Shoal: _shoals.Move(figure); break;
                     case Figure.Immigrant: _immigration.Move(figure); break;
                     case Figure.Emigrant: _immigration.MoveAway(figure); break;
+                    case Figure.Homeless: _immigration.MoveHomeless(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
                     case Health.Plagued: _health.Move(figure); break;
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
@@ -643,7 +644,7 @@ namespace Pharaoh.Core.Simulation
                 changesRiver |= (_map.TerrainAt(x, y) & Terrain.Water) != 0;
                 bool built = (_map.TerrainAt(x, y) & Terrain.Building) != 0;
                 int id     = _city.BuildingAt(x, y);
-                if (id != 0 && !built) _scene.Remove(_city.Building(id));
+                if (id != 0 && !built) Demolish(_city.Building(id));
                 if (id != 0 || !built) continue;
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _growth.Create(x, y);
@@ -654,6 +655,13 @@ namespace Pharaoh.Core.Simulation
             }
             if (changesRiver) _ferries.Update();
             if (_city.Population != before) StatusChanged?.Invoke();
+        }
+
+        /// <summary>The people of a house go to look for another one.</summary>
+        private void Demolish(Building building)
+        {
+            if (building.IsHouse) _immigration.Evict(building, building.Population);
+            _scene.Remove(building);
         }
 
         private void Create(BuildingKind kind, int x, int y)

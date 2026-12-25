@@ -10,7 +10,8 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Immigration(CityScene scene, Walking walking, HouseGrowth growth)
     {
-        private const int DaysToVanish = 5;
+        // Of a plot without a road, and of one that nobody can get to by the road it has.
+        private const int DaysToVanish = 5, DaysOutOfReach = 9;
 
         // How many people come in a day to a city they like, or leave the worst one, and in which groups.
         private const int MostPerDay = 12, SmallestGroup = 4, LargestGroup = 4, SpaciousRoom = 8;
@@ -18,6 +19,9 @@ namespace Pharaoh.Core.Simulation
         private const int StepsToPack = 5, ReachOfRoad = 5, LeavingImage = 747;
         private const int DepartureDelay = 10;
         private const int WalkerImage = 1568;
+        // Those without a house: how long until they look for one, and between the times they look on their way out.
+        private const int HomelessImage = 1464, StepsToLook = 51, StepsBetweenLooks = 30, LargestFamily = byte.MaxValue;
+        private const FigureAction Leaving = (FigureAction)11;
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
@@ -30,8 +34,12 @@ namespace Pharaoh.Core.Simulation
             var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             foreach (var house in _city.Buildings().Where(b => b.IsHouse).ToArray())
             {
-                FindRoad(house, distances);
-                if (house is { Population: 0 } && house.DaysWithoutRoad >= DaysToVanish) Vanish(house);
+                bool hasRoad = FindRoad(house, distances);
+                int tooMany = house.Population - Capacity(house);
+                if (tooMany > 0) Evict(house, tooMany);
+                if (house.DaysWithoutRoad < (hasRoad ? DaysOutOfReach : DaysToVanish) || hasRoad && house.Population > 0) continue;
+                Evict(house, house.Population);
+                Vanish(house);
             }
             var houses = _city.Buildings().Where(b => b.IsHouse && b.EntryDistance > 0).ToArray();
             _city.SetHousing(houses.Sum(house => house.Population + house.Room), houses.Sum(house => house.Room));
@@ -44,22 +52,26 @@ namespace Pharaoh.Core.Simulation
                 if (house.InUse && house.Population > 0) growth.Merge(house); // a neighbor may have just merged it into itself
         }
 
-        private void FindRoad(Building house, int[,] distances)
+        /// <summary>False if there is no road beside the house, even one that leads nowhere.</summary>
+        private bool FindRoad(Building house, int[,] distances)
         {
-            int distance = Paths.RoadNear(_map, house.X, house.Y, house.Size) is { } road ? distances[road.X, road.Y] : 0;
+            var near     = Paths.RoadNear(_map, house.X, house.Y, house.Size);
+            int distance = near is { } road ? distances[road.X, road.Y] : 0;
             house.EntryDistance   = distance;
-            house.DaysWithoutRoad = distance > 0 ? 0 : Math.Min(house.DaysWithoutRoad + 1, DaysToVanish);
+            house.DaysWithoutRoad = distance > 0 ? 0 : Math.Min(house.DaysWithoutRoad + 1, DaysOutOfReach);
             house.Room            = distance > 0 && house.MonthsShut <= 0 ? Math.Max(0, Capacity(house) - house.Population) : 0;
+            return near != null;
         }
 
         private int Capacity(Building house) => scene.Models.CapacityOf(house);
 
         private void Vanish(Building lot)
         {
-            var at = (lot.X, lot.Y);
+            var cells = CityScene.SquareFrom(lot);
             scene.Remove(lot);
-            scene.SetCell(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell,
-                _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
+            foreach (var at in cells)
+                scene.SetCell(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell,
+                    _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
         }
 
         /// <summary>How many come and leave today, by how people feel. Nobody comes just after others left, nor the other way around.</summary>
@@ -113,7 +125,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private bool IsComing(Building house) =>
-            _city.Figure(house.Immigrant) is { InUse: true, Type: Figure.Immigrant } figure && figure.Home == house.Id;
+            _city.Figure(house.Immigrant) is { InUse: true, Type: Figure.Immigrant or Figure.Homeless } figure && figure.Home == house.Id;
 
         private void SendImmigrants(Building[] houses, int people)
         {
@@ -212,6 +224,82 @@ namespace Pharaoh.Core.Simulation
                     return;
             }
             _city.DeleteFigure(figure);
+        }
+
+        /// <summary>People lose their house, and go to look for another one.</summary>
+        public void Evict(Building house, int people)
+        {
+            if (people <= 0) return;
+            house.Population -= people;
+            _city.RemovePeople(people, scene.Random);
+            for (int left = people; left > 0; left -= LargestFamily)
+            {
+                if (walking.Appear(Figure.Homeless, (house.X, house.Y), FigureAction.Waiting) is not { } figure) return;
+                figure.Image    = HomelessImage;
+                figure.IsHidden = true;
+                figure.People   = (byte)Math.Min(left, LargestFamily);
+            }
+        }
+
+        /// <summary>
+        /// Goes to the closest house with room or, if there is none, out of the city, still looking for one on the way.
+        /// </summary>
+        public void MoveHomeless(Figure figure)
+        {
+            var home = _city.Building(figure.Home);
+            bool isExpected = figure.Home != 0 && home.IsHouse && home.Immigrant == figure.Id;
+            switch (figure.Action)
+            {
+                case FigureAction.Waiting:
+                    if (++figure.Wait <= StepsToLook) return;
+                    figure.Wait = 0;
+                    if (Settle(figure)) return;
+                    if (!walking.Head(figure, _city.Scenario.Exit)) break;
+                    figure.IsHidden = false;
+                    figure.Action   = Leaving;
+                    return;
+                case FigureAction.Arriving when isExpected:
+                    if (!walking.Walk(figure))
+                    {
+                        _city.ClearRoute(figure);
+                        figure.OffRoute = true;
+                        figure.Action   = FigureAction.Entering;
+                        Walking.Aim(figure, (home.X, home.Y));
+                    }
+                    Show(figure, HomelessImage);
+                    return;
+                case FigureAction.Entering when isExpected:
+                    if (walking.Approach(figure)) Show(figure, HomelessImage);
+                    else Enter(figure, home);
+                    return;
+                case Leaving:
+                    if (++figure.Wait > StepsBetweenLooks && Walking.IsAtCrossing(figure))
+                    {
+                        figure.Wait = 0;
+                        if (Settle(figure)) return;
+                    }
+                    if (!walking.Walk(figure)) break;
+                    Show(figure, HomelessImage);
+                    return;
+            }
+            _city.DeleteFigure(figure);
+        }
+
+        /// <summary>Heads to the closest house with room that nobody else is going to. False if there is none within reach.</summary>
+        private bool Settle(Figure figure)
+        {
+            var (x, y) = figure.At;
+            var free = _city.Buildings().Where(house => house is { IsHouse: true, EntryDistance: > 0, Room: > 0 } && !IsComing(house)).ToArray();
+            if (free.Length == 0) return false;
+            var home = free.MinBy(house => Math.Max(Math.Abs(house.X - x), Math.Abs(house.Y - y)));
+            if (Paths.RoadNear(_map, home.X, home.Y, home.Size) is not { } road) return false;
+            _city.ClearRoute(figure);
+            if (!walking.Head(figure, road)) return false;
+            home.Immigrant  = figure.Id;
+            figure.Home     = home.Id;
+            figure.IsHidden = false;
+            figure.Action   = FigureAction.Arriving;
+            return true;
         }
 
         public void Move(Figure figure)

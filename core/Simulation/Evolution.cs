@@ -141,12 +141,7 @@ namespace Pharaoh.Core.Simulation
 
             HouseGrowth.SetLevel(house, level);
             int capacity = scene.Models.CapacityOf(house);
-            // Whoever does not fit in the smaller house leaves the city.
-            if (house.Population > capacity)
-            {
-                scene.City.RemovePeople(house.Population - capacity, scene.Random);
-                house.Population = capacity;
-            }
+            // Whoever does not fit in the smaller house leaves it the next time that the houses are looked at.
             house.Room = capacity - house.Population;
             scene.ShowHouse(house);
         }
