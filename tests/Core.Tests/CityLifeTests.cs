@@ -1355,6 +1355,28 @@ public class CityLifeTests
         Assert.Equal(100, life.StockOf(23));
     }
 
+    /// <summary>The number of what is needed does not matter: reeds would never go out while carpenters lack wood.</summary>
+    [Fact]
+    public void YardsSendFirstToTheWorkshopThatWasBuiltFirst()
+    {
+        const int wood = 20, reeds = 22;
+        var (city, life, construction) = MarshVillage();
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.PapyrusMaker, 21, 17));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 21, 15));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
+        Pass(life, 1); // finds the roads
+        var yard = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
+        city.RemoveOrders(yard);
+        yard.Workers = CityModels[BuildingCatalog.StorageYard].Employees;
+        var scene    = new CityScene(city, CityModels, new Random(1));
+        var storage  = new Storage(scene);
+        storage.Add(yard, wood, 400);
+        storage.Add(yard, reeds, 400);
+
+        new Industry(scene, new Walking(scene), storage).Send(yard);
+        Assert.Equal((300, 400), (storage.StockOf(yard, reeds), storage.StockOf(yard, wood)));
+    }
+
     [Theory]
     [InlineData(2, 160, 0)] // less than half of the 6 it should have
     [InlineData(3, 60, 60)]

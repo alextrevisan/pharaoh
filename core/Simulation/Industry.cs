@@ -176,16 +176,18 @@ namespace Pharaoh.Core.Simulation
 
             var stock = Enumerable.Range(1, StorageOrders.Resources - 1).Where(resource => storage.StockOf(store, resource) > 0).ToArray();
             if (store.Type == BuildingCatalog.StorageYard)
-                foreach (int resource in stock)
-                {
-                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, resource))) is { } workshop
-                        && Take(store, resource, Carts.Load, workshop))
+            {
+                foreach (int food in stock.Where(resource => resource <= Building.FoodKinds))
+                    if (orders?[food] != StorageOrder.Get && TakeToStore(store, food, b => b.Type == BuildingCatalog.Granary)) return;
+                // What the first workshop of the city that lacks something needs, but the closest one that needs it gets it.
+                foreach (int material in _city.Buildings().SelectMany(b => stock.Where(resource => Needs(b, resource))).Distinct().ToArray())
+                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, material))) is { } workshop
+                        && Take(store, material, Carts.Load, workshop))
                     {
-                        workshop.Expect(resource, true);
+                        workshop.Expect(material, true);
                         return;
                     }
-                    if (resource <= Building.FoodKinds && orders?[resource] != StorageOrder.Get && TakeToStore(store, resource, b => b.Type == BuildingCatalog.Granary)) return;
-                }
+            }
             foreach (int resource in stock)
                 if (orders?[resource] == StorageOrder.Empty && TakeToStore(store, resource, Storage.Has)) return;
         }
