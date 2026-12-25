@@ -52,7 +52,7 @@ public partial class CityFigures : Node2D
 	private void ShowCart(Sprite2D figure, VisibleCart? cart)
 	{
 		var sprite = figure.GetChildCount() > 0 ? figure.GetChild<Sprite2D>(0) : null;
-		if (cart is not { } shown || Find(shown.Image) is not { } image)
+		if (cart is not { } shown || Find(shown.Image, $"Data/{shown.Archive}.sg3") is not { } image)
 		{
 			sprite?.Hide();
 			return;

@@ -18,6 +18,7 @@ namespace Pharaoh.Core.GameData
             [BuildingCatalog.BarleyFarm] = 2242, [BuildingCatalog.FigFarm] = 2248, [BuildingCatalog.GrainFarm] = 2254,
             [BuildingCatalog.LettuceFarm] = 2260, [BuildingCatalog.PomegranateFarm] = 2266, [BuildingCatalog.ChickpeaFarm] = 2272,
             [BuildingCatalog.FlaxFarm] = 2278,
+            [BuildingCatalog.HennaFarm] = 288,
         };
 
         public const int FullGrowth = Stages - 1;
@@ -81,7 +82,7 @@ namespace Pharaoh.Core.GameData
         public static bool IsFarmyard(GameImage? image) => image is { Archive: Buildings, Index: FirstFarmyard or FirstFarmyard + 1 };
 
         /// <summary>The plants of one cell of a farm, from the first stage to the last.</summary>
-        public static GameImage Crop(int farm, int stage) => new(Buildings, Crops[farm] + Math.Clamp(stage, 0, Stages - 1));
+        public static GameImage Crop(int farm, int stage) => new(farm == BuildingCatalog.HennaFarm ? "Expansion" : Buildings, Crops[farm] + Math.Clamp(stage, 0, Stages - 1));
 
         /// <summary>Where the plants of a farm with a barn grow, in the order they do. The rest is the barn.</summary>
         public static readonly (int X, int Y)[] Beds = [(0, 2), (1, 2), (2, 2), (2, 1), (2, 0)];

@@ -10,7 +10,7 @@ public class WoodAndBricksTests
     private const int FirstTree = 1367, FirstCut = 1431;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
-        "108,Wood Cutter,{,75,-2,1,1,2,8,0,0,0,0,}\n204,Brickworks,{,80,-3,1,1,3,12,0,0,0,0,}\n205,Chariot Maker,{,250,-6,1,1,4,30,0,0,0,0,}\n"
+        "108,Wood Cutter,{,75,-2,1,1,2,8,0,0,0,0,}\n204,Brickworks,{,80,-3,1,1,3,12,0,0,0,0,}\n205,Chariot Maker,{,250,-6,1,1,4,30,0,0,0,0,}\n232,Lamp Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n"
         + "194,Cattle Ranch,{,75,-4,1,1,4,12,5,0,0,0,}\n106,Stone,{,75,-6,1,1,6,12,0,5,0,0,}\n107,Limestone,{,75,-6,1,1,6,12,0,5,0,0,}\n"
         + "221,Sandstone,{,50,-6,1,1,6,12,0,5,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
         + "72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,0,0,0,0,}\n95,Recruiter,{,150,-6,1,1,3,10,0,0,0,0,}\n");
@@ -162,6 +162,24 @@ public class WoodAndBricksTests
         Assert.True(_life.StockOf(BuildingCatalog.Bricks) >= 100);
     }
 
+
+    [Fact]
+    public void LampsTakeOilAndPottery()
+    {
+        Build(BuildingCatalog.LampMaker, 5, 11);
+        BuildYard(10, 11);
+        var maker = Only(BuildingCatalog.LampMaker);
+        maker.Goods = 200;
+        Days(10);
+        Assert.Equal(0, maker.Progress);
+
+        maker.OtherGoods = 100;
+        Days(48);
+        Assert.Equal((100, 0), (maker.Goods, maker.OtherGoods));
+        Days(20);
+        Assert.True(_life.StockOf(BuildingCatalog.Lamps) >= 100);
+        Assert.Contains(_city.Buildings(), b => b.Stored == BuildingCatalog.Lamps && StorageImages.For(b.Stored, b.Goods) == new GameImage("Expansion", 255));
+    }
     [Fact]
     public void YardsSendBothMaterialsOfTheBricks()
     {

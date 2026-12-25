@@ -63,11 +63,12 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.LettuceFarm] = 113, [BuildingCatalog.PomegranateFarm] = 114, [BuildingCatalog.FlaxFarm] = 115,
             [BuildingCatalog.BarleyFarm] = 181, [BuildingCatalog.ChickpeaFarm] = 182, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.StonemasonsGuild] = 173, [BuildingCatalog.CarpentersGuild] = 171, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
+            [BuildingCatalog.Roadblock] = 155, [BuildingCatalog.HennaFarm] = 306, [BuildingCatalog.ArtisansGuild] = 312, [BuildingCatalog.PaintMaker] = 313, [BuildingCatalog.LampMaker] = 314,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
-            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, NoStraw = 12, StoredClay = 13, StoredStraw = 14, VaultsHold = 2, TaxRateOf = 1;
+            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, NoOther = 12, StoredFirst = 13, StoredOther = 14, VaultsHold = 2, TaxRateOf = 1;
         // The button for the special orders.
         private static readonly Dictionary<int, int> OrderLines = new() { [BuildingCatalog.StorageYard] = 2, [BuildingCatalog.Granary] = 5, [BuildingCatalog.Bazaar] = 6 };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
@@ -328,6 +329,21 @@ namespace Pharaoh.Core.Simulation
                 return report with { Text = [Line(section, staff == 0 ? hasNobody : staff < 100 ? isIncomplete : teaches)] };
             }
             if (type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild) return report with { Text = [Line(section, staffLine)] };
+            if (type == BuildingCatalog.ArtisansGuild)
+            {
+                const int nobody = 2, full = 3, noPaint = 8, noClay = 9, paint = 10, clay = 11;
+                int line = staff == 0 ? nobody : building.Goods == 0 ? noPaint : building.OtherGoods == 0 ? noClay : RoundsLine(staff) - RoundsLine(100) + full;
+                return report with
+                {
+                    Text  = [Line(section, line)],
+                    Inset =
+                    [
+                        .. inset,
+                        new ReportLine(new GameTextLine(section, paint), building.Goods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Paint },
+                        new ReportLine(new GameTextLine(section, clay), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.OtherSupplyOf(type)!.Value },
+                    ],
+                };
+            }
             if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter)
                 return report with
                 {
@@ -339,14 +355,15 @@ namespace Pharaoh.Core.Simulation
 
             int percent = type == BuildingCatalog.GoldMine ? building.Progress / 2 : building.Progress * 100 / Industry.ProgressFor(type);
             var work = new List<ReportLine> { new(new GameTextLine(section, ProductionIs), $"{percent}%", new GameTextLine(section, Complete)) };
+            var other = BuildingCatalog.OtherSupplyOf(type);
             if (BuildingCatalog.MaterialOf(type) is { } material)
             {
-                var stored = type == BuildingCatalog.CattleRanch ? new GameTextLine(Resources, material) : new GameTextLine(section, type == BuildingCatalog.Brickworks ? StoredClay : StoredMaterial);
+                var stored = type == BuildingCatalog.CattleRanch ? new GameTextLine(Resources, material) : new GameTextLine(section, other != null ? StoredFirst : StoredMaterial);
                 work.Add(new ReportLine(stored, building.Goods, new GameTextLine(Units, 11)) { Resource = material });
-                if (type == BuildingCatalog.Brickworks)
-                    work.Add(new ReportLine(new GameTextLine(section, StoredStraw), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Straw });
+                if (other != null)
+                    work.Add(new ReportLine(new GameTextLine(section, StoredOther), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = other.Value });
                 if (type != BuildingCatalog.CattleRanch && staff > 0 && building.Goods == 0 && building.Progress == 0) staffLine = NoMaterial;
-                else if (staff > 0 && type == BuildingCatalog.Brickworks && building.OtherGoods == 0) staffLine = NoStraw;
+                else if (staff > 0 && other != null && building.OtherGoods == 0) staffLine = NoOther;
             }
             work.Add(Line(section, staffLine));
             return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };

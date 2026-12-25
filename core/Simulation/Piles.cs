@@ -13,10 +13,12 @@ namespace Pharaoh.Core.Simulation
     internal static class Piles
     {
         /// <summary>One image for each load, up to the last one. Each has everything that is there.</summary>
-        private readonly record struct Stock(int First, int Last, int X, int Y);
+        private readonly record struct Stock(int First, int Last, int X, int Y, string Archive = "Pharaoh_General");
 
         // Over the houses that nobody dares to live in.
         private static readonly Pile Skull = new(1714, 18, -32), Frogs = new(242, 18, -32, "Expansion");
+
+        private const string Expansion = "Expansion";
 
         // First image of each resource.
         private const int Papyrus = 1526, Beer = 1504, Linen = 1509, Gems = 1514, Weapons = 1498, Wood = 1516, Copper = 1531, Straw = 1496,
@@ -42,6 +44,9 @@ namespace Pharaoh.Core.Simulation
             [PapyrusMaker]    = new(Reeds, 4, 35, 4),
             [Brickworks]      = new(Clay, 1, 52, -17),
             [ChariotMaker]    = new(Wood, 4, 166, -23),
+            [ArtisansGuild]   = new(285, 1, 46, 12, Expansion),
+            [PaintMaker]      = new(283, 1, 45, 25, Expansion),
+            [LampMaker]       = new(281, 1, 15, 8, Expansion),
         };
 
         // Of the second thing that some need.
@@ -49,6 +54,8 @@ namespace Pharaoh.Core.Simulation
         {
             [Recruiter]  = new(Chariots, 1, 74, 10),
             [Brickworks] = new(Straw, 1, 91, 2),
+            [ArtisansGuild] = new(Clay, 4, 1, 7),
+            [LampMaker]  = new(279, 1, 50, 20, Expansion),
         };
 
         // It depends on the side where the water is.
@@ -74,7 +81,7 @@ namespace Pharaoh.Core.Simulation
 
             void Add(Stock stock, int amount)
             {
-                if (amount > 0) piles.Add(new Pile(stock.First + Math.Clamp(amount / Carts.Load - 1, 0, stock.Last), stock.X, stock.Y));
+                if (amount > 0) piles.Add(new Pile(stock.First + Math.Clamp(amount / Carts.Load - 1, 0, stock.Last), stock.X, stock.Y, stock.Archive));
             }
         }
 

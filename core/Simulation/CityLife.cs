@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
     /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
-    public readonly record struct VisibleCart(int Image, int X, int Y);
+    public readonly record struct VisibleCart(int Image, int X, int Y, string Archive = "SprMain");
 
     public enum FarmWork { Tilling, Sowing, Reaping }
 
@@ -426,8 +426,14 @@ namespace Pharaoh.Core.Simulation
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
+                figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
                 _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height);
+
+        private VisibleCart CartOf(Figure figure)
+        {
+            var (archive, index) = Fighters.Find(figure.CartImage, _city.Scenario.Enemy);
+            return new VisibleCart(index, figure.CartOffset.X, figure.CartOffset.Y, archive);
+        }
 
         /// <summary>
         /// The plants of the farms, a cell at a time. Beside a barn each cell fills up before the next one starts, and in the
@@ -508,7 +514,7 @@ namespace Pharaoh.Core.Simulation
             _                         => first.DaysOfDance,
         } > 0;
 
-        private static bool HasOther(Building building) => building.Type != BuildingCatalog.Brickworks || building.OtherGoods > 0;
+        private static bool HasOther(Building building) => BuildingCatalog.OtherSupplyOf(building.Type) == null || building.OtherGoods > 0;
 
         /// <summary>Goes on with the tables of another level of difficulty.</summary>
         public void UseTables(BuildingModels models, TaxTolerance taxes, FigureModels figures)

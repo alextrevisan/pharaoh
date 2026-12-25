@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, SenetLevel = 19, MortuaryLevel = 16, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14, StrawLevel = 13;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, SenetLevel = 19, MortuaryLevel = 16, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, ShipwrightLevel = 4, RecruiterLevel = 8, RecruiterOther = 14, StrawLevel = 13, PaintLevel = 20, LampLevel = 23, LampOther = 24, ArtisansLevel = 25;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
@@ -386,6 +386,17 @@ namespace Pharaoh.Core.Simulation
                 Set(206, StrawLevel);
             }
             if (type == BuildingCatalog.Jeweler) Level = JewelerLevel;
+            if (type == BuildingCatalog.PaintMaker) Level = PaintLevel;
+            if (type == BuildingCatalog.LampMaker)
+            {
+                Level = LampLevel;
+                Set(206, LampOther);
+            }
+            if (type == BuildingCatalog.ArtisansGuild)
+            {
+                Level = ArtisansLevel;
+                Set(206, PotterLevel);
+            }
             if (type == BuildingCatalog.Shipwright) Level = ShipwrightLevel;
             if (type == BuildingCatalog.CattleRanch) Level = StrawLevel;
             if (type == BuildingCatalog.Recruiter)

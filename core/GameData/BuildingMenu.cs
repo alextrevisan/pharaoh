@@ -19,10 +19,10 @@ namespace Pharaoh.Core.GameData
         [
             [], [], [],
             [Menu(Farms, BuildingCatalog.GrainFarm, BuildingCatalog.LettuceFarm, BuildingCatalog.ChickpeaFarm, BuildingCatalog.PomegranateFarm,
-                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm), One(BuildingCatalog.WaterLift), One(BuildingCatalog.Ditch), One(BuildingCatalog.CattleRanch), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
+                BuildingCatalog.FigFarm, BuildingCatalog.BarleyFarm, BuildingCatalog.FlaxFarm, BuildingCatalog.HennaFarm), One(BuildingCatalog.WaterLift), One(BuildingCatalog.Ditch), One(BuildingCatalog.CattleRanch), One(BuildingCatalog.HuntingLodge), One(BuildingCatalog.FishingWharf), One(BuildingCatalog.WorkCamp)],
             [Menu(RawMaterials, BuildingCatalog.WoodCutter, BuildingCatalog.ClayPit, BuildingCatalog.StoneQuarry, BuildingCatalog.LimestoneQuarry, BuildingCatalog.GraniteQuarry,
-                BuildingCatalog.SandstoneQuarry, BuildingCatalog.ReedGatherer, BuildingCatalog.GemMine, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.Shipwright),
-                Menu(Guilds, BuildingCatalog.CarpentersGuild, BuildingCatalog.StonemasonsGuild, BuildingCatalog.BricklayersGuild)],
+                BuildingCatalog.SandstoneQuarry, BuildingCatalog.ReedGatherer, BuildingCatalog.GemMine, BuildingCatalog.GoldMine, BuildingCatalog.CopperMine), One(BuildingCatalog.Potter), One(BuildingCatalog.Brewery), One(BuildingCatalog.Weaver), One(BuildingCatalog.Jeweler), One(203), One(BuildingCatalog.Brickworks), One(BuildingCatalog.LampMaker), One(BuildingCatalog.PaintMaker), One(BuildingCatalog.Shipwright),
+                Menu(Guilds, BuildingCatalog.CarpentersGuild, BuildingCatalog.StonemasonsGuild, BuildingCatalog.BricklayersGuild, BuildingCatalog.ArtisansGuild)],
             [One(BuildingCatalog.Granary), One(BuildingCatalog.Bazaar), One(BuildingCatalog.StorageYard), One(BuildingCatalog.Dock)],
             [One(BuildingCatalog.Booth), One(BuildingCatalog.Bandstand), One(BuildingCatalog.Pavilion), One(BuildingCatalog.SenetHouse), One(BuildingCatalog.JugglerSchool), One(BuildingCatalog.Conservatory), One(BuildingCatalog.DanceSchool), One(BuildingCatalog.FestivalSquare)],
             [Menu(Shrines, 140, 141, 142, 143, 144), Menu(Temples, 60, 61, 62, 63, 64), Menu(Monuments, [.. MonumentPlan.All.Select(plan => plan.Type)])],

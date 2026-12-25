@@ -30,7 +30,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, int[]> Harvests = new()
         {
             [BuildingCatalog.BarleyFarm] = [1, 7], [BuildingCatalog.FlaxFarm] = [11], [BuildingCatalog.GrainFarm] = [0, 4], [BuildingCatalog.LettuceFarm] = [3],
-            [BuildingCatalog.PomegranateFarm] = [5, 10], [BuildingCatalog.ChickpeaFarm] = [3], [BuildingCatalog.FigFarm] = [8],
+            [BuildingCatalog.PomegranateFarm] = [5, 10], [BuildingCatalog.ChickpeaFarm] = [3], [BuildingCatalog.FigFarm] = [8], [BuildingCatalog.HennaFarm] = [11],
         };
 
         private readonly SavedCity _city = scene.City;

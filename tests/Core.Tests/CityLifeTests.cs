@@ -252,6 +252,9 @@ public class CityLifeTests
     [InlineData(BuildingCatalog.HuntingLodge, 300, 0, 1493)]
     [InlineData(BuildingCatalog.Brickworks, 100, 200, 1497, 1500)]
     [InlineData(BuildingCatalog.Recruiter, 0, 100, 1529)]
+    [InlineData(BuildingCatalog.PaintMaker, 300, 0, 284)]
+    [InlineData(BuildingCatalog.LampMaker, 100, 200, 280, 281)]
+    [InlineData(BuildingCatalog.ArtisansGuild, 100, 0, 285)]
     public void WorkplacesShowTheirGoods(int type, int goods, int others, params int[] images)
     {
         var (city, _, _) = Village();
@@ -259,6 +262,18 @@ public class CityLifeTests
         workplace.Create(type, 21, 6, 2, city.Map);
         (workplace.Goods, workplace.OtherGoods) = (goods, others);
         Assert.Equal(images, Piles.Of(workplace).Select(pile => pile.Image));
+    }
+
+    /// <summary>The window of a roadblock tells what it is for.</summary>
+    [Fact]
+    public void ARoadblockExplainsItself()
+    {
+        var (city, _, _) = Village();
+        var block = city.NewBuilding()!.Value;
+        block.Create(BuildingCatalog.Roadblock, 21, 6, 1, city.Map);
+        city.SetBuildingAt(21, 6, block.Id);
+        var line = Assert.Single(Reports.About(new CityScene(city, new BuildingModels(), new Random(1)), 21, 6, []).Text);
+        Assert.Equal(new GameTextLine(155, 1), line.Parts[0]);
     }
 
     /// <summary>Someone from the conservatory plays all the way to the stage, and whoever walks past houses finds workers for the place they left.</summary>

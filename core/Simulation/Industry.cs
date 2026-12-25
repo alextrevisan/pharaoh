@@ -39,7 +39,7 @@ namespace Pharaoh.Core.Simulation
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
                 or BuildingCatalog.FishingWharf or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
                 or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker or BuildingCatalog.CattleRanch
-                or BuildingCatalog.CarpentersGuild || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
+                or BuildingCatalog.CarpentersGuild or BuildingCatalog.ArtisansGuild or BuildingCatalog.LampMaker or BuildingCatalog.PaintMaker || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
 
         /// <summary>Whether the way back to a building is closed, as that to the farms of the floodplain when the water comes.</summary>
         public Func<Building, bool> IsCutOff { private get; set; } = _ => false;
@@ -53,11 +53,11 @@ namespace Pharaoh.Core.Simulation
             {
                 var maker = each;
                 bool isWorkshop = BuildingCatalog.MaterialOf(maker.Type) != null;
-                bool usesStraw = maker.Type == BuildingCatalog.Brickworks;
-                if (isWorkshop && maker.Goods < Carts.Load || usesStraw && maker.OtherGoods < StrawPerLoad) continue;
+                int other = BuildingCatalog.OtherSupplyOf(maker.Type) == null ? 0 : maker.Type == BuildingCatalog.Brickworks ? StrawPerLoad : Carts.Load;
+                if (isWorkshop && maker.Goods < Carts.Load || maker.OtherGoods < other) continue;
                 int full = ProgressFor(maker.Type);
                 maker.Progress = Math.Min(full, maker.Progress + maker.Workers);
-                if (maker.Type == BuildingCatalog.CarpentersGuild) continue; // its people take the work out
+                if (maker.Type is BuildingCatalog.CarpentersGuild or BuildingCatalog.ArtisansGuild) continue; // its people take the work out
                 bool isGathered = maker.Type is BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter; // the loads come from outside, not from the work here
                 if ((isGathered ? maker.Goods < Carts.Load : maker.Progress < full) || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;
                 if (isGathered)
@@ -67,7 +67,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 maker.Progress = 0;
                 if (isWorkshop) maker.Goods -= Carts.Load;
-                if (usesStraw) maker.OtherGoods -= StrawPerLoad;
+                maker.OtherGoods -= other;
             }
         }
 

@@ -59,12 +59,12 @@ namespace Pharaoh.Core.GameData
         /// <summary>It changes the ground and is not a building once it is there.</summary>
         public static bool IsGround(int type) => type is Garden or Plaza or Wall or Ditch;
 
-        public static bool IsFarm(int type) => type is FigFarm or >= BarleyFarm and <= ChickpeaFarm;
+        public static bool IsFarm(int type) => type is FigFarm or HennaFarm or >= BarleyFarm and <= ChickpeaFarm;
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
             Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Limestone = 25, Granite = 26, Copper = 29, Sandstone = 30;
-        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Chariot = 28;
+        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Chariot = 28, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -97,6 +97,9 @@ namespace Pharaoh.Core.GameData
             WoodCutter   => Wood,
             Brickworks   => Bricks,
             ChariotMaker => Chariot,
+            HennaFarm    => Henna,
+            PaintMaker   => Paint,
+            LampMaker    => Lamps,
             _            => 0,
         };
 
@@ -116,6 +119,9 @@ namespace Pharaoh.Core.GameData
             Brickworks => Clay,
             ChariotMaker => Wood,
             CarpentersGuild => Wood,
+            ArtisansGuild => Paint,
+            PaintMaker => Henna,
+            LampMaker => Oil,
             CattleRanch => Straw,
             SenetHouse => Beer,
             Mortuary => Linen,
@@ -132,11 +138,11 @@ namespace Pharaoh.Core.GameData
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
         public static int? SupplyOf(int type) => type switch { Recruiter => Weapons, Shipwright => Wood, _ => MaterialOf(type) };
         /// <summary>The second thing that some of them need.</summary>
-        public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, _ => null };
+        public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, LampMaker => Pottery, ArtisansGuild => Clay, _ => null };
 
         /// <summary>Grain comes with straw.</summary>
         public static bool Makes(int type, int resource) => ResourceOf(type) == resource || type == GrainFarm && resource == Straw;
-        public static bool Uses(int type, int resource) => MaterialOf(type) == resource || type == Brickworks && resource == Straw;
+        public static bool Uses(int type, int resource) => MaterialOf(type) == resource || type != Recruiter && OtherSupplyOf(type) == resource;
 
         /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
         public static int? GodOf(int type) => type switch
@@ -167,7 +173,7 @@ namespace Pharaoh.Core.GameData
             General(HuntingLodge, 2, 1050, Sector.Food), General(CattleRanch, 3, 2200, Sector.Food),
             new(Ditch, 1, Ditches.Dry), new(WaterLift, Lifts.Size, Lifts.ImageOf(0), Sector.Food, Site.Bank),
             General(WorkCamp, 2, 2177, Sector.Food), Farm(FigFarm),
-            Farm(GrainFarm), Farm(LettuceFarm), Farm(ChickpeaFarm), Farm(PomegranateFarm), Farm(BarleyFarm), Farm(FlaxFarm),
+            Farm(GrainFarm), Farm(LettuceFarm), Farm(ChickpeaFarm), Farm(PomegranateFarm), Farm(BarleyFarm), Farm(FlaxFarm), Farm(HennaFarm),
             // The tower. The rest of its square are the spaces.
             General(StorageYard, 3, 1352, Sector.Industry),
             OnShore(Dock, 3, Sector.Industry), OnShore(FishingWharf, 2, Sector.Food), OnShore(Shipwright, 3, Sector.Industry),
@@ -191,6 +197,7 @@ namespace Pharaoh.Core.GameData
             General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(Brickworks, 2, 934, Sector.Industry),
             General(CarpentersGuild, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(StonemasonsGuild, 2, 870, Sector.Industry),
+            OfExpansion(ArtisansGuild, 2, 726), OfExpansion(LampMaker, 2, 704), OfExpansion(PaintMaker, 2, 715),
             .. MonumentPlan.All.Select(Monumental),
             General(Weaponsmith, 2, 1027, Sector.Military), General(ChariotMaker, 4, 901, Sector.Military),
             General(Academy, 4, 1312, Sector.Military), General(Recruiter, 3, 1319, Sector.Military),
@@ -222,9 +229,11 @@ namespace Pharaoh.Core.GameData
         private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);
 
         private static BuildingKind Farm(int type) =>
-            General(type, 3, 2169, type is BarleyFarm or FlaxFarm ? Sector.Industry : Sector.Food, Site.Farmland);
+            General(type, 3, 2169, type is BarleyFarm or FlaxFarm or HennaFarm ? Sector.Industry : Sector.Food, Site.Farmland);
 
         private static BuildingKind Monumental(MonumentPlan plan) => new(plan.Type, plan.Columns, plan.Stake) { Rows = plan.Rows };
+
+        private static BuildingKind OfExpansion(int type, int size, int image) => new(type, size, new GameImage("Expansion", image), Sector.Industry);
 
         private static BuildingKind General(int type, int size, int image, Sector sector = Sector.None, Site site = Site.Anywhere) =>
             new(type, size, new GameImage("Pharaoh_General", image), sector, site);

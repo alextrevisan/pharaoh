@@ -11,7 +11,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>Every resource of the city, with what is done with it or what it costs.</summary>
 public partial class CommerceReport : OverseerReport
 {
-	public const int Texts = 54, FirstIcon = 466;
+	public const int Texts = 54, FirstIcon = 466, FirstOfExpansion = 203;
 	private const int Names = 23, Tips = 68, PricesTip = 108;
 	private const int Weapons = 10, Chariots = 28;
 	private static readonly int[] Stones = [24, 25, 26, 30];
@@ -109,7 +109,8 @@ public partial class CommerceReport : OverseerReport
 		dialog.Open(resource, _city.Commerce, _life);
 	}
 
-	public static Texture2D IconOf(int resource) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + resource}.png");
+	public static Texture2D IconOf(int resource) => GD.Load<Texture2D>(resource is >= BuildingCatalog.Oil and <= BuildingCatalog.Marble
+		? $"vfs://Expansion.sg3/{FirstOfExpansion + resource}.png" : $"vfs://Pharaoh_General.sg3/{FirstIcon + resource}.png");
 	public static string NameOf(int resource) => GameText.Get(Names, resource, string.Empty);
 	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }
