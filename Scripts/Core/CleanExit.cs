@@ -9,7 +9,13 @@ namespace pharaoh.Scripts.Core;
 /// </summary>
 public partial class CleanExit : Node
 {
-	public override void _ExitTree()
+	public override void _ExitTree() => Release();
+
+	/// <summary>
+	/// Releases them now. Also needed before loading a scene that shares textures with the previous ones: Godot would
+	/// take from its cache one that .NET is about to release.
+	/// </summary>
+	public static void Release()
 	{
 		GC.Collect();
 		GC.WaitForPendingFinalizers();

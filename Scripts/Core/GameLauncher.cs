@@ -30,6 +30,7 @@ public static class GameLauncher
 
 		City.City.Game    = game;
 		City.City.Request = request;
+		CleanExit.Release();
 		from.GetTree().ChangeSceneToFile("res://Ui/city.tscn");
 	}
 }

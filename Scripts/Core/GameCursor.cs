@@ -13,7 +13,9 @@ public partial class GameCursor : Node
 
 	public static GameCursor Instance { get; private set; }
 
-	private IReadOnlyDictionary<int, ExeCursor> _cursors;
+	private sealed record Shape(ImageTexture Texture, Vector2 HotSpot);
+
+	private Dictionary<int, Shape> _shapes;
 
 	/// <summary>Number of the pointer in use, or 0 for the one of the system.</summary>
 	public int Shown { get; private set; }
@@ -27,22 +29,29 @@ public partial class GameCursor : Node
 	/// <summary>The folder of the game was chosen or changed.</summary>
 	public void Reload()
 	{
-		_cursors = null;
+		_shapes = null;
 		Shown = 0;
 		Use(Pointer);
 	}
 
 	public void Use(int number)
 	{
-		if (number == Shown) return;
-		if (_cursors == null)
-		{
-			if (GameFolder.Resolve(PharaohFiles.Program) is not { } program) return;
-			_cursors = ExeCursors.Read(File.ReadAllBytes(program));
-		}
-		if (!_cursors.TryGetValue(number, out var cursor)) return;
-		using var image = Image.CreateFromData(cursor.Width, cursor.Height, false, Image.Format.Rgba8, cursor.Pixels);
-		Input.SetCustomMouseCursor(ImageTexture.CreateFromImage(image), Input.CursorShape.Arrow, new Vector2(cursor.HotX, cursor.HotY));
+		if (number == Shown || (_shapes ??= Read()) == null || !_shapes.TryGetValue(number, out var shape)) return;
+		Input.SetCustomMouseCursor(shape.Texture, Input.CursorShape.Arrow, shape.HotSpot);
 		Shown = number;
+	}
+
+	private static Dictionary<int, Shape> Read()
+	{
+		if (GameFolder.Resolve(PharaohFiles.Program) is not { } program) return null;
+		var cursors = ExeCursors.Read(File.ReadAllBytes(program));
+		var shapes  = new Dictionary<int, Shape>();
+		foreach (int number in new[] { Pointer, Hoe })
+		{
+			if (!cursors.TryGetValue(number, out var cursor)) continue;
+			using var image = Image.CreateFromData(cursor.Width, cursor.Height, false, Image.Format.Rgba8, cursor.Pixels);
+			shapes[number] = new Shape(ImageTexture.CreateFromImage(image), new Vector2(cursor.HotX, cursor.HotY));
+		}
+		return shapes;
 	}
 }
