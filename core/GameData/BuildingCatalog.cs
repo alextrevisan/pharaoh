@@ -198,6 +198,14 @@ namespace Pharaoh.Core.GameData
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
         private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers or Gatehouse)).ToDictionary(kind => kind.Image);
 
+        /// <summary>How a building looks where it is pleasant, for those that change.</summary>
+        public static GameImage? FineImageOf(int type) => type switch
+        {
+            Bazaar      => new("Pharaoh_General", 829),
+            WaterSupply => new("Pharaoh_General", 1346),
+            _           => null,
+        };
+
         public static IEnumerable<BuildingKind> All => Kinds;
 
         /// <summary>Null if the type is not one of the square buildings.</summary>
@@ -205,7 +213,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
-            Floodplain.IsSoil(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known ? ByImage.GetValueOrDefault(known) : null;
+            Floodplain.IsSoil(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : image is { } known
+                ? ByImage.GetValueOrDefault(known) ?? Kinds.FirstOrDefault(kind => FineImageOf(kind.Type) == known) : null;
 
         private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);
 

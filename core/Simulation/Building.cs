@@ -82,6 +82,7 @@ namespace Pharaoh.Core.Simulation
             if (IsGone(city, Walker)) Walker = 0;
             if (IsGone(city, Recruiter)) Recruiter = 0;
             if (Type == BuildingCatalog.Bazaar && IsGone(city, OtherBuyer)) OtherBuyer = 0;
+            if (Type == BuildingCatalog.Bazaar && IsGone(city, OtherTrader)) OtherTrader = 0;
             if (BuildingCatalog.IsFarm(Type) && IsGone(city, StrawMan)) StrawMan = 0;
             if (Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion)
                 for (int performer = Simulation.Entertainment.Juggler; performer <= Simulation.Entertainment.Dancer; performer++)
@@ -121,6 +122,8 @@ namespace Pharaoh.Core.Simulation
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
         /// <summary>Of a grain farm: who takes the straw away, or zero.</summary>
         public int StrawMan        { get => (ushort)Get(182); set => Set(182, value); }
+        /// <summary>Of a bazaar: the second trader, or zero.</summary>
+        public int OtherTrader     { get => (ushort)Get(180); set => Set(180, value); }
         /// <summary>Of a bazaar: the second buyer, or zero.</summary>
         public int OtherBuyer      { get => (ushort)Get(182); set => Set(182, value); }
         /// <summary>Of a wharf: the boat that a shipwright made for it, which should be the one there, and what a fishing one brought.</summary>

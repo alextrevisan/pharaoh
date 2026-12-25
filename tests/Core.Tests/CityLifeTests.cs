@@ -322,6 +322,48 @@ public class CityLifeTests
         Assert.False(IsPaved(25));
     }
 
+    [Theory]
+    [InlineData(false, 816, 1)]
+    [InlineData(true, 829, 2)]
+    public void ABazaarInAPleasantPlaceHasTwoTraders(bool isPleasant, int image, int traders)
+    {
+        var (city, life, construction) = Village();
+        Place(construction, BuildingCatalog.Bazaar, 21, 12);
+        if (isPleasant)
+            foreach (var (from, to) in new[] { ((17, 11), (19, 16)), ((21, 14), (22, 16)), ((23, 11), (25, 16)), ((21, 11), (22, 11)) })
+            {
+                construction.Preview(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Garden)!), from, to);
+                construction.Commit();
+            }
+        var bazaar = city.Buildings().Single(b => b.Type == BuildingCatalog.Bazaar);
+        bazaar.AddToBazaar(Building.Pottery, 400);
+        int most = 0;
+        for (int i = 0; i < 24 * SavedCity.StepsPerDay; i++)
+        {
+            life.Advance();
+            most = Math.Max(most, city.Figures().Count(f => f.Type == Food.Trader));
+        }
+        Assert.Equal((image, traders), (city.Map.ImageAt(21, 12)!.Value.Index, most));
+        Assert.Equal(BuildingCatalog.Bazaar, BuildingCatalog.DrawnWith(city.Map.ImageAt(21, 12))!.Type);
+    }
+
+    [Theory]
+    [InlineData(29, 1344, 7)]
+    [InlineData(30, 1346, 1)]
+    public void FewPeopleWantToCarryWaterInUnpleasantPlaces(int pleasantness, int image, int days)
+    {
+        var (city, _, construction) = Village();
+        Place(construction, BuildingCatalog.Bazaar, 21, 12);
+        var supply = city.Buildings().Single(b => b.Type == BuildingCatalog.Bazaar);
+        supply.Type = BuildingCatalog.WaterSupply;
+        var scene = new CityScene(city, Models, new Random(1));
+        supply.Workers = scene.Models[BuildingCatalog.WaterSupply].Employees;
+        scene.Pleasantness[21, 12] = pleasantness;
+        new Surroundings(scene).Dress(supply);
+        Assert.Equal(image, city.Map.ImageAt(21, 12)!.Value.Index);
+        Assert.Equal(days, Pace.Water.DaysFor(Services.StaffOf(scene, supply)));
+    }
+
     [Fact]
     public void RubbleCanBeCleared()
     {

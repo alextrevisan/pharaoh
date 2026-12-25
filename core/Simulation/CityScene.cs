@@ -23,6 +23,8 @@ namespace Pharaoh.Core.Simulation
         public CityMap Map { get; } = city.Map;
         public BuildingModels Models { get; set; } = models;
         public Random Random { get; } = random;
+        /// <summary>How pleasant each cell is, from -100 to 100.</summary>
+        public int[,] Pleasantness { get; } = new int[city.Map.Size, city.Map.Size];
 
         /// <summary>Deletes the building and its link to the map. The terrain is up to the caller.</summary>
         public void Remove(Building building)

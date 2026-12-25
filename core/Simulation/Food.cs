@@ -116,17 +116,25 @@ namespace Pharaoh.Core.Simulation
             {
                 if (++bazaar.DaysSinceWalker <= days) return;
                 bazaar.DaysSinceWalker = 0;
-                if (walking.Appear(Trader, bazaar.Road, FigureAction.Roaming) is { } trader)
-                {
-                    bazaar.Walker = trader.Id;
-                    trader.Image  = TraderImage;
-                    walking.StartRoaming(trader, bazaar, TraderLength);
-                }
+                bazaar.Walker = SendTrader(bazaar);
             }
-            // The buyers of each bazaar have their days to leave. The first one takes turns with the recruiter.
-            if (_city.CurrentDay % DaysBetweenBuyers != bazaar.Id % DaysBetweenBuyers) return;
-            if (bazaar.Recruiter == 0) bazaar.Recruiter = SendBuyer(bazaar, isForFood: true);
-            if (bazaar.OtherBuyer == 0) bazaar.OtherBuyer = SendBuyer(bazaar, isForFood: false);
+            // The buyers of each bazaar, by its place in the list, have their days to leave. The first one takes turns with the recruiter.
+            int place = _city.Buildings().Count(b => b.Type == BuildingCatalog.Bazaar && b.Id <= bazaar.Id);
+            if (_city.CurrentDay % DaysBetweenBuyers == place % DaysBetweenBuyers)
+            {
+                if (bazaar.Recruiter == 0) bazaar.Recruiter = SendBuyer(bazaar, isForFood: true);
+                if (bazaar.OtherBuyer == 0) bazaar.OtherBuyer = SendBuyer(bazaar, isForFood: false);
+            }
+            if (bazaar.OtherTrader == 0 && hasStock && Surroundings.IsFineBazaar(scene, bazaar)) bazaar.OtherTrader = SendTrader(bazaar);
+        }
+
+        /// <summary>The number of the trader that leaves, or zero.</summary>
+        private int SendTrader(Building bazaar)
+        {
+            if (walking.Appear(Trader, bazaar.Road, FigureAction.Roaming) is not { } trader) return 0;
+            trader.Image = TraderImage;
+            walking.StartRoaming(trader, bazaar, TraderLength);
+            return trader.Id;
         }
 
         /// <summary>The number of the buyer that leaves, or zero. One goes for food, and the other for goods.</summary>
@@ -258,7 +266,7 @@ namespace Pharaoh.Core.Simulation
         public void MoveTrader(Figure trader)
         {
             var bazaar = _city.Building(trader.Building);
-            if (!bazaar.InUse || bazaar.Walker != trader.Id)
+            if (!bazaar.InUse || bazaar.Walker != trader.Id && bazaar.OtherTrader != trader.Id)
             {
                 _city.DeleteFigure(trader);
                 return;
@@ -272,7 +280,8 @@ namespace Pharaoh.Core.Simulation
             if (walking.Patrol(trader, bazaar, FigureAction.Roaming)) Walking.Animate(trader, TraderImage);
             else
             {
-                bazaar.Walker = 0;
+                if (bazaar.OtherTrader == trader.Id) bazaar.OtherTrader = 0;
+                else bazaar.Walker = 0;
                 _city.DeleteFigure(trader);
             }
         }

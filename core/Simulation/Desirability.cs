@@ -16,9 +16,16 @@ namespace Pharaoh.Core.Simulation
         private const int PavedFrom = 5;
 
         private readonly CityMap _map = scene.Map;
-        private readonly int[,] _values = new int[scene.Map.Size, scene.Map.Size];
+        private readonly int[,] _values = scene.Pleasantness;
 
         public void Update()
+        {
+            Measure();
+            foreach (var building in scene.City.Buildings()) building.Desirability = Best(building);
+            PaveRoads();
+        }
+
+        public void Measure()
         {
             Array.Clear(_values);
             for (int y = 0; y < _map.Size; y++)
@@ -33,8 +40,6 @@ namespace Pharaoh.Core.Simulation
                 }
             foreach (var building in scene.City.Buildings())
                 Spread(building.X, building.Y, building.Size, scene.Models[building.Type].Desirability);
-            foreach (var building in scene.City.Buildings()) building.Desirability = Best(building);
-            PaveRoads();
         }
 
         /// <summary>The roads of the pleasant places are paved.</summary>

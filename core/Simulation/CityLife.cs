@@ -37,6 +37,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Labor _labor;
         private readonly Services _services;
         private readonly Desirability _desirability;
+        private readonly Surroundings _surroundings;
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
         private readonly Shoals _shoals;
@@ -127,6 +128,8 @@ namespace Pharaoh.Core.Simulation
             _fleets      = new Fleets(_scene, walking, _combat, _invasions);
             _services    = new Services(_scene, walking, _fires);
             _desirability = new Desirability(_scene);
+            _desirability.Measure(); // a save tells it only for the buildings
+            _surroundings = new Surroundings(_scene);
             _evolution   = new Evolution(_scene, _growth);
             _hunting     = new Hunting(_scene, walking);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
@@ -657,8 +660,10 @@ namespace Pharaoh.Core.Simulation
 
         private void SendWalkers()
         {
-            foreach (var building in _city.Buildings().Where(b => !b.IsHouse && b.HasRoad))
+            foreach (var building in _city.Buildings().Where(b => !b.IsHouse))
             {
+                _surroundings.Dress(building);
+                if (!building.HasRoad) continue;
                 building.ForgetGone(_city);
                 _labor.SendRecruiter(building);
                 _services.Send(building);

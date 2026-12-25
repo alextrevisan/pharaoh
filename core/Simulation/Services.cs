@@ -75,7 +75,7 @@ namespace Pharaoh.Core.Simulation
         {
             var rounds = ByBuilding[building.Type].Where(round => building.WalkerOf(round.Figure) == 0).ToArray();
             int needed = scene.Models[building.Type].Employees;
-            if (rounds.Length == 0 || needed == 0 || rounds[0].Pace.DaysFor(building.Workers * 100 / needed) is not { } days) return;
+            if (rounds.Length == 0 || needed == 0 || rounds[0].Pace.DaysFor(StaffOf(scene, building)) is not { } days) return;
             if (++building.DaysSinceWalker <= days) return;
             foreach (var round in rounds)
             {
@@ -83,6 +83,13 @@ namespace Pharaoh.Core.Simulation
                 Send(building, round);
                 if (building.Type != BuildingCatalog.Pavilion) return;
             }
+        }
+
+        /// <summary>How many of its workers a building has, in a hundred.</summary>
+        internal static int StaffOf(CityScene scene, Building building)
+        {
+            int staff = building.Workers * 100 / scene.Models[building.Type].Employees;
+            return building.Type == BuildingCatalog.WaterSupply && !Surroundings.IsFineSupply(scene, building) ? staff / 2 : staff;
         }
 
         private void Send(Building building, Round round)
