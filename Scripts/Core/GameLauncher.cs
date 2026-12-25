@@ -35,7 +35,7 @@ public static class GameLauncher
 			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			CleanExit.Release();
 			ResourceLoader.LoadThreadedRequest(CityScene);
-			var (game, tiles) = await Errands.Run(() => read() is { } city ? (city, CityTerrain.TilesOf(city.Map)) : default);
+			var (game, tiles) = await Errands.Run(() => read() is { } city ? (city, CityTerrain.TilesOf(city.Map, city.Scenario.Monuments)) : default);
 			while (ResourceLoader.LoadThreadedGetStatus(CityScene) == ResourceLoader.ThreadLoadStatus.InProgress)
 				await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			var scene = (PackedScene)ResourceLoader.LoadThreadedGet(CityScene);

@@ -103,6 +103,8 @@ namespace Pharaoh.Core.GameData
             : IsThirdMission && ThirdLessonOf(type) is { } needed ? WasGiven(needed)
             : IsFifthMission && FifthLessonOf(type) is { } last ? WasGiven(last)
             : MonumentPlan.OfType(type) is { } plan ? Asked.Contains(plan.Number)
+            : Obelisk.OfType(type) is { } obelisk ? Asked.Contains(obelisk.Number)
+            : type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild && Asked.Any(number => Obelisk.Numbered(number) != null) ? true
             : type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild ? Asked.Any(number => MonumentPlan.Numbered(number)?.Guilds.Contains(type) == true)
             : type == BuildingCatalog.CarpentersGuild ? Asked.Any(number => MonumentPlan.Numbered(number) is Pyramid)
             : type == BuildingCatalog.ArtisansGuild ? Asked.Any(number => number is >= FirstTomb and <= LastTomb)

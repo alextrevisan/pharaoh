@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
     /// how much material it takes, were measured in the original.
     /// </summary>
-    internal class Monuments(CityScene scene, Walking walking, Storage storage)
+    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks)
     {
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
 
@@ -45,7 +45,7 @@ namespace Pharaoh.Core.Simulation
                 ToWork = (FigureAction)8, Choosing = (FigureAction)10, Climbing = (FigureAction)7, Expecting = (FigureAction)11, Laying = (FigureAction)12,
                 Leaving = (FigureAction)9, GoingHome = (FigureAction)14,
             },
-            new(Stonemason, BuildingCatalog.StonemasonsGuild, 8169, 8273, 7, 8409, 1)
+            new(Stonemason, BuildingCatalog.StonemasonsGuild, StonemasonImage, CarvingImage, CarvingFrames, 8409, 1)
             {
                 ToWork = (FigureAction)9, Choosing = (FigureAction)14, Climbing = (FigureAction)7, Expecting = (FigureAction)10, Laying = (FigureAction)11,
                 Leaving = (FigureAction)15, GoingHome = (FigureAction)12, Lifting = (8409, 12, 41),
@@ -60,12 +60,12 @@ namespace Pharaoh.Core.Simulation
         private const int StepsToLevel = 50, StepsToLay = 110, StepsToSmooth = 40, StepsToBuildRamp = 30;
 
         private const int LevelingImage = 6709, LevelingFrames = 13, PullingImage = 7037, OtherPullingImage = 7133, SledImage = 9087;
-        private const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7;
+        internal const int CarpenterImage = 7929, BuildingImage = 8033, BuildingFrames = 7, StonemasonImage = 8169, CarvingImage = 8273, CarvingFrames = 7;
 
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last block of a monument is in place.</summary>
-        public event Action<MonumentPlan>? Finished;
+        public event Action<string>? Finished;
 
         /// <summary>Makes the parts of a monument that was just marked on the map.</summary>
         public void Build(MonumentPlan plan, IReadOnlyCollection<(int X, int Y)> cells)
@@ -421,7 +421,7 @@ namespace Pharaoh.Core.Simulation
                 if (IsBeingLeveled(door) || BlocksFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
-            return false;
+            return obelisks.Send(guild, crew.Figure, crew.Image);
         }
 
         private bool SendTo(Building guild, Building part, (int X, int Y) entry, int type, FigureAction action, int image)
@@ -439,6 +439,11 @@ namespace Pharaoh.Core.Simulation
             {
                 if (walking.Walk(layer)) Walking.Animate(layer, crew.Image);
                 else _city.DeleteFigure(layer);
+                return;
+            }
+            if (obelisks.Employs(layer))
+            {
+                if (!obelisks.Move(layer, crew.Image)) GoHome(layer, crew.GoingHome);
                 return;
             }
             if (DoorFor(layer.Target) is not { } door || EntryOf(door) is not { } entry)
@@ -540,7 +545,7 @@ namespace Pharaoh.Core.Simulation
             if (plan is Pyramid pyramid)
                 foreach (var each in PartsOf(door)) each.SetRamp(pyramid, 0);
             door.IsAnnounced = true;
-            Finished?.Invoke(plan);
+            Finished?.Invoke(plan.Archive.ToLowerInvariant());
             if (EntryOf(door) is not { } entry) return;
 
             // Nobody needs the way in anymore.
@@ -576,6 +581,10 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
+            if (!obelisks.Send(guild, Carpenter, CarpenterImage)) return;
+            guild.Progress = 0;
+            guild.Goods   -= Carts.Load;
+
             int SentTo(Building part) => _city.Figures().Count(f => f.Type == Carpenter && f.Target == part.Id);
         }
 
@@ -585,6 +594,11 @@ namespace Pharaoh.Core.Simulation
             {
                 if (walking.Walk(carpenter)) Walking.Animate(carpenter, CarpenterImage);
                 else _city.DeleteFigure(carpenter);
+                return;
+            }
+            if (obelisks.Employs(carpenter))
+            {
+                if (!obelisks.Move(carpenter, CarpenterImage)) GoHome(carpenter, CarpenterGoingHome);
                 return;
             }
             if (DoorFor(carpenter.Target) is not { } door || EntryOf(door) is not { } entry)
@@ -648,7 +662,7 @@ namespace Pharaoh.Core.Simulation
             : MonumentPlan.Of(city.Map.Monument, building.MonumentSize)?.LayersBelow(building.Step) ?? building.Step * MonumentPlan.Layers;
 
         /// <summary>The rating of the finished ones, and half of what the others add once they are halfway up.</summary>
-        private void Rate()
+        internal void Rate()
         {
             int done = 0, half = 0;
             foreach (var door in Doors())
@@ -656,6 +670,12 @@ namespace Pharaoh.Core.Simulation
                 var plan = PlanOf(door);
                 if (door.BlocksLeft == 0) done += plan.Points;
                 else if (door.BlocksLeft < plan.Blocks / 2) half += plan.Points;
+            }
+            foreach (var building in obelisks.All)
+            {
+                int points = Obelisk.OfType(building.Type)!.Points;
+                if (building.Stage == Obelisk.Carved) done += points;
+                else if (building.Stage > Obelisk.Raised) half += points;
             }
             int least = RatingOf(done), most = RatingOf(done + half);
             _city.Monument = Math.Max(_city.Monument, least + (most - least + 1) / 2);

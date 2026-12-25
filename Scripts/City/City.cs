@@ -108,6 +108,10 @@ public partial class City : Node2D
 			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
 			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
 			if (result == BuildResult.TooManyWarshipWharves) _interface.Warn(GameText.Get(Warnings, 82, "Your city has its full complement of Warship Wharves"));
+			if (result == BuildResult.NoGraniteForSmallObelisk) _interface.Warn(GameText.Get(Warnings, 83, "You need 100 blocks of granite to build a small obelisk"));
+			if (result == BuildResult.NoGraniteForLargeObelisk) _interface.Warn(GameText.Get(Warnings, 84, "You need 200 blocks of granite to build a large obelisk"));
+			if (result == BuildResult.ObeliskUnderWay) _interface.Warn(GameText.Get(Warnings, 86, "You may only build one obelisk at a time"));
+			if (result == BuildResult.Done && Obelisk.OfType(_builder.Tool?.Kind?.Type ?? 0) != null) _builder.Tool = null;
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
@@ -194,6 +198,7 @@ public partial class City : Node2D
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
+		_construction.WhyNoObelisk = _life.WhyNoObelisk;
 		_construction.HasAllDocks = () => _life.HasAllDocks;
 		_construction.HasAllWarshipWharves = () => _life.HasAllWarshipWharves;
 		_construction.LoneFerryAt = _life.LoneFerryAt;

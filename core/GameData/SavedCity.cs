@@ -809,6 +809,8 @@ namespace Pharaoh.Core.GameData
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
             map.Site     = GameImage.SiteOf(scenario.Monuments, StageOfMausoleum(city));
+            foreach (var building in city.Buildings())
+                if (Obelisk.OfType(building.Type) is { } obelisk) map.ShowSite(building.Level, obelisk.FileAt(building.Stage));
             if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
             return city;
         }

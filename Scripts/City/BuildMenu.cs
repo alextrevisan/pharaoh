@@ -41,14 +41,14 @@ public partial class BuildMenu : VBoxContainer
 	}
 
 	// A monument costs nothing but its material.
-	private void AddBuilding(int type) => Add(type, MonumentPlan.OfType(type) != null ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
+	private void AddBuilding(int type) => Add(type, MonumentPlan.OfType(type) != null || Obelisk.OfType(type) != null ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
 	{
 		Close();
 		Picked?.Invoke(type);
 	});
 
-	private void Add(int name, string price, Action run) => Add($"Item{name}", MonumentPlan.OfType(name) is { } plan
-		? GameText.Get(MonumentNames, plan.Number, "Monument") : GameText.Get(Names, name, $"Building {name}"), price, run);
+	private void Add(int name, string price, Action run) => Add($"Item{name}", (MonumentPlan.OfType(name)?.Number ?? Obelisk.OfType(name)?.Number) is { } monument
+		? GameText.Get(MonumentNames, monument, "Monument") : GameText.Get(Names, name, $"Building {name}"), price, run);
 
 	private void Add(string node, string text, string price, Action run)
 	{

@@ -37,12 +37,15 @@ namespace Pharaoh.Core.GameData
             string[] sphinx = ["sphinx1a", "sphinx1b", "sphinx1c", "sphinx1d"];
             return asked.FirstOrDefault(monument => monument is >= 21 and <= 27) switch
             {
-                22 or 23                       => [.. sphinx, "obelisk_extra"],
+                22 or 23                       => [.. sphinx.Select((file, piece) => Obelisk.Numbered(asked.ElementAtOrDefault(piece))?.FileAt(Obelisk.Unbuilt) ?? file), "obelisk_extra"],
                 24                             => [.. sphinx, "sun_temple_extra"],
                 var mausoleum and >= 25        => [.. "abcd".Select(piece => $"maus{mausoleum - 25}_{stage + 1}{piece}"), $"mausoleum{mausoleum - 25}_extra"],
                 _                              => [.. sphinx, "sphinx_extra"],
             };
         }
+
+        /// <summary>The whole obelisk that has this place among the monuments of the scenario.</summary>
+        internal static GameImage OfSite(int place) => new(Site, place * ImagesOfPiece);
 
         /// <summary>The image in its own file, of one of a site.</summary>
         internal GameImage In(string[] site) => Index < SitePieces * ImagesOfPiece

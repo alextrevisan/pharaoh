@@ -73,6 +73,8 @@ namespace Pharaoh.Core.Simulation
                 return Enumerable.Range(1, Building.FoodKinds).SelectMany(food => Enumerable.Repeat(FirstFood + food - 1, PilesOf(building.GranaryStock(food))))
                     .Zip(InGranary, (image, at) => new Pile(image, at.X, at.Y)).ToArray();
 
+            if (Obelisk.OfType(building.Type) is { } obelisk) return obelisk.ScaffoldAt(building.Stage).Select(piece => new Pile(piece.Image.Index, piece.X, piece.Y, piece.Image.Archive)).ToArray();
+
             var piles = new List<Pile>();
             if (OtherStocks.TryGetValue(building.Type, out var other)) Add(other, building.OtherGoods);
             if (building.Type == Shipwright) Add(OfShipwright[building.Side % OfShipwright.Length], building.Goods);

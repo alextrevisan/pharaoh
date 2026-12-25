@@ -148,6 +148,9 @@ namespace Pharaoh.Core.GameData
         internal string Complex { get; set; } = GameImage.Complexes[0];
         public string Monument { get; internal set; } = "mastaba";
         internal string[] Site { get; set; } = GameImage.SiteOf([], 0);
+        /// <summary>The place of an obelisk that is not carved yet among the monuments of the scenario, or -1.</summary>
+        internal int SiteOf(Obelisk obelisk) => Array.IndexOf(Site, obelisk.FileAt(Obelisk.Unbuilt));
+        internal void ShowSite(int place, string file) => Site[place] = file;
 
         private GameImage? Find(uint number) => GameImage.FromNumber((long)number - _imageShift) switch
         {
@@ -171,7 +174,8 @@ namespace Pharaoh.Core.GameData
         private static int ShiftOf(uint[] images) => KnownShifts.MaxBy(shift => images.Count(number => GameImage.IsTerrain((long)number - shift)));
 
         /// <summary>Number this map uses for the image.</summary>
-        internal uint NumberOf(GameImage image) => (uint)(image.ToNumber() + _imageShift);
+        internal uint NumberOf(GameImage image) =>
+            (uint)((Obelisk.DrawnIn(image.Archive) != null ? GameImage.OfSite(Array.IndexOf(Site, image.Archive)) : image).ToNumber() + _imageShift);
 
         /// <summary>Number of the cell in the grid of the files.</summary>
         internal int GridCell(int x, int y) => Cell(x, y);

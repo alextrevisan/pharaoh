@@ -199,6 +199,106 @@ public class MonumentsTests
         }
     }
 
+    [Theory]
+    [InlineData(22, 6, 100, 4, 4)]
+    [InlineData(23, 11, 200, 8, 6)]
+    public void ObelisksTakeTheirGraniteAndAreCarvedFromAScaffold(int number, int finished, int blocks, int most, int carvings)
+    {
+        const int east = 22, south = 13;
+        var obelisk = Obelisk.Numbered(number)!;
+        var start   = Village().City;
+        BitConverter.TryWriteBytes(start.File[75].AsSpan(1288), (short)3);
+        BitConverter.TryWriteBytes(start.File[75].AsSpan(1290), (short)number);
+        BitConverter.TryWriteBytes(start.File[75].AsSpan(1292), (short)number);
+        var city = SavedCity.From(start.File)!;
+        var life = new CityLife(city, CityModels, seed: 1);
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoObelisk = life.WhyNoObelisk };
+        construction.Settled += life.OnBuilt;
+        life.Changed         += construction.Forget;
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        var news    = new List<string>();
+        life.Told += each => news.Add(each.Text);
+        BuildResult Mark(int x) => Place(construction, obelisk.Type, x, south);
+        bool CanBuildAnother() => new Obelisks(new CityScene(city, CityModels, new Random(1)), null!, storage).CanBuild(obelisk);
+        Building Standing() => city.Buildings().First(b => b.Type == obelisk.Type);
+        GameImage? Shown(int x) => city.Map.ImageAt(x, south);
+
+        Assert.Equal(obelisk == Obelisk.Small ? BuildResult.NoGraniteForSmallObelisk : BuildResult.NoGraniteForLargeObelisk, Mark(east));
+        // Each yard has room for thirty two blocks.
+        for (int i = 0; i < 7; i++) Place(construction, BuildingCatalog.StorageYard, 4 + i * 4 % 16, 17 + i / 4 * 4);
+        void Fill()
+        {
+            foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace).Take(blocks / 4))
+            {
+                var space = each;
+                (space.Stored, space.Goods) = (BuildingCatalog.Granite, 400);
+            }
+        }
+        Fill();
+        Assert.Equal(blocks * 100, storage.StockOf(BuildingCatalog.Granite));
+        Assert.Equal(BuildResult.Done, Mark(east));
+        Assert.Equal((0, 33, 1), (storage.StockOf(BuildingCatalog.Granite), Standing().Stage, Standing().Level));
+        Assert.Equal(obelisk.Rough, Shown(east));
+        Assert.Equal(BuildResult.ObeliskUnderWay, Mark(east + 8));
+
+        // Undoing it gives the granite back.
+        construction.Undo();
+        Assert.Equal(blocks * 100, storage.StockOf(BuildingCatalog.Granite));
+        Assert.Equal(BuildResult.Done, Mark(east));
+
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StonemasonsGuild, 18, 13));
+        Run(10);
+        Assert.Equal(33, Standing().Stage); // the masons wait for the scaffold
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 18, 6));
+        int pieces = 0;
+        var looks  = new HashSet<GameImage?>();
+        bool wasOnScaffold = false;
+        for (int day = 0; day < 2 * 12 * 16 && Standing().Stage < 100; day++)
+        {
+            Run(1);
+            pieces = Math.Max(pieces, obelisk.ScaffoldAt(Standing().Stage).Count());
+            looks.Add(Shown(east));
+            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
+            if (Standing().Stage == 33 && life.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
+        }
+        Assert.Equal((100, finished, most), (Standing().Stage, city.Monument, pieces));
+        Assert.True(wasOnScaffold);
+        Assert.Equal(carvings, looks.Count);
+        Assert.Equal(["obelisk_congratulations"], news);
+        Assert.Empty(obelisk.ScaffoldAt(100));
+        Run(5);
+        Assert.DoesNotContain(city.Figures(), f => f.IsHidden && f.Type is Monuments.Carpenter or Monuments.Stonemason);
+
+        // The next one has its own place, and both are there when the game is loaded.
+        Fill();
+        Assert.True(CanBuildAnother());
+        Assert.Equal(BuildResult.Done, Mark(east + 8));
+        Assert.False(CanBuildAnother());
+        Assert.Equal([1, 2], city.Buildings().Where(b => b.Type == obelisk.Type).Select(b => b.Level));
+        string path = Path.GetTempFileName();
+        city.Save(path);
+        var again = SavedCity.Load(path)!;
+        File.Delete(path);
+        Assert.Equal((Shown(east), obelisk.Rough), (again.Map.ImageAt(east, south), again.Map.ImageAt(east + 8, south)!.Value));
+        Assert.NotEqual(obelisk.Rough, Shown(east));
+
+        void Run(int days)
+        {
+            for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+            {
+                (city.Funds, city.Health) = (5000, 50);
+                foreach (var each in city.Buildings())
+                {
+                    var building = each;
+                    (building.FireRisk, building.DamageRisk) = (0, 0);
+                    if (building.Type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild)
+                        (building.Workers, building.Goods, building.Misfortune) = (building.Type == BuildingCatalog.StonemasonsGuild ? 12 : 8, Math.Max(building.Goods, 100), 0);
+                }
+                life.Advance();
+            }
+        }
+    }
+
     [Fact]
     public void TheMediumMastabaIsLaidOutAsInTheOriginal()
     {

@@ -91,6 +91,7 @@ namespace Pharaoh.Core.Simulation
                 building = scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
             var foods = known.Where(resource => resource <= Building.FoodKinds).ToArray();
             if (building.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry) return AboutMonument(scene, building);
+            if (Obelisk.OfType(building.Type) != null) return AboutObelisk(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -399,12 +400,28 @@ namespace Pharaoh.Core.Simulation
                 : [stock, new ReportLine(recruiter.OtherGoods / Carts.Load, new GameTextLine(section, chariots)) { Resource = BuildingCatalog.Chariot }, Line(section, line)];
         }
 
+        private static Report AboutObelisk(CityScene scene, Building building)
+        {
+            const int foreman = 12, noMasonsGuild = 14, noCarpentersGuild = 16, noMasons = 18, noCarpenters = 20, raising = 42, carving = 43, complete = 44;
+            var works = new Obelisks(scene, new Walking(scene), new Storage(scene));
+            int line  = building.Stage >= Obelisk.Carved ? complete
+                : !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : !Has(BuildingCatalog.CarpentersGuild) ? noCarpentersGuild
+                : IsMissing(Monuments.Carpenter) ? noCarpenters
+                : IsMissing(Monuments.Stonemason) ? noMasons
+                : Obelisks.WorkerFor(building) == Monuments.Carpenter ? raising : carving;
+            return new Report(new GameTextLine(MonumentNames, Obelisk.OfType(building.Type)!.Number), [Line(Foreman, line)], [Line(Foreman, foreman)]);
+
+            bool Has(int guild)       => scene.City.Buildings().Any(b => b.Type == guild);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+        }
+
         /// <summary>The foreman tells how the work goes, or what it is missing.</summary>
         private static Report AboutMonument(CityScene scene, Building part)
         {
             const int name = 12, noCamp = 13, noPeasants = 17;
             var storage   = new Storage(scene);
-            var monuments = new Monuments(scene, new Walking(scene), storage);
+            var monuments = new Monuments(scene, new Walking(scene), storage, new Obelisks(scene, new Walking(scene), storage));
             var buildings = scene.City.Buildings().ToArray();
             var door      = monuments.DoorOf(part);
             var plan      = monuments.PlanOf(door);

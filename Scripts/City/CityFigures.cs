@@ -37,6 +37,11 @@ public partial class CityFigures : Node2D
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
 			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * (figure.Layers * LayerHeight + figure.Height);
+			if (figure.Perch is { } perch) // after what it stands on
+			{
+				sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Down;
+				sprite.Offset   = CityAnimations.SingleCell + new Vector2(perch.X, perch.Y) - image.Foot + Vector2.Up;
+			}
 			sprite.ZIndex   = figure.Height > 0 ? 1 : 0; // on a bridge, over everything
 			if (figure.Standard is { Flag: 0 }) sprite.Offset = new Vector2(-image.Texture.GetWidth() / 2, sprite.Offset.Y); // only an emblem, over a ship
 			if (figure.Standard is { } standard) ShowStandard(sprite, standard);

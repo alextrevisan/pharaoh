@@ -57,7 +57,7 @@ public class IrrigationTests
         var walking = new Walking(scene);
         var storage = new Storage(scene);
         var flood   = new Flood(scene);
-        new Irrigation(scene, flood, new Farming(scene, walking, flood, new Industry(scene, walking, storage), new Monuments(scene, walking, storage))).Flow();
+        new Irrigation(scene, flood, new Farming(scene, walking, flood, new Industry(scene, walking, storage), new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage)))).Flow();
     }
 
     private void Staff(int workers)

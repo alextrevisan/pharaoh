@@ -8,7 +8,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>Moves figures one step at a time: along a path, in a straight line or wandering on the roads.</summary>
     internal class Walking(CityScene scene)
     {
-        private const int Frames = 12;
+        internal const int Frames = 12;
         private const int RoamReach = 8, RoadSearch = 6, DoorReach = 2;
 
         private readonly SavedCity _city = scene.City;

@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -113,6 +113,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether the army has all the forts it may have.</summary>
         public Func<bool>? HasAllForts { get; set; }
+
+        /// <summary>Why the city cannot build this obelisk now, or null.</summary>
+        public Func<Obelisk, BuildResult?>? WhyNoObelisk { get; set; }
 
         public Func<bool>? HasAllDocks { get; set; }
         /// <summary>There is no room for the warships of another wharf.</summary>
@@ -447,6 +450,7 @@ namespace Pharaoh.Core.GameData
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
             _refusal = Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
+                : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
                 : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
                 : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
                 : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne

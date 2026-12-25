@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in its archive.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0);
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null);
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
@@ -59,6 +59,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Farming _farming;
         private readonly Irrigation _irrigation;
         private readonly Monuments _monuments;
+        private readonly Obelisks _obelisks;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Trade _trade;
@@ -151,7 +152,8 @@ namespace Pharaoh.Core.Simulation
             _industry    = new Industry(_scene, walking, _storage);
             _flood       = new Flood(_scene);
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
-            _monuments   = new Monuments(_scene, walking, _storage);
+            _obelisks    = new Obelisks(_scene, walking, _storage);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -183,7 +185,13 @@ namespace Pharaoh.Core.Simulation
             _gods.Acted  += message => Announced?.Invoke(message);
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
-            _monuments.Finished += plan => Told?.Invoke(new EventNews($"{plan.Archive.ToLowerInvariant()}_congratulations_title", $"{plan.Archive.ToLowerInvariant()}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
+            _monuments.Finished += Congratulate;
+            _obelisks.Finished += _ =>
+            {
+                _monuments.Rate();
+                Congratulate("obelisk");
+            };
+            void Congratulate(string monument) => Told?.Invoke(new EventNews($"{monument}_congratulations_title", $"{monument}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _hunting.ShowAnimals();
             _beasts.Show();
             _shoals      = new Shoals(_scene);
@@ -421,13 +429,20 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, MinimapMark Mark)> MinimapMarks() => MinimapFigures.In(_city);
 
         public IEnumerable<VisibleFigure> VisibleFigures() =>
-            from figure in _city.Figures()
+            (from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure)
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
-                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height);
+                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height)).Concat(OnScaffold());
+
+        // Whoever works on an obelisk is not in any cell.
+        private IEnumerable<VisibleFigure> OnScaffold()
+        {
+            if (_obelisks.OnScaffold() is { } worker && _overlays.IsWholeCity)
+                yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.At.X, worker.At.Y, Perch: (worker.X, worker.Y));
+        }
 
         private VisibleCart CartOf(Figure figure)
         {
@@ -582,7 +597,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
-        public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan));
+        public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
+            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk));
+
+        /// <summary>What keeps the city from building this obelisk now, or null.</summary>
+        public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
+            : _obelisks.HasGraniteFor(obelisk) ? null : obelisk == Obelisk.Small ? BuildResult.NoGraniteForSmallObelisk : BuildResult.NoGraniteForLargeObelisk;
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
@@ -668,6 +688,7 @@ namespace Pharaoh.Core.Simulation
         private void Demolish(Building building)
         {
             if (building.IsHouse) _immigration.Evict(building, building.Population);
+            if (Obelisk.OfType(building.Type) != null) _obelisks.Remove(building);
             _scene.Remove(building);
         }
 
@@ -689,6 +710,7 @@ namespace Pharaoh.Core.Simulation
             }
             building.Create(kind.Type, x, y, kind.Size, _map);
             if (kind.Type == BuildingCatalog.FestivalSquare) _city.Square = (x, y);
+            if (Obelisk.OfType(kind.Type) != null) _obelisks.Start(building);
             GiveOrders(building);
             if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, _farming.LookOf(building));
             for (int row = 0; row < kind.Size; row++)
