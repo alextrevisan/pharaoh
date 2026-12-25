@@ -41,6 +41,21 @@ public class ConstructionTests
     private static int Image(CityMap map, int x, int y) => map.ImageAt(x, y)!.Value.Index;
     private static bool IsRoad(CityMap map, int x, int y) => (map.TerrainAt(x, y) & Terrain.Road) != 0;
 
+    [Theory]
+    [InlineData(BuildingCatalog.GoldMine, 563, true)]
+    [InlineData(BuildingCatalog.CopperMine, 563, true)]
+    [InlineData(BuildingCatalog.CopperMine, 550, false)]
+    [InlineData(BuildingCatalog.GemMine, 550, true)]
+    [InlineData(BuildingCatalog.GemMine, 563, false)]
+    public void MetalComesFromOreAndGemsFromPlainRock(int mine, int rock, bool isRight)
+    {
+        var (_, city) = City(1000, (4, 5, (uint)(rock + Shift), 0x40, (uint)Terrain.Rock));
+
+        city.Preview(BuildTool.For(BuildingCatalog.Find(mine)!), (5, 5), (5, 5));
+
+        Assert.Equal(isRight, city.Commit() != BuildResult.WrongSite);
+    }
+
     [Fact]
     public void RoadTurnsWhereTheOriginalDoes()
     {

@@ -11,7 +11,8 @@ public class ArmyTests
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n40,Charioteers,{,1000,-20,2,2,6,0,0,0,0,0,}\n"
-        + "95,Recruiter,{,150,-6,1,1,3,10,20,5,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,20,5,0,0,}\n112,Bowyer,{,120,-3,1,1,3,12,20,0,0,0,}\n");
+        + "95,Recruiter,{,150,-6,1,1,3,10,20,5,0,0,}\n94,Academy,{,1000,-3,1,1,3,20,20,5,0,0,}\n112,Bowyer,{,120,-3,1,1,3,12,20,0,0,0,}\n"
+        + "217,Copper Mine,{,150,-12,2,2,6,10,0,10,0,0,}\n162,Gemstone Mine,{,400,-12,2,2,6,8,0,10,0,0,}\n113,Jeweler,{,90,-2,1,1,2,12,20,0,0,0,}\n");
 
     private readonly SavedCity _city;
     private readonly CityLife _life;
@@ -154,6 +155,22 @@ public class ArmyTests
         Pass(3 * StepsPerMonth, (recruiter, 0), (smith, 12));
 
         Assert.Equal((100, 0), (recruiter.Goods, smith.Goods));
+    }
+
+    [Theory]
+    [InlineData(BuildingCatalog.CopperMine, 10, BuildingCatalog.Weaponsmith, 12)]
+    [InlineData(BuildingCatalog.GemMine, 8, BuildingCatalog.Jeweler, 12)]
+    public void MineSuppliesItsWorkshop(int mineType, int miners, int shopType, int workers)
+    {
+        var mine = Add(mineType, 20, 2, miners);
+        var shop = Add(shopType, 30, 2, 0);
+
+        Pass(2 * StepsPerMonth, (mine, miners), (shop, 0));
+
+        Assert.Equal(100, shop.Goods);
+        Pass(3 * StepsPerMonth, (mine, 0), (shop, workers));
+        Assert.Equal(0, shop.Goods);
+        Assert.Equal(400, shop.Progress + 400 * (shop.Walker != 0 ? 1 : 0));
     }
 
     [Fact]

@@ -15,15 +15,15 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
         // What the original writes for those that need material: it is how it knows which one.
-        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, RecruiterLevel = 8, RecruiterOther = 14;
+        private const int PotterLevel = 5, BreweryLevel = 9, PapyrusLevel = 11, SchoolLevel = 12, WeaponsmithLevel = 17, WeaverLevel = 1, JewelerLevel = 10, RecruiterLevel = 8, RecruiterOther = 14;
         private const int PalaceLevel = 15; // without it nobody brings gold to the palace
         // Where the stock of each resource would start, for resource zero.
         private const int FoodsAt = 82, BazaarAt = 84, GranaryAt = 86;
         /// <summary>The first resources are the foods, from 1.</summary>
         public const int FoodKinds = 8;
-        public const int Pottery = 13, Beer = 15;
+        public const int Pottery = 13, Beer = 15, Linen = 17, Luxuries = 19;
         // The goods come after the foods in every stock.
-        private static readonly int[] GoodsOrder = [Beer, Pottery];
+        private static readonly int[] GoodsOrder = [Beer, Pottery, Linen, Luxuries];
 
         public int Id => id;
         private Span<byte> Record => records.AsSpan(id * RecordSize, RecordSize);
@@ -154,8 +154,6 @@ namespace Pharaoh.Core.Simulation
         public int MonthsToMalaria { get => GetInt(236); set => SetInt(236, value); }
         public int WaterDistance   { get => GetInt(244); set => SetInt(244, value); }
         public int MarshDistance   { get => GetInt(248); set => SetInt(248, value); }
-        public int Linen           => Get(104);
-        public int Luxuries        => Get(106);
         /// <summary>How many kinds of food there are in the house.</summary>
         public int Foods
         {
@@ -256,6 +254,8 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.PapyrusMaker) Level = PapyrusLevel;
             if (type == BuildingCatalog.ScribalSchool) Level = SchoolLevel;
             if (type == BuildingCatalog.Weaponsmith) Level = WeaponsmithLevel;
+            if (type == BuildingCatalog.Weaver) Level = WeaverLevel;
+            if (type == BuildingCatalog.Jeweler) Level = JewelerLevel;
             if (type == BuildingCatalog.Recruiter)
             {
                 Level = RecruiterLevel;

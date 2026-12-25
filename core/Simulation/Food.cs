@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// The way of the food: delivery men take it from where it is made to a granary, buyers from there to a bazaar, and
-    /// traders from the bazaar to the houses, which eat it every month. Beer and pottery go the same way from the storage
+    /// traders from the bazaar to the houses, which eat it every month. The other goods go the same way from the storage
     /// yards.
     /// </summary>
     internal class Food(CityScene scene, Walking walking, Storage storage)
@@ -25,7 +25,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
         private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =
-            [(Building.Beer, level => level.Beer), (Building.Pottery, level => level.Pottery)];
+            [(Building.Beer, level => level.Beer), (Building.Pottery, level => level.Pottery),
+             (Building.Linen, level => level.Linen), (Building.Luxuries, level => level.Luxuries)];
 
         private readonly SavedCity _city = scene.City;
 

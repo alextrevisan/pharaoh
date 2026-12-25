@@ -65,8 +65,8 @@ namespace Pharaoh.Core.Simulation
             if (house.Dentist < model.Dentist) return Reason.NoDentist;
             if (house.Health < model.Health) return Reason.NoHealth;
             if (house.GoodStock(Building.Beer) < model.Beer) return Reason.NoBeer;
-            if (house.Linen < model.Linen) return Reason.NoLinen;
-            return house.Luxuries < model.Luxuries ? Reason.NoLuxuries : null;
+            if (house.GoodStock(Building.Linen) < model.Linen) return Reason.NoLinen;
+            return house.GoodStock(Building.Luxuries) < model.Luxuries ? Reason.NoLuxuries : null;
         }
 
         /// <summary>Another god to worship is what the house needs to get better.</summary>

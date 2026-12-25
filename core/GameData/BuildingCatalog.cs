@@ -34,7 +34,8 @@ namespace Pharaoh.Core.GameData
             Potter = 114, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,
             BarleyFarm = 100, FlaxFarm = 101, GrainFarm = 102, LettuceFarm = 103, PomegranateFarm = 104, ChickpeaFarm = 105,
             Brewery = 110, ReedGatherer = 195, PapyrusMaker = 203, ScribalSchool = 51, BricklayersGuild = 178, Bandstand = 30, Conservatory = 34, Apothecary = 46, Physician = 206, Garden = 39, Plaza = 38,
-            SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209;
+            SmallStatue = 41, MediumStatue = 42, LargeStatue = 43, FestivalSquare = 209,
+            CopperMine = 217, GemMine = 162, GraniteQuarry = 216, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
         public const int FirstTemple = 60, FirstShrine = 140, Gods = 5;
@@ -53,7 +54,7 @@ namespace Pharaoh.Core.GameData
 
         // Numbers of the resources.
         private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, GameMeat = 8, Clay = 11, Pottery = 13,
-            Barley = 14, Beer = 15, Flax = 16, Gold = 21, Reeds = 22, Papyrus = 23, Copper = 29;
+            Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23, Granite = 26, Copper = 29;
         public const int Weapons = 10, Chariot = 28;
 
         /// <summary>The resource a building makes, or zero.</summary>
@@ -72,6 +73,11 @@ namespace Pharaoh.Core.GameData
             ClayPit      => Clay,
             Potter       => Pottery,
             GoldMine     => Gold,
+            CopperMine   => Copper,
+            GemMine      => Gems,
+            GraniteQuarry => Granite,
+            Weaver       => Linen,
+            Jeweler      => Luxuries,
             ReedGatherer => Reeds,
             PapyrusMaker => Papyrus,
             Weaponsmith  => Weapons,
@@ -89,6 +95,8 @@ namespace Pharaoh.Core.GameData
             PapyrusMaker => Reeds,
             ScribalSchool => Papyrus,
             Weaponsmith => Copper,
+            Weaver  => Flax,
+            Jeweler => Gems,
             _       => null,
         };
 
@@ -119,8 +127,8 @@ namespace Pharaoh.Core.GameData
             General(WaterSupply, 2, 1344, Sector.Health, Site.Groundwater), General(Well, 1, 1340, Sector.None, Site.Groundwater),
             General(ScribalSchool, 2, 1205, Sector.Education), General(53, 3, 1186, Sector.Education),
             General(60, 3, 2675, Sector.Religion), General(61, 3, 2714, Sector.Religion),
-            General(62, 3, 2701, Sector.Religion), General(64, 3, 2727, Sector.Religion),
-            General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(144, 1, 2744),
+            General(62, 3, 2701, Sector.Religion), General(63, 3, 2688, Sector.Religion), General(64, 3, 2727, Sector.Religion),
+            General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(143, 1, 2741), General(144, 1, 2744),
             General(Bazaar, 2, 816, Sector.Food), General(Granary, 4, 2284, Sector.Food),
             General(HuntingLodge, 2, 1050, Sector.Food), General(CattleRanch, 3, 2200, Sector.Food),
             General(WorkCamp, 2, 2177, Sector.Food), Farm(FigFarm),
@@ -134,10 +142,10 @@ namespace Pharaoh.Core.GameData
             General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),
             General(108, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),
             General(ReedGatherer, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
-            General(162, 2, 927, Sector.Industry, Site.NearRock), General(217, 2, 930, Sector.Industry, Site.NearRock),
-            General(216, 2, 925, Sector.Industry, Site.NearRock),
-            General(Brewery, 2, 1014, Sector.Industry), General(111, 2, 945, Sector.Industry),
-            General(113, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
+            General(GemMine, 2, 927, Sector.Industry, Site.NearRock), General(CopperMine, 2, 930, Sector.Industry, Site.NearOre),
+            General(GraniteQuarry, 2, 925, Sector.Industry, Site.NearRock),
+            General(Brewery, 2, 1014, Sector.Industry), General(Weaver, 2, 945, Sector.Industry),
+            General(Jeweler, 2, 914, Sector.Industry), General(Potter, 2, 958, Sector.Industry),
             General(PapyrusMaker, 2, 978, Sector.Industry), General(204, 2, 934, Sector.Industry),
             General(177, 2, 855, Sector.Industry), General(BricklayersGuild, 2, 886, Sector.Industry), General(179, 2, 870, Sector.Industry),
             new(Monument, Mastaba.Columns, Mastaba.Stake) { Rows = Mastaba.Rows },

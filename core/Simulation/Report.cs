@@ -55,7 +55,8 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
+            [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
@@ -69,8 +70,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Architect];
         // Schools say how many artists they train, and the health offices only whether they work.
         private static readonly int[] Schools = [34, 35, BuildingCatalog.JugglerSchool], Offices = [BuildingCatalog.Physician, BuildingCatalog.Apothecary, 47, 49];
-        internal static readonly int[] Goods = [Building.Pottery, Luxuries, Linen, Building.Beer];
-        private const int Luxuries = 19, Linen = 17;
+        internal static readonly int[] Goods = [Building.Pottery, Building.Luxuries, Building.Linen, Building.Beer];
 
         // Below this many houses found, workers are hard to get.
         private const int PoorAccess = 40;
@@ -145,12 +145,7 @@ namespace Pharaoh.Core.Simulation
                 Line(House, noCrime + CrimeSeenBy(house)),
             ])
             {
-                Stocks = [Stock(foods, house.FoodStock), Stock(Goods, resource => resource switch
-                {
-                    Luxuries  => house.Luxuries,
-                    Linen => house.Linen,
-                    _     => house.GoodStock(resource),
-                })],
+                Stocks = [Stock(foods, house.FoodStock), Stock(Goods, house.GoodStock)],
             };
         }
 
@@ -200,12 +195,12 @@ namespace Pharaoh.Core.Simulation
                 };
             if (type == BuildingCatalog.Bazaar)
             {
-                bool hasStock = foods.Concat([Building.Pottery, Building.Beer]).Any(resource => building.BazaarStock(resource) > 0);
+                bool hasStock = foods.Concat(Goods).Any(resource => building.BazaarStock(resource) > 0);
                 if (staff > 0) inset.Add(Line(section, building.Walker == 0 ? 10 : scene.City.Figure(building.Walker).Action == FigureAction.Returning ? 12 : 11));
                 return report with
                 {
                     Text   = [Line(section, staff == 0 ? 2 : hasStock ? 3 : 4)],
-                    Stocks = [Stock(foods, building.BazaarStock), Stock(Goods, resource => resource is Luxuries or Linen ? 0 : building.BazaarStock(resource))],
+                    Stocks = [Stock(foods, building.BazaarStock), Stock(Goods, building.BazaarStock)],
                 };
             }
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
@@ -224,7 +219,7 @@ namespace Pharaoh.Core.Simulation
                     Text = [new ReportLine(new GameTextLine(section, type == BuildingCatalog.ReedGatherer ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
                             { Resource = building.Output }, Line(section, staffLine)],
                 };
-            if (type is not (BuildingCatalog.GoldMine or BuildingCatalog.ClayPit) && BuildingCatalog.MaterialOf(type) == null)
+            if (type is not (BuildingCatalog.GoldMine or BuildingCatalog.CopperMine or BuildingCatalog.GemMine or BuildingCatalog.GraniteQuarry or BuildingCatalog.ClayPit) && BuildingCatalog.MaterialOf(type) == null)
                 return report with { Text = [Line(section, 1)] };
 
             int percent = type == BuildingCatalog.GoldMine ? building.Progress / 2 : building.Progress * 100 / Industry.ProgressFor(type);
