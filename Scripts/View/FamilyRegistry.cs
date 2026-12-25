@@ -15,6 +15,7 @@ public partial class FamilyRegistry : Control
 		_delete   = GetNode<Button>("%DeleteFamily");
 		_proceed  = GetNode<Button>("%Proceed");
 
+		_families.ItemSelected  += _ => UpdateButtons();
 		_families.ItemActivated += _ => OnProceedPressed();
 		_delete.Pressed         += OnDeleteFamilyPressed;
 		_proceed.Pressed        += OnProceedPressed;
@@ -30,8 +31,11 @@ public partial class FamilyRegistry : Control
 	{
 		_families.Items = SaveManager.Instance.GetFamilies();
 		_families.Select(0);
-		_delete.Disabled = _proceed.Disabled = SelectedFamily == null;
+		UpdateButtons();
 	}
+
+	private void UpdateButtons() =>
+		(_proceed.Disabled, _delete.Disabled) = (SelectedFamily == null, SelectedFamily == null || !SaveManager.MayDelete(SelectedFamily));
 
 	private void OnDeleteFamilyPressed()
 	{

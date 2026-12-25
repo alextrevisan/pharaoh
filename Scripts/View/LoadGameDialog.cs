@@ -50,7 +50,7 @@ public partial class LoadGameDialog : Control
 		UpdateButtons();
 	}
 
-	private void UpdateButtons() => _proceed.Disabled = _delete.Disabled = Selected == null;
+	private void UpdateButtons() => (_proceed.Disabled, _delete.Disabled) = (Selected == null, Selected == null || !SaveManager.MayDeleteSave(Selected));
 
 	private void Load()
 	{

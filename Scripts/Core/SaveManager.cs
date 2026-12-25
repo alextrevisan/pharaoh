@@ -1,5 +1,4 @@
 using Godot;
-using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 
@@ -10,7 +9,7 @@ namespace pharaoh.Scripts.Core;
 /// Save layout mirrors the original Pharaoh game:
 ///   user://Save/&lt;FamilyName&gt;/   — folder for .sav game saves
 ///   user://Save/&lt;FamilyName&gt;.dat — family progress file (19,100 bytes)
-/// The family list is built by scanning user://Save/ for subdirectories.
+/// The families in the Save folder of the original show up too, but nothing is written there.
 /// </summary>
 public partial class SaveManager : Node
 {
@@ -25,20 +24,20 @@ public partial class SaveManager : Node
         DirAccess.MakeDirRecursiveAbsolute(SaveRoot);
     }
 
-    // Returns all family names, sorted alphabetically.
-    public string[] GetFamilies()
-    {
-        var dirs = DirAccess.GetDirectoriesAt(SaveRoot);
-        System.Array.Sort(dirs, System.StringComparer.OrdinalIgnoreCase);
-        return dirs;
-    }
+    // Ours, and those that the original left in the game folder.
+    private static FamilyFolders Families => new(ProjectSettings.GlobalizePath(SaveRoot), GameFolder.Resolve("Save"));
 
-    public bool FamilyExists(string name) =>
-        DirAccess.DirExistsAbsolute(FolderPath(name));
+    // Returns all family names, sorted alphabetically.
+    public string[] GetFamilies() => Families.Names();
+
+    public bool FamilyExists(string name) => Families.Exists(name);
+
+    // The families and the saved games of the original are only read.
+    public static bool MayDelete(string family) => Families.Owns(family);
+    public static bool MayDeleteSave(string path) => Families.OwnsSave(path);
 
     // Full paths of the family's .sav files, sorted by name.
-    public static string[] GetSaves(string name) =>
-        GameFiles.List(ProjectSettings.GlobalizePath(FolderPath(name)), ".sav");
+    public static string[] GetSaves(string name) => Families.Saves(name);
 
     // Where a game of the family is saved. The folder is created if it is missing.
     public static string SavePath(string family, string name)
@@ -50,7 +49,7 @@ public partial class SaveManager : Node
     public static bool FamilyHasSaves(string name) => GetSaves(name).Length > 0;
 
     // Family progress (.dat), or empty if it does not exist.
-    public static byte[] ReadProgress(string name) => ReadBytes(DatPath(name));
+    public static byte[] ReadProgress(string name) => Families.Progress(name) is { } path ? ReadBytes(path) : [];
 
     public static ScoreEntry[] ReadHighScores() => HighScores.Parse(ReadBytes(HighScorePath));
 
@@ -81,10 +80,10 @@ public partial class SaveManager : Node
     }
 
     // Removes the save folder and .dat for the named family.
-    // Returns false if the family does not exist.
+    // Returns false if the family does not exist, or belongs to the original.
     public bool DeleteFamily(string name)
     {
-        if (!FamilyExists(name))
+        if (!MayDelete(name))
             return false;
 
         DeleteDirRecursive(FolderPath(name));
