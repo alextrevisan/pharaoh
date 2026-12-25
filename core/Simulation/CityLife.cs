@@ -150,6 +150,7 @@ namespace Pharaoh.Core.Simulation
             _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
             _flood       = new Flood(_scene);
+            _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
             _monuments   = new Monuments(_scene, walking, _storage);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);

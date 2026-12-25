@@ -47,6 +47,10 @@ namespace Pharaoh.Core.Simulation
         public bool IsNear => Start - StepOfFlood / StepsPerCycle is > 0 and < CyclesOfReaping;
         private const int CyclesOfReaping = 28;
 
+        /// <summary>The water is near, rising or high: until it starts to leave, nobody goes back to a farm of the floodplain.</summary>
+        public bool KeepsPeopleAway => _city.River(River.Season) != 0 && StepOfFlood / StepsPerCycle is var cycle
+            && cycle > Start - CyclesOfReaping && cycle < End - Highest * _city.River(River.Current) / PerfectFlood;
+
         /// <summary>The month when the water starts to climb.</summary>
         public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
 

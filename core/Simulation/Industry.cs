@@ -41,6 +41,9 @@ namespace Pharaoh.Core.Simulation
                 or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker or BuildingCatalog.CattleRanch
                 or BuildingCatalog.CarpentersGuild || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
 
+        /// <summary>Whether the way back to a building is closed, as that to the farms of the floodplain when the water comes.</summary>
+        public Func<Building, bool> IsCutOff { private get; set; } = _ => false;
+
         public static int ProgressFor(int type) => BuildingCatalog.MaterialOf(type) == null ? RawProgress : WorkshopProgress;
 
         /// <summary>A day of work: each worker counts one. A full building stops until its man is back.</summary>
@@ -110,7 +113,8 @@ namespace Pharaoh.Core.Simulation
                 Leave(man);
                 return;
             }
-            if (walking.Walk(man))
+            bool isGone = man.Action == Returning && IsCutOff(home);
+            if (!isGone && walking.Walk(man))
             {
                 Walking.Animate(man, Carts.ManImage);
                 Carts.Show(man);
@@ -125,7 +129,7 @@ namespace Pharaoh.Core.Simulation
                     man.Action = Waiting; // it did not all fit: looks for another place from here
                     return;
                 }
-                if (home.HasRoad && walking.Head(man, home.Road, onRoads: true))
+                if (!IsCutOff(home) && home.HasRoad && walking.Head(man, home.Road, onRoads: true))
                 {
                     man.Action = Returning;
                     return;

@@ -308,6 +308,22 @@ public class FloodplainTests
     }
 
     [Fact]
+    public void TheManOfAFloodedFarmDoesNotComeBackFromTheGranary()
+    {
+        Settle();
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Granary, 14, 6));
+        while (_city.CurrentMonth != 7) _life.Advance();
+        var farm = Only(BuildingCatalog.FigFarm);
+        farm.Progress = Farming.Ripe;
+        while (farm.Walker == 0) _life.Advance();
+        var man = _city.Figure(farm.Walker);
+        while (Only(BuildingCatalog.Granary).GranaryStock(6) == 0) _life.Advance();
+        Assert.False(man.InUse);
+        Assert.Equal(0, farm.Walker);
+    }
+
+    [Fact]
     public void ACampSendsAPeasantEveryFourDaysAndTheOnesOutAreCountedInTheSavedGame()
     {
         Settle();
