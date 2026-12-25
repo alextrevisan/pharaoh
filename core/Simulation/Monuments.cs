@@ -11,13 +11,13 @@ namespace Pharaoh.Core.Simulation
     /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
     /// how much material it takes, were measured in the original.
     /// </summary>
-    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, IReadOnlyList<SandstoneWorks> works, Sphinxes sphinxes)
+    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, IReadOnlyList<IMonumentWorks> works, Sphinxes sphinxes)
     {
         /// <summary>With all there is to know about the monuments of a city.</summary>
         public static Monuments Of(CityScene scene, Walking walking, Storage storage)
         {
             var sleds = new Sleds(scene, walking, storage);
-            return new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), [new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds)], new Sphinxes(scene, walking));
+            return new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), [new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, storage, sleds)], new Sphinxes(scene, walking));
         }
 
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
@@ -707,7 +707,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var building in obelisks.All)
                 if (Obelisk.OfType(building.Type) is { } obelisk) yield return (obelisk.Number, obelisk.Points, building.Stage, building);
             foreach (var each in works)
-                foreach (var whole in each.All) yield return (each.NumberOf(whole), each.Points, each.ProgressOf(whole), whole);
+                foreach (var whole in each.All) yield return (each.NumberOf(whole), each.PointsOf(whole), each.ProgressOf(whole), whole);
             if (sphinxes.Whole is { } sphinx) yield return (Sphinx.Number, Sphinx.Points, sphinxes.Progress, sphinx);
         }
 

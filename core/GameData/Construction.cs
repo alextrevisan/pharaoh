@@ -26,7 +26,7 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -205,6 +205,12 @@ namespace Pharaoh.Core.GameData
                     for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
                 yield break;
             }
+            if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb)
+            {
+                foreach (var part in tomb.Parts)
+                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
+                yield break;
+            }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
             if (tool.Kind is { } monument && MonumentPlan.OfType(monument.Type) is { } plan) (x, y) = (x - plan.Handle.X, y - plan.Handle.Y);
             for (int row = 0; row < rows; row++)
@@ -237,10 +243,11 @@ namespace Pharaoh.Core.GameData
             }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
+            if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
             if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
-                return cells.Select(at => isPreview && _before.ContainsKey(at) || IsOccupied?.Invoke(at.X, at.Y) != true
+                return cells.Select(at => isPreview && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
                     && (_map.Contains(at.X, at.Y) && HasNothing(_map.TerrainAt(at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
@@ -267,6 +274,17 @@ namespace Pharaoh.Core.GameData
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, _map.TerrainAt(at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             bool crosses = VenueAt(tool.Kind.Type, x, y) != null && (tool.Kind.Type != BuildingCatalog.FestivalSquare || IsWideCrossing(x, y, tool.Kind.Size));
             return cells.Select(at => crosses && (HasRoad(at) ? IsRoadOrPreview(at) && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 : IsFree(tool, at.X, at.Y))).ToArray();
+        }
+
+        /// <summary>A tomb goes in a cliff, and its entrance beside it, where people can come to it.</summary>
+        private bool[] CellsFor(RoyalTomb tomb, BuildTool tool, int x, int y, (int X, int Y)[] cells)
+        {
+            var entrance = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
+            var door     = (X: x + entrance.X, Y: y + entrance.Y);
+            bool isOpen  = new[] { (door.X, door.Y - 1), (door.X + 1, door.Y), (door.X, door.Y + 1), (door.X - 1, door.Y) }.Any(at => _map.Contains(at.Item1, at.Item2)
+                && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Kept | Terrain.Road)) == 0);
+            return cells.Select(at => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
         }
 
         /// <summary>The parts of a venue over the roads that are there, or null if they do not cross as they should.</summary>
@@ -543,6 +561,11 @@ namespace Pharaoh.Core.GameData
                 Cost = _models[kind.Type].Cost;
                 return;
             }
+            if (RoyalTomb.OfType(kind.Type) is { } tomb)
+            {
+                PlaceTomb(tomb, north, cells);
+                return;
+            }
             if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
             if (!Suits(kind.Site, cells))
             {
@@ -802,6 +825,26 @@ namespace Pharaoh.Core.GameData
                 var at   = (X: north.X + part.X, Y: north.Y + part.Y);
                 if (i < Mausoleum.Pieces) PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
                 else MarkPart(at, part.IsStaked);
+            }
+        }
+
+        /// <summary>All of it looks like bare ground at first, but the room by the entrance, which has no light yet.</summary>
+        private void PlaceTomb(RoyalTomb tomb, (int X, int Y) handle, (int X, int Y)[] cells)
+        {
+            if (!FreeCells(_tool, handle.X, handle.Y).All(free => free))
+            {
+                var door = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
+                _refusal = cells.All(at => at == (handle.X + door.X, handle.Y + door.Y) || Cliffs.Has(_map, at.X, at.Y)) ? BuildResult.NoWayIn : BuildResult.NotInCliff;
+                return;
+            }
+            for (int i = 0; i < tomb.Parts.Count; i++)
+            {
+                var part  = tomb.Parts[i];
+                var north = (X: handle.X + part.X, Y: handle.Y + part.Y);
+                if (i == 0) PutSquare(north, part.Size, tomb.ImageOf(0, RoomStage.Digging, isDark: true, isFinished: false, 0), Terrain.Building);
+                else
+                    foreach (var at in Rectangle(north, (north.X + part.Size - 1, north.Y + part.Size - 1)))
+                        Place(at, Terrain.Building, tomb.ImageOf(i, RoomStage.Closed, isDark: true, isFinished: false, _map.RandomAt(at.X, at.Y)));
             }
         }
 

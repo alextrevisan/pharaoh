@@ -161,12 +161,13 @@ namespace Pharaoh.Core.GameData
         };
 
         /// <summary>Gives the images of an old file the numbers they have now.</summary>
-        internal static void Renumber(byte[] images)
+        /// <param name="isOnlyExpansion">The others have the numbers of now.</param>
+        internal static void Renumber(byte[] images, bool isOnlyExpansion = false)
         {
             var numbers = ToInts(images);
             int shift   = ShiftOf(numbers);
             for (int i = 0; i < numbers.Length; i++)
-                if (numbers[i] > shift) numbers[i] = (uint)GameImage.Renumbered((long)numbers[i] - shift);
+                if (numbers[i] > shift) numbers[i] = (uint)(isOnlyExpansion ? GameImage.RenumberedExpansion((long)numbers[i] - shift) : GameImage.Renumbered((long)numbers[i] - shift));
             Buffer.BlockCopy(numbers, 0, images, 0, images.Length);
         }
 

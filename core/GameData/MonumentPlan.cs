@@ -95,8 +95,8 @@ namespace Pharaoh.Core.GameData
         /// <summary>The monument a saved building is a part of, or null if it is not known.</summary>
         public static MonumentPlan? Of(string archive, int size) => All.FirstOrDefault(each => each.Archive == archive && each.Size == size);
 
-        /// <summary>How many layers of blocks there may be under this image of a part. None for any other image.</summary>
-        public static IEnumerable<int> LayersUnder(GameImage image) => All.OfType<Pyramid>().Where(plan => plan.IsStep(image))
+        /// <summary>How many layers of blocks there may be under this image of a part, or how high the top of a cliff is. None for any other image.</summary>
+        public static IEnumerable<int> LayersUnder(GameImage image) => Cliffs.IsTop(image) ? [Cliffs.Layers] : All.OfType<Pyramid>().Where(plan => plan.IsStep(image))
             .SelectMany(plan => Enumerable.Range(1, plan.LastStepOf(0)).Select(plan.LayersBelow)).Distinct();
 
         /// <summary>The images of the works of the monuments in a file.</summary>

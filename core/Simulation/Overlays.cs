@@ -155,6 +155,7 @@ namespace Pharaoh.Core.Simulation
             var usual = _map.IsDrawn(x, y) ? _map.ImageAt(x, y) : null;
             if (Current == Overlay.Normal || !_map.IsInside(x, y)) return usual;
             var terrain = _map.TerrainAt(x, y);
+            if (Current == Overlay.HiddenCliffs && RoyalTombs.IsUnderCliff(_city, x, y, out var hall)) return hall;
             if (Current == Overlay.HiddenCliffs) return (terrain & Cliff) == Cliff ? new GameImage(Land, Ground) : usual;
 
             var building = BuildingOn(x, y);
@@ -227,7 +228,7 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> Marks()
         {
             if (IsWholeCity) yield break;
-            foreach (var building in _city.Buildings().Where(b => b.InUse && b.Previous == 0 && b.Type is not (FestivalSquare or SunTemple.Type or Sphinx.Type or BuildingCatalog.Mausoleum) && !IsOfMonument(b.Type)))
+            foreach (var building in _city.Buildings().Where(b => b.InUse && b.Previous == 0 && b.Type is not (FestivalSquare or SunTemple.Type or Sphinx.Type or BuildingCatalog.Mausoleum) && RoyalTomb.OfType(b.Type) == null && !IsOfMonument(b.Type)))
             {
                 var marks = Current == Overlay.Problems ? IconsOf(building) : IsKept(building) || HeightOf(building) is not { } height ? [] : ColumnOf(building, height);
                 if (marks.Count > 0) yield return ((building.X, building.Y + building.Size - 1), marks);
@@ -297,7 +298,7 @@ namespace Pharaoh.Core.Simulation
 
         public Problem ProblemsOf(Building building)
         {
-            if (!building.InUse || building.Type is Well or SunTemple.Type or Sphinx.Type or BuildingCatalog.Mausoleum || IsOfMonument(building.Type) || building.Previous != 0) return Problem.None;
+            if (!building.InUse || building.Type is Well or SunTemple.Type or Sphinx.Type or BuildingCatalog.Mausoleum || RoyalTomb.OfType(building.Type) != null || IsOfMonument(building.Type) || building.Previous != 0) return Problem.None;
             var found = Problem.None;
             Add(Problem.Collapse, building.DamageRisk > HighRisk);
             Add(Problem.Fire, building.FireRisk > HighRisk);

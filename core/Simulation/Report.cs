@@ -95,6 +95,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == SunTemple.Type) return AboutSunTemple(scene, building);
             if (building.Type == Sphinx.Type) return AboutSphinx(scene);
             if (building.Type == BuildingCatalog.Mausoleum) return AboutMausoleum(scene, building);
+            if (RoyalTomb.OfType(building.Type) != null) return AboutTomb(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             var title = new GameTextLine(Names, building.Type);
@@ -461,6 +462,32 @@ namespace Pharaoh.Core.Simulation
 
             bool Has(int type)   => scene.City.Buildings().Any(b => b.Type == type);
             bool Works(int type) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0);
+        }
+
+        private static Report AboutTomb(CityScene scene, Building part)
+        {
+            const int foreman = 12, noCamp = 13, noMasonsGuild = 14, noPeasants = 17, noMasons = 18, noArtisansGuild = 105, noArtisans = 106, noLamps = 143, working = 144, noProvisions = 145, ready = 146, lamps = 147, noWay = 148;
+            var (walking, storage) = (new Walking(scene), new Storage(scene));
+            var tombs    = new RoyalTombs(scene, walking, storage, new Sleds(scene, walking, storage));
+            var whole    = tombs.WholeOf(part);
+            int progress = tombs.ProgressOf(whole);
+            bool needsMasons = tombs.HasRooms(whole, RoomStage.Digging), needsArtisans = tombs.HasRooms(whole, RoomStage.Plastering) || tombs.HasRooms(whole, RoomStage.Painting);
+            int line = RoyalTombs.IsDone(whole) ? ready
+                : progress == 100 ? scene.City.Provisions.AreComplete ? ready : noProvisions
+                : tombs.RoadTo(whole) == null ? noWay
+                : !Has(BuildingCatalog.WorkCamp) ? noCamp
+                : !Works(BuildingCatalog.WorkCamp) && !IsOut(Farming.Peasant) ? noPeasants
+                : tombs.IsDark(whole) ? noLamps
+                : needsMasons && !Has(BuildingCatalog.StonemasonsGuild) ? noMasonsGuild
+                : needsMasons && !Works(BuildingCatalog.StonemasonsGuild) && !IsOut(Monuments.Stonemason) ? noMasons
+                : needsArtisans && !Has(BuildingCatalog.ArtisansGuild) ? noArtisansGuild
+                : needsArtisans && !Works(BuildingCatalog.ArtisansGuild) && !IsOut(RoyalTombs.Artisan) ? noArtisans
+                : working;
+            return new Report(new GameTextLine(MonumentNames, tombs.NumberOf(whole)), [Line(Foreman, line)], [Line(Foreman, foreman), new ReportLine(new GameTextLine(Foreman, lamps), whole.Lamps) { Resource = BuildingCatalog.Lamps }]);
+
+            bool Has(int type)   => scene.City.Buildings().Any(b => b.Type == type);
+            bool Works(int type) => scene.City.Buildings().Any(b => b.Type == type && b.Workers > 0);
+            bool IsOut(int type) => scene.City.Figures().Any(f => f.Type == type);
         }
 
         private static Report AboutMausoleum(CityScene scene, Building part)

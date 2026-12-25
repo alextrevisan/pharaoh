@@ -66,13 +66,15 @@ public class SavedCityTests
     }
 
     /// <summary>Without this the original hangs on loading the city, or does not show its monuments.</summary>
-    [Fact]
-    public void AMissionStartsAsTheOriginalConvertsIt()
+    [Theory]
+    [InlineData(159, 255, 255, 1, 0)] // no images of monuments
+    [InlineData(160, 2, 0, 2, 0)]     // the later ones say which
+    public void AMissionStartsAsTheOriginalConvertsIt(int version, byte images, byte flag, byte newImages, byte newFlag)
     {
         const int refresh = 131, slots = ScenarioFile.MissionSlots;
         var file = City().File;
         file[refresh][0] = 1;
-        file[75][996] = file[75][997] = 255; // no images of monuments
+        (file[75][996], file[75][997]) = (images, flag);
         string path = Path.GetTempFileName();
         try
         {
@@ -81,9 +83,11 @@ public class SavedCityTests
                 stream.Write(BitConverter.GetBytes(slots * 4));
                 stream.Write(new byte[(slots - 1) * 4]);
                 file.Write(stream);
+                stream.Position = slots * 4 + 4;
+                stream.Write(BitConverter.GetBytes(version));
             }
             var started = SavedCity.StartMission(path, 0)!.File;
-            Assert.Equal((0, 1, 0), (started[refresh][0], started[75][996], started[75][997]));
+            Assert.Equal((0, newImages, newFlag), (started[refresh][0], started[75][996], started[75][997]));
         }
         finally { File.Delete(path); }
     }

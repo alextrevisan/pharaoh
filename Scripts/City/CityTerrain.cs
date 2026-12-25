@@ -70,7 +70,7 @@ public partial class CityTerrain : TileMapLayer
 
 	/// <summary>The images that the map needs, with those of the monuments that the scenario asks for, still to be built as tiles. It takes a while, and may be done on any thread.</summary>
 	public static TerrainTiles TilesOf(CityMap map, IEnumerable<int> asked) =>
-		new(PiecesOf(map, CellsOf(map)).Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)));
+		new(PiecesOf(map, CellsOf(map)).Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)).Concat(RoyalTomb.ImagesFor(asked)));
 
 	private static Vector2I[] CellsOf(CityMap map) => (from y in Enumerable.Range(0, map.Size)
 		from x in Enumerable.Range(0, map.Size)
@@ -97,7 +97,7 @@ public partial class CityTerrain : TileMapLayer
 			if (_tiles.Find(image) is { } tile)
 			{
 				SetCell(cell, _tiles.SourceId, tile);
-				ShowTop(cell, tile);
+				ShowTop(cell, image, tile);
 			}
 
 		foreach (var cell in cells)
@@ -121,11 +121,12 @@ public partial class CityTerrain : TileMapLayer
 	{
 		foreach (var (x, y) in cells)
 		{
-			var tile = ImageOf(x, y) is { } image ? _tiles.Find(image) : null;
+			var image = ImageOf(x, y);
+			var tile  = image is { } known ? _tiles.Find(known) : null;
 			foreach (var layer in new[] { this, _gaps })
 				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at);
 				else layer.EraseCell(new Vector2I(x, y));
-			ShowTop(new Vector2I(x, y), tile);
+			ShowTop(new Vector2I(x, y), image, tile);
 			ShowBridge(map, new Vector2I(x, y));
 			ShowFront(map, new Vector2I(x, y));
 		}
@@ -143,10 +144,11 @@ public partial class CityTerrain : TileMapLayer
 		else _fronts.EraseCell(cell);
 	}
 
-	private void ShowTop(Vector2I cell, Vector2I? tile)
+	private void ShowTop(Vector2I cell, GameImage? image, Vector2I? tile)
 	{
 		// The whole image, as its ground is up there too.
-		if (tile is { } high && LayersUnder(cell.X, cell.Y) is > 0 and var layers) _tops.SetCell(cell, _tiles.SourceId, high, layers / TerrainTiles.LayersApart);
+		int layers = image is { } shown && Cliffs.IsTop(shown) ? Cliffs.Layers : LayersUnder(cell.X, cell.Y);
+		if (tile is { } high && layers > 0) _tops.SetCell(cell, _tiles.SourceId, high, layers / TerrainTiles.LayersApart);
 		else if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
 		else _tops.EraseCell(cell);
 	}

@@ -61,9 +61,9 @@ namespace Pharaoh.Core.GameData
         {
             >= OldMonument and < OldSite     => old - OldMonument + 23936,
             >= OldSite and < OldEmpire       => old - (OldSite - OldMonument),
-            >= OldExpansion and < OldExpansion + 700 => old - 152,
-            _                                => old,
+            _                                => RenumberedExpansion(old),
         };
+        internal static long RenumberedExpansion(long old) => old is >= OldExpansion and < OldExpansion + 700 ? old - 152 : old;
         private const int OldMonument = 15768, OldSite = 15996, OldEmpire = 16058, OldExpansion = 23388;
 
         // The original numbers the images of all files in sequence, and the maps store that number.
@@ -79,6 +79,10 @@ namespace Pharaoh.Core.GameData
             (Site,              SiteFirst, 15791, SiteFirst),
             // The complex of the city.
             (Complexes[0],      15792, 15829, 15592),
+            ("TombThut",        24226, 24386, 24026),
+            ("TombTut",         24457, 24641, 24257),
+            ("TombSeti",        24642, 24866, 24442),
+            ("TombRam",         24867, 25139, 24667),
         ];
 
         /// <summary>Null if the number does not belong to one of the known files.</summary>

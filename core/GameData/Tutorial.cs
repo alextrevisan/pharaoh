@@ -107,10 +107,12 @@ namespace Pharaoh.Core.GameData
             : type == SunTemple.Type ? Asked.Contains(SunTemple.Number)
             : type == Sphinx.Type ? Asked.Contains(Sphinx.Number)
             : Mausoleum.OfType(type) is { } mausoleum ? Asked.Contains(mausoleum.Number)
+            : RoyalTomb.OfType(type) is { } tomb ? Asked.Contains(tomb.Number)
+            : type == BuildingCatalog.StonemasonsGuild && Asked.Any(number => RoyalTomb.Numbered(number) != null) ? true
             : type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild && Asked.Any(number => number is SunTemple.Number or Sphinx.Number || Obelisk.Numbered(number) != null || Mausoleum.Has(number)) ? true
             : type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild ? Asked.Any(number => MonumentPlan.Numbered(number)?.Guilds.Contains(type) == true)
             : type == BuildingCatalog.CarpentersGuild ? Asked.Any(number => MonumentPlan.Numbered(number) is Pyramid)
-            : type == BuildingCatalog.ArtisansGuild ? Asked.Any(number => number is >= FirstTomb and <= LastTomb)
+            : type == BuildingCatalog.ArtisansGuild ? Asked.Any(number => RoyalTomb.Numbered(number) != null)
             : type == BuildingCatalog.ScribalSchool ? Has(SchoolFlag)
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
@@ -178,7 +180,7 @@ namespace Pharaoh.Core.GameData
         private static readonly int[] ShipFlags = [5, 43, 44];
 
         // The monuments of the scenario. Not all of them can be built yet.
-        private const int MonumentsAt = 1288, MostMonuments = 3, FirstTomb = 33, LastTomb = 36;
+        private const int MonumentsAt = 1288, MostMonuments = 3;
         private IEnumerable<int> Asked => Enumerable.Range(0, MostMonuments).Select(i => MonumentsAt + i * 2)
             .Select(at => at < _scenario.Length ? _scenario[at] : 0);
 

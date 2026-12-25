@@ -63,6 +63,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
         private readonly Mausoleums _mausoleums;
+        private readonly RoyalTombs _tombs;
         private readonly Sphinxes _sphinxes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
@@ -163,8 +164,9 @@ namespace Pharaoh.Core.Simulation
             _sleds       = new Sleds(_scene, walking, _storage);
             _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
             _mausoleums  = new Mausoleums(_scene, walking, _storage, _sleds);
+            _tombs       = new RoyalTombs(_scene, walking, _storage, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums], _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs], _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -212,6 +214,11 @@ namespace Pharaoh.Core.Simulation
             {
                 _monuments.Rate();
                 Congratulate("mausoleum");
+            };
+            _tombs.Finished += tomb =>
+            {
+                _monuments.Rate();
+                Congratulate(tomb == RoyalTomb.Small ? "smalltomb" : tomb == RoyalTomb.Medium ? "medtomb" : tomb == RoyalTomb.Large ? "largetomb" : "grandtomb");
             };
             _sunTemples.Finished += () =>
             {
@@ -325,6 +332,7 @@ namespace Pharaoh.Core.Simulation
                     case Farming.Peasant: _farming.Move(figure); break;
                     case Monuments.Bricklayer or Monuments.Stonemason: _monuments.MoveLayer(figure); break;
                     case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
+                    case RoyalTombs.Artisan: _tombs.MoveArtisan(figure); break;
                     case Monuments.Puller or Monuments.Sled: _sleds.Follow(figure); break;
                     case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
@@ -640,13 +648,15 @@ namespace Pharaoh.Core.Simulation
             if (loads <= 0) return false;
             _storage.TakeFromYards(resource, loads * Carts.Load);
             _city.Provisions.Add(resource, loads);
+            _tombs.FinishAll();
             _monuments.Rate();
             return true;
         });
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
-            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum));
+            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum))
+            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb));
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -728,6 +738,11 @@ namespace Pharaoh.Core.Simulation
                 _mausoleums.Build(cells);
                 return;
             }
+            if (RoyalTomb.OfType(placed?.Type ?? 0) is { } tomb)
+            {
+                _tombs.Build(tomb, cells);
+                return;
+            }
             if (placed?.Type == SunTemple.Type)
             {
                 _sunTemples.Build(cells);
@@ -765,6 +780,11 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.Mausoleum)
             {
                 _mausoleums.Remove(building);
+                return;
+            }
+            if (RoyalTomb.OfType(building.Type) != null)
+            {
+                _tombs.Remove(building);
                 return;
             }
             if (building.Type == SunTemple.Type)
@@ -851,6 +871,7 @@ namespace Pharaoh.Core.Simulation
                 _farming.Send(building);
                 _farming.Reap(building);
                 _monuments.Send(building);
+                _tombs.SendArtisans(building);
                 _industry.Send(building);
                 _docks.Send(building);
                 _army.Train(building);

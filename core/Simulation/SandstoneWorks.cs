@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
     /// the whole, and the others have the numbers after its own. Peasants clear the ground of the parts, a mason goes to each one
     /// that needs stone, and a sled brings it to him.
     /// </summary>
-    internal abstract class SandstoneWorks(CityScene scene, Walking walking, Storage storage, Sleds sleds)
+    internal abstract class SandstoneWorks(CityScene scene, Walking walking, Storage storage, Sleds sleds) : IMonumentWorks
     {
         // Of the masons and the carpenters. The part they work on is their target.
         protected const FigureAction Going = (FigureAction)9;
@@ -36,6 +36,7 @@ namespace Pharaoh.Core.Simulation
         public abstract int Points { get; }
         /// <summary>The number that scenarios ask for it with.</summary>
         public abstract int NumberOf(Building whole);
+        public int PointsOf(Building whole) => Points;
 
         public abstract bool IsDone(Building whole);
         /// <summary>From 0 to 100.</summary>

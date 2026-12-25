@@ -353,6 +353,51 @@ namespace Pharaoh.Core.Simulation
             IsFireproof  = true;
         }
 
+        // ---- Of a part of a royal tomb.
+
+        /// <summary>Of the first part: the tomb is ready and the cliff hides it.</summary>
+        public bool IsTombFinished { get => Record[88] != 0; set => Record[88] = value ? (byte)1 : (byte)0; }
+        /// <summary>Who works in the room, or zero.</summary>
+        public int RoomWorker      { get => ReadInt32LittleEndian(Record[92..]); set => WriteInt32LittleEndian(Record[92..], value); }
+        /// <summary>How far the room is.</summary>
+        internal RoomStage RoomStage
+        {
+            get => (RoomStage)ReadInt32LittleEndian(Record[96..]);
+            set
+            {
+                WriteInt32LittleEndian(Record[96..], (int)value);
+                WriteInt32LittleEndian(Record[100..], value is RoomStage.Closed or RoomStage.Ready ? 0 : 1);
+            }
+        }
+        /// <summary>What is left of the work of the stage that the room is in.</summary>
+        internal int RoomWork
+        {
+            get => ReadInt32LittleEndian(Record[(RoomWorkAt + (int)RoomStage * 4)..]);
+            set => WriteInt32LittleEndian(Record[(RoomWorkAt + (int)RoomStage * 4)..], value);
+        }
+        private const int RoomWorkAt = 128;
+        /// <summary>Of the first part: the lamps that the tomb has.</summary>
+        public int Lamps           { get => ReadInt32LittleEndian(Record[152..]); set => WriteInt32LittleEndian(Record[152..], value); }
+
+        /// <summary>Makes it a part of a royal tomb that was just put on the map.</summary>
+        /// <param name="place">The one of the whole among the monuments of the scenario.</param>
+        /// <param name="look">Which of the images of the ground it has.</param>
+        internal void StartInTomb(int part, int place, TombPart plan, int look)
+        {
+            const int neighbors = 6;
+            Level        = part;
+            MonumentSize = (byte)place;
+            Sector       = Sector.None;
+            IsFireproof  = true;
+            RoomStage    = part == 0 ? RoomStage.Digging : RoomStage.Closed;
+            WriteInt32LittleEndian(Record[104..], plan.Kind);
+            for (int i = 0; i < neighbors; i++) WriteInt32LittleEndian(Record[(108 + i * 4)..], i < plan.Next.Length ? plan.Next[i] : -1);
+            for (int i = 1; i <= RoyalTomb.Works; i++) WriteInt32LittleEndian(Record[(RoomWorkAt + i * 4)..], plan.Steps);
+            WriteInt32LittleEndian(Record[144..], plan.Side);
+            Record[148] = plan.IsFurnished ? (byte)1 : (byte)0;
+            Record[156] = (byte)look;
+        }
+
         /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
         public void StartPart(MonumentPlan plan, int part, GroundStage stage)
         {

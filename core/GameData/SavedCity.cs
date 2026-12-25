@@ -782,9 +782,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>The original counts those who leave and come back, and this game looks at who is in the streets.</summary>
         private void CountPeopleOut()
         {
-            var people = Figures().Where(f => f.Type is Farming.Peasant or Monuments.Carpenter or Monuments.Bricklayer or Monuments.Stonemason)
+            var people = Figures().Where(f => f.Type is Farming.Peasant or Monuments.Carpenter or Monuments.Bricklayer or Monuments.Stonemason or RoyalTombs.Artisan)
                 .GroupBy(f => f.Building).ToDictionary(group => group.Key, group => group.Count());
-            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.WorkCamp or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild))
+            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.WorkCamp or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild or BuildingCatalog.ArtisansGuild))
             {
                 var building = each;
                 building.PeopleOut = (byte)people.GetValueOrDefault(building.Id);
@@ -848,11 +848,13 @@ namespace Pharaoh.Core.GameData
             if (old[176].Length == 0)
                 for (int i = 0; i < file[176].Length / 24; i++) WriteItem(176, i, 56 + Math.Max(0, i - 3));
             EventItems.Renumber(file[EventsChunk], old.Version);
-            if (old.Version < CurrentImages) CityMap.Renumber(file[Images]);
+            // The later missions still have the old numbers of the expansion, unlike the maps of the same version.
+            CityMap.Renumber(file[Images], isOnlyExpansion: old.Version >= CurrentImages);
             if (old[175].Length == 0) new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }.CopyTo(file[175], 0);
             // The missions were packed with it running: with the shoals already there, the original would never finish.
             Array.Clear(file[MapRefresh]);
-            // As the original does with files this old. Without it, it does not load the images of the monuments.
+            // As the original does with files this old. Without it, it does not load the images of the monuments. The later ones say which they need.
+            if (old.Version >= CurrentImages) return file;
             file[ScenarioChunk][MonumentImagesAt]     = AskedMonuments;
             file[ScenarioChunk][MonumentImagesAt + 1] = 0;
             Array.Clear(file[ScenarioChunk], NewerFactsAt, NewerFactsSize);

@@ -128,6 +128,19 @@ public class CityMapTests
     }
 
     [Fact]
+    public void TheLastMissionsHaveOldNumbersOnlyForTheExpansion()
+    {
+        const int bank = 16395; // the same number means something else in the older files
+        var images = new byte[CityMap.GridCells * 4];
+        void Set(int cell, int number) => BitConverter.TryWriteBytes(images.AsSpan(cell * 4), number);
+        Set(1, bank);
+        Set(2, 23928); // the first image of the cliffs
+        Set(3, 14576);
+        CityMap.Renumber(images, isOnlyExpansion: true);
+        Assert.Equal((bank, new GameImage("Expansion", 740).ToNumber(), 14576), (BitConverter.ToInt32(images, 4), BitConverter.ToInt32(images, 8), BitConverter.ToInt32(images, 12)));
+    }
+
+    [Fact]
     public void MonumentsAndComplexesHaveTheirOwnFiles()
     {
         Assert.Equal(["mudbrick_pyramid", "bent_pyramid", "stepped_pyramid", "Pyramid", "mastaba", "Pyramid"],
