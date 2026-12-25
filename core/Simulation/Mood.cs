@@ -39,7 +39,7 @@ namespace Pharaoh.Core.Simulation
             bool isTown  = _city.Population >= Town;
             int start    = Starts[Math.Clamp(difficulty, 0, Starts.Length - 1)];
             int ofJobs   = isTown ? OfJobs(_city.Unemployment) : 0;
-            int ofTaxes  = isTown ? taxes.For(_city.Accounts.TaxRate, _city.Accounts.ShareOfTaxpayers) : 0;
+            int ofTaxes  = isTown ? taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
             int ofWages  = isTown ? OfWages(_city[PeopleFact.Wages] - _city[PeopleFact.UsualWages]) : 0;
             int ofSlums  = _city.IsTimeForSlums ? OfSlums(houses) : 0;
             _city.IsTimeForSlums = !_city.IsTimeForSlums;
@@ -48,12 +48,14 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in houses)
             {
                 var house = each;
+                if (!isTown) house.CrimeRisk = 0;
                 if (house.Population == 0 || !isTown)
                 {
                     house.Spirits = start + (house.Population == 0 || _city.Population < Village ? NewcomersJoy : 0);
                     continue;
                 }
                 homes++;
+                house.CrimeRisk += scene.Models.House(house.Level).Crime;
                 int change;
                 if (scene.Models.House(house.Level).Foods > 0)
                 {

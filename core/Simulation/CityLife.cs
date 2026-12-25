@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
         private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
-            DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44;
+            DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
 
@@ -51,6 +51,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Gods _gods;
         private readonly Health _health;
         private readonly Mood _mood;
+        private readonly Crime _crime;
         private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
@@ -61,6 +62,7 @@ namespace Pharaoh.Core.Simulation
         internal Gods Gods => _gods;
         internal Health Health => _health;
         internal Mood Mood => _mood;
+        internal Crime Crime => _crime;
         public Festivals Festivals { get; }
 
         /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
@@ -84,6 +86,8 @@ namespace Pharaoh.Core.Simulation
             _immigration.Warned += line => Warned?.Invoke(line);
             _mood        = new Mood(_scene, taxes ?? TaxTolerance.None, difficulty);
             _mood.Warned += line => Warned?.Invoke(line);
+            _crime       = new Crime(_scene, walking, difficulty);
+            _crime.Warned += line => Warned?.Invoke(line);
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
             _services    = new Services(_scene, walking, _fires);
@@ -184,8 +188,12 @@ namespace Pharaoh.Core.Simulation
             if (_city.CurrentStep == TradeStep) _caravans.Update();
 
             foreach (var figure in _city.Figures())
+            {
+                var before = figure.At;
                 switch (figure.Type)
                 {
+                    case Crime.Thief or Crime.Constable when Crime.IsFighting(figure): _crime.Fight(figure); break;
+                    case Crime.Thief: _crime.Move(figure); break;
                     case Hunting.Hunter: _hunting.Move(figure); break;
                     case Reeds.Gatherer: _reeds.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
@@ -207,12 +215,15 @@ namespace Pharaoh.Core.Simulation
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
                 }
+                if (figure.InUse && figure.At != before) _crime.Meet(figure);
+            }
 
             switch (_city.CurrentStep)
             {
                 case GodsStep:
                     _gods.Update();
                     if (_city.CurrentDay is Mood.FirstDay or Mood.SecondDay) _mood.Update();
+                    _crime.Grow();
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
                 case ForgetStep: _labor.ForgetHouses(); break;
@@ -242,6 +253,8 @@ namespace Pharaoh.Core.Simulation
                     _fires.Burn();
                     break;
                 case RiskStep:   _fires.Update(); break;
+                case MoneyStep:  _crime.ShareMoney(); break;
+                case CrimeStep:  _crime.Break(); break;
             }
 
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);

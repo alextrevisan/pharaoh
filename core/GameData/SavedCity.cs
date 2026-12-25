@@ -39,6 +39,7 @@ namespace Pharaoh.Core.GameData
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
         private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
+        private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
         private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
@@ -110,6 +111,15 @@ namespace Pharaoh.Core.GameData
         /// <summary>Times that malaria and plague broke out.</summary>
         internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
         internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
+
+        /// <summary>Counts a robbery and what was taken.</summary>
+        internal void CountRobbery(int amount)
+        {
+            foreach (int at in new[] { RobberiesAt, AllRobberiesAt }) Set(CityData, at, Get(CityData, at) + 1);
+            Set(CityData, StolenAt, Get(CityData, StolenAt) + amount);
+            var recent = File[CityData].AsSpan(RecentRobberiesAt);
+            BinaryPrimitives.WriteInt16LittleEndian(recent, (short)(BinaryPrimitives.ReadInt16LittleEndian(recent) + 1));
+        }
 
         /// <summary>One of the numbers about what people feel and do.</summary>
         internal int this[PeopleFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }

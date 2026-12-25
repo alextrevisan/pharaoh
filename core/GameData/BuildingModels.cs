@@ -86,7 +86,7 @@ namespace Pharaoh.Core.GameData
                     .Select(value => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : 0).ToArray();
                 if (n.Length < HouseColumns) continue;
                 _houses[level++] = new HouseModel(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13],
-                    n[14], n[17], n[18], n[19], n.ElementAtOrDefault(20), n.ElementAtOrDefault(21));
+                    n[14], n[17], n[18], n[19], n.ElementAtOrDefault(20), n.ElementAtOrDefault(21), n[15], n[16]);
             }
         }
 

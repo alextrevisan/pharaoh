@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// Those who leave their building to wander the streets and serve the houses they pass: water carriers, fire
-    /// marshals, architects, tax collectors, priests, teachers and jugglers.
+    /// marshals, architects, constables, magistrates, tax collectors, priests, teachers and jugglers.
     /// </summary>
     internal class Services(CityScene scene, Walking walking, Fires fires)
     {
@@ -21,7 +21,9 @@ namespace Pharaoh.Core.Simulation
             /// <summary>What is used up each time someone leaves.</summary>
             public int Material { get; init; }
             /// <summary>Lowers a risk of the houses, by as much as the table of buildings tells.</summary>
-            public Action<Building, int>? Cure { get; init; }
+            public Action<Building, int, HouseModel>? Cure { get; init; }
+            /// <summary>What it lowers goes down once for each cell of the house within reach.</summary>
+            public bool CuresByCell { get; init; }
             /// <summary>Those who leave less often than the others.</summary>
             public bool IsRare { get; init; }
         }
@@ -35,15 +37,20 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Bandstand, Entertainment.Musician, (FigureAction)13, Entertainment.MusicianImage, 512, house => { if (house.IsHouse) house.Musicians = FullService; }),
             new(BuildingCatalog.Bandstand, Entertainment.Juggler, (FigureAction)13, Entertainment.JugglerImage, 512, house => { if (house.IsHouse) house.Jugglers = FullService; }),
             new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, house => { if (house.IsHouse) house.Physician = FullService; })
-                { Cure = (house, amount) => house.DiseaseRisk -= amount },
+                { Cure = (house, amount, _) => house.DiseaseRisk -= amount },
             new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, house => { if (house.IsHouse) house.Apothecary = FullService; })
-                { Cure = (house, amount) => house.MalariaRisk -= amount },
+                { Cure = (house, amount, _) => house.MalariaRisk -= amount },
             new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
+            new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, _ => { }) { Cure = CalmDown, CuresByCell = true },
+            new(BuildingCatalog.Courthouse, 89, FigureAction.RoamingOnDuty, 10903, 640, house => { if (house.IsHouse) house.Magistrate = FullService; })
+                { Cure = CalmDown, CuresByCell = true },
             new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, house => { if (house.IsHouse) house.School = FullService; })
                 { Material = 10, IsRare = true },
             .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
                 FigureAction.Roaming, 10695, 384, house => { if (house.IsHouse) house.Worship(god, FullService); })),
         ];
+        private static void CalmDown(Building house, int amount, HouseModel model) => house.CrimeRisk = Math.Max(model.LeastCrime, house.CrimeRisk - amount);
+
         private static readonly ILookup<int, Round> ByBuilding = Rounds.ToLookup(round => round.Building);
         private static readonly HashSet<int> Figures = Rounds.Select(round => round.Figure).ToHashSet();
 
@@ -113,9 +120,14 @@ namespace Pharaoh.Core.Simulation
             foreach (var building in scene.BuildingsAround(at.X, at.Y, 1, Reach))
             {
                 round.Serve(building);
-                if (building.IsHouse) round.Cure?.Invoke(building, scene.Models[round.Building].Cure);
+                if (!building.IsHouse || round.Cure == null) continue;
+                int times = round.CuresByCell ? CellsNear(building.X, building.Size, at.X) * CellsNear(building.Y, building.Size, at.Y) : 1;
+                round.Cure(building, scene.Models[round.Building].Cure * times, scene.Models.House(building.Level));
             }
         }
+
+        /// <summary>How many cells of a side of the building are within reach.</summary>
+        private static int CellsNear(int start, int size, int at) => Math.Min(start + size - 1, at + Reach) - Math.Max(start, at - Reach) + 1;
 
         /// <summary>Every service is forgotten little by little.</summary>
         public void Decay()

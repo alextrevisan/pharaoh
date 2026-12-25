@@ -167,7 +167,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Physician   => 21,
             47                          => 22,
             BuildingCatalog.TaxCollector => 23,
-            184                         => 24,
+            BuildingCatalog.Courthouse  => 24,
             187                         => 25,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
                 or BuildingCatalog.Garden or BuildingCatalog.Plaza => 32,

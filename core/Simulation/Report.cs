@@ -55,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [184] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [64] = 96, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
@@ -141,7 +141,7 @@ namespace Pharaoh.Core.Simulation
                 new ReportLine([.. people]),
                 house.TaxCoverage == 0 ? Line(House, untaxed) : new ReportLine(new GameTextLine(House, generated),
                     Finance.DueFrom(scene, house) * scene.City.CurrentMonth, new GameTextLine(Units, 0), new GameTextLine(House, inTax)),
-                Line(House, noCrime),
+                Line(House, noCrime + CrimeSeenBy(house)),
             ])
             {
                 Stocks = [Stock(foods, house.FoodStock), Stock(Goods, resource => resource switch
@@ -152,6 +152,9 @@ namespace Pharaoh.Core.Simulation
                 })],
             };
         }
+
+        /// <summary>The worse people feel, the more crime they tell about.</summary>
+        private static int CrimeSeenBy(Building house) => house.Spirits switch { >= 50 => 0, >= 40 => 1, >= 30 => 2, >= 20 => 3, >= 10 => 4, >= 1 => 5, _ => 6 };
 
         private static (int, int)[] Stock(int[] resources, Func<int, int> amount) => resources.Select(resource => (resource, amount(resource))).ToArray();
 

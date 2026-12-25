@@ -138,6 +138,11 @@ namespace Pharaoh.Core.Simulation
         public const int WorstRisk = 1000;
         public int MalariaRisk     { get => GetInt(232); set => SetInt(232, Math.Clamp(value, 0, WorstRisk)); }
         public int DiseaseRisk     { get => GetInt(252); set => SetInt(252, Math.Clamp(value, 0, WorstRisk)); }
+        /// <summary>At the worst one, a thief leaves the house.</summary>
+        public int CrimeRisk       { get => GetInt(228); set => SetInt(228, Math.Clamp(value, 0, WorstRisk)); }
+        public byte Magistrate     { get => Record[112]; set => Record[112] = value; }
+        /// <summary>The part of the treasury that thieves find in the place.</summary>
+        public int Money           { get => GetInt(184); set => SetInt(184, value); }
         /// <summary>Months until the malaria of a house nearby gets there, or zero.</summary>
         public int MonthsToMalaria { get => GetInt(236); set => SetInt(236, value); }
         public int WaterDistance   { get => GetInt(244); set => SetInt(244, value); }

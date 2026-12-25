@@ -77,6 +77,16 @@ namespace Pharaoh.Core.Simulation
             get => ((sbyte)Record[108], (sbyte)Record[109]);
             set => (Record[108], Record[109]) = ((byte)value.X, (byte)value.Y);
         }
+        // Fights: what it was doing before, against whom, and the wounds.
+        public FigureAction ActionBefore { get => (FigureAction)Record[16]; set => Record[16] = (byte)value; }
+        public byte FightSide { get => Record[19]; set => Record[19] = value; }
+        public byte Damage    { get => Record[29]; set => Record[29] = value; }
+        public byte FightFrame { get => Record[106]; set => Record[106] = value; }
+        public byte Foes      { get => Record[139]; set => Record[139] = value; }
+        public int FirstFoe   { get => (ushort)Get(140); set => Set(140, value); }
+        public int SecondFoe  { get => (ushort)Get(142); set => Set(142, value); }
+        /// <summary>The one it is hitting now.</summary>
+        public int Foe        { get => (ushort)Get(144); set => Set(144, value); }
         public int Home       { get => Get(92); set => Set(92, value); }
         public byte People    { get => Record[100]; set => Record[100] = value; }
         public bool IsHidden  { get => Record[101] != 0; set => Record[101] = value ? (byte)1 : (byte)0; }
