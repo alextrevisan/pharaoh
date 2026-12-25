@@ -298,19 +298,51 @@ public class FloodplainTests
         var life = new CityLife(_city, Models, seed: 1);
         Assert.InRange(beast.Image, rest, rest + 7); // whatever the file of the mission said
 
-        bool hasMoved = false, hasRested = false;
-        for (int step = 0; step < 3000; step++)
+        bool hasMoved = false, hasRested = false, hasYawned = false;
+        for (int step = 0; step < 12000; step++)
         {
             life.Advance();
             Assert.True(IsWet(beast.At.X, beast.At.Y));
             bool isDeep = beast.At is { X: 1, Y: > 0 and < Size - 1 };
             if (isDeep != (x == 1)) continue;
-            bool isMoving = beast.Action == (FigureAction)19;
+            if (beast.Action == (FigureAction)26)
+            {
+                Assert.Equal(Beasts.Hippopotamus, type);
+                if (isDeep) Assert.InRange(beast.Image, 15831 + 1029, 15831 + 1029 + 95);
+                hasYawned = true;
+                continue;
+            }
+            bool isMoving = beast.Action is (FigureAction)19 or (FigureAction)9;
             Assert.InRange(beast.Image, isMoving ? move : rest, (isMoving ? move : rest) + 8 * frames - 1);
             hasMoved  |= isMoving;
             hasRested |= !isMoving;
         }
         Assert.True(hasMoved && hasRested);
+        Assert.Equal(type == Beasts.Hippopotamus, hasYawned);
+    }
+
+    [Fact]
+    public void AHippopotamusKeepsItsMouthOpenForAWhileAndGoesBackToItsHerd()
+    {
+        var beast = _city.NewFigure()!.Value;
+        (beast.Type, beast.Action, beast.Wait) = (Beasts.Hippopotamus, (FigureAction)26, 20);
+        _city.MoveFigure(beast, (1, 8));
+        beast.Source = (1, 2);
+        var life = new CityLife(_city, Models, seed: 1);
+        var frames = new List<int>();
+        while (beast.Action == (FigureAction)26)
+        {
+            frames.Add((beast.Image - 15831 - 1029) / 8);
+            life.Advance();
+        }
+        Assert.Equal(12, frames.Distinct().Count());
+        Assert.Equal(21, frames.Count(frame => frame == 5));
+
+        _city.ClearRoute(beast);
+        (beast.Action, beast.Wait) = ((FigureAction)18, 1);
+        life.Advance();
+        for (int step = 0; beast.Action == (FigureAction)9 && step < 3000; step++) life.Advance();
+        Assert.InRange(beast.At.Y, 1, 3);
     }
 
     [Fact]
