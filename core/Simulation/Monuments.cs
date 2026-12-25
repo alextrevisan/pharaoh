@@ -23,6 +23,7 @@ namespace Pharaoh.Core.Simulation
 
         private const byte LevelingStage = 4, AllCells = 15;
         private const int Bricks = Permissions.Bricks, BricksPerBlock = 200, BricksPerSled = 400, Pullers = 5, BlocksPerSled = BricksPerSled / BricksPerBlock;
+        private const int BricksAsked = 12800; // some are left over in the end
         private const int BricklayersPerGuild = 4;
         private const int StepsToLevel = 60, StepsToLay = 110;
 
@@ -51,7 +52,11 @@ namespace Pharaoh.Core.Simulation
                     part.Previous = previous.Id;
                     previous.Next = part.Id;
                 }
-                else part.BlocksLeft = Mastaba.Blocks;
+                else
+                {
+                    part.BlocksLeft     = Mastaba.Blocks;
+                    _city.BricksMissing = BricksAsked;
+                }
                 last = part;
                 foreach (var (x, y) in CityScene.SquareFrom(part)) _city.SetBuildingAt(x, y, part.Id);
             }
@@ -274,6 +279,7 @@ namespace Pharaoh.Core.Simulation
             if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, Bricks) < BricksPerSled) return false;
             if (!walking.Head(leader, entry)) return false;
             leader.Amount = storage.Take(yard, Bricks, BricksPerSled);
+            _city.BricksMissing = Math.Max(BricksPerSled, _city.BricksMissing - BricksPerSled);
             leader.Action = Hauling;
             int ahead = leader.Id;
             for (int i = 0; i <= Pullers && walking.Appear(i < Pullers ? Puller : Sled, leader.At, ToWork) is { } figure; i++)

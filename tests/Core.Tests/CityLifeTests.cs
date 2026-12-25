@@ -691,6 +691,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
         for (int day = 0; day < 24 * 16 && Door().Stage > 1; day++) SafeDay();
         Assert.Equal((0, 0), (Door().Stage, city.Monument));
+        Assert.Equal(12800, city.BricksMissing);
         Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
 
         int brought = 0;
@@ -708,6 +709,7 @@ public class CityLifeTests
             if (Door().BlocksLeft == 26) Assert.Equal(5, city.Monument);
         }
         Assert.Equal((0, 9), (Door().BlocksLeft, city.Monument));
+        Assert.InRange(city.BricksMissing, 400, 12800 - 27 * 400);
         Assert.InRange(brought, 55 * 200, 58 * 200 + 400);
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
         Assert.False(life.Allows(BuildingCatalog.Monument));

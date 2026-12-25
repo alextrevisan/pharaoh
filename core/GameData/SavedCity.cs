@@ -38,7 +38,7 @@ namespace Pharaoh.Core.GameData
 
         // In the city data. The treasury appears twice.
         private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
-        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024;
+        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, BricksMissingAt = 37624;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // How many people there are of each age.
@@ -102,6 +102,9 @@ namespace Pharaoh.Core.GameData
         public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
         public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
         public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
+
+        /// <summary>The bricks still to be taken to the monument. The original has it finished when there are none.</summary>
+        internal int BricksMissing { get => Get(CityData, BricksMissingAt); set => Set(CityData, BricksMissingAt, value); }
 
         public int Population
         {
