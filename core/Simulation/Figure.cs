@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
-        public int Cell                   { set => WriteInt32LittleEndian(Record[32..], value); }
+        public int Cell                   { get => ReadInt32LittleEndian(Record[32..]); set => WriteInt32LittleEndian(Record[32..], value); }
         public (int X, int Y) Destination { get => GetPair(36); set => SetPair(36, value); }
         public (int X, int Y) Source      { get => GetPair(44); set => SetPair(44, value); }
         public int Wait       { get => Get(54); set => Set(54, value); }
@@ -155,7 +155,7 @@ namespace Pharaoh.Core.Simulation
         public int CompanyAboard { get => Record[146]; set => Record[146] = (byte)value; }
         /// <summary>A soldier in a transport. The files only take it off the map, without calling it hidden.</summary>
         public const FigureAction Aboard = (FigureAction)18;
-        private bool IsAboard => Action == Aboard && Army.IsSoldier(Type);
+        public bool IsAboard => Action == Aboard && Army.IsSoldier(Type);
         public (int People, int Invasion, int Nation, int AttackKind, int Event) Troops
         {
             get => (Whole(364), Whole(368), Whole(372), Whole(376), Whole(380));

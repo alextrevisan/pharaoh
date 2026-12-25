@@ -612,7 +612,7 @@ namespace Pharaoh.Core.GameData
         internal void Lift(Figure figure)
         {
             var at = figure.At;
-            if (!Map.Contains(at.X, at.Y)) return;
+            if (!Map.IsOnGrid(at.X, at.Y)) return; // an arrow may be out of the map
             var here = FiguresAt(at.X, at.Y).ToArray();
             int place = Array.FindIndex(here, other => other.Id == figure.Id);
             if (place == 0) SetFirstFigure(at, figure.Next);
@@ -622,6 +622,44 @@ namespace Pharaoh.Core.GameData
 
         private void SetFirstFigure((int X, int Y) at, int id) =>
             BinaryPrimitives.WriteUInt16LittleEndian(File[FigureGrid].AsSpan(Map.GridCell(at.X, at.Y) * 2), (ushort)id);
+
+        /// <summary>
+        /// Makes the lists of who is in each cell again if they are wrong, and tells whether they were. Older versions left in them
+        /// whoever went out of the map, such as an arrow, and the number was then given to someone else.
+        /// </summary>
+        internal bool MendCells()
+        {
+            var grid   = File[FigureGrid].AsSpan();
+            var listed = new HashSet<int>();
+            bool isRight = true;
+            for (int cell = 0; cell < CityMap.GridCells && isRight; cell++)
+                for (int id = BinaryPrimitives.ReadUInt16LittleEndian(grid[(cell * 2)..]); id != 0 && isRight; id = Figure(id).Next)
+                    isRight = id < FigureCount && listed.Add(id) && Figure(id) is { InUse: true } figure && figure.Cell == cell;
+            if (isRight) return false;
+
+            grid.Clear();
+            foreach (var each in Figures().ToArray())
+            {
+                var figure = each;
+                figure.Next = 0;
+                if (!IsAboard(figure) && Map.IsOnGrid(figure.At.X, figure.At.Y)) MoveFigure(figure, figure.At);
+            }
+            return true;
+        }
+
+        // On a boat, or behind someone who is. Nobody of these is on the map.
+        private bool IsAboard(Figure figure)
+        {
+            var loads = Enumerable.Range(1, Simulation.FerryLoad.Count - 1).Select(FerryLoad).Where(load => load.InUse).ToArray();
+            for (int i = 0; i < LongestParty; i++)
+            {
+                if (figure.IsAboard || loads.Any(load => load.Has(figure.Id))) return true;
+                if (figure.Follows is not (> 0 and < FigureCount) || !Figure(figure.Follows).InUse) return false;
+                figure = Figure(figure.Follows);
+            }
+            return false;
+        }
+        private const int LongestParty = 10;
 
         internal void DeleteFigure(Figure figure)
         {

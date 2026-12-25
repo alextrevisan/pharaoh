@@ -1323,4 +1323,38 @@ public class CityLifeTests
             }
         }
     }
+
+    [Fact]
+    public void WhoLeavesTheMapDoesNotStayInTheListOfTheCell()
+    {
+        var (village, _, _) = Village();
+        BitConverter.TryWriteBytes(village.File[7].AsSpan(village.Map.GridCell(2, 3) * 4), 0);
+        var city = SavedCity.From(village.File)!;
+        Assert.False(city.Map.Contains(2, 3)); // on the grid, but out of the diamond
+        var arrow = city.NewFigure()!.Value;
+        city.MoveFigure(arrow, (2, 3));
+        city.DeleteFigure(arrow);
+        Assert.Empty(city.FiguresAt(2, 3));
+    }
+
+    [Fact]
+    public void TangledListsOfTheCellsAreMadeAgainAndHealthyOnesAreLeftAlone()
+    {
+        var (city, _, _) = Village();
+        var first  = city.NewFigure()!.Value;
+        var second = city.NewFigure()!.Value;
+        var aboard = city.NewFigure()!.Value;
+        city.MoveFigure(first, (20, 20));
+        city.MoveFigure(second, (20, 20));
+        city.MoveFigure(aboard, (18, 20));
+        (aboard.Type, aboard.Action) = (Army.Infantryman, Figure.Aboard);
+        city.Lift(aboard);
+        Assert.False(city.MendCells());
+
+        first.Next = aboard.Id;
+        Assert.True(city.MendCells());
+        Assert.Equal([first.Id, second.Id], city.FiguresAt(20, 20).Select(f => f.Id));
+        Assert.Empty(city.FiguresAt(18, 20));
+        Assert.False(city.MendCells());
+    }
 }

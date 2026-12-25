@@ -192,6 +192,9 @@ namespace Pharaoh.Core.GameData
         internal static byte EdgeOf(int x, int y, int size) =>
             (byte)(x | y << 3 | (x == 0 && y == size - 1 ? DrawnFlag : 0));
 
+        /// <summary>The cell has a place in the grids, even if it is out of the diamond of the map.</summary>
+        internal bool IsOnGrid(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size;
+
         private int Cell(int x, int y)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(x);
