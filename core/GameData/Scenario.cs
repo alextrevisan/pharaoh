@@ -18,7 +18,7 @@ namespace Pharaoh.Core.GameData
         private const int GodCount      = 5;
         private const int SubtitleSize  = 64;
         private const int MonumentCount = 3;
-        private const int InvasionPointCount = 16;
+        private const int InvasionPointCount = 16, LandingPointCount = 3;
         private const int FishingPlacesAt = 668, MostFishingPlaces = 8;
 
         private static readonly int[] DifficultyLimits = [100, 200, 400, 600, 900, 1300, 1700, 2100, 2500];
@@ -70,6 +70,8 @@ namespace Pharaoh.Core.GameData
         public int Enemy { get; private init; }
         /// <summary>Where armies arrive by land, and then by sea. Negative if there is no such point.</summary>
         public (int X, int Y)[] InvasionPoints { get; private init; } = [];
+        /// <summary>Where the armies that come by the river go to.</summary>
+        public IReadOnlyList<(int X, int Y)> LandingPoints { get; private init; } = [];
         /// <summary>Percentage a year on the debt of the city.</summary>
         public int InterestRate { get; private init; }
         /// <summary>From 0 (trivial) to 9 (practically impossible).</summary>
@@ -113,6 +115,7 @@ namespace Pharaoh.Core.GameData
                 Monuments      = Enumerable.Range(0, MonumentCount).Select(i => Short(1288 + i * 2)).Where(id => id != 0).ToArray(),
                 Enemy          = Short(36),
                 InvasionPoints = Enumerable.Range(0, InvasionPointCount).Select(i => (Short(744 + i * 2), Short(776 + i * 2))).ToArray(),
+                LandingPoints  = Enumerable.Range(0, LandingPointCount).Select(i => (X: Int(1260 + i * 4), Y: Int(1272 + i * 4))).Where(place => place is { X: > 0, Y: > 0 }).ToArray(),
                 MilitaryActivity = Tier(ScenarioEvents.CountInvasions(events), 0, 2, 4, 10),
             };
 

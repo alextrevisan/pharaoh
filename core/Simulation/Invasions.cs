@@ -61,18 +61,22 @@ namespace Pharaoh.Core.Simulation
         public bool Arrive(ScenarioEvent each)
         {
             int size = Math.Min(MostPeople, each.Amount * SizeOf[Math.Clamp(difficulty, 0, SizeOf.Length - 1)] / 100);
-            if (size <= 0 || PointFor(each.Route) is not { } point) return false;
+            if (size <= 0 || PlaceFor(each.Route) is not { } point) return false;
+            if (_city.BuildingAt(point.X, point.Y) is not 0 and var id && Tearable(_city.Building(id)) is { } inTheWay) fires.Raze(inTheWay);
+            return Land((ArmyKind)each.Item, size, point, each.AttackKind, each.Number) > 0;
+        }
 
-            int[] types = (ArmyKind)each.Item switch
+        /// <summary>So many soldiers of an army appear one after the other. Returns the steps until the last one, or zero if there is no room for more companies.</summary>
+        public int Land(ArmyKind army, int size, (int X, int Y) point, int attackKind, int number)
+        {
+            int[] types = army switch
             {
                 ArmyKind.Bedouin => [Fighters.Bedouin],
                 ArmyKind.Foreign => [Fighters.ForeignInfantryman, Fighters.ForeignArcher, Fighters.ForeignCharioteer],
                 _                => [Fighters.EgyptianInfantryman, Fighters.EgyptianArcher, Fighters.EgyptianCharioteer],
             };
-            if (_city.BuildingAt(point.X, point.Y) is not 0 and var id && Tearable(_city.Building(id)) is { } inTheWay) fires.Raze(inTheWay);
-
-            int invasion = Armies.Select(company => company.Invasion).DefaultIfEmpty().Max() + 1, wave = 0, left = size;
-            int attack   = each.AttackKind == RandomKind ? scene.Random.Next(AttackKinds) : Math.Clamp(each.AttackKind, 0, AttackKinds - 1);
+            int invasion = Armies.Select(company => company.Invasion).DefaultIfEmpty().Max() + 1, wave = 0, left = size, last = 0;
+            int attack   = attackKind == RandomKind ? scene.Random.Next(AttackKinds) : Math.Clamp(attackKind, 0, AttackKinds - 1);
             int side     = SideToward(point);
             var kinds    = types.Select(type => (Type: type, Share: combat.ModelOf(type).Share)).Where(kind => kind.Share > 0).ToArray();
             for (int i = 0; i < kinds.Length; i++)
@@ -81,40 +85,52 @@ namespace Pharaoh.Core.Simulation
                 left -= people;
                 int companies = people switch { 0 => 0, <= Company.Most => 1, <= 2 * Company.Most => 2, _ => 3 };
                 for (int part = 0; part < companies; part++)
-                    if (!Bring(kinds[i].Type, people / companies + (part == 0 ? people % companies : 0), wave++)) return wave > 1;
+                    if (!Bring(kinds[i].Type, people / companies + (part == 0 ? people % companies : 0))) return last;
             }
-            return wave > 0;
+            return last;
 
-            bool Bring(int type, int people, int number)
+            bool Bring(int type, int people)
             {
                 if (_city.NewCompany(Company.FirstEnemy) is not { } company) return false;
-                company.Attack(type, point, side, attack, each.Number, invasion, number);
+                company.Attack(type, point, side, attack, number, invasion, wave);
                 for (int i = 0; i < people; i++)
                 {
                     if (walking.Appear(type, point, Forming) is not { } soldier) break;
                     soldier.Oppose();
                     soldier.Company   = company.Id;
                     soldier.Direction = (byte)side;
-                    soldier.Wait      = (i + number * PlacesPerCompany + 1) * StepsPerPlace;
+                    soldier.Wait      = last = (i + wave * PlacesPerCompany + 1) * StepsPerPlace;
                     soldier.IsHidden  = true;
                 }
+                wave++;
                 return true;
             }
         }
 
-        private (int X, int Y)? PointFor(int number)
+        /// <summary>
+        /// The place of a route of the events: 1 to 7 by land, 8 for any of those, and 9 to 16 by the river. If the map does not
+        /// have it, the next one that it has.
+        /// </summary>
+        public (int X, int Y)? PointFor(int route)
         {
-            var scenario = _city.Scenario;
-            var points   = scenario.InvasionPoints.Where(at => scene.Map.Contains(at.X, at.Y) && at != (0, 0)).ToArray();
-            (int X, int Y) point = number == RandomPoint && points.Length > 0 ? points[scene.Random.Next(points.Length)]
-                : number >= 0 && number < scenario.InvasionPoints.Length ? scenario.InvasionPoints[number] : (-1, -1);
-            // There are no enemy ships yet, so whoever would come by the river comes by road.
-            foreach (var at in new[] { point, scenario.Exit, scenario.Entry })
-                if (scene.Map.Contains(at.X, at.Y) && Passage(at) is >= 0) return at;
+            const int kinds = 8;
+            bool isByRiver = route is >= ScenarioEvent.FirstRiverRoute and <= ScenarioEvent.LastRiverRoute;
+            var points = _city.Scenario.InvasionPoints.Skip(isByRiver ? kinds : 0).Take(kinds).ToArray();
+            int known  = points.Count(IsKnown);
+            int first  = route == RandomPoint ? scene.Random.Next(known <= 2 ? 2 : known <= 4 ? 4 : kinds) : Math.Max(0, route - 1) % kinds;
+            return Enumerable.Range(0, kinds).Select(i => ((int X, int Y)?)points[(first + i) % kinds]).FirstOrDefault(point => IsKnown(point!.Value));
+
+            bool IsKnown((int X, int Y) at) => scene.Map.Contains(at.X, at.Y) && at != (0, 0);
+        }
+
+        private (int X, int Y)? PlaceFor(int route)
+        {
+            foreach (var at in new[] { PointFor(route), _city.Scenario.Exit, _city.Scenario.Entry })
+                if (at is { } point && scene.Map.Contains(point.X, point.Y) && Passage(point) is >= 0) return point;
             return null;
         }
 
-        private int SideToward((int X, int Y) from)
+        public int SideToward((int X, int Y) from)
         {
             int middle = scene.Map.Size / 2;
             int side   = Array.IndexOf(Paths.Directions, (Math.Sign(middle - from.X), Math.Sign(middle - from.Y)));
@@ -122,6 +138,9 @@ namespace Pharaoh.Core.Simulation
         }
 
         // ---- What they can walk over
+
+        /// <summary>Someone can stand there, and there is no building.</summary>
+        public bool IsFree(int x, int y) => Passage((x, y)) == 0 && _city.BuildingAt(x, y) == 0;
 
         /// <summary>Zero where an army walks, and what it takes to tear down what is there: 1 for a building, 3 a wall and 4 a tower. Null if it cannot pass.</summary>
         private int? Passage((int X, int Y) at)

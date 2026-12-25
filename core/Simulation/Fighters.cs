@@ -24,6 +24,24 @@ namespace Pharaoh.Core.Simulation
         private static readonly int[] InfantryAt = [297, 257, 297, 297, 257, 257, 257, 257, 297, 297, 257, 297];
         private static readonly int[] ChariotsAt = [599, 534, 567, 599, 559, 559, 527, 559, 599, 575, 535, 567];
 
+        // The ships of each nation: four images of 8 sides sailing, those of sinking, and 8 standing still.
+        private static readonly int[] TransportsAt = [497, 433, 465, 497, 457, 457, 425, 457, 497, 473, 433, 465];
+        private const int WarshipsNext = 51, EgyptianTransports = 59, ToSinking = 32, ToStill = 43;
+        /// <summary>First image of what is left of a boat that sinks.</summary>
+        public const int Wreck = Ambient + 2647;
+
+        private static int ShipOf(int type, int nation) => type switch
+        {
+            Fleets.EgyptianWarship   => Egyptian,
+            Fleets.EgyptianTransport => Egyptian + EgyptianTransports,
+            _ => Foreign + TransportsAt[Math.Clamp(nation, 0, Nations.Length - 1)] - 1 + (type == Fleets.Warship ? WarshipsNext - Missing(nation) : 0),
+        };
+
+        public static int SinkingOf(int ship, int nation) => ShipOf(ship, nation) + ToSinking;
+        public static int StillOf(int ship, int nation)   => ShipOf(ship, nation) + ToStill - (ship == Fleets.Transport ? Missing(nation) : 0);
+        /// <summary>The transports of the Sea People have one image less of sinking.</summary>
+        private static int Missing(int nation) => nation == 1 ? 1 : 0;
+
         public static bool IsEnemy(int type) => type is >= ForeignArcher and <= 57 or Bedouin;
         public static bool HasChariot(int type) => type is Army.Charioteer or EgyptianCharioteer or ForeignCharioteer;
         public static bool IsMissile(int type) => type is Arrow or Spear;
@@ -42,6 +60,7 @@ namespace Pharaoh.Core.Simulation
             ForeignArcher       => Foreign,
             ForeignInfantryman  => Foreign + InfantryAt[Math.Clamp(nation, 0, Nations.Length - 1)] - 1,
             ForeignCharioteer   => Foreign + ChariotsAt[Math.Clamp(nation, 0, Nations.Length - 1)] - 1,
+            _ when Fleets.Has(type) => ShipOf(type, nation),
             _                   => null,
         };
 

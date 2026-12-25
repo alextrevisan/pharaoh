@@ -22,7 +22,7 @@ namespace Pharaoh.Core.Simulation
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
     /// what the others trade and of the standing in the kingdom. Once a month.
     /// </summary>
-    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, Army army, EventReasons? reasons)
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, Fleets fleets, Army army, EventReasons? reasons)
     {
         private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
         private const int LongestTravel = 4; // in months, of what is sent
@@ -235,7 +235,7 @@ namespace Pharaoh.Core.Simulation
             }
 
             army.MonthsLeft = 0;
-            if (invasions.Arrive(army)) Tell(army, "city_attacked_alert");
+            if (army.IsByRiver && fleets.Arrive(army) || invasions.Arrive(army)) Tell(army, "city_attacked_alert");
             army.Notices = 0;
             Settle(army);
             Follow(army, army.OnCompleted);
@@ -245,6 +245,12 @@ namespace Pharaoh.Core.Simulation
                 army.Notices |= bit;
                 Tell(army, text);
             }
+        }
+
+        /// <summary>The soldiers of an army that came by the river are on land.</summary>
+        public void Disembark(int number)
+        {
+            if (List.Has(number) && List[number] is { Kind: EventKind.Invasion } army) Tell(army, "disembarked_alert");
         }
 
         private bool IsFromDisfavor(ScenarioEvent army) => List.Has(army.Parent) && (List[army.Parent].Trigger & EventTrigger.KingdomFavor) != 0;

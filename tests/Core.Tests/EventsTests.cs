@@ -35,9 +35,11 @@ public class EventsTests
         _storage.Build(_yard);
         var yard = _yard;
         yard.Workers = 6;
+        var combat    = new Combat(scene, walking, FigureModels.Default);
+        var invasions = new Invasions(scene, walking, combat, new Fires(scene, walking), 2);
         _events = new Events(scene, _storage, new Ratings(scene, new Finance(scene)), new Fires(scene, walking), new Flood(scene), new Crime(scene, walking, 2),
-            new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking), 2),
-            new Army(scene, walking, new Combat(scene, walking, FigureModels.Default)), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
+            invasions, new Fleets(scene, walking, combat, invasions),
+            new Army(scene, walking, combat), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
         _events.Told += _news.Add;
     }
 

@@ -114,6 +114,27 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a boat: how much it can still take, and when it was new.</summary>
         public int Life       { get => ReadInt32LittleEndian(Record[296..]); set => WriteInt32LittleEndian(Record[296..], value); }
         public int MostLife   { set => WriteInt32LittleEndian(Record[300..], value); }
+        /// <summary>Of an enemy ship: the month it came, the boat it is after, and how long until it can ram again.</summary>
+        public byte MonthHere { get => Record[128]; set => Record[128] = value; }
+        public int Prey       { get => (ushort)Get(130); set => Set(130, value); }
+        public int BlowWait   { get => ReadInt32LittleEndian(Record[356..]); set => WriteInt32LittleEndian(Record[356..], value); }
+        /// <summary>Of a transport: where its soldiers go, if they are still in it, and how many for which army, which nation, what for and by which event.</summary>
+        public (int X, int Y) Landing { get => GetPair(48); set => SetPair(48, value); }
+        public bool HasTroops { get => Record[304] != 0; set => Record[304] = value ? (byte)1 : (byte)0; }
+        public (int People, int Invasion, int Nation, int AttackKind, int Event) Troops
+        {
+            get => (Whole(364), Whole(368), Whole(372), Whole(376), Whole(380));
+            set
+            {
+                int at = 364;
+                foreach (int each in new[] { value.People, value.Invasion, value.Nation, value.AttackKind, value.Event })
+                {
+                    WriteInt32LittleEndian(Record[at..], each);
+                    at += sizeof(int);
+                }
+            }
+        }
+        private int Whole(int at) => ReadInt32LittleEndian(Record[at..]);
         public int Home       { get => Get(92); set => Set(92, value); }
         /// <summary>Of a soldier or a standard: the number of the company, and the place in it, from 0.</summary>
         public int Company    { get => Get(96); set => Set(96, value); }

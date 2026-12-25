@@ -36,7 +36,7 @@ namespace Pharaoh.Core.GameData
         private const int NumberAt = 0, MonthAt = 3, ItemAt = 4, AmountAt = 12, YearAt = 20, RouteAt = 28, CompletedAt = 36, RefusedAt = 38,
             TriggerAt = 40, MonthsAt = 44, MonthsLeftAt = 46, StateAt = 48, OverdueAt = 49, ActiveAt = 50, ToldReadyAt = 51, ParentAt = 52,
             TooLateAt = 82, DefeatAt = 84, FromPharaohAt = 86, PathAt = 88, SubtypeAt = 96, ReasonsAt = 106,
-            AttackAt = 56, NoticesAt = 87, ReminderAt = 97;
+            WarshipsAt = 54, AttackAt = 56, NoticesAt = 87, ReminderAt = 97;
 
         private Span<byte> Record => records.AsSpan(First + number * Size, Size);
 
@@ -52,6 +52,12 @@ namespace Pharaoh.Core.GameData
         public CityChange Change  => (CityChange)Record[SubtypeAt];
         public MessageKind Message => (MessageKind)Record[SubtypeAt];
         public RequestKind Request => (RequestKind)Record[SubtypeAt];
+
+        /// <summary>Warships that come with an army by the river.</summary>
+        internal int Warships      => Record[WarshipsAt];
+        /// <summary>The army comes by the river.</summary>
+        internal bool IsByRiver    => Route is >= FirstRiverRoute and <= LastRiverRoute;
+        internal const int FirstRiverRoute = 9, LastRiverRoute = 16;
 
         /// <summary>What an army goes for.</summary>
         internal int AttackKind    => Get(AttackAt);

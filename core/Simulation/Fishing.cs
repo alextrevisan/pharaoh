@@ -15,8 +15,8 @@ namespace Pharaoh.Core.Simulation
         public const FigureAction Sinking = (FigureAction)4, New = (FigureAction)8, GoingToFish = (FigureAction)9, AtWork = (FigureAction)10,
             GoingToWharf = (FigureAction)11, Moored = (FigureAction)12, Returning = (FigureAction)13;
         private const int SailingImage = 7696, FishingImage = 7728, SinkingImage = 7800, StillImage = 7811;
-        private const int Frames = 12, StepsPerImage = 3, FishingFrames = 9, SinkingFrames = 11;
-        private const int StepsToLeave = 50, StepsToFish = 200, StepsToSink = 128, WidestSearch = 5;
+        private const int Frames = 12, StepsPerImage = 3, FishingFrames = 9;
+        private const int StepsToLeave = 50, StepsToFish = 200, WidestSearch = 5;
         private const int NewLife = 50;
         /// <summary>What an order of a shipwright has besides the type of the boat, and the work that a boat takes.</summary>
         private const int ToBuild = 0x1000, OrderedType = 0xfff;
@@ -90,8 +90,8 @@ namespace Pharaoh.Core.Simulation
             boat.Frame = (byte)((boat.Frame + 1) % Frames);
             if (boat.Action != Sinking) Act(boat);
             if (boat.Action != Sinking) Draw(boat);
-            else if (++boat.Wait >= StepsToSink) _city.DeleteFigure(boat);
-            else boat.Image = SinkingImage + Math.Min(boat.Wait / StepsPerImage, SinkingFrames - 1);
+            else if (boat.Wait >= Fleets.StepsToSink) _city.DeleteFigure(boat);
+            else Fleets.Sink(boat, SinkingImage);
         }
 
         private void Act(Figure boat)

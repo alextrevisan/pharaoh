@@ -21,7 +21,7 @@ namespace Pharaoh.Core.GameData
     public sealed class FigureModels
     {
         private const string EnemiesTitle = "ALL ENEMIES";
-        private const int RowsPerNation = 5, FirstForeign = 43, Kinds = 3;
+        private const int RowsPerNation = 5, FirstForeign = 43, Kinds = 3, EnemyTransport = 92, EnemyWarship = 93;
 
         private static readonly string[] Levels = ["veryeasy", "easy", "normal", "hard", "impossible"];
         // The speeds of the table, in twelfths.
@@ -42,11 +42,18 @@ namespace Pharaoh.Core.GameData
             [55] = new(FigureSide.Enemy, 80, 4, 3, 4, 5, 10, 100, Share: 40),
             [56] = new(FigureSide.Enemy, 200, 15, 8, 6, 10, 8, 120, 21),
             [88] = new(FigureSide.Soldier, 20, 5),
+            [92] = new(FigureSide.Enemy, 100),
+            [93] = new(FigureSide.Enemy, 100, 100, 3, 4, 15, 8, 45),
             [99] = new(FigureSide.Enemy, 70, 12, Pace: 16, Share: 100),
+            [100] = new(FigureSide.Enemy, 300, 100, 5, 5, 8, 35, 6),
+            [101] = new(FigureSide.Enemy, 75, 0, 3),
         };
 
         private readonly Dictionary<int, FigureModel> _models = new(Fallbacks);
         private readonly Dictionary<int, FigureModel> _enemies = new();
+
+        /// <summary>The speed with twice the number in the table.</summary>
+        public static int TwiceAsFast(int pace) => Paces[Math.Clamp(2 * Array.IndexOf(Paces, pace), 0, Paces.Length - 1)];
 
         public static FigureModels Default { get; } = new();
 
@@ -56,8 +63,16 @@ namespace Pharaoh.Core.GameData
         public FigureModel this[int type] => _models.GetValueOrDefault(type);
 
         /// <summary>The soldiers of foreign armies are the same three types, with the numbers of their nation.</summary>
-        public FigureModel For(int type, int nation) => type is >= FirstForeign and < FirstForeign + Kinds
-            && _enemies.TryGetValue(nation * RowsPerNation + RowOfKind[type - FirstForeign], out var model) ? model : this[type];
+        public FigureModel For(int type, int nation) => RowOf(type) is { } row
+            && _enemies.TryGetValue(nation * RowsPerNation + row, out var model) ? model : this[type];
+
+        private static int? RowOf(int type) => type switch
+        {
+            >= FirstForeign and < FirstForeign + Kinds => RowOfKind[type - FirstForeign],
+            EnemyWarship   => 3,
+            EnemyTransport => 4,
+            _ => null,
+        };
 
         public static FigureModels Parse(string content)
         {

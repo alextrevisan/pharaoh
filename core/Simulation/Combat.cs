@@ -49,10 +49,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>When someone gets to a cell, they fight whoever there is against them.</summary>
         public void Meet(Figure figure)
         {
-            if (!IsAlive(figure) || IsFighting(figure) || ModelOf(figure).Side is var side && side is FigureSide.None or FigureSide.Civilian) return;
+            if (!IsAlive(figure) || IsFighting(figure) || Fleets.Has(figure.Type) || ModelOf(figure).Side is var side && side is FigureSide.None or FigureSide.Civilian) return;
             foreach (var other in _city.FiguresAt(figure.At.X, figure.At.Y).ToArray())
             {
-                if (other.Id == figure.Id || !IsAlive(other) || !AreHostile(side, ModelOf(other).Side)) continue;
+                if (other.Id == figure.Id || !IsAlive(other) || Fleets.Has(other.Type) || !AreHostile(side, ModelOf(other).Side)) continue;
                 if (other.Action == Fighting && other.Foes >= MostFoes) continue;
                 Start(figure, other);
                 return;
@@ -166,6 +166,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Hurts someone, who may die of it. The company that did it learns, and the other one loses heart.</summary>
         private void Hurt(Figure figure, int damage, int byCompany)
         {
+            if (Fleets.Has(figure.Type))
+            {
+                figure.Life = Math.Max(0, figure.Life - Math.Max(0, damage)); // and it sinks in its next step
+                return;
+            }
             int total = figure.Damage + Math.Max(0, damage);
             var side  = ModelOf(figure).Side;
             if (total <= ModelOf(figure).Strength)
@@ -203,14 +208,16 @@ namespace Pharaoh.Core.Simulation
 
         // ---- From afar
 
-        /// <summary>The closest one against this figure, no farther than so many cells.</summary>
-        public Figure? ClosestFoe(Figure figure, (int X, int Y) from, int reach, params FigureSide[] sides)
+        /// <summary>The closest one on land against this figure, no farther than so many cells.</summary>
+        public Figure? ClosestFoe(Figure figure, (int X, int Y) from, int reach, params FigureSide[] sides) => Closest(figure, from, reach, false, sides);
+
+        private Figure? Closest(Figure figure, (int X, int Y) from, int reach, bool canBeShip, FigureSide[] sides)
         {
             Figure? closest = null;
             int shortest = reach + 1;
             foreach (var other in _city.Figures())
             {
-                if (Distance(other.At, from) >= shortest || !IsAlive(other) || other.Id == figure.Id || !sides.Contains(ModelOf(other).Side)) continue;
+                if (Distance(other.At, from) >= shortest || !IsAlive(other) || other.Id == figure.Id || Fleets.Has(other.Type) && !canBeShip || !sides.Contains(ModelOf(other).Side)) continue;
                 (closest, shortest) = (other, Distance(other.At, from));
             }
             return closest;
@@ -227,7 +234,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (++archer.ShotDelay < model.Rate) return false;
                 archer.ShotDelay = 0;
-                if (ClosestFoe(archer, archer.At, model.Range, at) is not { } found) return false;
+                if (Closest(archer, archer.At, model.Range, true, at) is not { } found) return false;
                 archer.Target     = found.Id;
                 archer.FightFrame = 1;
             }
@@ -239,9 +246,18 @@ namespace Pharaoh.Core.Simulation
             return archer.FightFrame > 0;
         }
 
+        /// <summary>A ship throws a spear at a soldier within reach, now and then, without stopping.</summary>
+        public void Throw(Figure ship)
+        {
+            var model = ModelOf(ship);
+            if (++ship.ShotDelay <= model.Rate) return;
+            ship.ShotDelay = 0;
+            if (ClosestFoe(ship, ship.At, model.Range, FigureSide.Soldier) is { } soldier) Launch(ship, soldier);
+        }
+
         private void Launch(Figure archer, Figure target)
         {
-            int type = Fighters.IsEnemy(archer.Type) ? Fighters.Spear : Fighters.Arrow;
+            int type = Fighters.IsEnemy(archer.Type) || Fleets.Has(archer.Type) ? Fighters.Spear : Fighters.Arrow;
             if (walking.Appear(type, archer.At, default) is not { } missile) return;
             missile.Fine     = archer.Fine;
             missile.Company  = archer.Company;

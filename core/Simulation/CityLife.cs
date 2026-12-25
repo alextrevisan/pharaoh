@@ -63,6 +63,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Army _army;
         private readonly Combat _combat;
         private readonly Invasions _invasions;
+        private readonly Fleets _fleets;
         private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
@@ -110,6 +111,7 @@ namespace Pharaoh.Core.Simulation
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
             _invasions   = new Invasions(_scene, walking, _combat, _fires, difficulty);
+            _fleets      = new Fleets(_scene, walking, _combat, _invasions);
             _services    = new Services(_scene, walking, _fires);
             _desirability = new Desirability(_scene);
             _evolution   = new Evolution(_scene);
@@ -130,7 +132,8 @@ namespace Pharaoh.Core.Simulation
             _fishing     = new Fishing(_scene, walking, _industry);
             _docks       = new Docks(_scene, walking, _storage, _trade);
             _ratings     = new Ratings(_scene, _finance);
-            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _army, reasons);
+            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, reasons);
+            _fleets.Landed += _events.Disembark;
             _events.Announced += message => Announced?.Invoke(message);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
@@ -226,7 +229,8 @@ namespace Pharaoh.Core.Simulation
                 var before = figure.At;
                 switch (figure.Type)
                 {
-                    case var fighter when !Hunting.IsAnimal(fighter) && Combat.IsFighting(figure): _combat.Continue(figure); break;
+                    case var fleet when Fleets.Has(fleet): _fleets.Move(figure); break;
+                    case var fighter when !Hunting.IsAnimal(fighter) && fighter != Fishing.Boat && Combat.IsFighting(figure): _combat.Continue(figure); break;
                     case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
                     case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
