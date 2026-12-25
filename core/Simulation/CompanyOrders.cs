@@ -35,6 +35,10 @@ namespace Pharaoh.Core.Simulation
         public int Experience  => Company.Experience;
         public bool IsHome     => Company.Post == Company.Home;
         public bool IsCursed   => Company.IsCursed;
+        /// <summary>It fights far away for the kingdom.</summary>
+        public bool IsAway     => Company.IsAway;
+        /// <summary>It is one of those that go when the troops for the kingdom leave.</summary>
+        public bool IsChosen   { get => Company.IsChosen; set => _army.Choose(_number, value); }
         public Formation Formation => Company.Formation;
         public (int X, int Y) Place => Company.Post;
 

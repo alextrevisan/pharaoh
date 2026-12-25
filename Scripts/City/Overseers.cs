@@ -18,7 +18,7 @@ public abstract partial class OverseerReport : Control
 public partial class Overseers : Control
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
-	public const int Workers = 0, Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10;
+	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
 	private const int Menu = 4, Tips = 68, Politics = 52; // text sections
@@ -28,6 +28,8 @@ public partial class Overseers : Control
 	public event Action<int> Changed;
 	/// <summary>The player wants to see the map of the kingdom.</summary>
 	public event Action MapAsked;
+	/// <summary>The player wants to see a cell of the city.</summary>
+	public event Action<Vector2I> Visited;
 	/// <summary>The city paid for something.</summary>
 	public event Action Paid;
 
@@ -38,7 +40,7 @@ public partial class Overseers : Control
 	private CityLife _life;
 	private TextureButton[] _tabs;
 
-	public static bool IsReady(int overseer) => overseer is Workers or Political or Ratings or Commerce or Temples or Treasury;
+	public static bool IsReady(int overseer) => overseer is Workers or Military or Political or Ratings or Commerce or Temples or Treasury;
 
 	/// <summary>The missions that ask for no rating do not have its overseer, and trade may come with a lesson.</summary>
 	public static bool IsIn(int overseer, SavedCity city) => overseer == Commerce ? city.Permissions.CanTrade : overseer != Ratings
@@ -66,7 +68,7 @@ public partial class Overseers : Control
 		_tabs[overseer].SetPressedNoSignal(true);
 		GetNode<TextureRect>("%Icon").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + overseer}.png");
 		GetNode<Label>("%Title").Text = overseer == Political ? $"{GameText.Get(Politics, PoliticalFor, string.Empty).Trim()} {FamilyHome.FamilyName}"
-			: GameText.Get(Menu, overseer + 1, string.Empty);
+			: overseer == Military ? GameText.Get(MilitaryReport.Texts, 0, string.Empty) : GameText.Get(Menu, overseer + 1, string.Empty);
 		var place = GetNode("%Report");
 		foreach (var old in place.GetChildren()) old.QueueFree();
 		var report = Reports[overseer].Instantiate<OverseerReport>();
@@ -74,6 +76,7 @@ public partial class Overseers : Control
 		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		if (report is TemplesReport temples) temples.Paid += () => Paid?.Invoke();
 		if (report is PoliticalReport political) political.Paid += () => Paid?.Invoke();
+		if (report is MilitaryReport military) military.Visited += cell => Visited?.Invoke(cell);
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
 	}

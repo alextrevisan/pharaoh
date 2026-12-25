@@ -54,6 +54,14 @@ namespace Pharaoh.Core.Simulation
         public int MissileAlert { get => Get(94); set => Set(94, value); }
         public int ShotBy       { get => Get(96); set => Set(96, value); }
 
+        /// <summary>The player wants it to go where the kingdom needs troops.</summary>
+        public bool IsChosen    { get => Record[103] != 0; set => Record[103] = value ? (byte)1 : (byte)0; }
+        /// <summary>The number of the event that took it away from the city, or -1.</summary>
+        public int Battle       { get => Get(130); set => Set(130, value); }
+        public bool IsAway      => Battle >= 0;
+        /// <summary>What it is worth in a battle far away.</summary>
+        public int Strength     => Count * ((SoldierType == Army.Charioteer ? 200 : 100) + Experience) / 100;
+
         // Of an enemy.
         /// <summary>It came with an invasion, and it is not a herd.</summary>
         public bool IsArmy      => InUse && (IsOurs || Invasion != 0);

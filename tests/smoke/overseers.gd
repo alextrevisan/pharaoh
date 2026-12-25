@@ -49,7 +49,7 @@ func run() -> void:
 	check("the rate goes up", find.call("Expected").text.begins_with("10%"))
 	for i in 12: find.call("Lower").pressed.emit()
 	check("but not below zero", find.call("Expected").text.begins_with("0%"))
-	check("overseers with no report have no tab", window.get_node("%Tabs/Military").disabled)
+	check("overseers with no report have no tab", window.get_node("%Tabs/Learning").disabled)
 
 	window.get_node("%Tabs/Workers").pressed.emit()
 	await settle()
@@ -64,6 +64,13 @@ func run() -> void:
 	levels.get_child(0).pressed.emit()
 	await settle()
 	check("the sector has a priority", workers.get_node("%Sectors").get_child(3).get_node("Priority").text == "1" and not workers.has_node("PriorityDialog"))
+
+	window.get_node("%Tabs/Military").pressed.emit()
+	await settle()
+	var military: Control = window.get_node("%Report").get_child(-1)
+	check("a city with no forts has no companies", military.get_node("%None").visible and military.get_node("%Companies").get_child_count() == 0)
+	check("nobody needs its troops", military.get_node("%Service").text.begins_with("We have no requests") and not military.get_node("%Dispatch").visible)
+	check("no army is on the way", military.get_node("%Threat").text.begins_with("We have no reports"))
 
 	window.get_node("%Tabs/Political").pressed.emit()
 	await settle()

@@ -262,6 +262,30 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0, 0, 0, 1)
 
+[sub_resource type="StyleBoxTexture" id="frame"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+texture = ExtResource("button")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="frame_pressed"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+texture = ExtResource("button_pressed")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
@@ -318,6 +342,12 @@ HScrollBar/styles/grabber_highlight = SubResource("grabber")
 HScrollBar/styles/grabber_pressed = SubResource("grabber")
 HScrollBar/styles/scroll = SubResource("hscroll")
 HScrollBar/styles/scroll_focus = SubResource("hscroll")
+FrameButton/base_type = &"Button"
+FrameButton/styles/disabled = SubResource("frame")
+FrameButton/styles/hover = SubResource("frame_pressed")
+FrameButton/styles/hover_pressed = SubResource("frame_pressed")
+FrameButton/styles/normal = SubResource("frame")
+FrameButton/styles/pressed = SubResource("frame_pressed")
 IconButton/base_type = &"Button"
 IconButton/constants/h_separation = 8
 IconButton/styles/disabled = SubResource("empty")

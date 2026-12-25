@@ -124,6 +124,15 @@ namespace Pharaoh.Core.GameData
                 .Select(i => ((int)ReadUInt16LittleEndian(path.AsSpan(first + i * step)), (int)ReadUInt16LittleEndian(path.AsSpan(first + i * step + 2)))).ToArray();
         }
 
+        /// <summary>Months that troops take to the end of a route on the map of the kingdom.</summary>
+        internal int MonthsTo(int route)
+        {
+            const int size = 324, lengthAt = 308, kindAt = 320, usable = 322, perMonth = 400, unknown = 12;
+            if (route < 0 || (route + 1) * size > _file[KingdomPaths].Length) return unknown;
+            var path = _file[KingdomPaths].AsSpan(route * size, size);
+            return path[kindAt] == 0 || path[usable] == 0 ? unknown : Math.Max(1, path[0] * ReadInt32LittleEndian(path[lengthAt..]) / perMonth);
+        }
+
         /// <summary>Pays for a trade route. False if it is open already or the city does not trade.</summary>
         public bool Open(TradeCity city, SavedCity payer)
         {

@@ -1,0 +1,207 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/MilitaryReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://Ui/company_row.tscn" id="row"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/255.png" id="mark"]
+
+[node name="MilitaryReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Row = ExtResource("row")
+
+[node name="MoraleHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 250.0
+offset_top = 54.0
+offset_right = 330.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "MoraleHeader"
+
+[node name="CompanyHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 350.0
+offset_top = 39.0
+offset_right = 430.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "CompanyHeader"
+
+[node name="ExperienceHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 330.0
+offset_top = 54.0
+offset_right = 425.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "ExperienceHeader"
+
+[node name="GoHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 425.0
+offset_top = 39.0
+offset_right = 495.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "GoHeader"
+
+[node name="GoCompanyHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 425.0
+offset_top = 54.0
+offset_right = 495.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "GoCompanyHeader"
+
+[node name="ReturnHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 490.0
+offset_top = 39.0
+offset_right = 550.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "ReturnHeader"
+
+[node name="FortHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 490.0
+offset_top = 54.0
+offset_right = 550.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "FortHeader"
+
+[node name="Dispatch" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 544.0
+offset_top = 36.0
+offset_right = 619.0
+offset_bottom = 70.0
+focus_mode = 0
+theme_type_variation = &"FrameButton"
+
+[node name="KingdomHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 550.0
+offset_top = 39.0
+offset_right = 620.0
+offset_bottom = 59.0
+theme_type_variation = &"DarkLabel"
+text = "KingdomHeader"
+
+[node name="ServiceHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 550.0
+offset_top = 54.0
+offset_right = 620.0
+offset_bottom = 74.0
+theme_type_variation = &"DarkLabel"
+text = "ServiceHeader"
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 70.0
+offset_right = 608.0
+offset_bottom = 342.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Companies" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 77.0
+offset_right = 608.0
+offset_bottom = 341.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="None" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 64.0
+offset_top = 196.0
+offset_right = 560.0
+offset_bottom = 236.0
+theme_type_variation = &"WhiteLabel"
+text = "You have no companies"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SizeMark" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 50.0
+offset_top = 349.0
+offset_right = 60.0
+offset_bottom = 359.0
+mouse_filter = 2
+texture = ExtResource("mark")
+
+[node name="Size" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 76.0
+offset_top = 345.0
+offset_right = 410.0
+offset_bottom = 365.0
+theme_type_variation = &"DarkLabel"
+text = "Size"
+
+[node name="ThreatMark" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 369.0
+offset_right = 60.0
+offset_bottom = 379.0
+mouse_filter = 2
+texture = ExtResource("mark")
+
+[node name="Threat" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 365.0
+offset_right = 490.0
+offset_bottom = 385.0
+theme_type_variation = &"DarkLabel"
+text = "Threat"
+
+[node name="ServiceMark" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 389.0
+offset_right = 60.0
+offset_bottom = 399.0
+mouse_filter = 2
+texture = ExtResource("mark")
+
+[node name="Service" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 70.0
+offset_top = 385.0
+offset_right = 490.0
+offset_bottom = 405.0
+theme_type_variation = &"DarkLabel"
+text = "Service"

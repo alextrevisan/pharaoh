@@ -32,6 +32,8 @@ public partial class CityInterface : Control
 	public event Action<int> BuildingPicked;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
+	/// <summary>The player wants to see a cell of the city.</summary>
+	public event Action<Vector2I> Visited;
 
 	/// <summary>Panel picture for each building category.</summary>
 	[Export] public Texture2D[] Pictures { get; set; } = [];
@@ -382,6 +384,11 @@ public partial class CityInterface : Control
 		_dialogs.AddChild(window);
 		window.Changed += each => _lastOverseer = each;
 		window.Paid    += () => ShowFunds(_city.Funds);
+		window.Visited += cell =>
+		{
+			window.QueueFree();
+			Visited?.Invoke(cell);
+		};
 		window.MapAsked += () =>
 		{
 			window.QueueFree();

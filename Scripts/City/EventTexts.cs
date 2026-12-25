@@ -41,6 +41,7 @@ public static class EventTexts
 		["amount_granted"] = AmountOf(facts.Item, facts.Amount).ToString(),
 		["time_allotted"]  = facts.Months.ToString(),
 		["time_until_attack"] = facts.Months.ToString(),
+		["travel_time"]    = facts.Months.ToString(),
 		["a_foreign_army"] = GameText.Get(Nations, FirstArmyName + Enemy, string.Empty),
 		["city_name"]      = facts.City < 0 ? string.Empty : GameText.Get(CityNames, facts.City, string.Empty),
 	};

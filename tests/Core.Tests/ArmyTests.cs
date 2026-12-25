@@ -25,6 +25,7 @@ public class ArmyTests
         var file = SaveFile.Create();
         file.Mission = SaveFile.NoMission;
         BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[75], (short)-100);
         BitConverter.TryWriteBytes(file[37], -100);
         int border = (CityMap.GridSize - Size) / 2;
         for (int y = 0; y < Size; y++)
@@ -217,5 +218,134 @@ public class ArmyTests
         Assert.Equal(Forts.Most, _city.OwnCompanies().Select(company => company.Name).Distinct().Count());
         _construction.Undo();
         Assert.Equal(Forts.Most - 1, _city.OwnCompanies().Count());
+    }
+
+    // ---- Battles far away
+
+    private const int RouteToBattle = 3;
+
+    /// <summary>A fort with 16 archers, and a request for troops that starts next month and has a battle some months later.</summary>
+    private ScenarioEvent AskForTroops(int amount, int months, int monthsOfWay = 1)
+    {
+        var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        Build(Forts.Archers, 5, 20);
+        Pass(13 * StepsPerMonth, (recruiter, 10));
+        Assert.Equal(Company.Most, Soldiers().Length);
+
+        var path = _city.File[143].AsSpan(RouteToBattle * 324, 324);
+        (path[0], path[320], path[322]) = (5, 1, 1);
+        BitConverter.TryWriteBytes(path[308..], monthsOfWay * 80);
+
+        var added  = _city.Events.Add(-1)!.Value;
+        var record = _city.File[136].AsSpan(4 + added.Number * 124, 124);
+        int next   = (_city.CurrentYear - _city.Scenario.StartYear) * SavedCity.MonthsPerYear + _city.CurrentMonth + 1;
+        (record[2], record[3], record[96]) = ((byte)EventKind.Request, (byte)(next % 12), (byte)RequestKind.CityUnderAttack);
+        (record[97], record[98]) = (2, 1);
+        foreach (var (at, value) in new[] { (4, EventItems.Troops), (12, amount), (20, next / 12), (28, RouteToBattle), (36, -1), (38, -1), (44, months), (52, -1), (82, -1), (84, -1) })
+            BitConverter.TryWriteBytes(record[at..], (short)value);
+        return added;
+    }
+
+    [Theory]
+    [InlineData(1, 15)]  // almost all the strength was left over
+    [InlineData(8, 14)]  // half
+    [InlineData(16, 5)]  // just enough
+    public void ChosenCompaniesFightFarAwayAndComeBack(int asked, int survivors)
+    {
+        var news     = new List<string>();
+        var messages = new List<int>();
+        _life.Told      += each => news.Add(each.Text);
+        _life.Announced += messages.Add;
+        var request = AskForTroops(asked, months: 4);
+        Assert.False(_life.SendTroops());
+
+        Pass(StepsPerMonth);
+        Assert.Contains("egyptian_city_attacked_initial_announcement_C", news);
+        Assert.Equal(request.Number, Assert.Single(_life.Battles).Number);
+        Assert.False(_life.SendTroops()); // nobody was chosen
+
+        var company = Assert.Single(_life.Companies);
+        company.IsChosen = true;
+        Assert.True(_life.SendTroops());
+        Assert.True(company.IsAway);
+        Assert.False(company.Send(20, 20));
+
+        Pass(2 * StepsPerMonth);
+        Assert.All(Soldiers(), soldier => Assert.True(soldier.IsHidden));
+        Assert.Equal(TroopState.Away, request.Troops);
+
+        Pass(2 * StepsPerMonth);
+        Assert.Equal(TroopState.Winners, request.Troops);
+        Assert.Equal(survivors, Soldiers().Length);
+
+        Pass(2 * StepsPerMonth);
+        Assert.Equal(TroopState.Over, request.Troops);
+        Assert.Contains(287, messages);
+        Assert.False(company.IsAway);
+        Assert.All(Soldiers(), soldier => Assert.True(!soldier.IsHidden && soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
+        Assert.Empty(_life.Battles);
+    }
+
+    [Fact]
+    public void TooFewSoldiersDie()
+    {
+        var request = AskForTroops(40, months: 3);
+        Pass(StepsPerMonth);
+        var company = Assert.Single(_life.Companies);
+        company.IsChosen = true;
+        Assert.True(_life.SendTroops());
+
+        Pass(3 * StepsPerMonth);
+
+        Assert.Equal(TroopState.Over, request.Troops);
+        Assert.Empty(Soldiers());
+        Assert.Equal((false, false, 0), (company.IsAway, company.IsChosen, company.Count));
+    }
+
+    [Fact]
+    public void SethGivesTheVictory()
+    {
+        var request = AskForTroops(40, months: 3);
+        Pass(StepsPerMonth);
+        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.True(_life.SendTroops());
+        _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
+
+        Pass(3 * StepsPerMonth);
+
+        Assert.Equal(TroopState.Winners, request.Troops);
+        Assert.Equal((Company.Most, 0), (Soldiers().Length, _city.MonthsOf(DivineEffect.ProtectsSoldiers)));
+    }
+
+    [Fact]
+    public void ThoseWhoLeaveTooLateTurnBack()
+    {
+        var messages = new List<int>();
+        _life.Announced += messages.Add;
+        var request = AskForTroops(1, months: 8, monthsOfWay: 6);
+        Pass(6 * StepsPerMonth);
+        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.True(_life.SendTroops());
+
+        Pass(4 * StepsPerMonth);
+        Assert.Equal(TroopState.Latecomers, request.Troops);
+        Pass(4 * StepsPerMonth);
+
+        Assert.Equal(TroopState.Over, request.Troops);
+        Assert.Contains(288, messages);
+        Assert.Equal(Company.Most, Soldiers().Length);
+    }
+
+    [Fact]
+    public void IgnoredBattleIsRemindedTwiceAndRefused()
+    {
+        var news = new List<string>();
+        _life.Told += each => news.Add(each.Text);
+        var request = AskForTroops(1, months: 5);
+
+        Pass(7 * StepsPerMonth);
+
+        Assert.Equal(["egyptian_city_attacked_initial_announcement_C", "egyptian_city_attacked_first_reminder_C", "egyptian_city_attacked_last_reminder_C"], news);
+        Assert.Equal((TroopState.Over, false), (request.Troops, request.IsActive));
     }
 }

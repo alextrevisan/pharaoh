@@ -52,6 +52,7 @@ public partial class City : Node2D
 		_interface.Replay         += () => GameLauncher.Start(this, Request);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
+		_interface.Visited        += cell => _camera.MoveTo(_terrain.CenterOf(cell));
 
 		_camera.Moved += () =>
 		{

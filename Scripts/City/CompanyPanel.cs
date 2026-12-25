@@ -64,8 +64,8 @@ public partial class CompanyPanel : Control
 		Show("%Morale", $"{Text(MoraleLabel)}  {Text(FirstMorale + Math.Clamp(_company.Morale / PerMorale, 0, Morales - 1))}");
 		Show("%Experience", $"{Text(ExperienceLabel)}  {Text(FirstRank + Tier(_company.Experience, Ranks))}");
 		GetNode<Control>("%Orders").Visible = hasSoldiers;
-		GetNode<BaseButton>("%Move").Visible = hasSoldiers && !_company.IsCursed;
-		GetNode<BaseButton>("%Recall").Visible = hasSoldiers && !_company.IsHome;
+		GetNode<BaseButton>("%Move").Visible = hasSoldiers && !_company.IsCursed && !_company.IsAway;
+		GetNode<BaseButton>("%Recall").Visible = hasSoldiers && !_company.IsHome && !_company.IsAway;
 		int current = Orders.FirstOrDefault(each => each.Formation == Simplify(_company.Formation)).Line;
 		foreach (var (formation, _) in Orders)
 			GetNode<Button>($"%Orders/{formation}").SetPressedNoSignal(formation == Simplify(_company.Formation));

@@ -117,7 +117,7 @@ namespace Pharaoh.Core.Simulation
             _finance     = new Finance(_scene);
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
-            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, reasons);
+            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _army, reasons);
             _events.Announced += message => Announced?.Invoke(message);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
@@ -423,6 +423,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The company that has its fort, its standard or a soldier in the cell, or null.</summary>
         public CompanyOrders? CompanyAt(int x, int y) => _army.CompanyAt(x, y) is { } company ? new CompanyOrders(_city, _army, company) : null;
+
+        /// <summary>The companies of the city, for the military overseer.</summary>
+        public IReadOnlyList<CompanyOrders> Companies => _city.OwnCompanies().Select(company => new CompanyOrders(_city, _army, company.Id)).ToArray();
+
+        /// <summary>The battles far away that need troops of the city, or have them.</summary>
+        public IReadOnlyList<ScenarioEvent> Battles => _events.Battles.ToArray();
+        /// <summary>Sends the chosen companies to the battle that waits. False if there is nobody or nowhere to go.</summary>
+        public bool SendTroops() => _events.SendTroops();
+        public Threat Threat => _events.Threat;
 
         /// <summary>There are enemies in the city.</summary>
         public bool IsUnderAttack => _invasions.AreHere;

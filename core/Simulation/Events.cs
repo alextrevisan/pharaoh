@@ -9,6 +9,9 @@ namespace Pharaoh.Core.Simulation
     [Flags]
     public enum GiftAnswer { None = 0, Refuse = 1, Postpone = 2, Accept = 4 }
 
+    /// <summary>What the military overseer knows about armies, from the least to the worst.</summary>
+    public enum Threat { None, Coming, Here, Pharaoh }
+
     /// <summary>
     /// News of an event: the names of its title, text and reason in the file of phrases, with what each one mentions. The
     /// gifts also have what may be answered.
@@ -19,19 +22,21 @@ namespace Pharaoh.Core.Simulation
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
     /// what the others trade and of the standing in the kingdom. Once a month.
     /// </summary>
-    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, EventReasons? reasons)
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, Army army, EventReasons? reasons)
     {
         private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
         private const int LongestTravel = 4; // in months, of what is sent
         private const int CheapestBuyer = 2;
         private const int LongestChain = 8;
-        private const int Completed = 0, Refused = 1, TooLate = 2;
+        private const int Completed = 0, Refused = 1, TooLate = 2, Defeated = 3;
         private const int GiftCause = 51, GiftEffect = 35, FirstRequestCause = 8, FirstRequestEffect = 2;
         private const int LowestWages = 5, HighestWages = 45;
         private const int DaysOfStorm = 48;
         private const int LeastFloodChange = 3, MostFloodChange = 10, FloodChange = 10;
         private const int Desert = 2;
         private const int FloodedPit = 271, WaveOfCrime = 491; // messages
+        private const int WinnersAreBack = 287, LatecomersAreBack = 288; // messages
+        private const int UsualReminder = 6, MonthsTooFar = 2, AllDie = 100;
         private const int ArmyRecalled = 120, Forgiven = 15, FirstNotice = 1;
         // Months before an army arrives, with the bit that remembers it was told.
         private static readonly (int Months, int Bit, string? Text)[] Reminders =
@@ -70,7 +75,8 @@ namespace Pharaoh.Core.Simulation
             {
                 var each = List[i];
                 if (!each.IsActive) continue;
-                if (each.Kind == EventKind.Request && !IsForTroops(each)) Continue(each);
+                if (IsForTroops(each)) ContinueBattle(each);
+                else if (each.Kind == EventKind.Request) Continue(each);
                 else if (each.Kind == EventKind.Gift) ContinueGift(each);
             }
             Punish();
@@ -100,12 +106,16 @@ namespace Pharaoh.Core.Simulation
 
         private void Happen(ScenarioEvent each)
         {
-            // Nobody asks for troops yet, and armies come on their own.
-            if (each.Kind is EventKind.None or EventKind.Invasion or EventKind.Earthquake || IsForTroops(each)) return;
+            // Armies come on their own.
+            if (each.Kind is EventKind.None or EventKind.Invasion or EventKind.Earthquake) return;
 
             bool isOver = true;
             switch (each.Kind)
             {
+                case EventKind.Request when IsForTroops(each):
+                    CallTroops(each);
+                    isOver = false;
+                    break;
                 case EventKind.Request:
                     Ask(each);
                     isOver = false;
@@ -164,10 +174,10 @@ namespace Pharaoh.Core.Simulation
             if (isOver) Follow(each, each.OnCompleted);
         }
 
-        /// <summary>What happened is over, or happens again some years later.</summary>
+        /// <summary>What happened is over, or happens again some years later. The year of a request for troops is needed until its deadline.</summary>
         private void Settle(ScenarioEvent each)
         {
-            if (each.Trigger == EventTrigger.Recurring)
+            if (each.Trigger == EventTrigger.Recurring && !IsForTroops(each))
             {
                 int now = Now / SavedCity.MonthsPerYear;
                 each.RollYear(scene.Random);
@@ -330,6 +340,116 @@ namespace Pharaoh.Core.Simulation
         }
 
         private IEnumerable<Building> Yards() => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard);
+
+        // ---- Requests for troops
+
+        // Of the strength that was left over, in percent, and how many of the winners die.
+        private static readonly (int Below, int Losses)[] LossesOfWinners = [(10, 70), (25, 50), (50, 25), (75, 15), (100, 10), (int.MaxValue, 5)];
+
+        /// <summary>The requests for troops that the player knows about and are not over.</summary>
+        public IEnumerable<ScenarioEvent> Battles => List.All.Where(each => IsForTroops(each) && each is { IsActive: true, Troops: not TroopState.Over });
+
+        private void CallTroops(ScenarioEvent request)
+        {
+            (request.IsActive, request.Troops, request.MonthsLeft) = (true, TroopState.Waiting, request.Months);
+            Tell(request, "initial_announcement");
+        }
+
+        private int MonthsToDeadline(ScenarioEvent request) => request.Year * SavedCity.MonthsPerYear + request.Month + request.Months - Now;
+
+        /// <summary>What the player is told: there is some time to spare.</summary>
+        private int MonthsToSend(ScenarioEvent request) =>
+            Math.Max(1, MonthsToDeadline(request) - _city.Commerce.MonthsTo(request.Route) - request.FirstReminder + UsualReminder);
+
+        /// <summary>A month of a request for troops. The battle is on its last day, whenever they left.</summary>
+        private void ContinueBattle(ScenarioEvent request)
+        {
+            int left = MonthsToDeadline(request);
+            if (left <= 0 && request.Troops is TroopState.Waiting or TroopState.Away)
+            {
+                Decide(request);
+                return;
+            }
+            switch (request.Troops)
+            {
+                case TroopState.Waiting:
+                    int spare = left - _city.Commerce.MonthsTo(request.Route);
+                    if (spare == request.FirstReminder) Tell(request, "first_reminder");
+                    else if (spare == request.LastReminder) Tell(request, "last_reminder");
+                    break;
+                case TroopState.Away:
+                    request.MonthsLeft = Math.Max(1, request.MonthsLeft - 1);
+                    break;
+                case TroopState.Winners or TroopState.Latecomers:
+                    if (--request.MonthsLeft >= 1) break;
+                    Announced?.Invoke(request.Troops == TroopState.Winners ? WinnersAreBack : LatecomersAreBack);
+                    army.Return(request.Number);
+                    Close(request, request.Troops == TroopState.Winners ? Completed : TooLate);
+                    break;
+            }
+        }
+
+        private void Decide(ScenarioEvent request)
+        {
+            int way = _city.Commerce.MonthsTo(request.Route);
+            if (request.Troops == TroopState.Waiting) End(Refused, request.OnRefused);
+            else if (request.MonthsLeft > MonthsTooFar) TurnBack(TroopState.Latecomers, request.OnTooLate);
+            else if (Fight(request)) TurnBack(TroopState.Winners, request.OnCompleted);
+            else End(Defeated, request.OnDefeat);
+
+            void End(int outcome, int next)
+            {
+                Close(request, outcome);
+                Follow(request, next);
+            }
+
+            void TurnBack(TroopState state, int next)
+            {
+                (request.Troops, request.MonthsLeft) = (state, Math.Max(1, way - request.MonthsLeft));
+                Follow(request, next);
+            }
+        }
+
+        /// <summary>The troops against what was asked for. Seth may give them the victory.</summary>
+        private bool Fight(ScenarioEvent request)
+        {
+            int strength = army.StrengthAt(request.Number), spare = strength - request.Amount;
+            bool isBlessed = _city.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
+            if (isBlessed) _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
+            bool isWon = isBlessed || spare >= 0;
+            army.Lose(request.Number, isBlessed ? 0 : isWon ? LossesOfWinners.First(each => spare * 100 / Math.Max(1, strength) < each.Below).Losses : AllDie);
+            return isWon;
+        }
+
+        /// <summary>It keeps how it ended in the months left, which nothing else needs, to tell what it caused later.</summary>
+        private static void Close(ScenarioEvent request, int outcome) =>
+            (request.Troops, request.IsActive, request.MonthsLeft) = (TroopState.Over, false, -1 - outcome);
+
+        /// <summary>Sends the companies chosen by the player to the first battle that waits for them. False if there is nobody or nowhere to go.</summary>
+        public bool SendTroops()
+        {
+            foreach (var each in Battles.Where(each => each.Troops == TroopState.Waiting).Take(1).ToArray())
+            {
+                var request = each;
+                if (!army.Depart(request.Number)) return false;
+                (request.Troops, request.MonthsLeft) = (TroopState.Away, _city.Commerce.MonthsTo(request.Route));
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The worst that is known about armies on the way here or already in the city.</summary>
+        public Threat Threat
+        {
+            get
+            {
+                var here = _city.AllCompanies().Where(company => company is { IsArmy: true, IsOurs: false }).ToArray();
+                if (here.Any(company => List.Has(company.Event) && List[company.Event].Item == (int)ArmyKind.Pharaoh)) return Threat.Pharaoh;
+                if (here.Length > 0) return Threat.Here;
+                return List.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger is EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy
+                    && Now >= each.Year * SavedCity.MonthsPerYear + each.Month) ? Threat.Coming : Threat.None;
+            }
+        }
 
         // ---- Gifts
 
@@ -503,12 +623,14 @@ namespace Pharaoh.Core.Simulation
 
         // ---- News
 
-        private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, each.MonthsLeft, CityOf(each)?.Name ?? -1);
+        private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, IsForTroops(each) ? MonthsToSend(each) : each.MonthsLeft, CityOf(each)?.Name ?? -1);
 
         private static string SideOf(ScenarioEvent each) => each.IsFromPharaoh ? "_P" : "_C";
 
         private Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
         {
+            EventKind.Request when IsForTroops(each) => each.Request == RequestKind.CityUnderAttack
+                ? new Phrase("egyptian_city_attacked", SideOf(each), 0, 0) : new Phrase("distant_battle", SideOf(each), 4, 1),
             EventKind.Request      => RequestPhrase(each),
             EventKind.Invasion     => (ArmyKind)each.Item switch
             {
@@ -584,7 +706,7 @@ namespace Pharaoh.Core.Simulation
 
             string name = cause.Kind switch
             {
-                EventKind.Request => outcome switch { Completed => "comply_", TooLate => "too_late_", _ => "refuse_" },
+                EventKind.Request => outcome switch { Completed => "comply_", TooLate => "too_late_", Defeated => "lost_battle_", _ => "refuse_" },
                 EventKind.Gift    => outcome switch { Completed => "accepted_", TooLate => "forfeited_", _ => "refused_" },
                 _                 => "",
             };
@@ -592,8 +714,9 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The table has a line for each outcome of requests and gifts, in different orders.</summary>
-        private static int CauseRow(ScenarioEvent cause, Phrase phrase, int outcome) => phrase.Cause + cause.Kind switch
+        private int CauseRow(ScenarioEvent cause, Phrase phrase, int outcome) => phrase.Cause + cause.Kind switch
         {
+            EventKind.Request when IsForTroops(cause) => outcome switch { Completed => 0, Defeated => 1, TooLate => 2, _ => 3 },
             EventKind.Request => outcome switch { Completed => 0, TooLate => 1, _ => 2 },
             EventKind.Gift    => outcome switch { Refused => 0, TooLate => 1, _ => 2 },
             _                 => 0,
@@ -601,6 +724,8 @@ namespace Pharaoh.Core.Simulation
 
         private int OutcomeOf(ScenarioEvent cause, ScenarioEvent effect)
         {
+            if (IsForTroops(cause))
+                return cause.Troops switch { TroopState.Latecomers => TooLate, TroopState.Over => -1 - cause.MonthsLeft, _ => Completed };
             if (cause.Kind == EventKind.Request)
                 return cause.State == EventState.Failed ? Refused : cause.IsOverdue ? TooLate : Completed;
             // A gift does not keep how it ended, but each ending leads to its own event.

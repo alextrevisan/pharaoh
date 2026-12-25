@@ -36,7 +36,8 @@ public class EventsTests
         var yard = _yard;
         yard.Workers = 6;
         _events = new Events(scene, _storage, new Ratings(scene, new Finance(scene)), new Fires(scene, walking), new Flood(scene), new Crime(scene, walking, 2),
-            new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking), 2), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
+            new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking), 2),
+            new Army(scene, walking, new Combat(scene, walking, FigureModels.Default)), EventReasons.Parse(Row(8, 0) + Row(9, 1) + Row(10, 2)));
         _events.Told += _news.Add;
     }
 

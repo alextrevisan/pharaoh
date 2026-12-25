@@ -26,6 +26,9 @@ namespace Pharaoh.Core.GameData
     /// <summary>The numbers that the original saves.</summary>
     public enum EventState : byte { New, Asked, Overdue, Failed = 5, Received = 6, Sent = 8, SentLate = 9 }
 
+    /// <summary>What happens with a request for troops, with the numbers that the original saves.</summary>
+    public enum TroopState : byte { Waiting, Away = 5, Winners, Latecomers, Over }
+
     /// <summary>One of the events of the scenario, read and written directly in its saved game record.</summary>
     public readonly struct ScenarioEvent(byte[] records, int number)
     {
@@ -33,7 +36,7 @@ namespace Pharaoh.Core.GameData
         private const int NumberAt = 0, MonthAt = 3, ItemAt = 4, AmountAt = 12, YearAt = 20, RouteAt = 28, CompletedAt = 36, RefusedAt = 38,
             TriggerAt = 40, MonthsAt = 44, MonthsLeftAt = 46, StateAt = 48, OverdueAt = 49, ActiveAt = 50, ToldReadyAt = 51, ParentAt = 52,
             TooLateAt = 82, DefeatAt = 84, FromPharaohAt = 86, PathAt = 88, SubtypeAt = 96, ReasonsAt = 106,
-            AttackAt = 56, NoticesAt = 87;
+            AttackAt = 56, NoticesAt = 87, ReminderAt = 97;
 
         private Span<byte> Record => records.AsSpan(First + number * Size, Size);
 
@@ -74,6 +77,11 @@ namespace Pharaoh.Core.GameData
         public int MonthsLeft       { get => Get(MonthsLeftAt);            internal set => Set(MonthsLeftAt, value); }
         /// <summary>For gifts, one of <see cref="GiftState"/>.</summary>
         public EventState State     { get => (EventState)Record[StateAt];  internal set => Record[StateAt] = (byte)value; }
+        /// <summary>For requests of troops.</summary>
+        public TroopState Troops    { get => (TroopState)Record[StateAt];  internal set => Record[StateAt] = (byte)value; }
+        /// <summary>Months that the troops need to arrive before the deadline, on top of the way, when it is told again.</summary>
+        internal int FirstReminder  => Record[ReminderAt];
+        internal int LastReminder   => Record[ReminderAt + 1];
         public bool IsOverdue       { get => Record[OverdueAt] != 0;       internal set => Record[OverdueAt] = value ? (byte)1 : (byte)0; }
         public bool IsActive        { get => Record[ActiveAt] != 0;        internal set => Record[ActiveAt] = value ? (byte)1 : (byte)0; }
         /// <summary>The player already knows that there is enough to answer the request.</summary>

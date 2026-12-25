@@ -12,7 +12,8 @@ namespace Pharaoh.Core.Simulation
 
         // At rest and, on the way to the fort, back from somewhere else, as a recruit, and to and from the academy.
         private const FigureAction Resting = (FigureAction)8, Returning = (FigureAction)9, ToAcademy = (FigureAction)13,
-            ToFort = (FigureAction)22, FromAcademy = (FigureAction)23, ToStandard = (FigureAction)11, AtStandard = (FigureAction)12;
+            ToFort = (FigureAction)22, FromAcademy = (FigureAction)23, ToStandard = (FigureAction)11, AtStandard = (FigureAction)12,
+            Leaving = (FigureAction)15, ComingBack = (FigureAction)16, Away = (FigureAction)17;
 
         private const int NearbyReach = 6, FarReach = 20, StepsToTryAgain = 10;
         private const int Frightened = 20, MoraleChange = 5, MonthsAway = 3, HealedPerDay = 2;
@@ -173,7 +174,8 @@ namespace Pharaoh.Core.Simulation
                 MoveInField(soldier, company);
                 return;
             }
-            if (soldier.Action is not (Resting or Returning or ToAcademy or ToFort or FromAcademy)) return;
+            if (soldier.Action == Leaving) Leave(soldier);
+            if (soldier.Action is not (Resting or Returning or ComingBack or ToAcademy or ToFort or FromAcademy)) return;
 
             var place  = Formations.AtRest[soldier.PlaceInCompany % Formations.AtRest.Length];
             var spot   = (company.Home.X + place.X, company.Home.Y + place.Y);
@@ -273,7 +275,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The company of a fort, its ground, a soldier or a standard that is in the cell, or null.</summary>
         public int? CompanyAt(int x, int y)
         {
-            foreach (var figure in _city.FiguresAt(x, y))
+            foreach (var figure in _city.FiguresAt(x, y).Where(figure => !figure.IsHidden))
                 if ((IsSoldier(figure.Type) || figure.Type == Standard) && _city.Company(figure.Company).IsOurs) return figure.Company;
             var building = _city.Building(_city.BuildingAt(x, y));
             return building.InUse && building.Type is Forts.Fort or Forts.Ground && _city.Company(building.Company).IsOurs ? building.Company : null;
@@ -283,7 +285,7 @@ namespace Pharaoh.Core.Simulation
         public bool Send(int number, int x, int y)
         {
             var company = _city.Company(number);
-            if (!company.IsOurs || company.IsCursed || company.Count == 0 || company.Post == (x, y)) return false;
+            if (!company.IsOurs || company.IsCursed || company.IsAway || company.Count == 0 || company.Post == (x, y)) return false;
             if (!Paths.CanWalk(scene.Map, x, y) || Paths.Find(scene.Map, company.Post, (x, y)) == null) return Refuse(NoWay);
             if (company.Morale <= Frightened) return Refuse(TooFrightened);
             company.IsHome = company.IsStill = false;
@@ -296,7 +298,7 @@ namespace Pharaoh.Core.Simulation
         public bool Recall(int number)
         {
             var company = _city.Company(number);
-            if (!company.IsOurs || company.Post == company.Home) return false;
+            if (!company.IsOurs || company.IsAway || company.Post == company.Home) return false;
             if (Paths.Find(scene.Map, company.Post, company.Home) == null) return Refuse(NoWay);
             Place(company, company.Home);
             Order(company, Returning, isAtRest: true);
@@ -337,6 +339,75 @@ namespace Pharaoh.Core.Simulation
         {
             var company = _city.Company(number);
             if (company.IsOurs) company.Formation = formation;
+        }
+
+        // ---- In the service of the kingdom
+
+        /// <summary>The companies chosen by the player go to a battle far away. False if there are none.</summary>
+        public bool Depart(int battle)
+        {
+            var chosen = _city.OwnCompanies().Where(company => company is { IsChosen: true, IsAway: false, IsCursed: false, Count: > 0 }).ToArray();
+            foreach (var each in chosen)
+            {
+                var company = each;
+                Place(company, company.Home); // the standard stays
+                (company.Battle, company.Goal, company.IsHome) = (battle, _city.Scenario.Exit, false);
+                Order(company, Leaving, isAtRest: false);
+            }
+            return chosen.Length > 0;
+        }
+
+        /// <summary>Walks out of the city, and is not seen until the battle is over.</summary>
+        private void Leave(Figure soldier)
+        {
+            var exit = _city.Scenario.Exit;
+            if (soldier.At != exit && (soldier.RouteStep < soldier.RouteLength || !Walking.IsAtCrossing(soldier) || walking.Head(soldier, exit)))
+            {
+                Show(soldier, Advance(soldier));
+                return;
+            }
+            _city.ClearRoute(soldier);
+            (soldier.Action, soldier.IsHidden) = (Away, true);
+        }
+
+        public int StrengthAt(int battle) => CompaniesAt(battle).Sum(company => company.Strength);
+
+        private Company[] CompaniesAt(int battle) => _city.OwnCompanies().Where(company => company.Battle == battle).ToArray();
+
+        /// <summary>Part of each company, in percent, dies far away.</summary>
+        public void Lose(int battle, int percent)
+        {
+            foreach (var each in CompaniesAt(battle))
+            {
+                var company  = each;
+                var soldiers = Soldiers(company).Where(soldier => soldier.Action != Combat.Dying).ToArray();
+                int losses   = soldiers.Length * percent / 100;
+                foreach (var soldier in soldiers.Take(losses)) _city.DeleteFigure(soldier);
+                if (losses == soldiers.Length) (company.Battle, company.IsChosen, company.Goal) = (-1, false, company.Home);
+            }
+            Recount();
+        }
+
+        /// <summary>Those that are left come back to the city.</summary>
+        public void Return(int battle)
+        {
+            foreach (var each in CompaniesAt(battle))
+            {
+                var company = each;
+                (company.Battle, company.IsChosen, company.Goal) = (-1, false, company.Home);
+                foreach (var member in Soldiers(company).ToArray())
+                {
+                    var soldier = member;
+                    soldier.IsHidden = false;
+                }
+                Order(company, ComingBack, isAtRest: true);
+            }
+        }
+
+        public void Choose(int number, bool isChosen)
+        {
+            var company = _city.Company(number);
+            if (company is { IsOurs: true, IsAway: false }) company.IsChosen = isChosen;
         }
 
         /// <summary>Another month: those in the fort rest, and those away for too long miss it.</summary>
