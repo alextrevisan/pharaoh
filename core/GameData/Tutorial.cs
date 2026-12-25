@@ -7,8 +7,8 @@ namespace Pharaoh.Core.GameData
     /// </summary>
     public enum Lesson { Fire, Food, Water, Collapse, Gods, Entertainment, Health, Industry, Beautification = 9, Education = 11, Trade = 12, Monuments = 13 }
 
-    /// <summary>The numbers of the resources a city makes and of those it can buy.</summary>
-    internal sealed record CityResources(IReadOnlySet<int> Made, IReadOnlySet<int> Bought);
+    /// <summary>The numbers of the resources a city makes, and whether another one sells it now.</summary>
+    internal sealed record CityResources(IReadOnlySet<int> Made, Func<int, bool> IsSold);
 
     /// <summary>Which buildings the city may have, by its scenario and by the lessons already given.</summary>
     public sealed class Permissions
@@ -36,12 +36,13 @@ namespace Pharaoh.Core.GameData
         private readonly byte[]? _details;
         private readonly CityResources? _resources;
         private const int FirstWithBrickworks = 7;
-        private readonly bool _isBeforeBrickworks;
+        private const int WithoutJewelers = 5;
+        private readonly bool _isBeforeBrickworks, _isBeforeJewelers;
 
         internal Permissions(byte[] scenario, byte[] lessons, int mission = 0, byte[]? details = null,
             CityResources? resources = null) =>
-            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission, IsFifthMission, _isBeforeBrickworks) =
-            (scenario, lessons, details, resources, mission == 1, mission == 2, mission == 4, mission is >= 0 and < FirstWithBrickworks);
+            (_scenario, _lessons, _details, _resources, IsSecondMission, IsThirdMission, IsFifthMission, _isBeforeBrickworks, _isBeforeJewelers) =
+            (scenario, lessons, details, resources, mission == 1, mission == 2, mission == 4, mission is >= 0 and < FirstWithBrickworks, mission == WithoutJewelers);
 
         public bool IsSecondMission { get; }
         public bool IsThirdMission { get; }
@@ -120,7 +121,8 @@ namespace Pharaoh.Core.GameData
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
             : type == BuildingCatalog.Brickworks ? MakesBricks
             : type == BuildingCatalog.CattleRanch ? Makes(BuildingCatalog.ResourceOf(type))
-            : BuildingCatalog.MaterialOf(type) is { } material ? (FlagOf(type) is not { } own || Has(own)) && CanHave(material) && (type != BuildingCatalog.LampMaker || CanHave(BuildingCatalog.OtherSupplyOf(type)!.Value))
+            : type == BuildingCatalog.Jeweler && _isBeforeJewelers ? false
+            : FlagOf(type) == null && BuildingCatalog.MaterialOf(type) is { } material ? CanHave(material) && (type != BuildingCatalog.LampMaker || CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Potter)!.Value))
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
@@ -130,8 +132,8 @@ namespace Pharaoh.Core.GameData
         /// <summary>Everything, if there is no list of what the city makes.</summary>
         private bool Makes(int resource) => _resources == null || _resources.Made.Contains(resource);
 
-        /// <summary>The city makes it or may buy it.</summary>
-        private bool CanHave(int resource) => Makes(resource) || _resources!.Bought.Contains(resource);
+        /// <summary>The city makes it, or some city that trades sells it. Events may change that.</summary>
+        private bool CanHave(int resource) => Makes(resource) || _resources!.IsSold(resource);
 
         /// <summary>There is something to do with the straw that comes with the grain.</summary>
         internal bool UsesStraw => MakesBricks || Allows(BuildingCatalog.CattleRanch);

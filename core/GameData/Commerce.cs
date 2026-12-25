@@ -103,8 +103,8 @@ namespace Pharaoh.Core.GameData
         public void SetStockpiled(int resource, bool value) => Set(StockpiledAt + resource * 4, value ? 1 : 0);
 
         /// <summary>Some city that trades sells it, or buys it. It may be only among those with an open route.</summary>
-        public bool CanBuy(int resource, bool isOpen = false)  => Partners.Any(city => city.Sells(resource) && (city.IsOpen || !isOpen));
-        public bool CanSell(int resource, bool isOpen = false) => Partners.Any(city => city.Buys(resource) && (city.IsOpen || !isOpen));
+        public bool CanBuy(int resource, bool isOpen = false)  => Partners.Any(city => city.Sells(resource) && QuotaOf(city, resource) > 0 && (city.IsOpen || !isOpen));
+        public bool CanSell(int resource, bool isOpen = false) => Partners.Any(city => city.Buys(resource) && QuotaOf(city, resource) > 0 && (city.IsOpen || !isOpen));
 
         // The files number the images of the cities in one of two ways, this far from each other.
         private const int FirstCityImage = 13781, LastCityImage = 13840, OtherNumbering = 539;
@@ -222,11 +222,10 @@ namespace Pharaoh.Core.GameData
         {
             for (int resource = 1; resource < Resources; resource++)
             {
-                var others = Partners.Where(city => city.IsOpen && QuotaOf(city, resource) > 0);
                 bool isLost = OrderOf(resource) switch
                 {
-                    TradeOrder.Import or TradeOrder.ImportAsNeeded => !others.Any(city => city.Sells(resource)),
-                    TradeOrder.Export or TradeOrder.ExportSurplus  => !others.Any(city => city.Buys(resource)),
+                    TradeOrder.Import or TradeOrder.ImportAsNeeded => !CanBuy(resource, isOpen: true),
+                    TradeOrder.Export or TradeOrder.ExportSurplus  => !CanSell(resource, isOpen: true),
                     _                                              => false,
                 };
                 if (isLost) SetOrder(resource, TradeOrder.None);

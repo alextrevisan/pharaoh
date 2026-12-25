@@ -38,11 +38,24 @@ public class PermissionsTests
     {
         const int clay = 11, barley = 14, papyrusMaker = 113;
         var permissions = new Permissions(Scenario([6, 7]), new byte[26], mission: 3,
-            resources: new CityResources(new HashSet<int> { clay }, new HashSet<int> { barley }));
+            resources: new CityResources(new HashSet<int> { clay }, new HashSet<int> { barley }.Contains));
         Assert.True(permissions.Allows(BuildingCatalog.ClayPit) && permissions.Allows(BuildingCatalog.Potter));
         Assert.False(permissions.Allows(BuildingCatalog.BarleyFarm));
         Assert.True(permissions.Allows(BuildingCatalog.Brewery)); // the barley can be bought
         Assert.False(permissions.Allows(BuildingCatalog.GrainFarm) || permissions.Allows(papyrusMaker));
+    }
+
+    [Fact]
+    public void ServicesNeedOnlyThePermissionAndWorkshopsWhatIsForSaleNow()
+    {
+        const int gems = 18, wood = 20, mortuaryFlag = 22, chariotFlag = 42;
+        var sold = new HashSet<int>();
+        var permissions = new Permissions(Scenario([7, mortuaryFlag, chariotFlag]), new byte[26], mission: 8, resources: new CityResources(new HashSet<int>(), sold.Contains));
+        Assert.True(permissions.Allows(BuildingCatalog.Mortuary) && permissions.Allows(BuildingCatalog.ChariotMaker)); // with no linen and no wood
+        Assert.False(permissions.Allows(BuildingCatalog.SenetHouse) || permissions.Allows(BuildingCatalog.Jeweler));
+        sold.UnionWith([gems, wood]); // an event opens the route to a city that has them
+        Assert.True(permissions.Allows(BuildingCatalog.Jeweler));
+        Assert.False(new Permissions(Scenario([7]), new byte[26], mission: 5, resources: new CityResources(new HashSet<int> { gems }, sold.Contains)).Allows(BuildingCatalog.Jeweler));
     }
 
     [Fact]
@@ -89,7 +102,7 @@ public class PermissionsTests
     {
         const int reeds = 22;
         var permissions = new Permissions(Scenario([6, 7]), new byte[26], mission: 4,
-            resources: new CityResources(new HashSet<int> { reeds }, new HashSet<int>()));
+            resources: new CityResources(new HashSet<int> { reeds }, _ => false));
         Assert.False(BuildingMenu.IsOpen(Education, permissions.Allows) || permissions.Allows(BuildingCatalog.PapyrusMaker) || permissions.CanTrade);
         Assert.True(permissions.WillAllow(BuildingCatalog.ReedGatherer));
 

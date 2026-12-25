@@ -243,7 +243,7 @@ public class WoodAndBricksTests
     [InlineData(12, new[] { 1 }, new[] { 11 }, true)]
     public void BrickworksNeedClayAndGrainOrStraw(int mission, int[] made, int[] bought, bool isAllowed)
     {
-        var permissions = new Permissions(AllFlags(), new byte[26], mission, resources: new CityResources(made.ToHashSet(), bought.ToHashSet()));
+        var permissions = new Permissions(AllFlags(), new byte[26], mission, resources: new CityResources(made.ToHashSet(), bought.Contains));
         Assert.Equal(isAllowed, permissions.Allows(BuildingCatalog.Brickworks));
     }
 
@@ -287,7 +287,7 @@ public class WoodAndBricksTests
     [InlineData(new[] { 1 }, false, false)]
     public void RanchesNeedOnlyThePermissionForMeatAndMakeStrawUseful(int[] made, bool isAllowed, bool usesStraw)
     {
-        var permissions = new Permissions(AllFlags(), new byte[26], 16, resources: new CityResources(made.ToHashSet(), new HashSet<int>()));
+        var permissions = new Permissions(AllFlags(), new byte[26], 16, resources: new CityResources(made.ToHashSet(), _ => false));
         Assert.Equal((isAllowed, usesStraw), (permissions.Allows(BuildingCatalog.CattleRanch), permissions.UsesStraw));
     }
 }

@@ -1069,7 +1069,7 @@ public class CityLifeTests
     {
         const int bricks = 12, papyrus = 23;
         var (city, _, construction) = Village();
-        (city.File[50][0], city.File[50][2], city.File[50][42 + bricks]) = (1, (byte)CityKind.EgyptianTrading, 1);
+        MakeKnown(city, bricks);
         Place(construction, BuildingCatalog.StorageYard, 21, 12);
         var yard = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
         Assert.True(city.Accepts(yard, bricks));
@@ -1088,8 +1088,11 @@ public class CityLifeTests
         return (city, life, new Storage(new CityScene(city, CityModels, new Random(1))), yards[0], yards[1]);
     }
 
-    private static void MakeKnown(SavedCity city, int resource) =>
+    private static void MakeKnown(SavedCity city, int resource)
+    {
         (city.File[50][0], city.File[50][2], city.File[50][42 + resource]) = (1, (byte)CityKind.EgyptianTrading, 1);
+        city.File[114][resource * 4] = 25; // what it sells in a year
+    }
 
     [Fact]
     public void OrdersLimitWhatAYardTakes()

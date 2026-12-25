@@ -129,17 +129,16 @@ namespace Pharaoh.Core.GameData
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
         }
 
-        /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
-        private static CityResources? ResourcesOf(byte[] cities)
+        /// <summary>What the player's city makes and what the others sell, or null if it is not in the list of cities.</summary>
+        private CityResources? ResourcesOf(byte[] cities)
         {
             const int count = 200, kindAt = 24, end = 68, ours = 0, used = 1;
             int size = cities.Length / count; // the files of the missions have smaller items
             for (int at = 0; size >= end && at + size <= cities.Length; at += size)
                 if (cities[at] == used && cities[at + kindAt] == ours)
-                    return new CityResources(List(at + Commerce.MadeAt, Commerce.MostMade), List(at + Commerce.BoughtAt, Commerce.MostBought));
+                    return new CityResources(cities[(at + Commerce.MadeAt)..(at + Commerce.MadeAt + Commerce.MostMade)].Where(resource => resource != 0)
+                        .Select(resource => (int)resource).ToHashSet(), resource => Commerce.CanBuy(resource));
             return null;
-
-            HashSet<int> List(int from, int most) => cities[from..(from + most)].Where(resource => resource != 0).Select(resource => (int)resource).ToHashSet();
         }
 
         public int Funds
