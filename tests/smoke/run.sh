@@ -32,7 +32,10 @@ status=0
 for log in "$tmp"/*.log; do
 	echo "== $(basename "$log" .log)"
 	grep -E '^(ok|FAIL)|ERROR|Exception' "$log"
-	grep -qE '^FAIL|ERROR|Exception' "$log" && status=1
+	if grep -qE '^FAIL|ERROR|Exception' "$log"; then
+		status=1
+		grep -A25 -E '^FAIL|ERROR|Exception' "$log" | sed 's/^/   | /' # with the whole stack
+	fi
 	grep -qE '^ok' "$log" && grep -qx 'exit 0' "$log" || status=1
 done
 exit $status
