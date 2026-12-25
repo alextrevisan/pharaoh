@@ -6,6 +6,7 @@ using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
@@ -70,7 +71,11 @@ public partial class MessageWindow : Control
 			(small.OffsetLeft, small.OffsetTop, small.OffsetRight, small.OffsetBottom);
 	}
 
-	public override void _Ready() => GetNode<BaseButton>("%Close").Pressed += QueueFree;
+	public override void _Ready()
+	{
+		GetNode<BaseButton>("%Close").Pressed += QueueFree;
+		GemScrollBar.Cover(GetNode<RichTextLabel>("%Text").GetVScrollBar());
+	}
 
 	public override void _Input(InputEvent @event)
 	{

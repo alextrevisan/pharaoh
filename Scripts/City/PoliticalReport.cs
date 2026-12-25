@@ -16,6 +16,8 @@ public partial class PoliticalReport : OverseerReport
 	private SavedCity _city;
 	private CityLife _life;
 
+	public override void _Ready() => GemScrollBar.Cover(GetNode<ScrollContainer>("Scroll").GetVScrollBar());
+
 	public override void Show(SavedCity city, CityLife life)
 	{
 		(_city, _life) = (city, life);

@@ -4,6 +4,7 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
@@ -20,6 +21,8 @@ public partial class CommerceReport : OverseerReport
 
 	private SavedCity _city;
 	private CityLife _life;
+
+	public override void _Ready() => GemScrollBar.Cover(GetNode<ScrollContainer>("Scroll").GetVScrollBar());
 
 	public override void Show(SavedCity city, CityLife life)
 	{
