@@ -14,8 +14,8 @@ namespace Pharaoh.VFS;
 [GlobalClass]
 public partial class VFSResourceLoader : ResourceFormatLoader
 {
-	// A resource that no scene uses any more stays in the cache of Godot until the garbage collector gets to it, and a
-	// scene that asks for it meanwhile finds a dead one ("Handle is not initialized"). So the few of the screens stay.
+	// A precaution against "Handle is not initialized", which sometimes appears when a scene opens. A resource collected
+	// while still in the cache of Godot could explain it, but that was not proven: the error comes and goes by itself.
 	private static readonly ConcurrentDictionary<string, Resource> Kept = new();
 
 	private static bool IsVfs(string path) => path.StartsWith(VfsPath.Scheme);
