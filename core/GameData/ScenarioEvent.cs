@@ -13,6 +13,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>When an event happens. The copies are of events that only happen because of others.</summary>
+    [Flags]
     public enum EventTrigger { Once, OnlyByEvent, Recurring, Spent = 4, RequestCopy = 8, Copy = 12, KingdomFavor = 16 }
 
     /// <summary>What the messages that change nothing are about.</summary>
@@ -31,7 +32,8 @@ namespace Pharaoh.Core.GameData
         internal const int Size = 124, First = 4, Most = 150;
         private const int NumberAt = 0, MonthAt = 3, ItemAt = 4, AmountAt = 12, YearAt = 20, RouteAt = 28, CompletedAt = 36, RefusedAt = 38,
             TriggerAt = 40, MonthsAt = 44, MonthsLeftAt = 46, StateAt = 48, OverdueAt = 49, ActiveAt = 50, ToldReadyAt = 51, ParentAt = 52,
-            TooLateAt = 82, DefeatAt = 84, FromPharaohAt = 86, PathAt = 88, SubtypeAt = 96, ReasonsAt = 106;
+            TooLateAt = 82, DefeatAt = 84, FromPharaohAt = 86, PathAt = 88, SubtypeAt = 96, ReasonsAt = 106,
+            AttackAt = 56, NoticesAt = 87;
 
         private Span<byte> Record => records.AsSpan(First + number * Size, Size);
 
@@ -47,6 +49,11 @@ namespace Pharaoh.Core.GameData
         public CityChange Change  => (CityChange)Record[SubtypeAt];
         public MessageKind Message => (MessageKind)Record[SubtypeAt];
         public RequestKind Request => (RequestKind)Record[SubtypeAt];
+
+        /// <summary>What an army goes for.</summary>
+        internal int AttackKind    => Get(AttackAt);
+        /// <summary>The army was already announced so many months ahead, a bit for each notice.</summary>
+        internal int Notices       { get => Record[NoticesAt]; set => Record[NoticesAt] = (byte)value; }
 
         public int OnCompleted => Get(CompletedAt);
         public int OnRefused   => Get(RefusedAt);
@@ -112,6 +119,9 @@ namespace Pharaoh.Core.GameData
         private int Get(int at) => ReadInt16LittleEndian(Record[at..]);
         private void Set(int at, int value) => WriteInt16LittleEndian(Record[at..], (short)value);
     }
+
+    /// <summary>Whose army attacks the city.</summary>
+    public enum ArmyKind { Foreign = 1, Pharaoh, Egyptian, Bedouin }
 
     /// <summary>What happened to a gift, with the numbers that the original saves.</summary>
     public enum GiftState : byte { New, Offered, OfferAgain, OfferedAgain, OfferLast, OfferedLast, Accepted, Refused, TooLate, Done }

@@ -26,7 +26,7 @@ public partial class CityFigures : Node2D
 		var gone = _sprites.Keys.ToHashSet();
 		foreach (var figure in figures)
 		{
-			if ((figure.Standard is { } parts ? Find(parts.Pole, PharaohFiles.General) : Find(figure.Image)) is not { } image) continue;
+			if ((figure.Standard is { } parts ? Find(parts.Pole, PharaohFiles.General) : Find(figure.Image, $"Data/{figure.Archive}.sg3")) is not { } image) continue;
 			gone.Remove(figure.Id);
 			if (!_sprites.TryGetValue(figure.Id, out var sprite))
 			{

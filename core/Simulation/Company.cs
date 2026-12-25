@@ -7,8 +7,10 @@ namespace Pharaoh.Core.Simulation
     internal readonly struct Company(byte[] records, int id)
     {
         public const int RecordSize = 144, Most = 16;
+        /// <summary>The records before this one are for the forts.</summary>
+        public const int FirstEnemy = 10;
 
-        private const int FirstSoldier = 8;
+        private const int SoldiersAt = 8;
 
         /// <summary>From 1.</summary>
         public int Id => id;
@@ -24,6 +26,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Type of figure of its soldiers.</summary>
         public int SoldierType => Get(4);
         public int Fort       => Get(6);
+        /// <summary>The one that leads it, or zero.</summary>
+        public int FirstSoldier => Get(SoldiersAt);
         public int Count      { get => Record[40]; private set => Record[40] = (byte)value; }
         /// <summary>The north corner of the ground where it rests.</summary>
         public (int X, int Y) Home => (Get(54), Get(56));
@@ -34,8 +38,57 @@ namespace Pharaoh.Core.Simulation
         /// <summary>From 0 to 100.</summary>
         public int Experience { get => Get(122); set => Set(122, value); }
 
-        /// <summary>From 0 to 100.</summary>
-        public int Morale     => Get(44);
+        public Formation Formation { get => (Formation)Get(42); set => Set(42, (int)value); }
+        /// <summary>From 0 to the most it may have.</summary>
+        public int Morale     { get => Get(44); set => Set(44, Math.Clamp(value, 0, MostMorale)); }
+        /// <summary>The way it faces in formation.</summary>
+        public int Side       { get => Record[113]; set => Record[113] = (byte)value; }
+        /// <summary>Where it stands now.</summary>
+        public (int X, int Y) Post { get => (Get(46), Get(48)); set => (_, _) = (Set(46, value.X), Set(48, value.Y)); }
+        /// <summary>Where it was told to go.</summary>
+        public (int X, int Y) Goal { get => (Get(50), Get(52)); set => (_, _) = (Set(50, value.X), Set(52, value.Y)); }
+
+        // How long it holds back after a fight, after shooting and after being shot at, and by whom.
+        public int FightHalt    { get => Get(80); set => Set(80, value); }
+        public int MissileHalt  { get => Get(92); set => Set(92, value); }
+        public int MissileAlert { get => Get(94); set => Set(94, value); }
+        public int ShotBy       { get => Get(96); set => Set(96, value); }
+
+        // Of an enemy.
+        /// <summary>It came with an invasion, and it is not a herd.</summary>
+        public bool IsArmy      => InUse && (IsOurs || Invasion != 0);
+        public int Age          { get => Get(78); set => Set(78, value); }
+        public int TargetBuilding { get => Get(62); set => Set(62, value); }
+        public int AttackKind   { get => Get(68); set => Set(68, value); }
+        /// <summary>The number of the event that brought it.</summary>
+        public int Event        { get => Get(120); set => Set(120, value); }
+        /// <summary>The same for all the companies that came together.</summary>
+        public int Invasion     { get => Get(136); set => Set(136, value); }
+        /// <summary>Its place among those that came together, from 0.</summary>
+        public int Wave         { get => Record[88]; set => Record[88] = (byte)value; }
+        /// <summary>Times it found nothing to attack. After many, it leaves.</summary>
+        public int Lost         { get => Record[104]; set => Record[104] = (byte)value; }
+        public bool IsFleeing   { get => Record[102] != 0; set => Record[102] = value ? (byte)1 : (byte)0; }
+
+        private int MostMorale => IsOurs ? SoldierType == Army.Charioteer ? 80 + Veterans : 60 + Veterans : SoldierType == Fighters.Bedouin || Fighters.IsEnemy(SoldierType) ? 80 : 100;
+        private int Veterans   => Experience != 0 ? 20 : 0;
+
+        /// <summary>A company of an army that attacks the city.</summary>
+        public void Attack(int type, (int X, int Y) from, int side, int attackKind, int number, int invasion, int wave)
+        {
+            Record.Clear();
+            Record[0] = 1;
+            Record[2]  = (byte)(id - FirstEnemy);
+            Record[41] = Most;
+            Set(4, type);
+            Set(44, 100);
+            Formation = type == Fighters.Bedouin ? Formation.Horde : side % 4 == 0 ? Formation.Column : Formation.Row;
+            Side      = side;
+            Set(54, from.X);
+            Set(56, from.Y);
+            (Post, Goal)  = (from, from);
+            (AttackKind, Event, Invasion, Wave) = (attackKind, number, invasion, wave);
+        }
         /// <summary>Seth keeps new soldiers away.</summary>
         public bool IsCursed  => Get(100) != 0;
         /// <summary>Its standard does not wave.</summary>
@@ -63,10 +116,13 @@ namespace Pharaoh.Core.Simulation
 
         public void Delete() => Record.Clear();
 
+        /// <summary>From 0 to 100, for all its soldiers together.</summary>
+        public int Health => Get(76) <= 0 ? 0 : 100 - Math.Min(100, Get(74) * 100 / Get(76));
+
         /// <summary>Forgets who the soldiers are, to count them again.</summary>
         public void Dismiss()
         {
-            Record.Slice(FirstSoldier, Most * 2).Clear();
+            Record.Slice(SoldiersAt, Most * 2).Clear();
             Count = 0;
             IsHome = true;
             Set(74, 0);
@@ -78,7 +134,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (Count >= Most) return;
             soldier.PlaceInCompany = Count;
-            Set(FirstSoldier + 2 * Count, soldier.Id);
+            Set(SoldiersAt + 2 * Count, soldier.Id);
             Count++;
             Set(74, Get(74) + soldier.Damage);
             Set(76, Get(76) + strength);
@@ -86,7 +142,11 @@ namespace Pharaoh.Core.Simulation
         }
 
         private int Get(int at) => ReadInt16LittleEndian(Record[at..]);
-        private void Set(int at, int value) => WriteInt16LittleEndian(Record[at..], (short)value);
+        private int Set(int at, int value)
+        {
+            WriteInt16LittleEndian(Record[at..], (short)value);
+            return value;
+        }
     }
 
     /// <summary>What a company asks the recruiter for. The higher, the sooner it is answered.</summary>

@@ -451,12 +451,14 @@ namespace Pharaoh.Core.GameData
         internal Company Company(int id) => new(File[Companies], id);
 
         /// <summary>Those of the forts of the city.</summary>
-        internal IEnumerable<Company> OwnCompanies() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
-            : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.IsOurs);
+        internal IEnumerable<Company> OwnCompanies() => AllCompanies().Where(company => company.IsOurs);
+
+        internal IEnumerable<Company> AllCompanies() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
+            : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.InUse);
 
         /// <summary>A free record, or null if there is no room for another.</summary>
-        internal Company? NewCompany() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
-            : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
+        internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
+            : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
 
         internal void CountCompanies()
         {

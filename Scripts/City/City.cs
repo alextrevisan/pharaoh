@@ -30,6 +30,7 @@ public partial class City : Node2D
 	private BuildingModels _models;
 	private CityLife _life;
 	private CityFigures _figures;
+	private CompanyOrders _company; // the one that waits for orders
 	private CityAnimations _animations;
 
 	public override void _Ready()
@@ -127,11 +128,13 @@ public partial class City : Node2D
 	private void SetUpLife()
 	{
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
-			difficulty: SettingsManager.Instance.Difficulty, taxes: TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(SettingsManager.Instance.Difficulty))));
+			difficulty: SettingsManager.Instance.Difficulty, taxes: TaxTolerance.Parse(GameFolder.ReadText(TaxTolerance.FileFor(SettingsManager.Instance.Difficulty))),
+			figures: FigureModels.Parse(GameFolder.ReadText(FigureModels.FileFor(SettingsManager.Instance.Difficulty))));
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_interface.Report(Game, _life);
+		EventTexts.Enemy = Game.Scenario.Enemy;
 		_life.Taught += lesson =>
 		{
 			Offer();
@@ -216,6 +219,28 @@ public partial class City : Node2D
 		};
 	}
 
+	/// <summary>The left button picks a company, and then sends it where the next click is.</summary>
+	private bool Command(Vector2 position)
+	{
+		var cell = _terrain.CellUnder(position);
+		if (_interface.Category >= 0 || !Map.Contains(cell.X, cell.Y)) return false;
+		if (_company is { Exists: true } chosen)
+		{
+			chosen.Send(cell.X, cell.Y);
+			Choose(null);
+			return true;
+		}
+		if (_life.CompanyAt(cell.X, cell.Y) is not { Count: > 0 } company) return false;
+		Choose(company);
+		return true;
+	}
+
+	private void Choose(CompanyOrders company)
+	{
+		_company = company;
+		_interface.ShowCompany(company);
+	}
+
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		if (Map == null || _interface.HasDialog) return;
@@ -223,16 +248,29 @@ public partial class City : Node2D
 		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
-			if (_interface.Category >= 0) _interface.Select(-1);
+			if (_company != null) Choose(null);
+			else if (_interface.Category >= 0) _interface.Select(-1);
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
-				_interface.Inform(_life.ReportOn(cell.X, cell.Y), Views(), _life.InstructionsAt(cell.X, cell.Y));
+				Inform(cell);
+		}
+		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press)
+		{
+			if (Command(press.Position)) GetViewport().SetInputAsHandled();
 		}
 		else if (@event.IsActionPressed("ui_cancel"))
 		{
 			if (_builder.Cancel()) return;
-			if (_interface.Category >= 0) _interface.Select(-1);
+			if (_company != null) Choose(null);
+			else if (_interface.Category >= 0) _interface.Select(-1);
 			else Leave();
 		}
+	}
+
+	/// <summary>Forts show their company, and everything else has a report.</summary>
+	private void Inform(Vector2I cell)
+	{
+		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome)) _interface.Inform(company, () => Choose(company));
+		else _interface.Inform(_life.ReportOn(cell.X, cell.Y), Views(), _life.InstructionsAt(cell.X, cell.Y));
 	}
 
 	private void Win()

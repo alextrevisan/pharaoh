@@ -31,7 +31,7 @@ namespace Pharaoh.Core.Simulation
         public static void Animate(Figure figure, int firstImage, int frames = Frames)
         {
             figure.Frame = (byte)((figure.Frame + 1) % frames);
-            figure.Image = firstImage + figure.Direction + Paths.Directions.Length * figure.Frame;
+            figure.Image = firstImage + figure.Facing + Paths.Directions.Length * figure.Frame;
         }
 
         /// <summary>Traces the way there. False, staying put, if there is none.</summary>
@@ -41,6 +41,23 @@ namespace Pharaoh.Core.Simulation
             if (Paths.Find(_map, figure.At, to, onRoads) is not { } path || !_city.SetRoute(figure, path)) return false;
             figure.Progress = Figure.CellLength;
             return true;
+        }
+
+        /// <summary>Starts a way already traced. False if it is too long.</summary>
+        public bool Follow(Figure figure, (int X, int Y) to, byte[] way)
+        {
+            figure.Destination = to;
+            if (!_city.SetRoute(figure, way)) return false;
+            figure.Progress = Figure.CellLength;
+            return true;
+        }
+
+        /// <summary>The cell that a figure in the middle of another is about to enter, and the way it is, or null.</summary>
+        public ((int X, int Y) At, int Side)? NextCell(Figure figure)
+        {
+            if (!IsAtCrossing(figure) || figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return null;
+            int side = _city.RouteDirection(figure) % Paths.Directions.Length;
+            return ((figure.At.X + Paths.Directions[side].X, figure.At.Y + Paths.Directions[side].Y), side);
         }
 
         /// <summary>Walks along the traced path. False when it ends.</summary>

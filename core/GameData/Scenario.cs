@@ -15,6 +15,7 @@ namespace Pharaoh.Core.GameData
         private const int GodCount      = 5;
         private const int SubtitleSize  = 64;
         private const int MonumentCount = 3;
+        private const int InvasionPointCount = 16;
 
         private static readonly int[] DifficultyLimits = [100, 200, 400, 600, 900, 1300, 1700, 2100, 2500];
 
@@ -50,6 +51,10 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
+        /// <summary>The nation of the foreign armies.</summary>
+        public int Enemy { get; private init; }
+        /// <summary>Where armies arrive by land, and then by sea. Negative if there is no such point.</summary>
+        public (int X, int Y)[] InvasionPoints { get; private init; } = [];
         /// <summary>Percentage a year on the debt of the city.</summary>
         public int InterestRate { get; private init; }
         /// <summary>From 0 (trivial) to 9 (practically impossible).</summary>
@@ -86,6 +91,8 @@ namespace Pharaoh.Core.GameData
                 SurvivalYears  = Goal(892, Int(888) != 0),
                 Population     = Goal(900, Int(896) != 0),
                 Monuments      = Enumerable.Range(0, MonumentCount).Select(i => Short(1288 + i * 2)).Where(id => id != 0).ToArray(),
+                Enemy          = Short(36),
+                InvasionPoints = Enumerable.Range(0, InvasionPointCount).Select(i => (Short(744 + i * 2), Short(776 + i * 2))).ToArray(),
                 MilitaryActivity = Tier(ScenarioEvents.CountInvasions(events), 0, 2, 4, 10),
             };
 

@@ -1,0 +1,251 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+
+namespace Core.Tests;
+
+public class InvasionTests
+{
+    private const int Size = 40, Road = 1022, Sand = 321, Event = 0;
+    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+
+    private static readonly BuildingModels Models = BuildingModels.Parse(
+        "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n");
+
+    private readonly SavedCity _city;
+    private readonly CityLife _life;
+    private readonly Construction _construction;
+    private readonly List<EventNews> _news = [];
+    private readonly List<int> _warnings = [];
+    private readonly List<int> _messages = [];
+
+    /// <summary>An empty city with a road along row 10, where armies arrive at the end of it.</summary>
+    public InvasionTests()
+    {
+        var file = SaveFile.Create();
+        file.Mission = SaveFile.NoMission;
+        BitConverter.TryWriteBytes(file[75].AsSpan(44), Size);
+        BitConverter.TryWriteBytes(file[75], (short)-100);
+        BitConverter.TryWriteBytes(file[37], -100);
+        for (int point = 0; point < 16; point++)
+        {
+            BitConverter.TryWriteBytes(file[75].AsSpan(744 + point * 2), (short)(point == 0 ? 38 : -1));
+            BitConverter.TryWriteBytes(file[75].AsSpan(776 + point * 2), (short)(point == 0 ? 10 : -1));
+        }
+        BitConverter.TryWriteBytes(file[75].AsSpan(912), (short)39);
+        BitConverter.TryWriteBytes(file[75].AsSpan(914), (short)10);
+        int border = (CityMap.GridSize - Size) / 2;
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                int cell = (y + border) * CityMap.GridSize + x + border;
+                BitConverter.TryWriteBytes(file[7].AsSpan(cell * 4), 14253 + (y == 10 ? Road : Sand));
+                file[8][cell] = CityMap.SingleCell;
+                BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
+            }
+        _city = SavedCity.From(file)!;
+        _city.Funds   = 30000;
+        _city.Kingdom = 50;
+        _life = new CityLife(_city, Models, seed: 1);
+        _life.Told      += _news.Add;
+        _life.Warned    += _warnings.Add;
+        _life.Announced += _messages.Add;
+        _construction = new Construction(_city.Map, Models, _city);
+        _construction.Settled += _life.OnBuilt;
+    }
+
+    private int Plan(ArmyKind army, int amount, int months, EventTrigger trigger = EventTrigger.Once)
+    {
+        var each = _city.Events.Add(-1)!.Value;
+        var record = _city.File[136].AsSpan(4 + each.Number * 124, 124);
+        record.Clear();
+        record[2] = (byte)EventKind.Invasion;
+        record[3] = 1; // in the second month
+        BitConverter.TryWriteBytes(record[4..], (short)army);
+        BitConverter.TryWriteBytes(record[12..], (short)amount);
+        foreach (int at in new[] { 6, 8, 10, 14, 16, 18, 22, 24, 26, 30, 32, 34 }) BitConverter.TryWriteBytes(record[at..], (short)-1);
+        BitConverter.TryWriteBytes(record[36..], (short)-1);
+        BitConverter.TryWriteBytes(record[40..], (int)trigger);
+        BitConverter.TryWriteBytes(record[44..], (short)months);
+        BitConverter.TryWriteBytes(record[52..], (short)-1);
+        BitConverter.TryWriteBytes(record[56..], (short)2); // the best buildings
+        return each.Number;
+    }
+
+    private Building Add(int type, int x, int y, int size)
+    {
+        var building = _city.NewBuilding()!.Value;
+        building.Create(type, x, y, size, _city.Map);
+        for (int i = 0; i < size * size; i++)
+        {
+            var at = (X: x + i % size, Y: y + i / size);
+            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.Map.SetCell(at.X, at.Y, _city.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
+        }
+        return building;
+    }
+
+    private void Pass(int steps)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            foreach (var each in _city.Buildings())
+            {
+                var building = each;
+                (building.FireRisk, building.DamageRisk) = (0, 0);
+            }
+            _life.Advance();
+        }
+    }
+
+    private Figure[] Enemies() => _city.Figures().Where(f => Fighters.IsEnemy(f.Type)).ToArray();
+
+    /// <summary>A fort at (5, 20) with all its soldiers in it.</summary>
+    private CompanyOrders Garrison(int fort, int soldier)
+    {
+        _construction.Preview(BuildTool.For(BuildingCatalog.Find(fort)!), (5, 20), (5, 20));
+        Assert.Equal(BuildResult.Done, _construction.Commit());
+        var company = _city.OwnCompanies().Last();
+        for (int i = 0; i < Company.Most; i++)
+        {
+            var figure = _city.NewFigure()!.Value;
+            var at     = (8 + i % 4, 19 + i / 4);
+            (figure.Type, figure.Company, figure.IsAtRest, figure.Action) = (soldier, company.Id, true, (FigureAction)9);
+            _city.MoveFigure(figure, at);
+            figure.Fine     = (at.Item1 * Figure.CellLength, at.Item2 * Figure.CellLength);
+            figure.Progress = Figure.CellLength;
+        }
+        Pass(2 * SavedCity.StepsPerDay);
+        return _life.CompanyAt(6, 21)!;
+    }
+
+    [Fact]
+    public void ArmyIsAnnouncedAndThenArrives()
+    {
+        Plan(ArmyKind.Bedouin, 20, 7);
+
+        Pass(StepsPerMonth);
+        Assert.Equal(["bedouin_attacks_you_initial_announcement"], _news.Select(news => news.Text));
+        Assert.Equal(7, _news[0].Facts.Months);
+        Pass(6 * StepsPerMonth);
+        Assert.Equal(["bedouin_attacks_you_6month_warning", "bedouin_attacks_you_1month_warning"], _news.Skip(1).Select(news => news.Text));
+        Assert.Empty(Enemies());
+        Assert.False(_life.IsUnderAttack);
+
+        Pass(StepsPerMonth);
+        Assert.Equal("bedouin_attacks_you_city_attacked_alert", _news[^1].Text);
+        Assert.Equal(16, Enemies().Length); // 80% on the normal level
+        Assert.True(_life.IsUnderAttack);
+        Assert.All(_city.AllCompanies(), company => Assert.False(company.IsOurs));
+    }
+
+    [Fact]
+    public void ArmyTearsDownWhatItCameFor()
+    {
+        var best  = Add(29, 8, 11, 2);
+        var other = Add(10, 14, 11, 1);
+        Plan(ArmyKind.Bedouin, 10, 0);
+
+        Pass(3 * StepsPerMonth);
+
+        Assert.False(_city.Buildings().Any(b => b.Id == best.Id && b.Type == 29));
+        Assert.Contains(Enumerable.Range(8, 2), x => (_city.Map.TerrainAt(x, 11) & Terrain.Rubble) != 0);
+        _ = other;
+    }
+
+    [Fact]
+    public void ArmyWithNothingToDoLeaves()
+    {
+        Plan(ArmyKind.Bedouin, 10, 0);
+
+        Pass(StepsPerMonth + 10);
+        Assert.NotEmpty(Enemies());
+        Pass(4 * StepsPerMonth);
+
+        Assert.Empty(Enemies());
+        Assert.False(_life.IsUnderAttack);
+        Assert.Empty(_city.AllCompanies());
+    }
+
+    [Theory]
+    [InlineData(Forts.Infantry, Army.Infantryman)]
+    [InlineData(Forts.Archers, Army.Archer)]
+    public void CompanyDefendsTheCity(int fort, int soldier)
+    {
+        Add(29, 8, 11, 2);
+        var company = Garrison(fort, soldier);
+        Assert.Equal(Company.Most, company.Count);
+        Plan(ArmyKind.Bedouin, 6, 0);
+        company.Form(Formation.Nearby);
+        Assert.True(company.Send(14, 14));
+
+        Pass(3 * StepsPerMonth);
+
+        Assert.Empty(Enemies());
+        Assert.Contains(_city.Buildings(), b => b.Type == 29);
+        Assert.True(company.Exists);
+        Assert.True(company.Experience > 0);
+        Assert.True(company.Count > 0);
+    }
+
+    [Fact]
+    public void SoldiersGoWhereTheyAreSentAndComeBack()
+    {
+        var company = Garrison(Forts.Infantry, Army.Infantryman);
+        company.Form(Formation.Row);
+
+        Assert.True(company.Send(25, 25));
+        Assert.False(company.IsHome);
+        Pass(StepsPerMonth);
+        var soldiers = _city.Figures().Where(f => f.Type == Army.Infantryman).ToArray();
+        Assert.Equal(Company.Most, soldiers.Select(f => f.At).Distinct().Count());
+        Assert.All(soldiers, f => Assert.True(f.At is { X: 25 or 26, Y: >= 21 and <= 28 }));
+        Assert.Equal((25, 25), _city.Figures().Single(f => f.Type == Army.Standard).At);
+
+        Assert.True(company.Recall());
+        Pass(StepsPerMonth);
+        Assert.True(company.IsHome);
+        Assert.All(_city.Figures().Where(f => f.Type == Army.Infantryman), f => Assert.True(f.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
+    }
+
+    [Fact]
+    public void CompanyDoesNotGoWhereThereIsNoWay()
+    {
+        var company = Garrison(Forts.Infantry, Army.Infantryman);
+        for (int x = 0; x < Size; x++) _city.Map.SetCell(x, 30, _city.Map.CellAt(x, 30) with { Terrain = Terrain.Water });
+
+        Assert.False(company.Send(20, 35));
+
+        Assert.Contains(211, _warnings);
+        Assert.True(company.IsHome);
+    }
+
+    [Fact]
+    public void PharaohSendsHisArmyWhenTheKingdomHasNoRespectLeft()
+    {
+        int number = Plan(ArmyKind.Egyptian, 10, 12, EventTrigger.KingdomFavor);
+
+        Pass(StepsPerMonth);
+        Assert.Empty(_news);
+        _city.Kingdom = 0;
+        Pass(StepsPerMonth);
+        Assert.Equal("eg_city_attacks_you_initial_announcement", Assert.Single(_news).Text);
+        Assert.Equal("eg_city_attacks_you_because_of_low_favor", _news[0].Reason);
+        Assert.True((_city.Events[number].Trigger & EventTrigger.Spent) != 0);
+
+        _city.Kingdom = 40;
+        Pass(StepsPerMonth);
+        Assert.Contains(120, _messages);
+        Pass(13 * StepsPerMonth);
+        Assert.Empty(Enemies());
+    }
+
+    [Fact]
+    public void ReadsTheNumbersOfTheFighters()
+    {
+        var models = FigureModels.Parse("11,archer,{,2,80,4,0,1,5,10,100,6,0,0,}\nALL ENEMIES\n11,Hittite Archers,Missile,{,3,90,3,0,0,4,14,80,9,20,0,0,0,0,}\n");
+
+        Assert.Equal(new FigureModel(FigureSide.Soldier, 80, 4, 0, 1, 5, 10, 100, 12, 0), models[Army.Archer]);
+        Assert.Equal(new FigureModel(FigureSide.Enemy, 90, 3, 0, 0, 4, 14, 80, 18, 20), models.For(Fighters.ForeignArcher, 2));
+    }
+}

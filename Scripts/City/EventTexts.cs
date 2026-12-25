@@ -11,12 +11,15 @@ namespace pharaoh.Scripts.City;
 /// <summary>Writes the news of the events with the phrases of the original.</summary>
 public static class EventTexts
 {
-	private const int CityNames = 195, Ranks = 32, FirstGreeting = 11;
+	private const int CityNames = 195, Nations = 37, FirstArmyName = 28, Ranks = 32, FirstGreeting = 11;
 	// These are counted one by one, and the others in loads of a hundred.
 	private static readonly int[] Whole = [EventItems.Deben, EventItems.Troops, 10, 24, 25, 26, 28, 30];
 
 	private static EventPhrases _phrases;
 	private static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
+
+	/// <summary>The nation of the foreign armies of the scenario.</summary>
+	public static int Enemy { get; set; }
 
 	public static string TitleOf(EventNews news) => EventPhrases.Fill(Phrases[news.Title], ValuesOf(news.Facts));
 
@@ -37,6 +40,8 @@ public static class EventTexts
 		["amount"]         = AmountOf(facts.Item, facts.Amount).ToString(),
 		["amount_granted"] = AmountOf(facts.Item, facts.Amount).ToString(),
 		["time_allotted"]  = facts.Months.ToString(),
+		["time_until_attack"] = facts.Months.ToString(),
+		["a_foreign_army"] = GameText.Get(Nations, FirstArmyName + Enemy, string.Empty),
 		["city_name"]      = facts.City < 0 ? string.Empty : GameText.Get(CityNames, facts.City, string.Empty),
 	};
 }

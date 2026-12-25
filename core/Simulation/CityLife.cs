@@ -5,8 +5,8 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in SprMain.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null);
+    /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in its archive.</summary>
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain");
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
@@ -23,7 +23,7 @@ namespace Pharaoh.Core.Simulation
     public class CityLife
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
-        private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31,
+        private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31, FirstCommandStep = 5, SecondCommandStep = 29,
             DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
@@ -56,6 +56,8 @@ namespace Pharaoh.Core.Simulation
         private readonly Mood _mood;
         private readonly Crime _crime;
         private readonly Army _army;
+        private readonly Combat _combat;
+        private readonly Invasions _invasions;
         private int _monthsWithoutComplaint;
 
         private const int NormalDifficulty = 2;
@@ -82,7 +84,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
         /// </summary>
-        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty, TaxTolerance? taxes = null)
+        public CityLife(SavedCity city, BuildingModels models, int? seed = null, EventReasons? reasons = null, int difficulty = NormalDifficulty, TaxTolerance? taxes = null, FigureModels? figures = null)
         {
             _city  = city;
             _map   = city.Map;
@@ -94,10 +96,12 @@ namespace Pharaoh.Core.Simulation
             _mood.Warned += line => Warned?.Invoke(line);
             _crime       = new Crime(_scene, walking, difficulty);
             _crime.Warned += line => Warned?.Invoke(line);
-            _army        = new Army(_scene, walking);
+            _combat      = new Combat(_scene, walking, figures ?? FigureModels.Default);
+            _army        = new Army(_scene, walking, _combat);
             _army.Warned += line => Warned?.Invoke(line);
             _labor       = new Labor(_scene, walking);
             _fires       = new Fires(_scene, walking);
+            _invasions   = new Invasions(_scene, walking, _combat, _fires, difficulty);
             _services    = new Services(_scene, walking, _fires);
             _desirability = new Desirability(_scene);
             _evolution   = new Evolution(_scene);
@@ -113,7 +117,7 @@ namespace Pharaoh.Core.Simulation
             _finance     = new Finance(_scene);
             _caravans    = new Caravans(_scene, walking, _storage);
             _ratings     = new Ratings(_scene, _finance);
-            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, reasons);
+            _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, reasons);
             _events.Announced += message => Announced?.Invoke(message);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
@@ -187,6 +191,7 @@ namespace Pharaoh.Core.Simulation
                     _ratings.TurnYear();
                 }
                 _ratings.TurnMonth();
+                _army.TurnMonth();
                 _events.TurnMonth();
                 _monthsWithoutComplaint--;
             }
@@ -201,7 +206,9 @@ namespace Pharaoh.Core.Simulation
                 var before = figure.At;
                 switch (figure.Type)
                 {
-                    case Crime.Thief or Crime.Constable when Crime.IsFighting(figure): _crime.Fight(figure); break;
+                    case var fighter when !Hunting.IsAnimal(fighter) && Combat.IsFighting(figure): _combat.Continue(figure); break;
+                    case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
+                    case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
                     case Army.Standard: _army.Wave(figure); break;
                     case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
@@ -226,7 +233,9 @@ namespace Pharaoh.Core.Simulation
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
                 }
-                if (figure.InUse && figure.At != before) _crime.Meet(figure);
+                if (!figure.InUse || figure.At == before) continue;
+                _crime.Meet(figure);
+                _combat.Meet(figure);
             }
 
             switch (_city.CurrentStep)
@@ -237,6 +246,7 @@ namespace Pharaoh.Core.Simulation
                     _crime.Grow();
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
+                case FirstCommandStep or SecondCommandStep: _invasions.Update(); break;
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:   FindRoads(); break;
                 case HouseStep:  _immigration.UpdateHouses(); break;
@@ -308,10 +318,11 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite
-            select new VisibleFigure(figure.Id, figure.Image - FirstSprite,
+            let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
+            select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
-                figure.Type is Carts.Man or Industry.YardMan or Army.Charioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
-                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null);
+                figure.Type is Carts.Man or Industry.YardMan or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? new VisibleCart(figure.CartImage - FirstSprite, figure.CartOffset.X, figure.CartOffset.Y) : null,
+                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive);
 
         /// <summary>The plants of the farms, a cell at a time. Each cell fills up before the next one starts.</summary>
         public IEnumerable<((int X, int Y) At, GameImage Image)> VisibleCrops()
@@ -409,6 +420,12 @@ namespace Pharaoh.Core.Simulation
                 building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
             return Instructions.For(_city, building, Goods);
         }
+
+        /// <summary>The company that has its fort, its standard or a soldier in the cell, or null.</summary>
+        public CompanyOrders? CompanyAt(int x, int y) => _army.CompanyAt(x, y) is { } company ? new CompanyOrders(_city, _army, company) : null;
+
+        /// <summary>There are enemies in the city.</summary>
+        public bool IsUnderAttack => _invasions.AreHere;
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();

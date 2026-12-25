@@ -72,6 +72,7 @@ public partial class CityInterface : Control
 	private readonly Queue<Action> _news = new();
 	private CityLife _life;
 	private SavedCity _city;
+	private Plaque _plaque; // of the company that waits for orders
 	private int _lastOverseer = Overseers.Treasury;
 	private BuildMenu _buildMenu;
 	private Func<int, bool> _isAllowed = _ => false;
@@ -258,6 +259,26 @@ public partial class CityInterface : Control
 			orders.Open(instructions);
 			orders.TreeExited += onClosed;
 		});
+	}
+
+	/// <summary>Opens the panel of a company over the city. The player may ask there to move it.</summary>
+	public void Inform(CompanyOrders company, Action onMove)
+	{
+		var panel = GD.Load<PackedScene>("res://Ui/company_panel.tscn").Instantiate<CompanyPanel>();
+		_dialogs.AddChild(panel);
+		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
+		panel.Open(company, onMove);
+	}
+
+	/// <summary>Names the company that waits for the player to choose where it goes, or nobody if it is null.</summary>
+	public void ShowCompany(CompanyOrders company)
+	{
+		_plaque?.QueueFree();
+		_plaque = null;
+		if (company == null) return;
+		_plaque = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
+		GetNode<Control>("%Warnings").AddChild(_plaque);
+		_plaque.Text = GameText.Get(138, company.Name, string.Empty).Trim('"');
 	}
 
 	/// <summary>Explains what is new in one of the first missions, when it starts.</summary>

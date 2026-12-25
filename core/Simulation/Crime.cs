@@ -5,14 +5,14 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// Houses where unhappy people turn to crime, the thieves that leave them for the places with money, and the
+    /// Houses where unhappy people turn to crime, the thieves that leave them for the places with money and the
     /// constables who fight a thief when they come across one.
     /// </summary>
     internal class Crime(CityScene scene, Walking walking, int difficulty)
     {
         public const int Thief = 23, Constable = 88;
 
-        private const FigureAction Dying = (FigureAction)4, Fighting = (FigureAction)5, ToMoney = (FigureAction)9, RobbingMiner = (FigureAction)10;
+        private const FigureAction ToMoney = (FigureAction)9, RobbingMiner = (FigureAction)10;
 
         // The better the mood, the more the risk of crime goes down each day.
         private const int CalmMood = 80, MoodPerCrime = 5;
@@ -21,10 +21,7 @@ namespace Pharaoh.Core.Simulation
         private const int ShortestPlan = 10, PlanDelays = 16, LastStepOfPlan = 40, StepsToRob = 10;
         private const int SharePerLevel = 3, MinerLoss = 100;
 
-        private const int BlowEvery = 12, FirstBlow = 24, ConstableBlow = 5, ThiefStrength = 10, MostFoes = 2;
-        private const int StepsToVanish = 128;
-
-        private const int ThiefImage = 2656, DyingImage = 2752, ConstableFightImage = 1984;
+        private const int ThiefImage = 2656;
 
         // Lines of the warnings.
         private const int PalaceRobbed = 100, TaxOfficeRobbed = 195, CourthouseRobbed = 196, MinerRobbed = 201;
@@ -176,24 +173,15 @@ namespace Pharaoh.Core.Simulation
             _city.Accounts.Add(Entry.Theft, amount);
         }
 
-        /// <summary>
-        /// When someone gets to a cell, a constable and a thief who are both there fight, and a thief robs the man who
-        /// takes the gold of a mine.
-        /// </summary>
+        /// <summary>When a thief and the man who takes the gold of a mine get to the same cell, the thief robs them.</summary>
         public void Meet(Figure figure)
         {
-            if (!IsConcerned(figure) || IsFighting(figure)) return;
+            if (!IsConcerned(figure)) return;
             foreach (var other in _city.FiguresAt(figure.At.X, figure.At.Y).ToArray())
             {
                 if (other.Id == figure.Id || !IsConcerned(other)) continue;
-                if ((figure.Type, other.Type) is (Thief, Constable) or (Constable, Thief))
-                {
-                    if (other.Action == Fighting && other.Foes >= MostFoes) continue;
-                    Fight(figure, other);
-                    return;
-                }
                 var (thief, man) = figure.Type == Thief ? (figure, other) : (other, figure);
-                if (thief.Type != Thief || man.Type != Carts.Man || thief.Action == Fighting) continue;
+                if (thief.Type != Thief || man.Type != Carts.Man) continue;
                 thief.Action = RobbingMiner;
                 thief.Wait   = 0;
                 if (_city.Building(man.Building) is { InUse: true } mine && mine.Walker == man.Id) mine.Walker = 0;
@@ -202,71 +190,7 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        private static bool IsConcerned(Figure figure) =>
-            figure.InUse && (figure.Type == Constable || figure.Type == Thief && figure.Action is not (Dying or RobbingMiner) || figure.Type == Carts.Man && figure.Resource == Building.Gold && figure.Amount > 0);
-
-        private static void Fight(Figure attacker, Figure other)
-        {
-            int side = Array.IndexOf(Paths.Directions, (Math.Sign(other.Previous.X - attacker.Previous.X), Math.Sign(other.Previous.Y - attacker.Previous.Y)));
-            if (side < 0) side = attacker.Direction % Paths.Directions.Length;
-            Engage(attacker, other, side, BlowEvery);
-            if (other.Action != Fighting) Engage(other, attacker, (side + Paths.Directions.Length / 2) % Paths.Directions.Length, 0);
-            else
-            {
-                other.SecondFoe = attacker.Id;
-                other.Foes      = MostFoes;
-            }
-        }
-
-        private static void Engage(Figure figure, Figure foe, int side, int frame)
-        {
-            figure.ActionBefore = figure.Action;
-            figure.Action       = Fighting;
-            figure.FightSide    = (byte)side;
-            figure.FightFrame   = (byte)frame;
-            figure.Foe          = figure.FirstFoe = foe.Id;
-            figure.Foes         = 1;
-        }
-
-        public static bool IsFighting(Figure figure) => figure.Type is Thief or Constable && figure.Action is Fighting or Dying;
-
-        /// <summary>Another step of a fight, or of the end of who lost it.</summary>
-        public void Fight(Figure figure)
-        {
-            if (figure.Action == Dying)
-            {
-                if (++figure.Wait >= StepsToVanish) _city.DeleteFigure(figure);
-                else figure.Image = DyingImage + (figure.Wait / 2) switch { < 4 => figure.Wait / 2, < 16 => 4, < 36 => 5, _ => 6 };
-                return;
-            }
-            if (!CanFight(figure.Foe) && figure.Foes > 1) (figure.Foe, figure.Foes) = (figure.Foe == figure.FirstFoe ? figure.SecondFoe : figure.FirstFoe, 1);
-            if (!CanFight(figure.Foe))
-            {
-                figure.Action = figure.ActionBefore;
-                figure.Foes   = 0;
-                figure.Foe    = figure.FirstFoe = figure.SecondFoe = 0;
-                return;
-            }
-
-            if (++figure.FightFrame >= FirstBlow)
-            {
-                bool isConstable  = figure.Type == Constable;
-                figure.FightFrame = (byte)(isConstable ? BlowEvery : 0);
-                if (isConstable) Hit(_city.Figure(figure.Foe)); // thieves do no harm
-            }
-            if (figure.Type == Constable)
-                figure.Image = ConstableFightImage + figure.FightSide + Paths.Directions.Length * (Math.Max(0, figure.FightFrame - BlowEvery) / 2);
-            else Walking.Animate(figure, ThiefImage);
-        }
-
-        private bool CanFight(int id) => id > 0 && _city.Figure(id) is { InUse: true, Type: Thief or Constable } foe && foe.Action != Dying;
-
-        private static void Hit(Figure thief)
-        {
-            thief.Damage += ConstableBlow;
-            if (thief.Damage <= ThiefStrength) return;
-            thief.Action = Dying;
-            thief.Wait   = 0;
-        }
+        private static bool IsConcerned(Figure figure) => figure.InUse && !Combat.IsFighting(figure)
+            && (figure.Type == Thief && figure.Action != RobbingMiner || figure.Type == Carts.Man && figure.Resource == Building.Gold && figure.Amount > 0);
     }
 }

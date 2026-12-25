@@ -1,0 +1,46 @@
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    public enum SoldierKind { Infantry, Archers, Charioteers }
+
+    /// <summary>What the player sees of a company, and what it may be told to do.</summary>
+    public sealed class CompanyOrders
+    {
+        private readonly SavedCity _city;
+        private readonly Army _army;
+        private readonly int _number;
+
+        internal CompanyOrders(SavedCity city, Army army, int number) => (_city, _army, _number) = (city, army, number);
+
+        private Company Company => _city.Company(_number);
+
+        public int Number => _number;
+        /// <summary>It was not disbanded meanwhile.</summary>
+        public bool Exists     => Company.IsOurs;
+        /// <summary>Line of its name in the section of texts about companies.</summary>
+        public int Name        => Company.Name;
+        public SoldierKind Kind => Company.SoldierType switch
+        {
+            Army.Archer     => SoldierKind.Archers,
+            Army.Charioteer => SoldierKind.Charioteers,
+            _               => SoldierKind.Infantry,
+        };
+        public int Count       => Company.Count;
+        /// <summary>From 0 to 100.</summary>
+        public int Health      => Company.Health;
+        /// <summary>From 0 to 100.</summary>
+        public int Morale      => Company.Morale;
+        /// <summary>From 0 to 100.</summary>
+        public int Experience  => Company.Experience;
+        public bool IsHome     => Company.Post == Company.Home;
+        public bool IsCursed   => Company.IsCursed;
+        public Formation Formation => Company.Formation;
+        public (int X, int Y) Place => Company.Post;
+
+        /// <summary>False if it does not obey. The reason comes as a warning.</summary>
+        public bool Send(int x, int y) => _army.Send(_number, x, y);
+        public bool Recall()           => _army.Recall(_number);
+        public void Form(Formation formation) => _army.SetFormation(_number, formation);
+    }
+}

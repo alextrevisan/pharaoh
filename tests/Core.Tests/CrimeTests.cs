@@ -135,13 +135,13 @@ public class CrimeTests
         {
             station.Workers = 6;
             _life.Advance();
-            fought |= _city.Figures().Count(Crime.IsFighting) == 2;
+            fought |= _city.Figures().Count(Combat.IsFighting) == 2;
         }
         Assert.True(fought);
         Assert.Empty(Thieves);
         Assert.Empty(_warnings.Where(line => line == 100));
         Assert.Equal(1000, _city.Funds);
-        Assert.DoesNotContain(_city.Figures(), Crime.IsFighting);
+        Assert.DoesNotContain(_city.Figures(), Combat.IsFighting);
     }
 
     [Fact]

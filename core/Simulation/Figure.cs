@@ -39,6 +39,16 @@ namespace Pharaoh.Core.Simulation
         public byte Facing    => Direction < Paths.Directions.Length ? Direction : Record[18];
         /// <summary>It is not going anywhere, and keeps looking the same way.</summary>
         public void Stand() => Record[17] = (byte)Paths.Directions.Length;
+        /// <summary>Turns to a cell without walking.</summary>
+        public void LookAt((int X, int Y) at)
+        {
+            int side = Array.IndexOf(Paths.Directions, (Math.Sign(at.X - At.X), Math.Sign(at.Y - At.Y)));
+            if (side >= 0) Record[18] = (byte)side;
+            Stand();
+        }
+        /// <summary>It stands and hits what is in its way.</summary>
+        public void Ram(int side) => (Record[17], Record[18]) = (Ramming, (byte)side);
+        private const byte Ramming = 11;
         /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
@@ -86,6 +96,8 @@ namespace Pharaoh.Core.Simulation
         public byte FightSide { get => Record[19]; set => Record[19] = value; }
         public byte Damage    { get => Record[29]; set => Record[29] = value; }
         public byte FightFrame { get => Record[106]; set => Record[106] = value; }
+        /// <summary>Steps since an archer last looked for someone to shoot.</summary>
+        public byte ShotDelay { get => Record[107]; set => Record[107] = value; }
         public byte Foes      { get => Record[139]; set => Record[139] = value; }
         public int FirstFoe   { get => (ushort)Get(140); set => Set(140, value); }
         public int SecondFoe  { get => (ushort)Get(142); set => Set(142, value); }
@@ -108,6 +120,9 @@ namespace Pharaoh.Core.Simulation
             Record[152] = 254;
             Set(306, -1);
         }
+
+        /// <summary>It comes with an army, and is not of the city.</summary>
+        public void Oppose() => Record[13] = 0;
 
         public void Delete() => Record.Clear();
 

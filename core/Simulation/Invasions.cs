@@ -1,0 +1,374 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+
+namespace Pharaoh.Core.Simulation
+{
+    /// <summary>
+    /// The armies that attack the city: how they arrive, what each company goes for, and how its people get there,
+    /// tearing down what is in the way.
+    /// </summary>
+    internal class Invasions(CityScene scene, Walking walking, Combat combat, Fires fires, int difficulty)
+    {
+        private const FigureAction Fleeing = (FigureAction)3, Forming = (FigureAction)9, Marching = (FigureAction)11, Chasing = (FigureAction)12;
+
+        private const int MostPeople = 150, RandomPoint = 8;
+        private const int StepsPerPlace = 10, PlacesPerCompany = 20;
+        private const int UsualPace = 12, StepsToLookAgain = 50, StepsToTryAgain = 10;
+        private const int Near = 16, Reckless = 2, ChaseReach = 6;
+        private const int FirstRuns = 32, OldAge = 45, MostLost = 48, Panic = 10;
+        private const int StepsPerHit = 4, HitsToTear = 10, HitsForWall = 200, HitsForTower = 400;
+        private const int RandomKind = 4, AttackKinds = 4;
+        private const int Tower = 202;
+        private const Terrain Gate = (Terrain)0x8000, Wall = (Terrain)0x4000;
+
+        // By difficulty, in percent.
+        private static readonly int[] SizeOf = [40, 60, 80, 100, 120];
+
+        // Armies walk around these, which cannot be torn down.
+        private static readonly int[] Lasting = [99, 88, 89, 93, 183, 210, 207, 208, 222, 213, 225, 230, 227, 229, 234, 235, 236, 228, 215, 136];
+
+        // What each kind of attack goes for: food, money, the best buildings and the troops. The first ones come first.
+        private static readonly int[][] Targets =
+        [
+            [71, 72, 70, 191, 193, 190, 102, 103, 100, 101, 105, 194, 224, 104, 196],
+            [85, 84, 87, 86, 184, 187, 188, 189],
+            [187, 188, 189, 79, 78, 77, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10],
+            [94, 185, 186, 55],
+        ];
+        private static readonly int[] AnyTarget =
+        [
+            187, 188, 189, 79, 78, 77, 29, 28, 27, 26, 25, 85, 84, 32, 33, 98, 65, 66, 67, 68, 69, 87, 86, 184, 30, 31, 47, 46, 53, 51, 24, 23, 22, 21, 20, 206,
+            114, 177, 178, 179, 231, 113, 112, 111, 110, 71, 72, 70, 74, 75, 76, 60, 61, 62, 63, 64, 34, 36, 37, 35, 94, 185, 186, 19, 18, 17, 16, 15, 49, 106, 107,
+            216, 161, 217, 162, 109, 108, 90, 102, 103, 104, 101, 100, 194, 105, 224, 55, 81, 180, 92, 14, 13, 12, 11, 10,
+        ];
+
+        // Where the companies that came together walk, from the first one.
+        private static readonly (int X, int Y)[] Waves = [(0, 0), (-3, 0), (3, 0), (-8, 0), (8, 0), (-3, 8), (3, 8)];
+
+        private readonly SavedCity _city = scene.City;
+        private readonly Dictionary<(int X, int Y), int> _hits = new();
+
+        private IEnumerable<Company> Armies => _city.AllCompanies().Where(company => company is { IsArmy: true, IsOurs: false });
+
+        /// <summary>There are enemies in the city.</summary>
+        public bool AreHere => Armies.Any();
+
+        // ---- Arrival
+
+        /// <summary>The army of an event arrives. False if there is no way for it to.</summary>
+        public bool Arrive(ScenarioEvent each)
+        {
+            int size = Math.Min(MostPeople, each.Amount * SizeOf[Math.Clamp(difficulty, 0, SizeOf.Length - 1)] / 100);
+            if (size <= 0 || PointFor(each.Route) is not { } point) return false;
+
+            int[] types = (ArmyKind)each.Item switch
+            {
+                ArmyKind.Bedouin => [Fighters.Bedouin],
+                ArmyKind.Foreign => [Fighters.ForeignInfantryman, Fighters.ForeignArcher, Fighters.ForeignCharioteer],
+                _                => [Fighters.EgyptianInfantryman, Fighters.EgyptianArcher, Fighters.EgyptianCharioteer],
+            };
+            if (_city.BuildingAt(point.X, point.Y) is not 0 and var id && Tearable(_city.Building(id)) is { } inTheWay) fires.Raze(inTheWay);
+
+            int invasion = Armies.Select(company => company.Invasion).DefaultIfEmpty().Max() + 1, wave = 0, left = size;
+            int attack   = each.AttackKind == RandomKind ? scene.Random.Next(AttackKinds) : Math.Clamp(each.AttackKind, 0, AttackKinds - 1);
+            int side     = SideToward(point);
+            var kinds    = types.Select(type => (Type: type, Share: combat.ModelOf(type).Share)).Where(kind => kind.Share > 0).ToArray();
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                int people = i == kinds.Length - 1 ? left : Math.Min(left, size * kinds[i].Share / 100);
+                left -= people;
+                int companies = people switch { 0 => 0, <= Company.Most => 1, <= 2 * Company.Most => 2, _ => 3 };
+                for (int part = 0; part < companies; part++)
+                    if (!Bring(kinds[i].Type, people / companies + (part == 0 ? people % companies : 0), wave++)) return wave > 1;
+            }
+            return wave > 0;
+
+            bool Bring(int type, int people, int number)
+            {
+                if (_city.NewCompany(Company.FirstEnemy) is not { } company) return false;
+                company.Attack(type, point, side, attack, each.Number, invasion, number);
+                for (int i = 0; i < people; i++)
+                {
+                    if (walking.Appear(type, point, Forming) is not { } soldier) break;
+                    soldier.Oppose();
+                    soldier.Company   = company.Id;
+                    soldier.Direction = (byte)side;
+                    soldier.Wait      = (i + number * PlacesPerCompany + 1) * StepsPerPlace;
+                    soldier.IsHidden  = true;
+                }
+                return true;
+            }
+        }
+
+        private (int X, int Y)? PointFor(int number)
+        {
+            var scenario = _city.Scenario;
+            var points   = scenario.InvasionPoints.Where(at => scene.Map.Contains(at.X, at.Y) && at != (0, 0)).ToArray();
+            (int X, int Y) point = number == RandomPoint && points.Length > 0 ? points[scene.Random.Next(points.Length)]
+                : number >= 0 && number < scenario.InvasionPoints.Length ? scenario.InvasionPoints[number] : (-1, -1);
+            // There are no enemy ships yet, so whoever would come by the river comes by road.
+            foreach (var at in new[] { point, scenario.Exit, scenario.Entry })
+                if (scene.Map.Contains(at.X, at.Y) && Passage(at) is >= 0) return at;
+            return null;
+        }
+
+        private int SideToward((int X, int Y) from)
+        {
+            int middle = scene.Map.Size / 2;
+            int side   = Array.IndexOf(Paths.Directions, (Math.Sign(middle - from.X), Math.Sign(middle - from.Y)));
+            return Math.Max(0, side);
+        }
+
+        // ---- What they can walk over
+
+        /// <summary>Zero where an army walks, and what it takes to tear down what is there: 1 for a building, 3 a wall and 4 a tower. Null if it cannot pass.</summary>
+        private int? Passage((int X, int Y) at)
+        {
+            if (!scene.Map.Contains(at.X, at.Y)) return null;
+            var terrain = scene.Map.TerrainAt(at.X, at.Y);
+            if ((terrain & Terrain.Unmapped) != 0) return null;
+            if ((terrain & Gate) != 0) return 4;
+            if ((terrain & Terrain.Road) != 0) return 0;
+            if ((terrain & Wall) != 0) return 3;
+            if ((terrain & Terrain.Building) != 0)
+            {
+                int id   = _city.BuildingAt(at.X, at.Y);
+                int type = id == 0 ? 0 : _city.Building(id).Type;
+                return type switch
+                {
+                    Tower                      => 4,
+                    Forts.Ground or Forts.Fort => 0,
+                    _ when Lasting.Contains(type) => null,
+                    _                          => 1,
+                };
+            }
+            return (terrain & (Terrain.Rock | Terrain.Water)) != 0 ? null : 0;
+        }
+
+        private static Building? Tearable(Building building) =>
+            !building.InUse || Lasting.Contains(building.Type) || building.Type is Forts.Fort or Forts.Ground ? null : building;
+
+        /// <summary>The way there, around everything if there is one, and through the buildings if not.</summary>
+        private byte[]? WayTo((int X, int Y) from, (int X, int Y) to, int target) =>
+            Paths.Find(scene.Map, from, to, (x, y) => Passage((x, y)) == 0 || target != 0 && _city.BuildingAt(x, y) == target)
+            ?? Paths.Find(scene.Map, from, to, (x, y) => Passage((x, y)) != null);
+
+        // ---- Companies
+
+        /// <summary>Each company decides what to do, a few times a day.</summary>
+        public void Update()
+        {
+            var people = _city.Figures().Where(f => Fighters.IsEnemy(f.Type) && f.Action != Combat.Dying).ToLookup(f => f.Company);
+            foreach (var each in Armies.ToArray())
+            {
+                var company = each;
+                company.Dismiss();
+                foreach (var soldier in people[company.Id]) company.Enlist(soldier, combat.ModelOf(soldier).Strength);
+                if (company.Count == 0) company.Delete();
+                else if (_city.Figure(company.FirstSoldier) is { IsHidden: false } first) company.Post = first.At;
+            }
+
+            foreach (var invasion in Armies.GroupBy(company => company.Invasion).ToArray()) Lead(invasion.OrderBy(company => company.Wave).ToArray());
+            if (!AreHere) _hits.Clear();
+        }
+
+        private void Lead(Company[] companies)
+        {
+            var leader = companies[0];
+            var troops = _city.OwnCompanies().Where(company => company.Count > 0).ToArray();
+            bool isReckless = companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.Count);
+            var threat = troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
+                .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).Select(company => (Company?)company).FirstOrDefault();
+
+            Building? target = null;
+            if (threat == null)
+            {
+                target = Keep(leader) ?? Choose(leader);
+                leader.Lost = target == null ? leader.Lost + 1 : 0;
+            }
+
+            foreach (var each in companies)
+            {
+                var company = each;
+                company.Age++;
+                company.FightHalt    = Math.Max(0, company.FightHalt - 1);
+                company.MissileHalt  = Math.Max(0, company.MissileHalt - 1);
+                company.MissileAlert = Math.Max(0, company.MissileAlert - 1);
+                if (company.Morale <= Panic || leader.Lost >= MostLost) company.IsFleeing = true;
+                if (company.IsFleeing) continue;
+
+                company.TargetBuilding = target?.Id ?? 0;
+                bool isReady = company.Age < FirstRuns || isReckless || Marches(company, threat != null);
+                if (company.MissileHalt > 0 || !isReady) company.Goal = company.Post;
+                else if (company.MissileAlert > 0 && company.ShotBy > 0 && _city.Company(company.ShotBy) is { InUse: true } shooters) company.Goal = shooters.Post;
+                else if (threat is { } soldiers) company.Goal = Beside(soldiers.Post, company.Wave);
+                else if (target is { } building) company.Goal = company.Wave == 0 ? (building.X, building.Y) : Beside((building.X, building.Y), company.Wave);
+                else company.Goal = company.Post;
+            }
+        }
+
+        /// <summary>After the first days, a company advances for a while, and then waits for those behind.</summary>
+        private static bool Marches(Company company, bool isNear)
+        {
+            var (advance, halt) = isNear ? (4, 6 + 2) : (12, 1 + 1);
+            return company.Age % (advance + halt) < advance;
+        }
+
+        private (int X, int Y) Beside((int X, int Y) at, int wave)
+        {
+            var place = Waves[wave % Waves.Length];
+            var beside = (at.X + place.X, at.Y + place.Y);
+            return Passage(beside) == 0 ? beside : at;
+        }
+
+        /// <summary>What it goes for already, if it is still there.</summary>
+        private Building? Keep(Company leader) =>
+            leader.TargetBuilding > 0 && _city.Building(leader.TargetBuilding) is { InUse: true } building && Tearable(building) != null ? building : null;
+
+        private Building? Choose(Company leader)
+        {
+            var reached = Paths.DistancesFrom(scene.Map, leader.Post, (x, y) => Passage((x, y)) != null);
+            var options = _city.Buildings().Where(b => Tearable(b) != null && reached[b.X, b.Y] > 0).ToLookup(b => b.Type);
+            foreach (int type in Targets[Math.Clamp(leader.AttackKind, 0, Targets.Length - 1)].Concat(AnyTarget))
+                if (options[type].OrderBy(b => Combat.Distance((b.X, b.Y), leader.Post)).Select(b => (Building?)b).FirstOrDefault() is { } found) return found;
+            return null;
+        }
+
+        // ---- People
+
+        public void Move(Figure figure)
+        {
+            var company = _city.Company(figure.Company);
+            if (!company.InUse)
+            {
+                _city.DeleteFigure(figure);
+                return;
+            }
+            if (figure.IsHidden)
+            {
+                if (--figure.Wait > 0) return;
+                figure.IsHidden = false;
+            }
+            if (company.IsFleeing && figure.Action != Fleeing && Walking.IsAtCrossing(figure))
+            {
+                figure.Action = Fleeing;
+                _city.ClearRoute(figure);
+                if (!Head(figure, _city.Scenario.Exit, 0) && !Head(figure, company.Home, 0))
+                {
+                    _city.DeleteFigure(figure);
+                    return;
+                }
+            }
+
+            bool isAtCrossing = Walking.IsAtCrossing(figure);
+            if (figure.Action != Fleeing && isAtCrossing)
+            {
+                if (combat.Shoot(figure, FigureSide.Soldier))
+                {
+                    if (Fighters.HasChariot(figure.Type)) Army.ShowChariot(figure, figure.Facing, 0);
+                    return;
+                }
+                Decide(figure, company);
+            }
+
+            int pace = combat.ModelOf(figure).Pace, step = _city.CurrentStep;
+            bool moves = false;
+            for (int i = step * pace / UsualPace; i < (step + 1) * pace / UsualPace && figure.Action != Forming; i++)
+            {
+                if (Tear(figure)) return;
+                if (walking.Walk(figure))
+                {
+                    moves = true;
+                    continue;
+                }
+                if (figure.Action == Fleeing)
+                {
+                    _city.DeleteFigure(figure);
+                    return;
+                }
+                Rest(figure);
+            }
+            Show(figure, moves);
+        }
+
+        private static void Rest(Figure figure)
+        {
+            figure.Action = Forming;
+            figure.Wait   = StepsToTryAgain;
+            figure.Stand();
+        }
+
+        /// <summary>In the middle of a cell, someone may find a new place to go.</summary>
+        private void Decide(Figure figure, Company company)
+        {
+            if (figure.Wait > 0)
+            {
+                figure.Wait--;
+                return;
+            }
+            // Soldiers nearby come first.
+            var foe = company.FightHalt > 0 ? combat.ClosestFoe(figure, figure.At, ChaseReach, FigureSide.Soldier) : null;
+            if (foe is { } soldier)
+            {
+                if (figure.Action == Chasing && figure.Destination == soldier.At && figure.RouteStep < figure.RouteLength) return;
+                if (soldier.At != figure.At && Head(figure, soldier.At, 0)) figure.Action = Chasing;
+                else Rest(figure);
+                return;
+            }
+
+            var place = Formations.PlaceOf(company.Formation, company.SoldierType, figure.PlaceInCompany);
+            var spot  = (X: company.Goal.X + place.X, Y: company.Goal.Y + place.Y);
+            if (Passage(spot) != 0) spot = company.Goal;
+            bool isAttacking = company.TargetBuilding > 0 && company.Goal != company.Post;
+            if (isAttacking && _city.Building(company.TargetBuilding) is { InUse: true } building && Combat.Distance(figure.At, company.Goal) <= Near) spot = (building.X, building.Y);
+            if (figure.Action == Marching && figure.Destination == spot && figure.RouteStep < figure.RouteLength && ++figure.RoamLength < StepsToLookAgain) return;
+            figure.RoamLength = 0;
+            if (figure.At == spot)
+            {
+                Rest(figure);
+                return;
+            }
+            if (Head(figure, spot, company.TargetBuilding) || spot != company.Goal && figure.At != company.Goal && Head(figure, company.Goal, company.TargetBuilding)) figure.Action = Marching;
+            else Rest(figure);
+        }
+
+        private bool Head(Figure figure, (int X, int Y) to, int target) =>
+            scene.Map.Contains(to.X, to.Y) && WayTo(figure.At, to, target) is { } way && walking.Follow(figure, to, way);
+
+        /// <summary>Hits what is in the way until it falls. False if nothing is.</summary>
+        private bool Tear(Figure figure)
+        {
+            if (walking.NextCell(figure) is not { } next || Passage(next.At) is not (> 0 and var kind)) return false;
+            figure.Ram(next.Side);
+            if (++figure.CellsRoamed % StepsPerHit != 0) return true;
+            int hits = _hits.GetValueOrDefault(next.At) + 1;
+            _hits[next.At] = hits;
+            figure.FightFrame = (byte)(hits % (HitsToTear + 2));
+            if (Fighters.FightOf(figure.Type, _city.Scenario.Enemy) is { } fight) figure.Image = fight + next.Side + Paths.Directions.Length * (figure.FightFrame / 2);
+            figure.FightFrame = 0;
+            if (hits <= kind switch { 4 => HitsForTower, 3 => HitsForWall, _ => HitsToTear }) return true;
+            _hits.Remove(next.At);
+            if (_city.BuildingAt(next.At.X, next.At.Y) is not 0 and var id) fires.Raze(WholeOf(_city.Building(id), next.At));
+            else scene.SetCell(next.At, scene.Map.CellAt(next.At.X, next.At.Y) with { Terrain = Terrain.Rubble });
+            return true;
+        }
+
+        /// <summary>The spaces of a storage yard fall with it.</summary>
+        private Building WholeOf(Building building, (int X, int Y) at) => building.Type != BuildingCatalog.StorageSpace ? building
+            : _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains(at));
+
+        private void Show(Figure figure, bool isMoving)
+        {
+            if (Fighters.WalkOf(figure.Type, _city.Scenario.Enemy) is not { } walk) return;
+            if (isMoving) Walking.Animate(figure, walk);
+            else
+            {
+                figure.Frame = 0;
+                figure.Image = walk + figure.Facing;
+            }
+            if (Fighters.HasChariot(figure.Type)) Army.ShowChariot(figure, figure.Facing, figure.Frame);
+        }
+    }
+}

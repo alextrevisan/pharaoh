@@ -25,7 +25,11 @@ namespace Pharaoh.Core.Simulation
         /// Distance from each cell to <paramref name="from"/>, which counts as 1, walking only sideways. Zero where it
         /// cannot be reached.
         /// </summary>
-        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false)
+        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false) =>
+            DistancesFrom(map, from, (x, y) => CanWalk(map, x, y, onRoads));
+
+        /// <summary>The same through the cells that whoever walks can pass.</summary>
+        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, Func<int, int, bool> canPass)
         {
             var distances = new int[map.Size, map.Size];
             if (!map.Contains(from.X, from.Y)) return distances;
@@ -36,7 +40,7 @@ namespace Pharaoh.Core.Simulation
                 for (int side = 0; side < Directions.Length; side += 2)
                 {
                     var (x, y) = (at.X + Directions[side].X, at.Y + Directions[side].Y);
-                    if (!CanWalk(map, x, y, onRoads) || distances[x, y] != 0) continue;
+                    if (!map.Contains(x, y) || distances[x, y] != 0 || !canPass(x, y)) continue;
                     distances[x, y] = distances[at.X, at.Y] + 1;
                     queue.Enqueue((x, y));
                 }
@@ -48,9 +52,12 @@ namespace Pharaoh.Core.Simulation
         /// retraced from the end to the start, always through the neighbor closest to the start, so it goes straight
         /// before cutting diagonally.
         /// </summary>
-        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, bool onRoads = false)
+        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, bool onRoads = false) =>
+            Find(map, from, to, (x, y) => CanWalk(map, x, y, onRoads));
+
+        public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, Func<int, int, bool> canPass)
         {
-            var distances = DistancesFrom(map, from, onRoads);
+            var distances = DistancesFrom(map, from, canPass);
             if (!map.Contains(to.X, to.Y) || distances[to.X, to.Y] == 0) return null;
 
             var path = new List<byte>();

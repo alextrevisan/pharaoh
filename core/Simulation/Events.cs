@@ -19,7 +19,7 @@ namespace Pharaoh.Core.Simulation
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
     /// what the others trade and of the standing in the kingdom. Once a month.
     /// </summary>
-    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, EventReasons? reasons)
+    internal class Events(CityScene scene, Storage storage, Ratings ratings, Fires fires, Flood flood, Crime crime, Invasions invasions, EventReasons? reasons)
     {
         private const int ReminderMonths = 6, OverdueMonths = 24, OverduePenalty = 3;
         private const int LongestTravel = 4; // in months, of what is sent
@@ -32,6 +32,10 @@ namespace Pharaoh.Core.Simulation
         private const int LeastFloodChange = 3, MostFloodChange = 10, FloodChange = 10;
         private const int Desert = 2;
         private const int FloodedPit = 271, WaveOfCrime = 491; // messages
+        private const int ArmyRecalled = 120, Forgiven = 15, FirstNotice = 1;
+        // Months before an army arrives, with the bit that remembers it was told.
+        private static readonly (int Months, int Bit, string? Text)[] Reminders =
+            [(24, 2, "2year_reminder"), (12, 4, "1year_reminder"), (6, 8, "6month_warning"), (1, 16, "1month_warning")];
         private const string Because = "A", ByTheWay = "B", Although = "C";
 
         // How much health bad water takes from a city that has more than so much of it.
@@ -69,6 +73,9 @@ namespace Pharaoh.Core.Simulation
                 if (each.Kind == EventKind.Request && !IsForTroops(each)) Continue(each);
                 else if (each.Kind == EventKind.Gift) ContinueGift(each);
             }
+            Punish();
+            int armies = List.Count;
+            for (int i = 0; i < armies; i++) Advance(List[i]);
             for (int i = 0; i < List.Count; i++) // the list grows meanwhile
                 if (IsTime(List[i])) Happen(List[i]);
         }
@@ -93,7 +100,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Happen(ScenarioEvent each)
         {
-            // Armies do not exist yet, so nobody attacks nor asks for troops.
+            // Nobody asks for troops yet, and armies come on their own.
             if (each.Kind is EventKind.None or EventKind.Invasion or EventKind.Earthquake || IsForTroops(each)) return;
 
             bool isOver = true;
@@ -152,6 +159,13 @@ namespace Pharaoh.Core.Simulation
                     break;
             }
 
+            Settle(each);
+            if (isOver) Follow(each, each.OnCompleted);
+        }
+
+        /// <summary>What happened is over, or happens again some years later.</summary>
+        private void Settle(ScenarioEvent each)
+        {
             if (each.Trigger == EventTrigger.Recurring)
             {
                 int now = Now / SavedCity.MonthsPerYear;
@@ -159,7 +173,6 @@ namespace Pharaoh.Core.Simulation
                 each.Year = now + Math.Max(1, each.Year);
             }
             else each.Trigger = EventTrigger.Spent;
-            if (isOver) Follow(each, each.OnCompleted);
         }
 
         /// <summary>Has an event happen because of another, right away or some months later.</summary>
@@ -173,12 +186,71 @@ namespace Pharaoh.Core.Simulation
             copy.Trigger   = copy.Kind == EventKind.Request ? EventTrigger.RequestCopy : EventTrigger.Copy;
             copy.State     = EventState.New;
             copy.IsActive  = copy.IsOverdue = false;
+            copy.Notices   = 0;
             copy.Parent    = cause.Number;
             // Not only the turn of the month causes events, so those with no delay cannot wait for it. The limit is for chains with no end.
             if (when > Now || _chained >= LongestChain) return;
             _chained++;
             Happen(copy);
             _chained--;
+        }
+
+        // ---- Invasions
+
+        /// <summary>An army is announced when its event begins, and then as it gets closer, until it arrives.</summary>
+        private void Advance(ScenarioEvent army)
+        {
+            if (army.Kind != EventKind.Invasion || army.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy)) return;
+            int begun = Now - (army.Year * SavedCity.MonthsPerYear + army.Month), left = army.Months - begun;
+            if (begun < 0) return;
+            if (left < 0) // it was missed, in games saved before there were armies
+            {
+                Settle(army);
+                return;
+            }
+            if (army.Item == (int)ArmyKind.Pharaoh || army.Item == (int)ArmyKind.Egyptian)
+                if (IsFromDisfavor(army) && _city.Kingdom >= Forgiven)
+                {
+                    Announced?.Invoke(ArmyRecalled);
+                    army.Trigger = EventTrigger.Spent;
+                    return;
+                }
+            if (left > 0)
+            {
+                army.MonthsLeft = left;
+                if ((army.Notices & FirstNotice) == 0 && left > 1) Notify(FirstNotice, "initial_announcement");
+                else if (Reminders.FirstOrDefault(each => each.Months == left) is { Text: not null } reminder && (army.Notices & reminder.Bit) == 0) Notify(reminder.Bit, reminder.Text);
+                return;
+            }
+
+            army.MonthsLeft = 0;
+            if (invasions.Arrive(army)) Tell(army, "city_attacked_alert");
+            army.Notices = 0;
+            Settle(army);
+            Follow(army, army.OnCompleted);
+
+            void Notify(int bit, string text)
+            {
+                army.Notices |= bit;
+                Tell(army, text);
+            }
+        }
+
+        private bool IsFromDisfavor(ScenarioEvent army) => List.Has(army.Parent) && (List[army.Parent].Trigger & EventTrigger.KingdomFavor) != 0;
+
+        /// <summary>When the kingdom has lost all its respect for the city, it sends an army, once.</summary>
+        private void Punish()
+        {
+            if (_city.Kingdom > 0) return;
+            if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).Select(each => (ScenarioEvent?)each).FirstOrDefault() is not { } army
+                || List.Add(army.Number) is not { } copy) return;
+            copy.CopyFrom(army);
+            copy.Roll(scene.Random);
+            (copy.Year, copy.Month) = (Now / SavedCity.MonthsPerYear, Now % SavedCity.MonthsPerYear);
+            copy.Trigger = EventTrigger.Copy;
+            copy.Parent  = army.Number;
+            copy.Notices = 0;
+            army.Trigger = EventTrigger.KingdomFavor | EventTrigger.Spent;
         }
 
         // ---- Requests
@@ -436,6 +508,13 @@ namespace Pharaoh.Core.Simulation
         private Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
         {
             EventKind.Request      => RequestPhrase(each),
+            EventKind.Invasion     => (ArmyKind)each.Item switch
+            {
+                ArmyKind.Pharaoh  => new Phrase("pharaoh_attacks_you", "", 32, 16),
+                ArmyKind.Egyptian => new Phrase("eg_city_attacks_you", "", 33, 17),
+                ArmyKind.Bedouin  => new Phrase("bedouin_attacks_you", "", 50, -1),
+                _                 => new Phrase("foreign_army_attacks_you", "", 34, 18),
+            },
             EventKind.Gift         => new Phrase("gift", SideOf(each), GiftCause, GiftEffect),
             EventKind.KingdomRises => new Phrase("rating_change", "_I", 35, 19),
             EventKind.KingdomFalls => new Phrase("rating_change", "_D", 36, 20),
@@ -488,6 +567,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Events say what led to them, if one of the others did. If not, they have a reason of their own.</summary>
         private (string Phrase, EventFacts Facts) ReasonOf(ScenarioEvent each, Phrase phrase)
         {
+            if (each.Kind == EventKind.Invasion && IsFromDisfavor(each)) return ($"{phrase.Name}_because_of_low_favor", FactsOf(each));
             var own = ($"{phrase.Name}_no_reason{phrase.Side}_{Because}", FactsOf(each));
             if (each.Trigger is not (EventTrigger.Copy or EventTrigger.RequestCopy or EventTrigger.Spent) || !List.Has(each.Parent)) return own;
             var cause       = List[each.Parent];
