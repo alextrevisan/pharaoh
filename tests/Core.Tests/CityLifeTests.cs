@@ -318,6 +318,18 @@ public class CityLifeTests
     private Building Only(int type) => _city.Buildings().Single(building => building.Type == type);
 
     [Fact]
+    public void LotWhoseFamilyDiedOnTheWayGetsAnother()
+    {
+        Build(BuildTool.House, (8, 11), (8, 11));
+        Figure Coming() => _city.Figures().Single(f => f.Type == Figure.Immigrant);
+        for (int i = 0; i < 20 && _city.Figures().All(f => f.Type != Figure.Immigrant); i++) Days(1);
+        _city.DeleteFigure(Coming()); // an enemy killed them
+
+        for (int i = 0; i < 40 && _city.Population == 0; i++) Days(1);
+        Assert.True(_city.Population > 0);
+    }
+
+    [Fact]
     public void RecruiterFindsHousesAndTheFirehouseGetsWorkers()
     {
         Build(BuildTool.House, (12, 9), (19, 9));

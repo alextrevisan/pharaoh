@@ -149,6 +149,13 @@ namespace Pharaoh.Core.Simulation
 
         private void SendImmigrants(Building[] houses, int people)
         {
+            // Those who died on the way leave their place to others.
+            foreach (var each in houses.Where(house => house.Immigrant != 0 && !_city.Figure(house.Immigrant).InUse))
+            {
+                var house = each;
+                house.Immigrant = 0;
+            }
+
             int left = people;
             foreach (var house in houses.Where(house => house.Room >= SpaciousRoom)) Send(house, LargestGroup);
             foreach (var house in houses) Send(house, house.Room);
