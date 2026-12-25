@@ -713,8 +713,21 @@ namespace Pharaoh.Core.GameData
             return value;
         }
 
+        /// <summary>The original counts those who leave and come back, and this game looks at who is in the streets.</summary>
+        private void CountPeopleOut()
+        {
+            var people = Figures().Where(f => f.Type is Farming.Peasant or Monuments.Carpenter or Monuments.Bricklayer or Monuments.Stonemason)
+                .GroupBy(f => f.Building).ToDictionary(group => group.Key, group => group.Count());
+            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.WorkCamp or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild))
+            {
+                var building = each;
+                building.PeopleOut = (byte)people.GetValueOrDefault(building.Id);
+            }
+        }
+
         public void Save(string path)
         {
+            CountPeopleOut();
             Map.CopyTo(File[Images], File[Edges], File[TerrainChunk], File[BridgePieces]);
             using var stream = new MemoryStream();
             File.Write(stream);

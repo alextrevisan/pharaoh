@@ -152,6 +152,39 @@ public class FloodplainTests
     }
 
     [Fact]
+    public void ACampSendsAPeasantEveryFourDaysAndTheOnesOutAreCountedInTheSavedGame()
+    {
+        Settle();
+        _construction.Preview(BuildTool.Road, (3, 11), (3, 25));
+        _construction.Commit();
+        for (int y = 11; y <= 23; y += 3) Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, y));
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.WorkCamp, 14, 11));
+        var camp = Only(BuildingCatalog.WorkCamp);
+        Peasant[] Out() => _city.Figures().Where(f => f.Type == Farming.Peasant).Select(f => new Peasant(f.Id, f.Target)).ToArray();
+        var departures = new List<int>();
+        Peasant[] before = [];
+        for (int day = 0; day < 60; day++)
+        {
+            Days(1);
+            if (Out().Except(before).Any()) departures.Add(day);
+            before = Out();
+            Assert.InRange(before.Length, 0, 4);
+        }
+        Assert.InRange(departures.Count, 2, 15);
+        Assert.All(departures.Zip(departures.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 4));
+
+        for (int day = 0; day < 200 && Out().Length == 0; day++) Days(1);
+        camp.PeopleOut = 254; // as in the games saved before
+        string path = Path.GetTempFileName();
+        try { _city.Save(path); }
+        finally { File.Delete(path); }
+        Assert.Equal(Out().Length, camp.PeopleOut);
+        Assert.NotEqual(0, camp.PeopleOut);
+    }
+
+    private readonly record struct Peasant(int Id, int Farm);
+
+    [Fact]
     public void ClayBecomesPotteryAndGoesToTheYard()
     {
         Settle();

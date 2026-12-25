@@ -132,6 +132,8 @@ namespace Pharaoh.Core.Simulation
         public int WeakAttack { get => Whole(344); set => PutWhole(344, value); }
         /// <summary>If the crew is fresh, slow or resting, and for how many steps.</summary>
         public byte CrewState { get => Record[340]; set => Record[340] = value; }
+        /// <summary>Of a peasant: how many cells of a monument it has worked on without a pause.</summary>
+        public byte CellsLeveled { get => Record[340]; set => Record[340] = value; }
         public int CrewSteps  { get => Whole(312); set => PutWhole(312, value); }
         /// <summary>An event called it away.</summary>
         public bool IsForEvent => Get(306) >= 0;

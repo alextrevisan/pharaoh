@@ -56,6 +56,7 @@ namespace Pharaoh.Core.Simulation
         private const byte AllCells = 15;
         private const int UnitsPerBlock = 200, UnitsPerSled = 400, Pullers = 5, BlocksPerSled = UnitsPerSled / UnitsPerBlock;
         private const int MostPerGuild = 4;
+        private const int CellsInARow = 4; // that a peasant levels
         private const int StepsToLevel = 50, StepsToLay = 110, StepsToBuildRamp = 30;
 
         private const int LevelingImage = 6709, LevelingFrames = 13, PullingImage = 7037, OtherPullingImage = 7133, SledImage = 9087;
@@ -219,7 +220,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The peasant works for a monument, and not for a farm.</summary>
         public bool Employs(Figure peasant) => !BuildingCatalog.IsFarm(_city.Building(peasant.Target).Type);
 
-        public void MovePeasant(Figure peasant)
+        public void MovePeasant(Figure peasant, Func<bool> isNeededInFarms)
         {
             if (peasant.Action == PeasantGoingHome)
             {
@@ -253,7 +254,8 @@ namespace Pharaoh.Core.Simulation
                     if (--peasant.Wait > 0) break;
                     if (GroundworkOf(door) is { } work) work.Work(peasant.Destination);
                     else Level(door, peasant.Destination);
-                    GoAcross(peasant, entry, Leaving);
+                    if (++peasant.CellsLeveled < CellsInARow && !isNeededInFarms() && CellToLevel(door) is { } next) GoAcross(peasant, next, Crossing);
+                    else GoAcross(peasant, entry, Leaving);
                     break;
                 case Leaving:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Farming.PeasantImage);

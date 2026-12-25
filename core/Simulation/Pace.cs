@@ -17,6 +17,7 @@ namespace Pharaoh.Core.Simulation
         public static readonly Pace Pavilion = new(6, 12, 20, 40, 70);
         public static readonly Pace Player = new(7, 15, 30, 50, 80);
         public static readonly Pace Bazaar = new(2, 3, 4, 5, 10);
+        public static readonly Pace WorkCamp = new(3, 7, 15, 29, 47);
 
         /// <summary>The days that have to go by, by the percentage of workers. Null if nobody leaves.</summary>
         public int? DaysFor(int staff) => staff switch

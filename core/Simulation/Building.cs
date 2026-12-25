@@ -59,6 +59,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a farm: a peasant works there, and for how many days more.</summary>
         public bool IsWorked       { set => Record[166] = value ? (byte)1 : (byte)0; }
         public byte DaysOfWork     { get => Record[167]; set => Record[167] = value; }
+        /// <summary>Of a work camp or a guild: how many of its people are out. The original sends nobody else if it is wrong.</summary>
+        public byte PeopleOut      { get => Record[166]; set => Record[166] = value; }
         /// <summary>Distance from the city entrance to the building's road. Zero if it has no road.</summary>
         public int EntryDistance   { get => Get(32); set => Set(32, value); }
         public int HighestPopulation { get => Get(34); set => Set(34, value); }
