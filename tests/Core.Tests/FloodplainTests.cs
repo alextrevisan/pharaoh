@@ -421,6 +421,26 @@ public class FloodplainTests
         Assert.False(hyena.InUse);
     }
 
+    [Theory]
+    [InlineData(BuildingCatalog.FigFarm, 1, false, 202)]
+    [InlineData(BuildingCatalog.FigFarm, 5, false, 203)]
+    [InlineData(BuildingCatalog.FigFarm, 1, true, null)]
+    [InlineData(BuildingCatalog.FlaxFarm, 5, false, null)]
+    public void PeopleAreToldBeforeTheFloodThatTheHarvestDoesNotFitInTheGranaries(int type, int farms, bool hasGranary, int? warning)
+    {
+        _construction.Preview(BuildTool.Road, (7, 11), (7, 26));
+        _construction.Commit();
+        for (int i = 0; i < farms; i++) Assert.Equal(BuildResult.Done, Place(type, 4, 11 + i * 3));
+        if (hasGranary) Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Granary, 14, 6));
+        var warnings = new List<int>();
+        _life.Warned += line => { if (line is 202 or 203) warnings.Add(line); };
+        // The water comes at cycle 267, and this is 49 cycles before.
+        for (int i = 1; i < 218 * 25; i++) _life.Advance();
+        Assert.Empty(warnings);
+        _life.Advance();
+        Assert.Equal(warning is { } line ? [line] : [], warnings);
+    }
+
     [Fact]
     public void PeasantsGrowFigsThatGoToTheGranaryAtOnce()
     {

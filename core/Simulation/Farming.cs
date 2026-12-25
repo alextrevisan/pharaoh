@@ -25,6 +25,8 @@ namespace Pharaoh.Core.Simulation
         private const int LeftByHarvest = 20;
         private const int LocustsTime = 2632, LocustsFeast = 1000; // in steps
         private const int MonthsBeforeFlood = 2;
+        private const int LeastExpected = 800, ShareOfHarvest = 8, FitsAnyway = 50, FitsInAGranary = 3200;
+        private const int BuildGranary = 202, BuildGranaries = 203; // lines of the warnings
 
         // The months when each crop is ready out of the floodplain, counted from zero.
         private static readonly Dictionary<int, int[]> Harvests = new()
@@ -34,6 +36,10 @@ namespace Pharaoh.Core.Simulation
         };
 
         private readonly SavedCity _city = scene.City;
+
+        /// <summary>The line of a warning.</summary>
+        public event Action<int>? Warned;
+
         private bool _expectsLocusts;
         private int _locusts;
 
@@ -59,7 +65,8 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>How much it grows in a day.</summary>
-        internal static int GrowthOf(CityScene scene, Building farm) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * farm.Workers / (MostFertile * Employees));
+        internal static int GrowthOf(CityScene scene, Building farm) => GrowthOf(scene, farm, farm.Workers);
+        private static int GrowthOf(CityScene scene, Building farm, int workers) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * workers / (MostFertile * Employees));
 
         /// <summary>How fertile the whole land of the farm is, from 1 to 99.</summary>
         public static int FertilityOf(CityScene scene, Building farm)
@@ -147,6 +154,19 @@ namespace Pharaoh.Core.Simulation
             industry.SendLoad(farm, amount);
             if (farm.Type == BuildingCatalog.GrainFarm && _city.Permissions.UsesStraw) industry.SendStraw(farm);
         }
+
+        /// <summary>Tells the player when what the floodplain will give does not fit in the granaries.</summary>
+        public void LookForRoom()
+        {
+            int share = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0 ? 2 : 1;
+            int harvest = _city.Buildings().Where(b => IsOnPlain(b) && b.Type is not (BuildingCatalog.BarleyFarm or BuildingCatalog.FlaxFarm or BuildingCatalog.HennaFarm))
+                .Sum(farm => ExpectedOf(farm) * share);
+            int excess = harvest - _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary).Sum(b => b.GranarySpace);
+            if (excess > FitsAnyway) Warned?.Invoke(excess > FitsInAGranary ? BuildGranaries : BuildGranary);
+        }
+
+        // People are optimistic: a poor field is counted as a good one.
+        private int ExpectedOf(Building farm) => Math.Max(LeastExpected, (GrowthOf(scene, farm, Employees) + farm.Progress * 100 / Ripe) * ShareOfHarvest);
 
         /// <summary>The farms of the floodplain, just before the water comes.</summary>
         public void Harvest()

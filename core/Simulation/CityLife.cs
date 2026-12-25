@@ -174,6 +174,8 @@ namespace Pharaoh.Core.Simulation
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
+            _flood.HarvestNears += _farming.LookForRoom;
+            _farming.Warned += line => Warned?.Invoke(line);
             _flood.Foretold += message => Announced?.Invoke(message);
             _finance     = new Finance(_scene);
             _finance.Announced += message => Announced?.Invoke(message);

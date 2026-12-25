@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     {
         private const int StepsPerCycle = 25;
         private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
-        private const int CyclesBeforeHarvest = 22, MostRows = 30;
+        private const int CyclesBeforeHarvest = 22, CyclesOfWarning = 49, MostRows = 30;
         private const int PerfectFlood = 100, MostFertile = 99;
         // What a year may bring over the usual flood of the place, and how often in 100 years.
         private static readonly (int Often, int Change)[] Chances =
@@ -33,6 +33,9 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The time to harvest came, some days before the water.</summary>
         public event Action? HarvestTime;
+
+        /// <summary>It is time to look for room for the harvest, long before the water.</summary>
+        public event Action? HarvestNears;
 
         // How far each cell of the floodplain is from the river.
         private Dictionary<(int X, int Y), int> Rows => _rows ??= FindRows();
@@ -84,6 +87,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (Rows.Count == 0 || _city.River(River.Season) == 0) return;
             int now = StepOfFlood, cycle = now / StepsPerCycle, step = now % StepsPerCycle;
+            if (step == 0 && cycle == Start - CyclesOfWarning) HarvestNears?.Invoke();
             if (step == 0 && cycle == Harvest) HarvestTime?.Invoke();
             if (step == 0 && cycle == Start - 1) Settle();
             if (step == 0 && cycle == Start) Wash();
