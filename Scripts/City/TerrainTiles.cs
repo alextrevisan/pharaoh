@@ -25,33 +25,44 @@ public class TerrainTiles
 
 	private readonly Dictionary<GameImage, Vector2I> _positions = new();
 
-	public TileSet TileSet { get; }
+	public TileSet TileSet { get; private set; }
 
 	/// <summary>The source with the whole images, and the one with only what stands over the ground, at the same positions.</summary>
-	public int SourceId { get; }
-	public int TopsId { get; }
+	public int SourceId { get; private set; }
+	public int TopsId { get; private set; }
 
 	private readonly HashSet<Vector2I> _tall = new();
 
+	// The pictures of each source, until they become tiles.
+	private readonly Tile[] _tiles, _tallTiles;
+	private readonly Texture2D _whole, _above;
+
+	/// <summary>Reads and puts together the images. It takes a while, and may be done on any thread.</summary>
 	public TerrainTiles(IEnumerable<GameImage> images)
 	{
-		var tiles = Load(images);
-		int rows = Place(tiles);
+		_tiles   = Load(images);
+		int rows = Place(_tiles);
+		_whole   = Compose(_tiles, rows, tile => tile.Frames);
 
+		_tallTiles = _tiles.Where(tile => tile.IsTall).ToArray();
+		foreach (var tile in _tallTiles) _tall.Add(_positions[tile.Image]);
+		_above = Compose(_tallTiles, rows, tile => tile.Image.Frames().Select(frame => LoadPixels(frame, topOnly: true)).ToArray());
+	}
+
+	/// <summary>Makes the tiles. Only on the main thread, where Godot finishes them by itself while they are being made.</summary>
+	public void Build()
+	{
 		TileSet = new TileSet
 		{
 			TileShape  = TileSet.TileShapeEnum.Isometric,
 			TileLayout = TileSet.TileLayoutEnum.DiamondDown,
 			TileSize   = Cell,
 		};
-		SourceId = TileSet.AddSource(Compose(tiles, rows, tile => tile.Frames));
-
-		var tall = tiles.Where(tile => tile.IsTall).ToArray();
-		foreach (var tile in tall) _tall.Add(_positions[tile.Image]);
-		TopsId = TileSet.AddSource(Compose(tall, rows, tile => tile.Image.Frames().Select(frame => LoadPixels(frame, topOnly: true)).ToArray()));
+		SourceId = TileSet.AddSource(SourceOf(_tiles, _whole));
+		TopsId   = TileSet.AddSource(SourceOf(_tallTiles, _above));
 	}
 
-	private TileSetAtlasSource Compose(Tile[] tiles, int rows, Func<Tile, Image[]> framesOf)
+	private ImageTexture Compose(Tile[] tiles, int rows, Func<Tile, Image[]> framesOf)
 	{
 		var atlas = Image.CreateEmpty(Columns * Cell.X, rows * Cell.Y, false, Image.Format.Rgba8);
 		foreach (var tile in tiles)
@@ -67,7 +78,12 @@ public class TerrainTiles
 		}
 
 		atlas.FixAlphaEdges(); // otherwise smooth filtering darkens the cell edges
-		var source = new TileSetAtlasSource { Texture = ImageTexture.CreateFromImage(atlas), TextureRegionSize = Cell };
+		return ImageTexture.CreateFromImage(atlas);
+	}
+
+	private TileSetAtlasSource SourceOf(Tile[] tiles, Texture2D texture)
+	{
+		var source = new TileSetAtlasSource { Texture = texture, TextureRegionSize = Cell };
 		foreach (var tile in tiles)
 		{
 			var at = _positions[tile.Image];

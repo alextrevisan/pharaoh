@@ -12,6 +12,7 @@ public partial class CleanExit : Node
 	public override void _ExitTree()
 	{
 		GameFolder.StopReading();
+		Errands.Finish();
 		Release();
 	}
 

@@ -13,6 +13,9 @@ func open_game() -> Node:
 
 func settle() -> Node:
 	for i in 6: await process_frame
+	if root.has_node("LoadingScreen"):
+		while root.has_node("LoadingScreen"): await process_frame
+		for i in 6: await process_frame
 	return current_scene
 
 func _initialize() -> void: run.call_deferred()

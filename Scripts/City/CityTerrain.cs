@@ -68,21 +68,30 @@ public partial class CityTerrain : TileMapLayer
 	// Corner of the rectangle around cell 0, 0.
 	private Vector2 Origin => MapToLocal(Vector2I.Zero) - (Vector2)TileSet.TileSize / 2;
 
-	public void ShowMap(CityMap map)
-	{
-		var cells = (from y in Enumerable.Range(0, map.Size)
-			from x in Enumerable.Range(0, map.Size)
-			where map.IsInside(x, y)
-			select new Vector2I(x, y)).ToArray();
-		var pieces = cells.Where(cell => map.IsDrawn(cell.X, cell.Y) && map.ImageAt(cell.X, cell.Y) != null)
+	/// <summary>The images that the map needs, still to be built as tiles. It takes a while, and may be done on any thread.</summary>
+	public static TerrainTiles TilesOf(CityMap map) =>
+		new(PiecesOf(map, CellsOf(map)).Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)));
+
+	private static Vector2I[] CellsOf(CityMap map) => (from y in Enumerable.Range(0, map.Size)
+		from x in Enumerable.Range(0, map.Size)
+		where map.IsInside(x, y)
+		select new Vector2I(x, y)).ToArray();
+
+	private static (Vector2I Cell, GameImage Image)[] PiecesOf(CityMap map, Vector2I[] cells) =>
+		cells.Where(cell => map.IsDrawn(cell.X, cell.Y) && map.ImageAt(cell.X, cell.Y) != null)
 			.Select(cell => (Cell: cell, Image: map.ImageAt(cell.X, cell.Y).Value)).ToArray();
+
+	public void ShowMap(CityMap map, TerrainTiles tiles)
+	{
+		var cells  = CellsOf(map);
+		var pieces = PiecesOf(map, cells);
 
 		ImageOf ??= (x, y) => map.IsDrawn(x, y) ? map.ImageAt(x, y) : null;
 		Clear();
 		_tops.Clear();
 		_bridges.Clear();
 		_fronts.Clear();
-		_tiles  = new TerrainTiles(pieces.Select(piece => piece.Image).Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(MonumentPlan.ImagesOf(map.Monument)));
+		_tiles  = tiles;
 		TileSet = _tops.TileSet = _bridges.TileSet = _fronts.TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
 			if (_tiles.Find(image) is { } tile)

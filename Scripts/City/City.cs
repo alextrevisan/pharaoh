@@ -14,6 +14,8 @@ public partial class City : Node2D
 	/// <summary>City to open, set by <see cref="GameLauncher"/> before changing scenes.</summary>
 	public static SavedCity Game { get; set; }
 	public static CityMap Map => Game?.Map;
+	/// <summary>The pictures of its terrain, put together before the scene opens.</summary>
+	public static TerrainTiles Tiles { get; set; }
 	/// <summary>The request that opened this city, for replaying it.</summary>
 	public static StartRequest Request { get; set; }
 
@@ -55,7 +57,9 @@ public partial class City : Node2D
 		_interface = GetNode<CityInterface>("%Interface");
 
 		_terrain.StepsUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.StepsUnder(Game, x, y);
-		_terrain.ShowMap(Map);
+		Tiles.Build();
+		_terrain.ShowMap(Map, Tiles);
+		Tiles = null;
 		_interface.Minimap.ShowMap(Game);
 		SetUpConstruction();
 		SetUpLife();

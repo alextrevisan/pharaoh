@@ -13,6 +13,9 @@ func goto(scene: String) -> Node:
 
 func settle() -> Node:
 	for i in 4: await process_frame
+	if root.has_node("LoadingScreen"):
+		while root.has_node("LoadingScreen"): await process_frame
+		for i in 4: await process_frame
 	return current_scene
 
 func press(node: Node, button: String) -> Node:

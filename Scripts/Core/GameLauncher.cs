@@ -1,5 +1,7 @@
+using System;
 using Godot;
 using Pharaoh.Core.GameData;
+using pharaoh.Scripts.City;
 using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.Core;
@@ -10,33 +12,71 @@ public record LoadSave(string Path)       : StartRequest;
 public record StartMission(int MissionId, int Savings = 0) : StartRequest;
 public record StartMap(string Path)       : StartRequest;
 
-/// <summary>Single point through which the menus start a game.</summary>
+/// <summary>Single point through which the menus start a game. The city loads behind the scenes, under a screen that says so.</summary>
 public static class GameLauncher
 {
+	private const string CityScene = "res://Ui/city.tscn";
 	private const int Carryover = 307; // the section of texts that tells what each mission keeps from the one before
+
+	private static bool _isLoading;
 
 	private static bool KeepsSavings(int mission) => GameText.Get(Carryover, mission, "0").StartsWith('1');
 
-	public static void Start(Node from, StartRequest request)
+	public static async void Start(Node from, StartRequest request)
 	{
-		string campaign = GameFolder.Resolve(PharaohFiles.Scenarios) ?? string.Empty;
-		var game = request switch
+		if (_isLoading) return;
+		_isLoading = true;
+		var tree   = from.GetTree();
+		var screen = LoadingScreen.Open(from, request is LoadSave);
+		try
 		{
-			LoadSave save        => SavedCity.Load(save.Path),
-			StartMission mission => SavedCity.StartMission(campaign, mission.MissionId, SettingsManager.Instance.Difficulty, KeepsSavings(mission.MissionId) ? mission.Savings : 0),
-			StartMap file        => SavedCity.StartMap(file.Path, campaign, SettingsManager.Instance.Difficulty),
-			_                    => null,
-		};
-		if (game == null)
-		{
-			ConfirmDialog.ShowNotice(from, "Map not available", request is LoadSave ? "This saved game could not be read." : "The map of this mission could not be read.");
-			return;
-		}
+			var read = ReaderOf(request);
+			// The screen has to be drawn before anything else.
+			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			CleanExit.Release();
+			ResourceLoader.LoadThreadedRequest(CityScene);
+			var (game, tiles) = await Errands.Run(() => read() is { } city ? (city, CityTerrain.TilesOf(city.Map)) : default);
+			while (ResourceLoader.LoadThreadedGetStatus(CityScene) == ResourceLoader.ThreadLoadStatus.InProgress)
+				await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			var scene = (PackedScene)ResourceLoader.LoadThreadedGet(CityScene);
 
-		if (request is LoadSave) SettingsManager.Instance.Difficulty = game.Difficulty; // the level goes with the saved game
-		City.City.Game    = game;
-		City.City.Request = request;
-		CleanExit.Release();
-		from.GetTree().ChangeSceneToFile("res://Ui/city.tscn");
+			if (game == null)
+			{
+				screen.Close();
+				ConfirmDialog.ShowNotice(from, "Map not available", request is LoadSave ? "This saved game could not be read." : "The map of this mission could not be read.");
+				return;
+			}
+			if (request is LoadSave) SettingsManager.Instance.Difficulty = game.Difficulty; // the level goes with the saved game
+			(City.City.Game, City.City.Request, City.City.Tiles) = (game, request, tiles);
+			tree.ChangeSceneToPacked(scene);
+			// The new scene comes at the end of the frame, and shows up in the next one.
+			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			screen.Close();
+		}
+		catch (Exception e)
+		{
+			GD.PushError(e.ToString());
+			if (GodotObject.IsInstanceValid(screen)) screen.Close();
+		}
+		finally
+		{
+			_isLoading = false;
+		}
+	}
+
+	/// <summary>What reads the city, on any thread: all that belongs to the main one is asked here.</summary>
+	private static Func<SavedCity> ReaderOf(StartRequest request)
+	{
+		string campaign  = GameFolder.Resolve(PharaohFiles.Scenarios) ?? string.Empty;
+		var difficulty   = SettingsManager.Instance.Difficulty;
+		switch (request)
+		{
+			case LoadSave save: return () => SavedCity.Load(save.Path);
+			case StartMission mission:
+				int savings = KeepsSavings(mission.MissionId) ? mission.Savings : 0;
+				return () => SavedCity.StartMission(campaign, mission.MissionId, difficulty, savings);
+			case StartMap file: return () => SavedCity.StartMap(file.Path, campaign, difficulty);
+			default: return () => null;
+		}
 	}
 }

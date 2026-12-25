@@ -9,6 +9,10 @@ func check(name: String, ok: bool) -> void:
 
 func settle() -> Node:
 	for i in 4: await process_frame
+	if root.has_node("LoadingScreen"):
+		while root.has_node("LoadingScreen"): await process_frame
+		for i in 4: await process_frame
+	await create_timer(0.3).timeout # the sounds are read behind the scenes
 	return current_scene
 
 func goto(scene: String) -> Node:
@@ -60,6 +64,9 @@ func run() -> void:
 		and bus("Effects") == [true, 100] and bus("City") == [true, 100])
 
 	await goto("spash_screen")
+	for i in 100:
+		if music.playing: break
+		await create_timer(0.05).timeout # the sounds are read behind the scenes
 	check("the music starts at the opening, looping", music.playing and music.stream.loop and music.stream.get_length() > 60)
 	var stream := music.stream
 	var s := await click(MOUSE_BUTTON_LEFT)

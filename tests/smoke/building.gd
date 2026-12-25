@@ -12,6 +12,9 @@ func check(name: String, ok: bool) -> void:
 
 func settle() -> Node:
 	for i in 4: await process_frame
+	if root.has_node("LoadingScreen"):
+		while root.has_node("LoadingScreen"): await process_frame
+		for i in 4: await process_frame
 	return current_scene
 
 func move(at: Vector2) -> void:

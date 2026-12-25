@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Godot;
 
 namespace pharaoh.Scripts.Core;
@@ -14,7 +15,7 @@ public partial class SoundManager : Node
 
 	private AudioStreamPlayer _music;
 	private AudioStreamPlayer _speech;
-	private string _musicFile;
+	private string _musicFile, _speechFile; // those asked for, even if they are still being read
 	private Tween _musicFade;
 
 	public override void _Ready()
@@ -40,17 +41,19 @@ public partial class SoundManager : Node
 	}
 
 	/// <summary>Looping music. If it is already the one playing, it goes on without restarting.</summary>
-	public void PlayMusic(string file)
+	public async void PlayMusic(string file)
 	{
-		if (_musicFile == file && _music.Playing) return;
+		if (_musicFile == file) return; // playing, or about to
 
 		_musicFade?.Kill();
 		_music.Stop();
 		_music.VolumeLinear = 1;
-		_music.Stream = SoundFile.Load(file);
 		_musicFile = file;
-		if (_music.Stream is AudioStreamMP3 mp3) mp3.Loop = true;
-		if (_music.Stream != null) _music.Play();
+		var stream = await Read(file);
+		if (!IsInstanceValid(this) || _musicFile != file || stream == null) return;
+		if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
+		_music.Stream = stream;
+		_music.Play();
 	}
 
 	/// <summary>Fades the music out.</summary>
@@ -64,17 +67,26 @@ public partial class SoundManager : Node
 	}
 
 	/// <summary>Speech over everything: the music fades to make room for it.</summary>
-	public void PlaySpeech(string file)
+	public async void PlaySpeech(string file)
 	{
 		StopSpeech();
-		_speech.Stream = SoundFile.Load(file);
-		if (_speech.Stream == null) return;
+		_speechFile = file;
+		var stream = await Read(file);
+		if (!IsInstanceValid(this) || _speechFile != file || stream == null) return;
 
+		_speech.Stream = stream;
 		FadeOutMusic();
 		_speech.Play();
 	}
 
-	public void StopSpeech() => _speech.Stop();
+	/// <summary>Some of them are large and the disk may be slow, so the game goes on in the meantime.</summary>
+	private static Task<AudioStream> Read(string file) => Errands.Run(() => SoundFile.Load(file));
+
+	public void StopSpeech()
+	{
+		_speechFile = null;
+		_speech.Stop();
+	}
 
 	private AudioStreamPlayer AddPlayer(SoundChannel channel)
 	{

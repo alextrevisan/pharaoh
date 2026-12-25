@@ -9,6 +9,9 @@ func check(what: String, passed: bool) -> void:
 
 func settle() -> void:
 	for i in 4: await process_frame
+	if root.has_node("LoadingScreen"):
+		while root.has_node("LoadingScreen"): await process_frame
+		for i in 4: await process_frame
 
 func right_click() -> void:
 	var event := InputEventMouseButton.new()
