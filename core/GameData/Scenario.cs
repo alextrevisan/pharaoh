@@ -12,6 +12,8 @@ namespace Pharaoh.Core.GameData
     {
         public const int Size = 1592;
 
+        internal const int RankAt = 650;
+
         private const int GodCount      = 5;
         private const int SubtitleSize  = 64;
         private const int MonumentCount = 3;
@@ -29,6 +31,10 @@ namespace Pharaoh.Core.GameData
         /// <summary>0 humid, 1 normal, 2 arid.</summary>
         public int Climate { get; private init; }
         public int Picture { get; private init; }
+        /// <summary>The rank of the player, from village elder, 0, to Pharaoh, 10.</summary>
+        public int Rank { get; private init; }
+        /// <summary>Years after the start when a quarter, a half and three quarters of the goals are due. Zero for none.</summary>
+        public int[] Milestones { get; private init; } = [];
         /// <summary>Building only: there is no way to win or lose.</summary>
         public bool OpenPlay { get; private init; }
 
@@ -79,6 +85,8 @@ namespace Pharaoh.Core.GameData
                 InterestRate   = scenario[1284],
                 Picture        = Short(646),
                 OpenPlay       = scenario[648] != 0,
+                Rank           = Short(RankAt),
+                Milestones     = [Int(960), Int(964), Int(968)],
                 Entry          = (Short(908), Short(910)),
                 Exit           = (Short(912), Short(914)),
                 Culture        = Goal(844, scenario[868] != 0),

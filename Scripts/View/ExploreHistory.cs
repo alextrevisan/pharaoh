@@ -73,6 +73,7 @@ public partial class ExploreHistory : Control
 	private void OnPlay()
 	{
 		MissionBriefing.MissionId = _selectedMissionId;
+		MissionBriefing.Savings   = 0;
 		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
 	}
 

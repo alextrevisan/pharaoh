@@ -45,7 +45,9 @@ namespace Pharaoh.Core.GameData
 
         internal const int RoadblockImage = 815;
         public const int TaxCollector = 86;
-        private const int FirstPalace = 187, LastPalace = 189, CattleRanch = 194;
+        public const int FirstPalace = 187, LastPalace = 189;
+        private const int CattleRanch = 194;
+        public const int FirstMansion = 77, LastMansion = 79;
 
         /// <summary>It changes the ground and is not a building once it is there.</summary>
         public static bool IsGround(int type) => type is Garden or Plaza;
@@ -101,6 +103,7 @@ namespace Pharaoh.Core.GameData
         };
 
         public static bool IsPalace(int type) => type is >= FirstPalace and <= LastPalace;
+        public static bool IsMansion(int type) => type is >= FirstMansion and <= LastMansion;
 
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
         public static int? SupplyOf(int type) => type == Recruiter ? Weapons : MaterialOf(type);
@@ -139,7 +142,9 @@ namespace Pharaoh.Core.GameData
             General(Police, 1, 1221, Sector.Infrastructure), General(Roadblock, 1, RoadblockImage, Sector.None, Site.Road),
             General(TaxCollector, 2, 1159, Sector.Government), General(Courthouse, 3, 1173, Sector.Government),
             General(FirstPalace, 4, 793, Sector.Government, Site.Groundwater),
-            General(LastPalace, 6, 807, Sector.Government, Site.Groundwater), General(79, 5, 1146),
+            General(188, 5, 800, Sector.Government, Site.Groundwater),
+            General(LastPalace, 6, 807, Sector.Government, Site.Groundwater),
+            General(FirstMansion, 3, 1120), General(78, 4, 1133), General(LastMansion, 5, 1146),
             General(108, 2, 842, Sector.Industry, Site.NearTrees), General(ClayPit, 2, 989, Sector.Industry, Site.NearWater),
             General(ReedGatherer, 2, 2221, Sector.Industry, Site.NearMarsh), General(GoldMine, 2, 926, Sector.Industry, Site.NearOre),
             General(GemMine, 2, 927, Sector.Industry, Site.NearRock), General(CopperMine, 2, 930, Sector.Industry, Site.NearOre),

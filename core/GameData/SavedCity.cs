@@ -33,6 +33,9 @@ namespace Pharaoh.Core.GameData
         private static readonly int[] LessonsOfFourthMission = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19];
         private static readonly int[] DetailsOfFourthMission = [4, 5, 8, 12, 13];
         private const int FourthMission = 3, FifthMission = 4;
+        // The standing in the kingdom at the start, by the difficulty.
+        private static readonly int[] FirstKingdom = [70, 60, 50, 50, 40];
+        private const int UsualDifficulty = 2;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81;
@@ -68,6 +71,7 @@ namespace Pharaoh.Core.GameData
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
+        public Family Family { get; }
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
@@ -77,6 +81,7 @@ namespace Pharaoh.Core.GameData
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
             Accounts    = new Accounts(file[CityData]);
             Commerce    = new Commerce(file);
+            Family      = new Family(this);
         }
 
         /// <summary>What the player's city makes and what it can buy, or null if it is not in the list of cities.</summary>
@@ -125,6 +130,8 @@ namespace Pharaoh.Core.GameData
             var recent = File[CityData].AsSpan(RecentRobberiesAt);
             BinaryPrimitives.WriteInt16LittleEndian(recent, (short)(BinaryPrimitives.ReadInt16LittleEndian(recent) + 1));
         }
+
+        internal int this[FamilyFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
 
         /// <summary>One of the numbers about what people feel and do.</summary>
         internal int this[PeopleFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
@@ -207,12 +214,14 @@ namespace Pharaoh.Core.GameData
         public static SavedCity? Load(string path) => Read(path, 0) is { } file ? From(file) : null;
 
         /// <summary>Start of a mission from mission1.pak, or null if it cannot be read.</summary>
-        public static SavedCity? StartMission(string campaignPath, int mission)
+        public static SavedCity? StartMission(string campaignPath, int mission, int difficulty = UsualDifficulty, int savings = 0)
         {
             if (ReadMission(campaignPath, mission) is not { } file) return null;
             file.Mission = mission;
             if (From(file) is not { } city) return null;
 
+            city.Family.Start(savings);
+            city.Kingdom = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
             if (city.Permissions.IsFirstMission) // the file comes with every lesson already given
             {
                 Array.Clear(file[Lessons]);
@@ -256,7 +265,7 @@ namespace Pharaoh.Core.GameData
         /// Start of a standalone map, or null if it cannot be read. What the map lacks, such as prices, comes from
         /// the first campaign mission.
         /// </summary>
-        public static SavedCity? StartMap(string mapPath, string campaignPath)
+        public static SavedCity? StartMap(string mapPath, string campaignPath, int difficulty = UsualDifficulty)
         {
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
             file.Mission = SaveFile.NoMission;
@@ -270,6 +279,8 @@ namespace Pharaoh.Core.GameData
             EventItems.Renumber(file[EventsChunk], ScenarioFile.VersionOf(mapPath));
             if (From(file) is not { } city) return null;
 
+            city.Family.Start(savings: 0);
+            city.Kingdom    = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
             city.Funds      = city.Scenario.Funds;
             city.Accounts.SetBalance(city.Funds);
             city.Population = 0;

@@ -55,13 +55,13 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.WorkCamp] = 179, [194] = 117,
             [BuildingCatalog.ClayPit] = 121, [BuildingCatalog.Potter] = Potters, [BuildingCatalog.Brewery] = 122, [BuildingCatalog.PapyrusMaker] = 190, [BuildingCatalog.ReedGatherer] = 116,
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
         };
-        private const int Guild = 172, Foreman = 178, MonumentNames = 198;
+        private const int Mansion = 103, Guild = 172, Foreman = 178, MonumentNames = 198;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
             FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, VaultsHold = 2, TaxRateOf = 1;
@@ -94,12 +94,23 @@ namespace Pharaoh.Core.Simulation
                 : new Report(title, [], [Staff(building, needed)]);
             if (building.Type == BuildingCatalog.FestivalSquare)
                 return report with { Text = [Line(section, 1), Line(section, scene.City.FestivalOf(FestivalFact.Size) > 0 ? 3 : 2)] };
+            if (BuildingCatalog.IsMansion(building.Type)) return AboutMansion(scene.City.Family, report);
             if (needed == 0) return report;
             report = AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
             return building.Orders == 0 || !OrderLines.TryGetValue(building.Type, out int line) ? report : report with { Orders = new GameTextLine(section, line) };
         }
 
         private static ReportLine Line(int section, int line) => new(new GameTextLine(section, line));
+
+        private static Report AboutMansion(Family family, Report report)
+        {
+            const int perMonth = 2, firstRank = 3;
+            return report with
+            {
+                Text = [new ReportLine(new GameTextLine(Mansion, firstRank + family.SalaryRank), family.Salary, new GameTextLine(Mansion, perMonth))],
+                Below = [Line(Mansion, 1)],
+            };
+        }
 
         private static ReportLine Staff(Building building, int needed) =>
             new(building.Workers, new GameTextLine(Units, building.Workers == 1 ? 12 : 13), $"({needed}", new GameTextLine(Working, 0));

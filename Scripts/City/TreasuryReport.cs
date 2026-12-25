@@ -18,8 +18,7 @@ public partial class TreasuryReport : OverseerReport
 		Write("%TaxRate", Text(1));
 		Write("%LastYear", Text(6));
 		Write("%ThisYear", Text(7));
-		// Gifts are not known yet: only the family can give them.
-		WriteBlock("Incomes", [(Text(8), Entry.Taxes), (Text(9), Entry.Exports), (Text(20), null), (Text(24), Entry.Gold)]);
+		WriteBlock("Incomes", [(Text(8), Entry.Taxes), (Text(9), Entry.Exports), (Text(20), Entry.Donations), (Text(24), Entry.Gold)]);
 		WriteLine("Income", Text(10), accounts.IncomeLastYear, accounts.Income);
 		WriteBlock("Expenses",
 		[

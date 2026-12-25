@@ -11,6 +11,7 @@ namespace Pharaoh.Core.Simulation
     internal class Ratings(CityScene scene, Finance finance)
     {
         private const int Most = 100;
+        private const int LateProgress = 2, KingdomOfOpenPlay = 50;
         private const int MonthsPerProsperity = 3;
         private const int PeoplePerTemple = 750, PeoplePerPatronTemple = 375;
         private const int PupilsPerSchool = 300, OldestPupil = 13;
@@ -40,21 +41,49 @@ namespace Pharaoh.Core.Simulation
 
         public void TurnMonth()
         {
+            if (_city.Scenario.OpenPlay) _city.Kingdom = KingdomOfOpenPlay;
             _city.Culture = PointsIn(WorstService());
             if (_city.CurrentMonth % MonthsPerProsperity == 0)
                 _city.Prosperity = Math.Clamp(Math.Min(_city.Prosperity + ProsperityChange().Change, HighestProsperity()), 0, Most);
         }
 
+        /// <summary>What the year did to the standing in the kingdom: tribute, profit, the salary of the player and the progress in the mission.</summary>
         public void TurnYear()
         {
-            // The first missions leave it alone.
-            if (_city.File.Mission is 0 or 1) return;
-            var accounts = _city.Accounts;
-            int change   = -1;
-            if (finance.IsTributeMissing) change -= 3;
-            else if (accounts.IncomeLastYear > accounts.SpentLastYear) change++;
+            // The first missions start with some patience.
+            int change = _city.File.Mission is 0 or 1 ? 0 : -1;
+            _city[FamilyFact.Events] = 0;
+            if (finance.IsTributeMissing) change -= _city[FamilyFact.YearsWithoutTribute] switch { <= 1 => 3, 2 => 5, _ => 8 };
+            else if (_city.Accounts.IncomeLastYear > _city.Accounts.SpentLastYear) change++;
+
+            int above = _city.Family.SalaryRank - _city.Family.Rank;
+            if (above > 0) change -= above;
+            else if (above < 0 && _city.Family.SalaryRank != 0) change++;
+
+            bool? isOnTime = MeetsMilestone();
+            _city[FamilyFact.Delay] = isOnTime == false ? LateProgress : 0;
+            change += isOnTime switch { true => 5, false => -LateProgress, null => 0 };
+
             ChangeKingdom(change);
+            _city[FamilyFact.Trend]           = Math.Sign(_city.Kingdom - _city[FamilyFact.KingdomLastYear]) + 1;
+            _city[FamilyFact.KingdomLastYear] = _city.Kingdom;
         }
+
+        /// <summary>Whether the goals are as far as they should be in this year, or null if nothing is due in it.</summary>
+        private bool? MeetsMilestone()
+        {
+            var goals = _city.Scenario;
+            int due   = Array.FindIndex(goals.Milestones, years => years > 0 && _city.CurrentYear == goals.StartYear + years);
+            if (due < 0) return null;
+            int percent = (due + 1) * 25;
+            return Meets(_city.Culture, goals.Culture) && Meets(_city.Prosperity, goals.Prosperity) && Meets(_city.Monument, goals.Monument)
+                && Meets(_city.Kingdom, goals.Kingdom) && Meets(_city.Population, goals.Population);
+
+            bool Meets(int value, int? goal) => value >= (goal ?? 0) * percent / 100;
+        }
+
+        /// <summary>Notes that an event harmed the standing in the kingdom, for the overseer to tell.</summary>
+        public void Blame(int amount) => _city[FamilyFact.Events] = amount;
 
         public void ChangeKingdom(int change) => _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, Most);
 
@@ -62,7 +91,7 @@ namespace Pharaoh.Core.Simulation
         public int[] AdviceOn(Rating rating)
         {
             const int splendid = 65, firstService = 9, rising = 20, falling = 21, stagnant = 22, limitedByHouses = 23;
-            const int kingdomFell = 32, tributeMissing = 40, kingdomStayed = 45, monuments = 55;
+            const int monuments = 55;
             const int great = 90;
             int value = rating switch
             {
@@ -76,14 +105,23 @@ namespace Pharaoh.Core.Simulation
             {
                 case Rating.Culture:  return [firstService + WorstService()];
                 case Rating.Monument: return [monuments];
-                case Rating.Kingdom:
-                    return [finance.IsTributeMissing ? tributeMissing
-                        : _city.Accounts.IncomeLastYear > _city.Accounts.SpentLastYear ? kingdomStayed : kingdomFell];
+                case Rating.Kingdom:  return [KingdomAdvice()];
             }
             var (change, reason) = ProsperityChange();
             if (change < 0) return [falling, reason];
             if (change > 0 && value >= HighestProsperity()) return [stagnant, limitedByHouses];
             return change == 0 ? [stagnant] : reason == 0 ? [rising] : [rising, reason];
+        }
+
+        /// <summary>What matters the most for the standing in the kingdom, by its line in the texts.</summary>
+        private int KingdomAdvice()
+        {
+            int above  = _city.Family.SalaryRank - _city.Family.Rank;
+            int excess = above <= 0 ? 0 : _city.Family.Rank == 0 ? above : above + 1;
+            int years  = _city[FamilyFact.YearsWithoutTribute], events = _city[FamilyFact.Events];
+            return excess >= 8 ? 33 : years >= 3 ? 34 : events >= 5 ? 35 : excess >= 5 ? 36 : years >= 2 ? 37 : events >= 3 ? 38 : excess >= 3 ? 39
+                : finance.IsTributeMissing ? 40 : excess >= 2 ? 41 : _city[FamilyFact.Delay] != 0 ? 42 : excess != 0 ? 43
+                : _city[FamilyFact.Trend] switch { 2 => 44, 1 => 45, _ => 32 };
         }
 
         /// <summary>The city is only as cultured as its worst service.</summary>

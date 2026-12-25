@@ -4,7 +4,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 namespace Pharaoh.Core.GameData
 {
     /// <summary>What money comes from and goes to.</summary>
-    public enum Entry { Taxes, Exports, Gold, Imports, Wages, Construction, Interest, Salary, Theft, Requests }
+    public enum Entry { Taxes, Exports, Gold, Imports, Wages, Construction, Interest, Salary, Theft, Requests, Donations }
 
     /// <summary>The money of the city this year and the last one, kept in the data of the saved game.</summary>
     public sealed class Accounts
@@ -18,9 +18,9 @@ namespace Pharaoh.Core.GameData
         private static readonly (int This, int Last, int Shown)[] Places =
         [
             (30228, 30248, 30244), (30268, 30272, 0), (37256, 37252, 0), (30276, 30280, 0), (30188, 30196, 30192),
-            (30308, 30304, 0), (30284, 30288, 30292), (30328, 30312, 30316), (30300, 30296, 0), (37168, 37164, 0),
+            (30308, 30304, 0), (30284, 30288, 30292), (30328, 30312, 30316), (30300, 30296, 0), (37168, 37164, 0), (36400, 36396, 0),
         ];
-        private static readonly Entry[] Incomes  = [Entry.Taxes, Entry.Exports, Entry.Gold];
+        private static readonly Entry[] Incomes  = [Entry.Taxes, Entry.Exports, Entry.Gold, Entry.Donations];
         private static readonly Entry[] Expenses =
             [Entry.Imports, Entry.Wages, Entry.Construction, Entry.Interest, Entry.Salary, Entry.Theft, Entry.Requests];
 

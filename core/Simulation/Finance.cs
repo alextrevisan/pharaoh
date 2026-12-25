@@ -22,7 +22,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last year ended in debt, so no tribute was paid.</summary>
-        public bool IsTributeMissing => _city.Accounts.BalanceLastYear <= 0;
+        public bool IsTributeMissing => _city[FamilyFact.TributeMissing] != 0;
 
         /// <summary>What the workers get each month. The wages are for ten of them in a year.</summary>
         private int Payroll => _city.Employed * _city.Wages / 10 / SavedCity.MonthsPerYear;
@@ -36,6 +36,7 @@ namespace Pharaoh.Core.Simulation
             Spend(Entry.Wages, Payroll);
             _city[PeopleFact.WagesThisYear] += _city.Wages;
             if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * _city.Scenario.InterestRate / 100 / SavedCity.MonthsPerYear);
+            _city.Family.TurnMonth();
         }
 
         private void Spend(Entry entry, int amount)
@@ -78,7 +79,12 @@ namespace Pharaoh.Core.Simulation
             accounts.TurnYear();
             _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
             _city[PeopleFact.WagesThisYear] = 0;
-            if (_city.Funds > 0)
+            _city.Family.TurnYear();
+            // Pharaoh pays to nobody.
+            bool pays = _city.Family.Rank < Family.HighestRank, isMissing = pays && _city.Funds <= 0;
+            _city[FamilyFact.TributeMissing]      = isMissing ? 1 : 0;
+            _city[FamilyFact.YearsWithoutTribute] = isMissing ? _city[FamilyFact.YearsWithoutTribute] + 1 : 0;
+            if (pays && !isMissing)
             {
                 int profit = accounts.IncomeLastYear - accounts.SpentLastYear;
                 var usual  = Tributes.First(tribute => _city.Population > tribute.People);

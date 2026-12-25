@@ -10,6 +10,8 @@ namespace Pharaoh.Core.Simulation
 
         public int Culture { get; init; }
         public int Prosperity { get; init; }
+        /// <summary>What the family takes to the next mission.</summary>
+        public int Savings { get; init; }
 
         /// <summary>One result of the original is known, and this fits it: funds plus ten for each point of rating.</summary>
         public int Score => Funds + PointsPerRating * Kingdom;
@@ -30,6 +32,6 @@ namespace Pharaoh.Core.Simulation
         }
 
         public static MissionResult ResultOf(SavedCity city, int difficulty) => new(city.File.Mission, city.Kingdom, city.Population,
-            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, difficulty) { Culture = city.Culture, Prosperity = city.Prosperity };
+            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, difficulty) { Culture = city.Culture, Prosperity = city.Prosperity, Savings = city.Family.Savings };
     }
 }

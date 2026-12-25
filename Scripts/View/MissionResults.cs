@@ -44,6 +44,7 @@ public partial class MissionResults : Control
 		}
 		// Simplification: ignores the alternative paths in campaign.txt (choice=).
 		MissionBriefing.MissionId = next;
+		MissionBriefing.Savings   = Result?.Savings ?? 0;
 		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
 	}
 }

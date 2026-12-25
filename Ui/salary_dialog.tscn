@@ -1,0 +1,271 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/SalaryDialog.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/200.png" id="hall"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/487.png" id="gold"]
+
+[sub_resource type="AtlasTexture" id="hall"]
+atlas = ExtResource("hall")
+region = Rect2(120, 90, 400, 270)
+
+[node name="SalaryDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Hall" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 432.0
+texture = SubResource("hall")
+expand_mode = 1
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 32.0
+offset_right = 512.0
+offset_bottom = 432.0
+
+[node name="Gold" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 144.0
+offset_top = 44.0
+offset_right = 168.0
+offset_bottom = 68.0
+mouse_filter = 2
+texture = ExtResource("gold")
+stretch_mode = 2
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 144.0
+offset_top = 46.0
+offset_right = 512.0
+offset_bottom = 76.0
+theme_type_variation = &"TitleLabel"
+horizontal_alignment = 1
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 144.0
+offset_top = 80.0
+offset_right = 496.0
+offset_bottom = 320.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Ranks" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Rank0" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 87.0
+offset_right = 488.0
+offset_bottom = 107.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank0"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank1" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 107.0
+offset_right = 488.0
+offset_bottom = 127.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank1"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank2" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 127.0
+offset_right = 488.0
+offset_bottom = 147.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank2"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank3" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 147.0
+offset_right = 488.0
+offset_bottom = 167.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank3"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank4" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 167.0
+offset_right = 488.0
+offset_bottom = 187.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank4"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank5" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 187.0
+offset_right = 488.0
+offset_bottom = 207.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank5"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank6" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 207.0
+offset_right = 488.0
+offset_bottom = 227.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank6"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank7" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 227.0
+offset_right = 488.0
+offset_bottom = 247.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank7"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank8" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 247.0
+offset_right = 488.0
+offset_bottom = 267.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank8"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank9" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 267.0
+offset_right = 488.0
+offset_bottom = 287.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank9"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Rank10" type="Button" parent="Ranks"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 287.0
+offset_right = 488.0
+offset_bottom = 307.0
+focus_mode = 0
+theme_type_variation = &"RowButton"
+
+[node name="Text" type="Label" parent="Ranks/Rank10"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 0.0
+offset_right = 324.0
+offset_bottom = 20.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Notice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 152.0
+offset_top = 332.0
+offset_right = 488.0
+offset_bottom = 388.0
+autowrap_mode = 2
+
+[node name="Cancel" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 240.0
+offset_top = 395.0
+offset_right = 400.0
+offset_bottom = 415.0
+focus_mode = 0

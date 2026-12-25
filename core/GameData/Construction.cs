@@ -341,7 +341,7 @@ namespace Pharaoh.Core.GameData
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
-            _isTaken = kind.Type == BuildingCatalog.FestivalSquare && HasBuilding?.Invoke(kind.Type) == true || Forts.Has(kind.Type) && HasAllForts?.Invoke() == true;
+            _isTaken = (kind.Type == BuildingCatalog.FestivalSquare || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true || Forts.Has(kind.Type) && HasAllForts?.Invoke() == true;
             if (_isTaken) return;
             if (kind.Site == Site.Crossing)
             {

@@ -4,6 +4,7 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
@@ -20,7 +21,8 @@ public partial class Overseers : Control
 	public const int Workers = 0, Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
-	private const int Menu = 4, Tips = 68; // text sections
+	private const int Menu = 4, Tips = 68, Politics = 52; // text sections
+	private const int PoliticalFor = 81;
 
 	/// <summary>Another tab was chosen.</summary>
 	public event Action<int> Changed;
@@ -63,13 +65,15 @@ public partial class Overseers : Control
 	{
 		_tabs[overseer].SetPressedNoSignal(true);
 		GetNode<TextureRect>("%Icon").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + overseer}.png");
-		GetNode<Label>("%Title").Text = GameText.Get(Menu, overseer + 1, string.Empty);
+		GetNode<Label>("%Title").Text = overseer == Political ? $"{GameText.Get(Politics, PoliticalFor, string.Empty).Trim()} {FamilyHome.FamilyName}"
+			: GameText.Get(Menu, overseer + 1, string.Empty);
 		var place = GetNode("%Report");
 		foreach (var old in place.GetChildren()) old.QueueFree();
 		var report = Reports[overseer].Instantiate<OverseerReport>();
 		place.AddChild(report);
 		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		if (report is TemplesReport temples) temples.Paid += () => Paid?.Invoke();
+		if (report is PoliticalReport political) political.Paid += () => Paid?.Invoke();
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
 	}

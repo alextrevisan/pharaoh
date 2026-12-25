@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
         private const int ThiefImage = 2656;
 
         // Lines of the warnings.
-        private const int PalaceRobbed = 100, TaxOfficeRobbed = 195, CourthouseRobbed = 196, MinerRobbed = 201;
+        private const int PalaceRobbed = 100, MansionRobbed = 101, TaxOfficeRobbed = 195, CourthouseRobbed = 196, MinerRobbed = 201;
 
         // How much of the treasury each kind of place keeps, in proportion.
         private const int TaxOfficeShare = 2, CourthouseShare = 3, PalaceShare = 50;
@@ -97,6 +97,11 @@ namespace Pharaoh.Core.Simulation
                 var place = each;
                 place.Money = (int)((long)Math.Max(0, _city.Funds) * ShareOf(place.Type) / shares);
             }
+            foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsMansion(b.Type)))
+            {
+                var mansion = each;
+                mansion.Money = Math.Max(0, _city.Family.Savings);
+            }
         }
 
         private static int ShareOf(int type) => type switch
@@ -148,7 +153,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.Funds <= 0) return null;
             Building? closest = null;
             int shortest = int.MaxValue;
-            foreach (var place in _city.Buildings().Where(b => ShareOf(b.Type) > 0 && b is { HasRoad: true, Money: > 0 }))
+            foreach (var place in _city.Buildings().Where(b => (ShareOf(b.Type) > 0 || BuildingCatalog.IsMansion(b.Type)) && b is { HasRoad: true, Money: > 0 }))
             {
                 if (Paths.Find(scene.Map, thief.At, place.Road, false) is not { } path || path.Length >= shortest) continue;
                 (closest, shortest) = (place, path.Length);
@@ -158,9 +163,17 @@ namespace Pharaoh.Core.Simulation
 
         private void Steal(Building place)
         {
-            if (!place.InUse || ShareOf(place.Type) == 0) return;
+            bool isMansion = BuildingCatalog.IsMansion(place.Type);
+            if (!place.InUse || ShareOf(place.Type) == 0 && !isMansion) return;
             int amount = place.Money * SharePerLevel * (Math.Clamp(difficulty, 0, 4) + 1) / 100;
             if (amount <= 0) return;
+            if (isMansion)
+            {
+                _city.Family.Lose(amount);
+                ShareMoney();
+                Warned?.Invoke(MansionRobbed);
+                return;
+            }
             Record(amount);
             _city.Funds -= amount;
             ShareMoney();

@@ -1,3 +1,4 @@
+using System;
 namespace Pharaoh.Core.GameData
 {
     /// <summary>
@@ -107,10 +108,21 @@ namespace Pharaoh.Core.GameData
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
             : IsSecondMission && WasGiven(Lesson.Entertainment) && type is BuildingCatalog.Booth or BuildingCatalog.JugglerSchool ? true
-            : FlagOf(type) is { } flag && (flag == 0 || Has(flag));
+            : FlagOf(type) is { } flag && (flag == 0 || Has(flag)) && IsOfRank(type);
 
         /// <summary>Everything, if there is no list of what the city makes.</summary>
         private bool Makes(int resource) => _resources == null || _resources.Made.Contains(resource);
+
+        private const int FirstMediumRank = 6, FirstLargeRank = 8;
+        private int Rank => Scenario.RankAt + 2 <= _scenario.Length ? BitConverter.ToInt16(_scenario, Scenario.RankAt) : 0;
+
+        /// <summary>The higher the rank of the player, the larger the palaces and mansions.</summary>
+        private bool IsOfRank(int type)
+        {
+            int size = Rank >= FirstLargeRank ? 2 : Rank >= FirstMediumRank ? 1 : 0;
+            return BuildingCatalog.IsPalace(type) ? type == BuildingCatalog.FirstPalace + size
+                : !BuildingCatalog.IsMansion(type) || type == BuildingCatalog.FirstMansion + size;
+        }
 
         private bool Has(int flag) => FlagsAt + flag * 2 < _scenario.Length && _scenario[FlagsAt + flag * 2] != 0;
 
@@ -168,7 +180,8 @@ namespace Pharaoh.Core.GameData
             47                          => 22,
             BuildingCatalog.TaxCollector => 23,
             BuildingCatalog.Courthouse  => 24,
-            187                         => 25,
+            _ when BuildingCatalog.IsPalace(type)  => 25,
+            _ when BuildingCatalog.IsMansion(type) => 26,
             BuildingCatalog.SmallStatue or BuildingCatalog.MediumStatue or BuildingCatalog.LargeStatue
                 or BuildingCatalog.Garden or BuildingCatalog.Plaza => 32,
             BuildingCatalog.Recruiter   => 36,

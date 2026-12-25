@@ -77,7 +77,7 @@ namespace Pharaoh.Core.Simulation
         public int WorshipAdvice => Simulation.Worship.Advice(_city, _scene.Models);
 
         /// <summary>The city has a building of this type.</summary>
-        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type);
+        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type));
 
         public bool HasAllForts => _army.HasAllForts;
 

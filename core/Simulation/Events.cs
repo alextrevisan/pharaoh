@@ -117,6 +117,7 @@ namespace Pharaoh.Core.Simulation
                     isOver = false;
                     break;
                 case EventKind.KingdomRises or EventKind.KingdomFalls:
+                    if (each.Kind == EventKind.KingdomFalls) ratings.Blame(each.Amount);
                     ratings.ChangeKingdom(each.Kind == EventKind.KingdomRises ? each.Amount : -each.Amount);
                     Tell(each);
                     break;
@@ -301,6 +302,7 @@ namespace Pharaoh.Core.Simulation
                     request.State      = EventState.Overdue;
                     request.IsOverdue  = true;
                     ratings.ChangeKingdom(-OverduePenalty);
+                    ratings.Blame(OverduePenalty);
                     Tell(request, "overdue");
                     break;
             }

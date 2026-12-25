@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
@@ -7,11 +8,14 @@ using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
-/// <summary>The standing of the city in the kingdom, and what Pharaoh and other cities ask for.</summary>
+/// <summary>The standing of the city in the kingdom, the money of the family, and what Pharaoh and other cities ask for.</summary>
 public partial class PoliticalReport : OverseerReport
 {
 	private const int Texts = 52, FirstOpinion = 22, PointsPerOpinion = 5;
-	private const int Units = 8, Questions = 5, Compliance = 12;
+	private const int Units = 8, Questions = 5, Compliance = 12, Ranks = 32, FirstSalary = 4;
+
+	/// <summary>Money went to the city.</summary>
+	public event Action Paid;
 
 	private SavedCity _city;
 	private CityLife _life;
@@ -22,13 +26,38 @@ public partial class PoliticalReport : OverseerReport
 	{
 		(_city, _life) = (city, life);
 		GetNode<Label>("%None").Text = Text(21);
+		GetNode<Label>("%NoMansion").Text = Text(78);
+		SetUp("%Gift", 49, 133, "gift_dialog");
+		SetUp("%Donate", 2, 96, "donation_dialog");
+		SetUp("%Salary", 15, 97, "salary_dialog");
 		Refresh();
+	}
+
+	private void SetUp(string path, int text, int tip, string dialog)
+	{
+		var button = GetNode<Button>(path);
+		button.Text     = Text(text);
+		button.TooltipText = GameText.Get(68, tip, string.Empty);
+		button.Pressed += () => FamilyDialog.Open(dialog, this, _city.Family, () =>
+		{
+			Refresh();
+			Paid?.Invoke();
+		});
 	}
 
 	private void Refresh()
 	{
 		GetNode<Label>("%Rating").Text  = $"{Text(0)} {_city.Kingdom}";
 		GetNode<Label>("%Opinion").Text = Text(FirstOpinion + _city.Kingdom / PointsPerOpinion);
+
+		var family = _city.Family;
+		GetNode<Label>("%Rank").Text    = GameText.Get(Ranks, family.Rank, string.Empty);
+		GetNode<Label>("%Savings").Text = $"{Text(1)} {family.Savings} {GameText.Get(6, 0, "Db")}";
+		GetNode<Label>("%Stolen").Text  = $"{family.StolenThisYear} {Text(79)}";
+		GetNode<CanvasItem>("%Stolen").Visible = family.StolenThisYear > 0;
+		GetNode<Button>("%Salary").Text     = $"{Text(FirstSalary + family.SalaryRank)} {family.Salary} {Text(3)}";
+		GetNode<Button>("%Salary").Visible  = family.HasMansion;
+		GetNode<CanvasItem>("%NoMansion").Visible = !family.HasMansion;
 
 		var list = GetNode("%Requests");
 		foreach (var old in list.GetChildren())

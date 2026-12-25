@@ -17,6 +17,8 @@ public partial class MissionBriefing : Control
 	private const double IntroSeconds = 1;
 
 	public static int MissionId { get; set; }
+	/// <summary>What the family has from the mission before.</summary>
+	public static int Savings { get; set; }
 
 	public override void _Ready()
 	{
@@ -40,7 +42,7 @@ public partial class MissionBriefing : Control
 		var intro = CreateTween();
 		intro.TweenProperty(screen, "visible", true, 0).SetDelay(IntroSeconds);
 
-		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId));
+		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId, Savings));
 	}
 
 	public override void _ExitTree() => SoundManager.Instance.StopSpeech();
