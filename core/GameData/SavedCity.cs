@@ -35,6 +35,11 @@ namespace Pharaoh.Core.GameData
         private const int FourthMission = 3, FifthMission = 4;
         // The standing in the kingdom at the start, by the difficulty.
         private static readonly int[] FirstKingdom = [70, 60, 50, 50, 40];
+
+        // Of the funds and of the help of Pharaoh, on each difficulty.
+        private static readonly int[] MoneyPercents = [200, 100, 100, 100, 75];
+
+        internal static int MoneyOn(int difficulty, int usual) => usual * MoneyPercents[Math.Clamp(difficulty, 0, MoneyPercents.Length - 1)] / 100;
         private const int UsualDifficulty = 2;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
@@ -243,6 +248,7 @@ namespace Pharaoh.Core.GameData
 
             city.Family.Start(savings);
             city.Kingdom = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
+            city.Funds   = MoneyOn(difficulty, city.Funds);
             if (city.Permissions.IsFirstMission) // the file comes with every lesson already given
             {
                 Array.Clear(file[Lessons]);
@@ -303,7 +309,7 @@ namespace Pharaoh.Core.GameData
 
             city.Family.Start(savings: 0);
             city.Kingdom    = FirstKingdom[Math.Clamp(difficulty, 0, FirstKingdom.Length - 1)];
-            city.Funds      = city.Scenario.Funds;
+            city.Funds      = MoneyOn(difficulty, city.Scenario.Funds);
             city.Accounts.SetBalance(city.Funds);
             city.Population = 0;
             Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign

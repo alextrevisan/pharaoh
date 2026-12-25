@@ -4,7 +4,7 @@ using Xunit;
 
 public class FamilyTests
 {
-    private const int Milestones = 960, CultureGoal = 844, CultureAsked = 868, StartYear = -1000;
+    private const int Milestones = 960, CultureGoal = 844, CultureAsked = 868, StartYear = -1000, HelpAt = 956;
 
     private static readonly BuildingModels Models = BuildingModels.Parse("77,Personal Mansion,{,150,12,2,-2,4,0,0,0,0,0,}\n");
 
@@ -28,6 +28,11 @@ public class FamilyTests
             mansion.Create(BuildingCatalog.FirstMansion, 10, 10, 3, city.Map);
         }
         return (city, new CityLife(city, Models, seed: 1));
+    }
+
+    private static void Days(CityLife life, int days)
+    {
+        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
     }
 
     private static void Pass(CityLife life, int months)
@@ -106,6 +111,60 @@ public class FamilyTests
         Pass(life, 12);
         Assert.Equal(expected, city.Kingdom);
     }
+
+    /// <summary>Pharaoh sends money when the city first falls into debt, and only words after that.</summary>
+    [Theory]
+    [InlineData(2, 2, 3000, 115)]
+    [InlineData(2, 0, 6000, 115)]
+    [InlineData(2, 4, 2250, 115)]
+    [InlineData(10, 2, 3000, 117)]
+    public void PharaohHelpsOnce(int rank, int difficulty, int help, int message)
+    {
+        BitConverter.TryWriteBytes(_file[75].AsSpan(HelpAt), 3000);
+        var (city, _) = Start(rank);
+        var life = new CityLife(city, Models, seed: 1, difficulty: difficulty);
+        var told = new List<int>();
+        life.Announced += told.Add;
+        (city.Funds, city.Prosperity) = (-100, 10);
+        Days(life, 2);
+        Assert.Equal((help - 100, help), (city.Funds, city.Accounts.ThisYear(Entry.Donations)));
+        Assert.Equal(rank == Family.HighestRank ? 10 : 7, city.Prosperity);
+        Assert.Equal([message], told);
+
+        city.Funds = -100;
+        Days(life, 3);
+        Assert.Equal((-100, help), (city.Funds, city.Accounts.ThisYear(Entry.Donations)));
+        Assert.Equal([message, 116], told);
+    }
+
+    /// <summary>Each year in debt costs more than the one before, and it is forgotten once the debt is paid.</summary>
+    [Theory]
+    [InlineData(0, 2, 5)]
+    [InlineData(2, 5, 10)]
+    [InlineData(4, 15, 35)]
+    public void YearsInDebtHarmTheKingdom(int difficulty, int first, int second)
+    {
+        const int withoutTribute = 4, againWithoutTribute = 6;
+        var (city, _) = Start();
+        var life = new CityLife(city, Models, seed: 1, difficulty: difficulty);
+        var told = new List<int>();
+        life.Announced += told.Add;
+        (city.Funds, city.Kingdom) = (-100, 100);
+        Pass(life, 12);
+        Assert.Equal(100 - withoutTribute - first, city.Kingdom);
+        Assert.Contains(121, told);
+        Pass(life, 12);
+        Assert.Equal(100 - withoutTribute - first - againWithoutTribute - second, city.Kingdom);
+        city.Funds = 1000;
+        Pass(life, 1);
+        Assert.Equal((0, 0), (city[FamilyFact.MonthsInDebt], city[FamilyFact.YearsInDebt]));
+    }
+
+    [Theory]
+    [InlineData(0, 200)]
+    [InlineData(2, 100)]
+    [InlineData(4, 75)]
+    public void TheDifficultyChangesTheMoney(int difficulty, int expected) => Assert.Equal(expected, SavedCity.MoneyOn(difficulty, 100));
 
     [Fact]
     public void EachYearWithoutTributeIsWorse()

@@ -8,18 +8,35 @@ namespace Pharaoh.Core.Simulation
     /// The taxes, wages and interest of each month, and the tribute of each year. A house pays while it remembers the
     /// visit of a tax collector.
     /// </summary>
-    internal class Finance(CityScene scene)
+    internal class Finance(CityScene scene, int difficulty = Finance.NormalDifficulty)
     {
         // The rate applies to half of what the table says.
         private const int TaxedPart = 2;
         private const int FirstNobleLevel = 14;
         private const int PartOfProfit = 4;
+        private const int NormalDifficulty = 2;
+        private const int HelpArrived = 115, DebtRemains = 116, HelpForPharaoh = 117, YearInDebt = 121; // messages
+        private const int ProsperityOfHelp = 3;
+
+        // What each year in debt takes from the standing in the kingdom, on each difficulty.
+        private static readonly int[][] DebtLosses =
+        [
+            [2, 5, 7, 10, 15, 20, 27, 35, 47, 50],
+            [3, 7, 12, 20, 30, 35, 40, 45, 50, 50],
+            [5, 10, 20, 35, 50],
+            [10, 25, 40, 50],
+            [15, 35, 50],
+        ];
+
 
         // What Egypt takes from a city with more than so many people: after a year of profit, and after one of loss.
         private static readonly (int People, int Profit, int Loss)[] Tributes =
             [(5000, 500, 200), (3000, 400, 200), (2000, 300, 200), (1000, 225, 100), (500, 150, 0), (-1, 50, 0)];
 
         private readonly SavedCity _city = scene.City;
+
+        /// <summary>A message for the player.</summary>
+        public event Action<int>? Announced;
 
         /// <summary>The last year ended in debt, so no tribute was paid.</summary>
         public bool IsTributeMissing => _city[FamilyFact.TributeMissing] != 0;
@@ -37,6 +54,45 @@ namespace Pharaoh.Core.Simulation
             _city[PeopleFact.WagesThisYear] += _city.Wages;
             if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * _city.Scenario.InterestRate / 100 / SavedCity.MonthsPerYear);
             _city.Family.TurnMonth();
+            CountDebt();
+        }
+
+        private void CountDebt()
+        {
+            if (_city.Funds >= 0)
+            {
+                (_city[FamilyFact.MonthsInDebt], _city[FamilyFact.YearsInDebt]) = (0, 0);
+                return;
+            }
+            if (++_city[FamilyFact.MonthsInDebt] % SavedCity.MonthsPerYear != 0) return;
+            var losses = DebtLosses[Math.Clamp(difficulty, 0, DebtLosses.Length - 1)];
+            int years  = ++_city[FamilyFact.YearsInDebt];
+            _city.Kingdom = Math.Max(0, _city.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
+            Announced?.Invoke(YearInDebt);
+        }
+
+        /// <summary>Pharaoh helps a city that falls into debt, but only once.</summary>
+        public void HelpInDebt()
+        {
+            if (_city.Funds >= 0) _city[FamilyFact.DebtTold] = 0;
+            else if (_city[FamilyFact.HelpTaken] == 0) SendHelp();
+            else if (_city[FamilyFact.DebtTold] == 0)
+            {
+                _city[FamilyFact.DebtTold] = 1;
+                Announced?.Invoke(DebtRemains);
+            }
+        }
+
+        private void SendHelp()
+        {
+            int help = SavedCity.MoneyOn(difficulty, _city.Scenario.Help);
+            _city[FamilyFact.HelpTaken] = 1;
+            if (help <= 0) return;
+            _city.Funds += help;
+            _city.Accounts.Add(Entry.Donations, help);
+            bool isPharaoh = _city.Family.Rank >= Family.HighestRank;
+            if (!isPharaoh) _city.Prosperity = Math.Max(0, _city.Prosperity - ProsperityOfHelp);
+            Announced?.Invoke(isPharaoh ? HelpForPharaoh : HelpArrived);
         }
 
         private void Spend(Entry entry, int amount)

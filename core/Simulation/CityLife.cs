@@ -23,7 +23,7 @@ namespace Pharaoh.Core.Simulation
     public class CityLife
     {
         // The step to merge houses is only known to be between 36 and 20 of the next day.
-        private const int GodsStep = 1, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31, FirstCommandStep = 5, SecondCommandStep = 29,
+        private const int GodsStep = 1, DebtStep = 4, ForgetStep = 12, TradeStep = 32, RoadStep = 21, HouseStep = 23, WorkStep = 25, WaterStep = 28, SendStep = 31, FirstCommandStep = 5, SecondCommandStep = 29,
             FirstDayOfGoods = 0, SecondDayOfGoods = 7, DecayStep = 35, DesirabilityStep = 37, EvolutionStep = 40, MergeStep = 43, RiskStep = 44, MoneyStep = 34, CrimeStep = 45;
 
         private const int FirstSprite = 683; // what separates the stored number from the index in SprMain
@@ -138,7 +138,8 @@ namespace Pharaoh.Core.Simulation
             _monuments   = new Monuments(_scene, walking, _storage);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _flood.HarvestTime += _farming.Harvest;
-            _finance     = new Finance(_scene);
+            _finance     = new Finance(_scene, difficulty);
+            _finance.Announced += message => Announced?.Invoke(message);
             _trade       = new Trade(_scene, _storage);
             _caravans    = new Caravans(_scene, walking, _storage, _trade);
             _ships       = new Ships(_scene, walking, _trade);
@@ -303,6 +304,7 @@ namespace Pharaoh.Core.Simulation
                     _crime.Grow();
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
+                case DebtStep:   _finance.HelpInDebt(); break;
                 case FirstCommandStep or SecondCommandStep: _invasions.Update(); break;
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:

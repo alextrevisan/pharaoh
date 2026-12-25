@@ -126,6 +126,7 @@ namespace Pharaoh.Core.GameData
         Rank = 36388, Savings = 36392, SalaryRank = 30324, Salary = 30320, HasMansion = 37748, Stolen = 37212, MonthsAfterVictory = 36524,
         MonthsSinceGift = 36660, RecentGifts = 36664, ModestName = 36672, GenerousName = 36676, LavishName = 36680,
         TributeMissing = 36544, YearsWithoutTribute = 36548,
+        HelpTaken = 36464, DebtTold = 36468, MonthsInDebt = 37380, YearsInDebt = 37384,
         // What harmed the rating of the kingdom, and how it went in the last year.
         SalaryExcess = 36696, Delay = 36700, Events = 36704, KingdomLastYear = 36708, Trend = 36712,
     }
