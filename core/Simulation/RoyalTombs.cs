@@ -26,7 +26,7 @@ namespace Pharaoh.Core.Simulation
 
         // ---- The buildings.
 
-        public IEnumerable<Building> All => _city.Buildings().Where(b => b.Level == 0 && RoyalTomb.OfType(b.Type) != null);
+        public IEnumerable<Building> All => _city.Buildings().Where(b => b.Level == 0 && !b.IsInherited && RoyalTomb.OfType(b.Type) != null);
         public static RoyalTomb PlanOf(Building part) => RoyalTomb.OfType(part.Type)!;
         /// <summary>The first part of the one that a part belongs to.</summary>
         public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);
@@ -89,6 +89,13 @@ namespace Pharaoh.Core.Simulation
                     var number = scene.Map.NumberOf(image);
                     if (scene.Map.CellAt(at.X, at.Y) is var cell && (cell.Image != number || cell.Edge != edge)) scene.SetCell(at, cell with { Image = number, Edge = edge });
                 }
+        }
+
+        /// <summary>Draws the cliff over one that was finished in a mission before.</summary>
+        public void ShowInherited(Building whole)
+        {
+            Show(whole);
+            ShapeAround(CellsOf(whole));
         }
 
         private (GameImage Image, byte Edge) LookOf(CityMap map, Building part, (int X, int Y) at, bool isHidden, bool isDark)

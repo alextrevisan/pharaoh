@@ -39,7 +39,7 @@ namespace Pharaoh.Core.GameData
                 22 or 23                       => [.. sphinx.Select((file, piece) => Obelisk.Numbered(asked.ElementAtOrDefault(piece))?.FileAt(Obelisk.Unbuilt) ?? file), "obelisk_extra"],
                 SunTemple.Number               => [.. sphinx.Select((file, piece) => asked.ElementAtOrDefault(piece) == SunTemple.Number ? SunTemple.RoughFile : file), "sun_temple_extra"],
                 var number and >= 25           => [.. Enumerable.Range(0, SitePieces).Select(piece => Mausoleum.Numbered(number)!.FileAt(piece, 0)), Mausoleum.Numbered(number)!.Extra],
-                _                              => [.. sphinx, "sphinx_extra"],
+                _                              => [.. sphinx, asked.Contains(AlexandrianMonument.Library.Number) ? Mausoleum.All[0].Extra : "sphinx_extra"], // the one before is there
             };
         }
 
@@ -85,6 +85,7 @@ namespace Pharaoh.Core.GameData
             ("LibMainb",        24186, 24187, 23986),
             ("LibMainc",        24188, 24189, 23988),
             ("LibExtra",        24190, 24216, 23990),
+            ("MausCarryover",   24217, 24225, 24017),
             ("TombThut",        24226, 24386, 24026),
             ("AbuSimbel",       24387, 24456, 24187),
             ("TombTut",         24457, 24641, 24257),

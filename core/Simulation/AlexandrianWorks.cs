@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
 
         // ---- The buildings.
 
-        public IEnumerable<Building> All => _city.Buildings().Where(b => b.InUse && b.Level == 0 && AlexandrianMonument.OfType(b.Type) != null);
+        public IEnumerable<Building> All => _city.Buildings().Where(b => b.InUse && b.Level == 0 && !b.IsInherited && AlexandrianMonument.OfType(b.Type) != null);
         public static AlexandrianMonument KindOf(Building part) => AlexandrianMonument.OfType(part.Type)!;
         public int NumberOf(Building whole) => KindOf(whole).Number;
         public int PointsOf(Building whole) => KindOf(whole).Points;
@@ -32,7 +32,7 @@ namespace Pharaoh.Core.Simulation
         public static bool IsDone(Building whole) => whole.PartStage >= KindOf(whole).Finished;
         /// <summary>The first part of the one that a part belongs to.</summary>
         public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);
-        private static int CountOf(AlexandrianMonument kind) => kind.Parts.Count + (kind.OwnsDoor ? 1 : 0);
+        internal static int CountOf(AlexandrianMonument kind) => kind.Parts.Count + (kind.OwnsDoor ? 1 : 0);
         private Building[] PartsOf(Building whole) => Enumerable.Range(whole.Id, CountOf(KindOf(whole))).Select(_city.Building).ToArray();
 
         /// <summary>There is never more than one of each.</summary>
@@ -273,6 +273,13 @@ namespace Pharaoh.Core.Simulation
                 if (wasClearing && part.HasRoad) part.Road = DoorOf(whole, part);
                 Show(part, whole);
             }
+        }
+
+        /// <summary>Draws one that was finished in a mission before.</summary>
+        public void ShowInherited(Building whole)
+        {
+            scene.Map.ShowStage(KindOf(whole), whole.PartStage);
+            foreach (var part in PartsOf(whole).Take(KindOf(whole).Parts.Count)) Show(part, whole);
         }
 
         private void Show(Building part, Building whole)

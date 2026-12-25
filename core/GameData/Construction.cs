@@ -1071,6 +1071,12 @@ namespace Pharaoh.Core.GameData
             }).ToArray();
         }
 
+        /// <summary>Leaves bare the ground of something that is there before the city begins.</summary>
+        internal void Prepare(IEnumerable<(int X, int Y)> cells)
+        {
+            foreach (var at in cells) Place(at, Terrain.Building, MonumentPlan.Dirt(_map.RandomAt(at.X, at.Y)));
+        }
+
         /// <summary>Empty ground also comes in pieces of several cells; touching one splits them all.</summary>
         private void SplitPiece((int X, int Y) at)
         {

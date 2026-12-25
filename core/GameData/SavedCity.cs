@@ -104,6 +104,8 @@ namespace Pharaoh.Core.GameData
         public SaveFile File { get; }
         public CityMap Map { get; }
         public Scenario Scenario { get; }
+        /// <summary>The numbers of the monuments that may be seen: those that the scenario asks for, and those from missions before.</summary>
+        public IEnumerable<int> MonumentsInView => Scenario.Monuments.Concat(Buildings().Where(b => b.InUse && b.Level == 0 && b.IsInherited).Select(b => RoyalTomb.OfType(b.Type)?.Number ?? 0).Where(number => number > 0));
 
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
@@ -818,7 +820,7 @@ namespace Pharaoh.Core.GameData
                 else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.PartStage));
                 else if (building.Type == Sphinx.Type) map.ShowSite(Sphinx.PieceOf(building), Sphinx.FileAt(Sphinx.PieceOf(building), city.SphinxStage));
                 else if (building.Level == 0 && AlexandrianMonument.OfType(building.Type) is { } alexandrian) map.ShowStage(alexandrian, building.PartStage);
-                else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces } && Mausoleums.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
+                else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces, IsInherited: false } && Mausoleums.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
                     map.ShowSite(building.Level, mausoleum.FileAt(building.Level, Mausoleum.StageOf(building.Stones, (city.Building(building.Id - building.Level).MausoleumWorks & Mausoleum.ScaffoldOf(building.Level)) != 0)));
             if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
             return city;

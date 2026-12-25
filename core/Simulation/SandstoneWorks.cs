@@ -53,7 +53,7 @@ namespace Pharaoh.Core.Simulation
         // ---- The buildings.
 
         /// <summary>The first part of each one, which stands for the whole.</summary>
-        public IEnumerable<Building> All => City.Buildings().Where(b => b.Type == Type && b.Level == 0);
+        public IEnumerable<Building> All => City.Buildings().Where(b => b.Type == Type && b.Level == 0 && !b.IsInherited);
         /// <summary>The one that still needs work. There is never another.</summary>
         public Building? UnderWay => All.Where(b => !IsDone(b)).Select(b => (Building?)b).FirstOrDefault();
         public bool HasSandstone => storage.StockOf(BuildingCatalog.Sandstone) >= Sandstone;

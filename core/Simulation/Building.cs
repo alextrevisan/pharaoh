@@ -46,6 +46,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of a house, from 0. Goes along with the type.</summary>
         public int Level           { get => Get(18); set => Set(18, value); }
         public int Sequence        { get => Get(22); set => Set(22, value); }
+        /// <summary>Of a part of a monument: it comes from a mission before, and does not count for this one.</summary>
+        public bool IsInherited    => Sequence == -1;
         /// <summary>Inhabited houses that whoever left it walked past lately, up to 300. Each cell of a house counts.</summary>
         public int HousesFound     { get => Get(24); set => Set(24, value); }
         private const int MostHouses = 300;
@@ -330,6 +332,7 @@ namespace Pharaoh.Core.Simulation
         internal MausoleumWorks MausoleumWorks { get => (MausoleumWorks)Record[100]; set => Record[100] = (byte)value; }
         /// <summary>Of a part of a mausoleum: it goes from north to south, as the map was turned when it was built.</summary>
         public bool IsTurned       => Record[112] % 4 == 2;
+        internal (int X, int Y) Origin => (ReadInt32LittleEndian(Record[104..]), ReadInt32LittleEndian(Record[108..]));
         /// <summary>Of a part of a mausoleum: where the north corner of the whole is.</summary>
         public void SetOrigin(int x, int y)
         {
@@ -412,6 +415,36 @@ namespace Pharaoh.Core.Simulation
         internal byte TradesDone  { get => Record[105]; set => Record[105] = value; }
         /// <summary>Of its first part too: nobody has to work there any more.</summary>
         internal bool IsMonumentDone { get => (Record[100] & 1) != 0; set => Record[100] = (byte)(Record[100] & ~1 | (value ? 1 : 0)); }
+
+        /// <summary>Makes a part that was just started one of a finished monument from a mission before, with the values of the original.</summary>
+        /// <param name="origin">Of a mausoleum: where the north corner of the whole is.</param>
+        internal void Inherit((int X, int Y) origin, bool isTurned)
+        {
+            const int allLamps = 400, mausoleumStage = 3, pavedYard = 2, turned = 2;
+            Sequence = -1;
+            if (RoyalTomb.OfType(Type) is { } tomb)
+            {
+                if (tomb.Parts[Level].Kind != TombPart.Fill) RoomStage = RoomStage.Ready;
+                if (Level == 0) (IsTombFinished, Lamps) = (true, allLamps);
+                Record[157] = 1;
+            }
+            else if (AlexandrianMonument.OfType(Type) is { } alexandrian)
+            {
+                PartStage = (byte)alexandrian.Finished;
+                if (Level > 0 && alexandrian == AlexandrianMonument.Pharos) return;
+                Record[96]     = alexandrian == AlexandrianMonument.Pharos ? (byte)3 : (byte)1;
+                Record[104]    = 1;
+                IsMonumentDone = true;
+            }
+            else
+            {
+                if (Level < Mausoleum.Pieces) Stones = Mausoleum.AllStones;
+                else PartStage = pavedYard;
+                (Record[96], Record[100], Record[116]) = (mausoleumStage, byte.MaxValue, 1);
+                SetOrigin(origin.X, origin.Y);
+                if (isTurned) Record[112] = turned;
+            }
+        }
 
         /// <summary>Makes it a part of a monument that has just been marked on the ground.</summary>
         public void StartPart(MonumentPlan plan, int part, GroundStage stage)

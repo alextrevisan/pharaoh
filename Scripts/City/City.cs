@@ -433,6 +433,7 @@ public partial class City : Node2D
 		else
 		{
 			SaveManager.RecordVictory(FamilyHome.FamilyName, result);
+			GameLauncher.Bequeath(Game);
 			MissionResults.Result = result;
 			GetTree().ChangeSceneToFile("res://Ui/mission_results.tscn");
 		}

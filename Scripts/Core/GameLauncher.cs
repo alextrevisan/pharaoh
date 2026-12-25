@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.City;
 using pharaoh.Scripts.View;
 
@@ -20,7 +21,19 @@ public static class GameLauncher
 
 	private static bool _isLoading;
 
-	private static bool KeepsSavings(int mission) => GameText.Get(Carryover, mission, "0").StartsWith('1');
+	// Of the savings, the monuments of the missions before and those of this one for the missions after it.
+	private const int Savings = 0, Received = 2, Left = 3;
+
+	/// <summary>The monuments of the cities won since the game was opened, as in the original.</summary>
+	private static readonly Heirlooms _heirlooms = new();
+
+	private static char Keeps(int mission, int what) => GameText.Get(Carryover, mission, string.Empty) is var line && what * 2 < line.Length ? line[what * 2] : '0';
+
+	/// <summary>The monuments of a city that has just been won stay for the missions that come later there.</summary>
+	public static void Bequeath(SavedCity city)
+	{
+		if (Keeps(city.File.Mission, Left) == '1') _heirlooms.Take(city);
+	}
 
 	public static async void Start(Node from, StartRequest request)
 	{
@@ -35,7 +48,7 @@ public static class GameLauncher
 			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			CleanExit.Release();
 			ResourceLoader.LoadThreadedRequest(CityScene);
-			var (game, tiles) = await Errands.Run(() => read() is { } city ? (city, CityTerrain.TilesOf(city.Map, city.Scenario.Monuments)) : default);
+			var (game, tiles) = await Errands.Run(() => read() is { } city ? (city, CityTerrain.TilesOf(city.Map, city.MonumentsInView)) : default);
 			while (ResourceLoader.LoadThreadedGetStatus(CityScene) == ResourceLoader.ThreadLoadStatus.InProgress)
 				await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			var scene = (PackedScene)ResourceLoader.LoadThreadedGet(CityScene);
@@ -73,8 +86,14 @@ public static class GameLauncher
 		{
 			case LoadSave save: return () => SavedCity.Load(save.Path);
 			case StartMission mission:
-				int savings = KeepsSavings(mission.MissionId) ? mission.Savings : 0;
-				return () => SavedCity.StartMission(campaign, mission.MissionId, difficulty, savings);
+				int savings  = Keeps(mission.MissionId, Savings) == '1' ? mission.Savings : 0;
+				var heritage = Keeps(mission.MissionId, Received) switch { 'V' => Heritage.Valley, 'A' => Heritage.Alexandria, _ => Heritage.None };
+				return () =>
+				{
+					var city = SavedCity.StartMission(campaign, mission.MissionId, difficulty, savings);
+					if (city != null) _heirlooms.GiveTo(city, heritage);
+					return city;
+				};
 			case StartMap file: return () => SavedCity.StartMap(file.Path, campaign, difficulty);
 			default: return () => null;
 		}
