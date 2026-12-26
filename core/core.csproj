@@ -4,6 +4,7 @@
         <TargetFramework>net9.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <Optimize>true</Optimize> <!-- even in debug: at full speed the city takes hundreds of steps a second -->
     </PropertyGroup>
 
   <ItemGroup>

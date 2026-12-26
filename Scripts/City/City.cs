@@ -353,6 +353,7 @@ public partial class City : Node2D
 		_time = Math.Min(_time + delta * 1000, MaxLag);
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
+		bool isAnotherDay = false;
 		for (; _time >= step; _time -= step)
 		{
 			var passed = _life.Advance();
@@ -361,7 +362,10 @@ public partial class City : Node2D
 				ShowStatus();
 				if (Game.CurrentMonth % MonthsBetweenSaves == 0) Autosave();
 			}
-			if (passed == TimePassed.Step) continue;
+			isAnotherDay |= passed != TimePassed.Step;
+		}
+		if (isAnotherDay) // once for all the days that went by
+		{
 			_terrain.ShowCrops(_life.VisibleCrops());
 			_terrain.Redraw(Map, _life.TakeOverlayChanges());
 			ShowOverBuildings();
