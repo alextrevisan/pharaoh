@@ -8,7 +8,7 @@ namespace Pharaoh.Core.GameData
     internal static class Floodplain
     {
         private const string Archive = "Pharaoh_Terrain", Buildings = "Pharaoh_General";
-        private const int FirstDry = 904, Kinds = 2, Stages = 6;
+        private const int FirstDry = 868, Kinds = 8, Stages = 6;
         private const int OpenWater = 1157, WaterKinds = 6, LastWater = 1245;
         private const int FirstSoil = 2169, Soils = 8, FirstFarmyard = 2198;
 
@@ -45,12 +45,11 @@ namespace Pharaoh.Core.GameData
 
         private static readonly (int X, int Y)[] Around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
-        /// <summary>From 0, bare mud, to <see cref="FullGrowth"/>.</summary>
-        public static GameImage Dry(CityMap map, (int X, int Y) at, int growth) =>
-            new(Archive, FirstDry + Stages * (map.RandomAt(at.X, at.Y) % Kinds) + growth);
+        /// <summary>From 0, bare mud, to <see cref="FullGrowth"/>. The more fertile the land, the darker it is, and there are two of each.</summary>
+        public static GameImage Dry(int fertility, int random, int growth) =>
+            new(Archive, FirstDry + Stages * (Math.Clamp(fertility * Kinds / 100, 0, Kinds - 1) & ~1 | random & 1) + growth);
 
-        public static int? GrowthOf(GameImage? image) =>
-            image is { Archive: Archive, Index: >= FirstDry and < FirstDry + Kinds * Stages } dry ? (dry.Index - FirstDry) % Stages : null;
+        public static bool IsDry(GameImage? image) => image is { Archive: Archive, Index: >= FirstDry and < FirstDry + Kinds * Stages };
 
         public static bool IsWater(GameImage? image) => image is { Archive: Archive, Index: >= OpenWater and <= LastWater };
 

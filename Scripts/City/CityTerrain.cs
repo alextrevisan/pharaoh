@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>The city terrain. TileMapLayer coordinates are the same as those of <see cref="CityMap"/>.</summary>
 public partial class CityTerrain : TileMapLayer
 {
-	/// <summary>Area covered by the playable cells, without the jagged teeth they form at the edge.</summary>
+	/// <summary>What the view may show: the playable cells, without the jagged teeth they form at the edge.</summary>
 	public Rect2 Bounds { get; private set; }
 
 	/// <summary>
@@ -113,10 +113,9 @@ public partial class CityTerrain : TileMapLayer
 		_gaps.TileMapData = TileMapData;
 		_crops.TileSet    = TileSet;
 
-		var size = (Vector2)TileSet.TileSize;
-		Bounds = cells.Select(cell => new Rect2(MapToLocal(cell) - size / 2, size))
-			.Aggregate(new Rect2(MapToLocal(cells[0]), Vector2.Zero), (a, b) => a.Merge(b))
-			.GrowIndividual(-size.X / 2, -size.Y / 2, -size.X / 2, -size.Y / 2);
+		var limits = map.ViewLimits;
+		var corner = FromHalfCells(new Vector2(limits.Left, limits.Top));
+		Bounds = new Rect2(corner, FromHalfCells(new Vector2(limits.Right, limits.Bottom)) - corner);
 	}
 
 	/// <summary>Updates the cells that changed in the displayed map.</summary>

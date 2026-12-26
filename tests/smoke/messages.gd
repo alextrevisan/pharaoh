@@ -54,7 +54,7 @@ func run() -> void:
 	await press(ui.get_node("%Messages"))
 	var list := dialogs.get_child(0)
 	var rows: Control = list.get_node("%Rows")
-	check("the button counts what is left to read", ui.get_node("%Messages").get_child(0).text == "0")
+	check("the button counts the messages", ui.get_node("%Messages").get_child(0).text == "1")
 	check("the first message is kept", rows.get_child_count() == 1 and rows.get_child(0).get_node("Subject").text == "Housing and Roads")
 	await press(rows.get_child(0))
 	check("the left button reads it again", dialogs.get_child_count() == 2 and dialogs.get_child(1).get_node("%Title").text == "Housing and Roads")
@@ -65,6 +65,7 @@ func run() -> void:
 	check("the right button deletes it", rows.get_child_count() == 0 and list.get_node("%None").visible)
 	await press(list.get_node("%Close"))
 	check("the list closes", dialogs.get_child_count() == 0)
+	check("and with no messages the button is off", ui.get_node("%Messages").disabled)
 	await help()
 	await create_timer(0.3).timeout
 	quit(1 if failures else 0)

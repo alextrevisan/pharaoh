@@ -129,6 +129,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city has a building of this type.</summary>
         public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
 
+        /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
+        public GameImage LandAt((int X, int Y) at) => _flood.LandAt(at);
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
         /// <summary>The god of the temple complex, or null if there is none.</summary>
         public int? GodOfComplex => _complexes.Whole is { } complex ? BuildingCatalog.GodOf(complex.Type) : null;
@@ -191,6 +193,7 @@ namespace Pharaoh.Core.Simulation
             _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
             _flood       = new Flood(_scene);
+            _flood.Reopen();
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
             _obelisks    = new Obelisks(_scene, walking, _storage);
             _sleds       = new Sleds(_scene, walking, _storage);

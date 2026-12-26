@@ -80,7 +80,7 @@ public partial class CityInterface : Control
 	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
 	private int _nextTrouble; // in the list of trouble spots
-	private Label _unread; // how many messages, over their button
+	private Label _count; // how many messages, over their button
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private Func<int, bool> _isAllowed = _ => false;
@@ -130,18 +130,21 @@ public partial class CityInterface : Control
 		ShowFunds(funds);
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{population}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
-		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", "  ");
+		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : "  ");
 	}
 
 	private bool IsNarrow => Size.X < WideStatus;
 	/// <summary>Between a name and its number.</summary>
 	private string Gap => IsNarrow ? " " : "   ";
 
-	/// <summary>At the minimum width, funds and population sit closer together, so the date fits.</summary>
+	/// <summary>At the minimum width, everything sits closer together, so the date fits.</summary>
 	private void PlaceStatus()
 	{
 		Place("%Funds", IsNarrow ? -70 : -17);
 		Place("%Population", IsNarrow ? 46 : 133);
+		var when = GetNode<HBoxContainer>("When");
+		when.OffsetLeft = IsNarrow ? -144 : -140;
+		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);
 
 		void Place(string path, float left)
 		{
@@ -531,21 +534,23 @@ public partial class CityInterface : Control
 		});
 	}
 
-	/// <summary>The button stays lit while there are messages to read, and tells how many.</summary>
+	/// <summary>The button stays lit while there are messages to read, and tells how many there are, read or not.</summary>
 	private void ShowUnread()
 	{
 		if (!IsInsideTree()) return;
 		var button = GetNode<TextureButton>("%Messages");
 		_quietMessages ??= button.TextureNormal;
 		button.TextureNormal = _city.Messages.HasUnread ? button.TextureHover : _quietMessages;
-		if (_unread == null)
+		if (_count == null)
 		{
-			_unread = new Label { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-			button.AddChild(_unread);
-			_unread.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-			_unread.AddThemeFontOverride("font", GD.Load<Font>("vfs://Pharaoh_Fonts.sg3/SmallShaded.fnt"));
+			_count = new Label { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+			button.AddChild(_count);
+			_count.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			_count.AddThemeFontOverride("font", GD.Load<Font>("vfs://Pharaoh_Fonts.sg3/SmallShaded.fnt"));
 		}
-		(_unread.Text, _unread.Visible) = (_city.Messages.Unread.ToString(), _city.Messages.HasUnread);
+		int kept = _city.Messages.All.Count;
+		(_count.Text, _count.Visible, button.Disabled) = (kept.ToString(), kept > 0, kept == 0);
+		GetNode<BaseButton>("%Mission").Disabled = !_city.HasMission;
 		GetNode<BaseButton>("%Trouble").Disabled = TroubleSpots.Count == 0;
 	}
 

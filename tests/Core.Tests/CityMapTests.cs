@@ -102,6 +102,19 @@ public class CityMapTests
         Assert.Equal((cornerColumn, cornerRow), CityMap.Create(size, 0, ints, bytes, ints, bytes, column, row)!.ViewCorner);
     }
 
+    // The limits of the original for maps of these sizes, in its memory.
+    [Theory]
+    [InlineData(226, 59, 116, 170, 338)]
+    [InlineData(140, 81, 158, 148, 296)]
+    public void TheViewStopsWhereTheOriginalDoes(int size, int left, int top, int right, int bottom)
+    {
+        var ints  = new byte[CityMap.GridCells * 4];
+        var bytes = new byte[CityMap.GridCells];
+        (int, int) Corner(int column, int row) => CityMap.Create(size, 0, ints, bytes, ints, bytes, column, row)!.ViewCorner;
+        var limits = CityMap.Create(size, 0, ints, bytes, ints, bytes, left, top)!.ViewLimits;
+        Assert.Equal((Corner(left, top), Corner(right, bottom)), ((limits.Left, limits.Top), (limits.Right, limits.Bottom)));
+    }
+
     [Fact]
     public void OpenWaterCyclesFromItsOwnFrame()
     {

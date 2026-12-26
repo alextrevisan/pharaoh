@@ -138,6 +138,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>How fertile the floodplain is there, up to 100.</summary>
         public Func<int, int, int>? FertilityAt { get; set; }
 
+        /// <summary>The image of the floodplain where there is nothing on it.</summary>
+        public Func<(int X, int Y), GameImage>? LandAt { get; set; }
+
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
 
@@ -1138,14 +1141,16 @@ namespace Pharaoh.Core.GameData
                 Write(at, (original.Terrain & (Terrain.Water | Terrain.Building | Terrain.OpenSite)) == Terrain.Water ? original : Shore.WaterAt(_map, at), remember: true);
                 return;
             }
+            var kept = _map.TerrainAt(at.X, at.Y) & Kept;
+            // The floodplain is what its mud and grass are now.
+            bool isPlain = (kept & Terrain.Floodplain) != 0;
             // Ground that was there when the map opened goes back to what it was.
-            if (HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
+            if (!(isPlain && LandAt != null) && HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
             {
                 Write(at, original, remember: true);
                 return;
             }
-            var kept = _map.TerrainAt(at.X, at.Y) & Kept;
-            var image = (kept & Terrain.Floodplain) != 0 ? Floodplain.Dry(_map, at, 0) : Ground.For(_map, at);
+            var image = isPlain ? LandAt?.Invoke(at) ?? Floodplain.Dry(FertilityAt?.Invoke(at.X, at.Y) ?? 100, _map.RandomAt(at.X, at.Y), 0) : Ground.For(_map, at);
             Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, kept), remember: true);
         }
 

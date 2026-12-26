@@ -27,6 +27,9 @@ namespace Pharaoh.Core.Simulation
         private readonly CityMap _map = scene.Map;
         private Dictionary<(int X, int Y), int>? _rows;
         private int? _highest;
+        private readonly int[] _growth = new int[MostRows + 1]; // of the grass, by row
+        private int _turn = -1;
+        private ILookup<int, (int X, int Y)>? _cells;
 
         /// <summary>What the priests expect of the next flood, once a year: the number of their message.</summary>
         public event Action<int>? Foretold;
@@ -39,6 +42,8 @@ namespace Pharaoh.Core.Simulation
 
         // How far each cell of the floodplain is from the river.
         private Dictionary<(int X, int Y), int> Rows => _rows ??= FindRows();
+
+        private ILookup<int, (int X, int Y)> Cells => _cells ??= Rows.ToLookup(cell => cell.Value, cell => cell.Key);
 
         // The last row there is.
         private int Highest => _highest ??= Math.Min(MostRows, Rows.Values.DefaultIfEmpty().Max());
@@ -82,7 +87,7 @@ namespace Pharaoh.Core.Simulation
                 var cells = CityScene.SquareFrom(farm);
                 scene.Remove(farm);
                 foreach (var at in cells)
-                    scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
+                    scene.SetCell(at, new CityCell(_map.NumberOf(LandAt(at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
             }
         }
 
@@ -101,7 +106,8 @@ namespace Pharaoh.Core.Simulation
             if (rising >= 1 && rising <= highest) Turn(rising, step, Wet);
             // The highest rows go dry first, whatever the depth of this flood.
             if (falling >= 1 && cycle > Start + highest) Turn(falling, step, Dry);
-            if (step == 0 && cycle % 2 == 0 && (cycle < Start || cycle >= Start + highest)) Grow();
+            if (step == 0 && cycle == Start + Highest) Array.Clear(_growth);
+            Grow();
         }
 
         /// <summary>
@@ -130,7 +136,7 @@ namespace Pharaoh.Core.Simulation
             if ((terrain & Terrain.Road) != 0) terrain = terrain & ~Terrain.Road | Terrain.SunkenRoad;
             terrain &= ~(Terrain.Building | Terrain.Rubble); // only the number of a farm stays while it is under water
             _city.SetFertility(at.X, at.Y, FertilityOf(Rows[at]));
-            scene.SetCell(at, new CityCell(_map.NumberOf(Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain | Terrain.Water));
+            scene.SetCell(at, new CityCell(_map.NumberOf(LandAt(at)), EdgeOf(at), terrain | Terrain.Water));
             ShowWaterAround(at);
         }
 
@@ -145,7 +151,7 @@ namespace Pharaoh.Core.Simulation
             terrain &= ~(Terrain.Water | Terrain.SunkenRoad);
             if (isRoad) terrain |= Terrain.Road;
             if (_city.BuildingAt(at.X, at.Y) != 0) terrain |= Terrain.Building;
-            scene.SetCell(at, new CityCell(_map.NumberOf((terrain & Terrain.Ditch) != 0 ? Ditches.For(_map, at, isFull: true) : Floodplain.Dry(_map, at, 0)), EdgeOf(at), terrain));
+            scene.SetCell(at, new CityCell(_map.NumberOf((terrain & Terrain.Ditch) != 0 ? Ditches.For(_map, at, isFull: true) : LandAt(at)), EdgeOf(at), terrain));
             if (isRoad) JoinRoads(at);
             ShowWaterAround(at);
             if (_city.BuildingAt(at.X, at.Y) is not (not 0 and var id)) return;
@@ -178,14 +184,42 @@ namespace Pharaoh.Core.Simulation
                 }
         }
 
-        /// <summary>Grass covers the mud, a little every other cycle.</summary>
+        /// <summary>
+        /// Grass covers the mud since the water starts to leave, one row at a time, until some time after it left. From then
+        /// to the next flood nothing changes. The saved game does not tell how far it went.
+        /// </summary>
         private void Grow()
         {
-            foreach (var at in Rows.Keys)
-                if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Building | Terrain.Road)) == 0
-                    && Floodplain.GrowthOf(_map.ImageAt(at.X, at.Y)) is { } growth and < Floodplain.FullGrowth)
-                    scene.SetCell(at, _map.CellAt(at.X, at.Y) with { Image = _map.NumberOf(Floodplain.Dry(_map, at, growth + 1)) });
+            // Halfway to the next flood, the last one is over.
+            double cycles = StepsPerYear / (double)StepsPerCycle;
+            int now = StepOfYear, cycle = now / StepsPerCycle, fraction = now * TurnsPerCycle / StepsPerCycle % TurnsPerCycle;
+            int sinceEnd = cycle - End + (Start - cycle > cycles / 2 ? (int)cycles : 0);
+            int turn = (sinceEnd + Highest) * TurnsPerCycle + fraction;
+            if (turn < 0 || turn >= TurnsOfRow * Highest || turn == _turn) return;
+            _turn = turn;
+            // While the water leaves, only the rows behind it.
+            int row = turn % Highest + Math.Max(0, -1 - sinceEnd);
+            if (row < 1 || row >= _growth.Length || _growth[row] >= Floodplain.FullGrowth) return;
+            _growth[row]++;
+            foreach (var at in Cells[row]) ShowLand(at);
         }
+        private const int TurnsPerCycle = 6, TurnsOfRow = 60;
+
+        /// <summary>The city was opened, and the land is bare again, as in the original game.</summary>
+        public void Reopen()
+        {
+            foreach (var at in Rows.Keys) ShowLand(at);
+        }
+
+        private void ShowLand((int X, int Y) at)
+        {
+            if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Building | Terrain.Road | Terrain.Ditch)) == 0 && Floodplain.IsDry(_map.ImageAt(at.X, at.Y)))
+                scene.SetCell(at, _map.CellAt(at.X, at.Y) with { Image = _map.NumberOf(LandAt(at)) });
+        }
+
+        /// <summary>The land of the floodplain with nothing on it.</summary>
+        public GameImage LandAt((int X, int Y) at) =>
+            Floodplain.Dry(_city.FertilityAt(at.X, at.Y), _map.RandomAt(at.X, at.Y), Rows.TryGetValue(at, out int row) && row < _growth.Length ? _growth[row] : 0);
 
         // What is expected of this flood is what it will be. Whoever has a complex of Osiris gets some more.
         private int Expected => Math.Min(PerfectFlood, _city.River(River.Next) + (HasComplexOfOsiris ? GiftOfOsiris : 0));

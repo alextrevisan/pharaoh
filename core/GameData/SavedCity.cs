@@ -286,6 +286,10 @@ namespace Pharaoh.Core.GameData
             set => Set(CityData, ArrivalsAt, value);
         }
 
+        private const int KindOfGame = 91, MapOfItsOwn = 2;
+        /// <summary>A map outside of the campaign has no mission to review.</summary>
+        public bool HasMission => Get(KindOfGame) != MapOfItsOwn;
+
         /// <summary>From 0 to 11.</summary>
         public int CurrentMonth => Get(Month);
         /// <summary>Negative is BC; there is no year 0.</summary>
@@ -320,6 +324,7 @@ namespace Pharaoh.Core.GameData
         {
             if (ReadMission(campaignPath, mission) is not { } file) return null;
             file.Mission = mission;
+            BitConverter.TryWriteBytes(file[KindOfGame], 0); // some of the missions still tell what they were drawn as
             if (From(file) is not { } city) return null;
 
             city.Family.Start(savings);
@@ -372,6 +377,7 @@ namespace Pharaoh.Core.GameData
         {
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
             file.Mission = SaveFile.NoMission;
+            BitConverter.TryWriteBytes(file[KindOfGame], MapOfItsOwn);
             Array.Clear(file[FigureChunk]);
             Array.Clear(file[BuildingChunk]);
             foreach (var (from, to) in MapChunks)

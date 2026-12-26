@@ -117,7 +117,7 @@ func run() -> void:
 	check("back to normal, without filtering", camera.zoom.x == 1 and not city.get_node("%Gaps").visible)
 
 	check("shows the scenario's funds, population and date", ui.get_node("%Funds").text.ends_with(" 7500")
-		and ui.get_node("%Population").text.ends_with(" 0") and ui.get_node("%Year").text.begins_with("500 "))
+		and ui.get_node("%Population").text.ends_with(" 0") and ui.get_node("%Year").text.begins_with("500"))
 	var minimap: Control = ui.get_node("%Minimap")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

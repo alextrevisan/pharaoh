@@ -36,6 +36,16 @@ namespace Pharaoh.Core.GameData
         /// <summary>Top left corner of the view when the map opens, in half cells: x - y and x + y.</summary>
         public (int Column, int Row) ViewCorner { get; }
 
+        /// <summary>How far the view goes, as in the original: the corners at the edge of the map are never seen.</summary>
+        public (int Left, int Top, int Right, int Bottom) ViewLimits
+        {
+            get
+            {
+                int half = Size / 2, side = (half - 1) / 2 * 2 - 1;
+                return (-side, half + half % 2, side, ((226 + half) & ~1) - 2 * _border);
+            }
+        }
+
         private CityMap(int size, int climate, uint[] images, byte[] edges, uint[] terrain, byte[] random, byte[] bridges,
             int viewColumn, int viewRow)
         {

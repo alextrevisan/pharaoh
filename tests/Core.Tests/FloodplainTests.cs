@@ -150,6 +150,30 @@ public class FloodplainTests
     [InlineData(99, -100)]
     public void MostYearsAreAsUsualAndFewAreExtreme(int roll, int change) => Assert.Equal(change, Flood.ChangeOf(roll));
 
+    private static int StageOf(GameImage? image) => (image!.Value.Index - 868) % 6;
+
+    [Fact]
+    public void TheFloodplainIsBareWhenTheCityOpensAndUntilTheNextFloodLeaves()
+    {
+        // The map came with grass.
+        Assert.Equal(0, StageOf(_city.Map.ImageAt(3, 20)));
+        Days(5 * SavedCity.DaysPerMonth);
+        Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(0, StageOf(_city.Map.ImageAt(x, 20))));
+        while (_city.CurrentMonth != 11) Days(1);
+        Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(5, StageOf(_city.Map.ImageAt(x, 20))));
+        while (_city.CurrentMonth != 5) Days(1);
+        Assert.Equal(5, StageOf(_city.Map.ImageAt(3, 20))); // it stays for as long as the city is open
+    }
+
+    [Theory]
+    [InlineData(98, 0, 904)] // as in cities saved by the original
+    [InlineData(75, 1, 910)]
+    [InlineData(72, 1, 898)]
+    [InlineData(62, 0, 892)]
+    [InlineData(0, 0, 868)]
+    public void TheMudIsDarkerWhereTheLandIsFertile(int fertility, int random, int image) =>
+        Assert.Equal(new GameImage("Pharaoh_Terrain", image), Floodplain.Dry(fertility, random, 0));
+
     [Fact]
     public void TheFloodLastsLongerWhereThePlainIsWide()
     {

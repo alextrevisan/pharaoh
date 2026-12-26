@@ -221,6 +221,7 @@ public partial class City : Node2D
 		_construction.IsIndestructible = _life.IsIndestructible;
 		_construction.MonumentAt = _life.MonumentAt;
 		_construction.HasBuilding = _life.HasBuilding;
+		_construction.LandAt = _life.LandAt;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.WhyNoObelisk = _life.WhyNoObelisk;
 		_construction.WhyNoSunTemple = _life.WhyNoSunTemple;
