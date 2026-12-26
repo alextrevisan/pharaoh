@@ -5,11 +5,13 @@
 An open source engine for *Pharaoh* (1999) and its expansion *Cleopatra*, made with Godot and C#.
 =======
 
-| Platform | Latest release | Unstable build |
-|----------|----------------|----------------|
-| Windows - 64 bit | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-windows-x86_64.zip) |
-| Linux AppImage | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-linux-x86_64.AppImage) |
-| Mac | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-macos.zip) |
+| Platform | Latest version |
+|----------|----------------|
+| Windows - 64 bit | [Download](https://github.com/alextrevisan/pharaoh/releases/latest/download/pharaoh-windows-x86_64.zip) |
+| Linux AppImage | [Download](https://github.com/alextrevisan/pharaoh/releases/latest/download/pharaoh-linux-x86_64.AppImage) |
+| Mac | [Download](https://github.com/alextrevisan/pharaoh/releases/latest/download/pharaoh-macos.zip) |
+
+What changed in each one is in the [releases](https://github.com/alextrevisan/pharaoh/releases).
 
 The aim of this project is to play Pharaoh on current computers as close as possible to the original, with optional
 enhancements to the interface and to the gameplay. It is to Pharaoh what
@@ -77,7 +79,8 @@ before. Please do not attach files of the original game.
 
 ## Contributing
 
-See [how to build it](doc/BUILDING.md). Do not send graphics, sounds, texts or code of the original game.
+See [how to build it](doc/BUILDING.md). Changes come in pull requests, and each one that is merged becomes a new version.
+Do not send graphics, sounds, texts or code of the original game.
 
 ## License
 
