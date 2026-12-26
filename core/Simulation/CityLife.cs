@@ -46,6 +46,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Evolution _evolution;
         private readonly Hunting _hunting;
         private readonly Beasts _beasts;
+        private readonly Herds _herds;
         private readonly Overlays _overlays;
         private readonly Shoals _shoals;
         private readonly Gathering _reeds, _wood;
@@ -178,8 +179,9 @@ namespace Pharaoh.Core.Simulation
             city.ForgetLostTraders();
             city.MendCells();
             city.Commerce.MendGoods();
-            _hunting     = new Hunting(_scene, walking);
-            _beasts      = new Beasts(_scene, walking, _combat);
+            _herds       = new Herds(_scene, walking);
+            _hunting     = new Hunting(_scene, walking, _herds);
+            _beasts      = new Beasts(_scene, walking, _combat, _herds);
             _overlays    = new Overlays(_scene);
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
@@ -275,6 +277,7 @@ namespace Pharaoh.Core.Simulation
                 Congratulate("sun_temple");
             };
             void Congratulate(string monument) => Told?.Invoke(new EventNews($"{monument}_congratulations_title", $"{monument}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
+            _herds.Gather();
             _hunting.ShowAnimals();
             _beasts.Show();
             _shoals      = new Shoals(_scene);
@@ -369,6 +372,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
             _flood.Advance();
             _farming.Suffer();
+            _herds.Advance();
             if (_city.CurrentStep == TradeStep)
             {
                 _trade.CountRoutes();

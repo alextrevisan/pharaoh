@@ -99,6 +99,33 @@ namespace Pharaoh.Core.Simulation
             (Post, Goal)  = (from, from);
             (AttackKind, Event, Invasion, Wave) = (attackKind, number, invasion, wave);
         }
+        // Of a herd of animals.
+        public bool IsHerd      => InUse && Record[105] != 0;
+        /// <summary>They attack people, and are not game for the hunters.</summary>
+        public bool IsOfBeasts  => Record[105] == 1;
+        /// <summary>The animals go around it.</summary>
+        public (int X, int Y) Place { get => (Get(58), Get(60)); set => (_, _) = (Set(58, value.X), Set(60, value.Y)); }
+        /// <summary>Turns since the last beast was born.</summary>
+        public int Births       { get => Record[117]; set => Record[117] = (byte)value; }
+        /// <summary>Turns since it last went to another place.</summary>
+        public int Idleness     { get => Get(84); set => Set(84, value); }
+
+        public void CreateHerd(int type, (int X, int Y) place, int size, bool isOfBeasts)
+        {
+            Record.Clear();
+            Record[0]   = 1;
+            Record[2]   = (byte)(id - FirstEnemy);
+            Record[41]  = (byte)size;
+            Record[105] = isOfBeasts ? (byte)1 : (byte)2;
+            Set(4, type);
+            Set(42, 9);
+            Set(44, 100);
+            Set(54, place.X);
+            Set(56, place.Y);
+            Set(78, 24);
+            Place = place;
+        }
+
         /// <summary>Seth keeps new soldiers away.</summary>
         public bool IsCursed  => Get(100) != 0;
         /// <summary>Its standard does not wave.</summary>

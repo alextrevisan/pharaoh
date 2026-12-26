@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>Hunters of the lodges: they stalk an animal, shoot it and bring its meat home.</summary>
-    internal class Hunting(CityScene scene, Walking walking)
+    internal class Hunting(CityScene scene, Walking walking, Herds herds)
     {
         public const int Hunter = 73;
 
@@ -19,7 +20,7 @@ namespace Pharaoh.Core.Simulation
         private const int MeatPerAnimal = 100, FullLodge = 500;
         private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50, LongestDelay = 32;
         private const int RebornTime = 90; // measured: between 78 and 100
-        private const int WalkImage = 3339, ShootImage = 3435, CarryImage = 3875, DeadOstrichImage = 8608;
+        private const int WalkImage = 3339, ShootImage = 3435, CarryImage = 3875;
 
         private readonly SavedCity _city = scene.City;
 
@@ -118,9 +119,8 @@ namespace Pharaoh.Core.Simulation
 
         private void Shoot(Figure hunter, Figure prey)
         {
-            (prey.Action, prey.Wait) = (Dying, PickUpTime);
-            if (prey.Type == Ostrich) prey.Image = DeadOstrichImage;
-            Scare(hunter.At, prey.Id);
+            _city.ClearRoute(prey);
+            (prey.Action, prey.Wait, prey.Frame) = (Dying, PickUpTime, 0);
             if (walking.Head(hunter, prey.At)) hunter.Action = Fetching;
             else Start(hunter, PickingUp, PickUpTime);
         }
@@ -143,7 +143,23 @@ namespace Pharaoh.Core.Simulation
             (prey.Action, prey.Wait) = (Reborn, last + (TempleComplexes.GivesGame(_city) ? RebornTime / 2 : RebornTime));
         }
 
-        /// <summary>The herd eats, looks around, moves a little now and then and runs from the hunters.</summary>
+        /// <summary>How each animal of the herds looks: first images, and their pace.</summary>
+        private sealed record Look(int Walk, int Run, int Death, int Eat, int LookAround, int Alert, int Pace);
+        private static readonly Dictionary<int, Look> Looks = new()
+        {
+            [Ostrich]  = new(8505, 8505, 8601, 8665, 8729, 8729, Pace: 9),
+            [Antelope] = new(17185, 17609, 17281, 17385, 17513, 17185, Pace: 15),
+        };
+        private const int Poses = 8, WalkPoses = 12, Directions = 8;
+
+        private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)10, Uneasy = (FigureAction)15, Looking = (FigureAction)19;
+        internal const FigureAction Alert = (FigureAction)14, Running = (FigureAction)16;
+        private const int ShortestRest = 150, LongestRest = 300, RestAfterLosingWay = 100;
+        private const int AlertTime = 20, RunShare = 4;
+        // How near they notice who is dangerous, run from them, and notice the others of the herd that are alert or running.
+        private const int DangerReach = 6, RunReach = 2, AlertReach = 3, RunnerReach = 1;
+
+        /// <summary>The herd eats, looks around and moves a little now and then. When someone dangerous comes it is alert, and runs if they are close.</summary>
         public void MoveAnimal(Figure animal)
         {
             if (animal.Action == Reborn)
@@ -152,70 +168,107 @@ namespace Pharaoh.Core.Simulation
                 animal.IsHidden = false;
                 Rest(animal);
             }
-            // The other animals stand still.
-            if (animal.Type != Ostrich || animal.Action == Dying) return;
+            if (!Looks.TryGetValue(animal.Type, out var look)) return; // birds stand still
+            bool isWatching = false;
             switch (animal.Action)
             {
-                case Strolling when walking.Walk(animal): Walking.Animate(animal, StrollImage); return;
-                case Running when walking.Walk(animal): Walking.Animate(animal, RunImage, RunPoses); return;
-                case Running:
-                    Start(animal, Alert, scene.Random.Next(ShortestRest, LongestAlert));
-                    break;
-                case Strolling:
-                    Rest(animal);
-                    break;
-                default:
-                    if (--animal.Wait > 0) break;
-                    if (scene.Random.Next(RestsPerStroll) > 0 || !Go(animal, animal.Source, Strolling)) Rest(animal);
-                    break;
+                case Dying:
+                    animal.Frame = (byte)Math.Min(animal.Frame + 1, Poses - 1);
+                    animal.Image = look.Death + animal.Frame;
+                    return;
+                case Strolling when walking.Walk(animal, look.Pace): break;
+                case Running when walking.Walk(animal, FigureModels.TwiceAsFast(look.Pace)): break;
+                case Running: Watch(animal, Alert); break;
+                case Alert or Uneasy: isWatching = true; break;
+                case Idle: isWatching = Wait(animal, () => herds.SendNearHerd(animal) ? Strolling : null); break;
+                case Looking: isWatching = Wait(animal, () => Idle); break;
+                default: Rest(animal); break;
             }
-            animal.Frame = (byte)((animal.Frame + 1) % (EatingPoses * LookingPoses * StepsPerPose));
+            if (isWatching) Beware(animal);
+            int poses = animal.Action is Strolling or Running ? WalkPoses : Poses;
+            animal.Frame = (byte)((animal.Frame + 1) % poses);
             Show(animal);
         }
 
-        private void Rest(Figure animal) =>
-            Start(animal, scene.Random.Next(2) == 0 ? Idle : Looking, scene.Random.Next(ShortestRest, LongestRest));
-
-        /// <summary>Sets out to a random cell near this one. False if it cannot be reached.</summary>
-        private bool Go(Figure animal, (int X, int Y) near, FigureAction how)
+        /// <summary>Waits, and then does what comes next. True once in each turn of its images.</summary>
+        private bool Wait(Figure animal, Func<FigureAction?> next)
         {
-            var to = (X: near.X + scene.Random.Next(-StrollReach, StrollReach + 1), Y: near.Y + scene.Random.Next(-StrollReach, StrollReach + 1));
-            if (to == animal.At || !scene.Map.Contains(to.X, to.Y) || !walking.Head(animal, to)) return false;
-            animal.Action = how;
-            return true;
+            if (animal.Wait > 0) animal.Wait--;
+            if (animal.Frame < Poses - 1) return false;
+            if (animal.Wait > 0) return true;
+            _city.ClearRoute(animal);
+            if (next() is not { } action) animal.Wait = RestAfterLosingWay;
+            else (animal.Action, animal.Frame) = (action, 0);
+            return false;
         }
 
-        /// <summary>A shot scares the animals around, which run to the side away from it.</summary>
-        private void Scare((int X, int Y) shot, int prey)
+        private void Rest(Figure animal)
         {
-            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Id != prey && IsAlive(f.Id) && Distance(f.At, shot) <= ScareReach).ToArray())
+            Start(animal, scene.Random.Next(2) == 0 ? Idle : Looking, scene.Random.Next(ShortestRest, LongestRest));
+            animal.Frame = 0;
+        }
+
+        private void Watch(Figure animal, FigureAction how)
+        {
+            Start(animal, how, AlertTime);
+            animal.Frame = 0;
+        }
+
+        /// <summary>What it does about the others of the herd and about who is dangerous.</summary>
+        private void Beware(Figure animal)
+        {
+            bool isWatching = animal.Action is Alert or Uneasy;
+            if (Closest(animal, RunnerReach, f => Looks.ContainsKey(f.Type) && f.Action == Running) is { } runner)
             {
-                var away = (animal.At.X + Math.Sign(animal.At.X - shot.X) * StrollReach, animal.At.Y + Math.Sign(animal.At.Y - shot.Y) * StrollReach);
-                _city.ClearRoute(animal);
-                if (!Go(animal, away, Running)) Start(animal, Alert, scene.Random.Next(ShortestRest, LongestAlert));
+                if (!isWatching) Watch(animal, Uneasy);
+                else Run(animal, (runner.Destination.X + scene.Random.Next(-2, 2), runner.Destination.Y + scene.Random.Next(-2, 2)));
+                return;
             }
+            if (animal.Action != Alert)
+            {
+                if (Closest(animal, AlertReach, f => Looks.ContainsKey(f.Type) && f.Action == Alert) != null) Watch(animal, Uneasy);
+                else if (Closest(animal, DangerReach, IsDangerous) != null) Watch(animal, Alert);
+            }
+            else if (Closest(animal, RunReach, IsDangerous) is { } danger && scene.Random.Next(RunShare) == 0 && RunFrom(animal, danger.At)) return;
+            if (animal.Action is Alert or Uneasy && --animal.Wait <= 0) Rest(animal);
+        }
+
+        private static bool IsDangerous(Figure figure) => figure.Type is Hunter or Beasts.Crocodile or Beasts.Hyena or Beasts.Hippopotamus;
+
+        private Figure? Closest(Figure animal, int reach, Func<Figure, bool> isIt) =>
+            _city.Figures().Where(f => f.Id != animal.Id && !f.IsHidden && Distance(f.At, animal.At) <= reach && isIt(f))
+                .OrderBy(f => Distance(f.At, animal.At)).Cast<Figure?>().FirstOrDefault();
+
+        /// <summary>Goes to a cell beside it, the first one it can from the side opposite to the danger on.</summary>
+        private bool RunFrom(Figure animal, (int X, int Y) danger)
+        {
+            var away = (X: Math.Sign(animal.At.X - danger.X), Y: Math.Sign(animal.At.Y - danger.Y));
+            int side = Math.Max(0, Array.IndexOf(Paths.Directions, away));
+            return Enumerable.Range(side, Directions - 1).Select(i => Paths.Directions[i % Directions])
+                .Any(to => Run(animal, (animal.At.X + to.X, animal.At.Y + to.Y)));
+        }
+
+        private bool Run(Figure animal, (int X, int Y) to)
+        {
+            if (to == animal.At || !herds.CanBe(animal.Type, to)) return false;
+            _city.ClearRoute(animal);
+            if (!walking.Head(animal, to)) return false;
+            (animal.Action, animal.Frame) = (Running, 0);
+            return true;
         }
 
         /// <summary>The files of the missions were made with other image numbers, so those in them are of no use.</summary>
         public void ShowAnimals()
         {
-            foreach (var animal in _city.Figures().Where(f => f.Type == Ostrich && f.Action is not (Dying or Reborn))) Show(animal);
+            foreach (var animal in _city.Figures().Where(f => Looks.ContainsKey(f.Type) && f.Action is not (Dying or Reborn))) Show(animal);
         }
 
-        private static void Show(Figure ostrich) => ostrich.Image = ostrich.Direction % Directions + ostrich.Action switch
+        private static void Show(Figure animal)
         {
-            Alert   => AlertImage,
-            Looking => LookingImage + ostrich.Frame / StepsPerPose % LookingPoses * Directions,
-            _       => EatingImage + ostrich.Frame / StepsPerPose % EatingPoses * Directions,
-        };
-
-        private const FigureAction Strolling = (FigureAction)10, Alert = (FigureAction)14, Running = (FigureAction)16, Looking = (FigureAction)19;
-        private const int StrollImage = 8505, RunImage = 8609, EatingImage = 8673, AlertImage = 8729, LookingImage = 8737;
-        private const int Directions = 8, RunPoses = 8, EatingPoses = 8, LookingPoses = 7;
-
-        // The waits are within those seen in the original. The pace, how often they move and how far were not measured.
-        private const int ShortestRest = 60, LongestRest = 280, LongestAlert = 290;
-        private const int StepsPerPose = 4, RestsPerStroll = 4, StrollReach = 3, ScareReach = 6;
+            var look = Looks[animal.Type];
+            int first = animal.Action switch { Alert or Uneasy => look.Alert, Looking => look.LookAround, Idle or Deciding => look.Eat, Running => look.Run, _ => look.Walk };
+            animal.Image = first + animal.Facing % Directions + (animal.Action is Alert or Uneasy ? 0 : Directions * animal.Frame);
+        }
 
         public static bool IsAnimal(int type) => type is Birds or Ostrich or Antelope;
 

@@ -20,6 +20,7 @@ namespace Pharaoh.Core.GameData
         private const int MonumentCount = 3;
         private const int InvasionPointCount = 16, LandingPointCount = 3;
         private const int FishingPlacesAt = 668, MostFishingPlaces = 8;
+        private const int HerdPlaces = 4;
 
         private static readonly int[] DifficultyLimits = [100, 200, 400, 600, 900, 1300, 1700, 2100, 2500];
 
@@ -68,6 +69,12 @@ namespace Pharaoh.Core.GameData
         /// <summary>Where the fishing boats go.</summary>
         public IReadOnlyList<(int X, int Y)> FishingPlaces { get; private init; } = [];
 
+        /// <summary>Where the herds of beasts and of game live. The climate tells what they are.</summary>
+        public IReadOnlyList<(int X, int Y)> PredatorPlaces { get; private init; } = [];
+        public IReadOnlyList<(int X, int Y)> PreyPlaces { get; private init; } = [];
+        /// <summary>Each climate has two kinds of beasts: 0 hippopotamuses, crocodiles or hyenas, 1 asps, lions or scorpions.</summary>
+        public int PredatorKind { get; private init; }
+
         /// <summary>From 0 (none) to 4 (city under attack).</summary>
         public int MilitaryActivity { get; private init; }
         /// <summary>The nation of the foreign armies.</summary>
@@ -109,6 +116,9 @@ namespace Pharaoh.Core.GameData
                 RiverEntry     = (Short(948), Short(950)),
                 RiverExit      = (Short(952), Short(954)),
                 FishingPlaces  = Enumerable.Range(0, MostFishingPlaces).Select(i => (X: Short(FishingPlacesAt + 2 * i), Y: Short(FishingPlacesAt + 2 * (MostFishingPlaces + i)))).Where(place => place.X > 0).ToArray(),
+                PredatorPlaces = Enumerable.Range(0, HerdPlaces).Select(i => (X: Short(652 + i * 2), Y: Short(660 + i * 2))).Where(place => place.X > 0).ToArray(),
+                PreyPlaces     = Enumerable.Range(0, HerdPlaces).Select(i => (X: Int(1000 + i * 4), Y: Int(1016 + i * 4))).Where(place => place.X > 0).ToArray(),
+                PredatorKind   = Short(700),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),
                 Monument       = Goal(852, scenario[870] != 0),

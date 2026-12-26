@@ -391,6 +391,7 @@ namespace Pharaoh.Core.GameData
             Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
             foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
             city.Set(Year, 0, city.Scenario.StartYear);
+            Simulation.Herds.Create(city, new Random());
             return city;
         }
 
@@ -581,6 +582,9 @@ namespace Pharaoh.Core.GameData
             : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.InUse);
 
         /// <summary>A free record, or null if there is no room for another.</summary>
+        internal IEnumerable<Company> Herds => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
+            : Enumerable.Range(Simulation.Company.FirstEnemy, CompanyCount - Simulation.Company.FirstEnemy).Select(Company).Where(company => company.IsHerd);
+
         internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
             : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
 

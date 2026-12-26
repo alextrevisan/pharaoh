@@ -6,25 +6,26 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// The beasts of the map. Hippopotamuses and crocodiles rest, swim to a cell of water beside theirs or open their
-    /// mouths, and hyenas stroll around the place they come from. What the ones of the water do next depends on what
+    /// The beasts of the map. Those of the land rest or stand, and then stroll to another cell of the place of their
+    /// herd. Hippopotamuses and crocodiles rest, swim to a cell of water beside theirs or open their
+    /// mouths. What the ones of the water do next depends on what
     /// they have just done, with the odds of the original. While they rest they look for someone nearby to go after, but
     /// those of the water never leave it.
     /// </summary>
-    internal class Beasts(CityScene scene, Walking walking, Combat combat)
+    internal class Beasts(CityScene scene, Walking walking, Combat combat, Herds herds)
     {
-        public const int Crocodile = 82, Hyena = 83, Hippopotamus = 84;
+        public const int Crocodile = 82, Hyena = 83, Hippopotamus = 84, Asp = 102, Lion = 103, Scorpion = 104;
 
-        private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)9, Resting = (FigureAction)18, Moving = (FigureAction)19, Hunting = (FigureAction)21, Yawning = (FigureAction)26;
-        private const int ShortestRest = 250, LongestRest = 350, StrollShare = 30; // in steps, and percent of the times
+        private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)9, Resting = (FigureAction)18, Moving = (FigureAction)19, Hunting = (FigureAction)21, Yawning = (FigureAction)26, Standing = (FigureAction)19, Unborn = (FigureAction)24;
+        private const int ShortestRest = 250, LongestRest = 350; // in steps
         private const int YawnFrames = 12, WidestYawn = 5, YawnPause = 20; // the mouth stays open for some steps
-        private const int StrollReach = 3, HerdReach = 1;
+        private const int HerdReach = 1;
 
         /// <summary>First images and how many frames they have. Those of the water are for when there is only water around.</summary>
         private sealed record Look(int Walk, int Rest, int Swim, int Float, int WalkFrames = 12, int RestFrames = 12, int SwimFrames = 12, int Pace = 12, int SwimPace = 6, int? Yawn = null,
-            int Fight = 0, int FightFrames = 12, int SwimFight = 0, int Death = 0, int DeathFrames = 8);
+            int Fight = 0, int FightFrames = 12, int SwimFight = 0, int Death = 0, int DeathFrames = 8, int Stand = 0, int StandFrames = 6, int StepsPerPose = 1, bool FallsToItsSide = false);
 
-        private const int Main = 683, Ambient = 15831; // what separates the number of an image from its place in the archive
+        private const int Main = 683, Ambient = 15831, Second = 20884; // what separates the number of an image from its place in the archive
         private static readonly Dictionary<int, Look> Looks = new()
         {
             [Hippopotamus] = new(Ambient + 773, Ambient + 1221, Ambient + 933, Ambient + 1125, Pace: 9, SwimPace: 4, Yawn: Ambient + 1029,
@@ -32,11 +33,19 @@ namespace Pharaoh.Core.Simulation
             [Crocodile]    = new(Main + 1373, Main + 1373, Main + 1533, Main + 1621, RestFrames: 1, SwimFrames: 11,
                 Fight: Main + 1477, FightFrames: 7, SwimFight: Main + 1477, Death: Main + 1469),
             [Hyena]        = new(Main + 8110, Main + 8260, Main + 8110, Main + 8260, RestFrames: 6, Pace: 15,
-                Fight: Main + 8206, FightFrames: 6, SwimFight: Main + 8206, Death: Main + 8254, DeathFrames: 6),
+                Fight: Main + 8206, FightFrames: 6, Death: Main + 8254, DeathFrames: 6, Stand: Main + 8308),
+            [Asp]          = new(Second, Second + 294, Second, Second + 294, RestFrames: 6, Pace: 15,
+                Fight: Second + 96, FightFrames: 6, Death: Second + 288, DeathFrames: 6, Stand: Second + 294),
+            [Lion]         = new(Second + 390, Second + 614, Second + 390, Second + 614, WalkFrames: 11, RestFrames: 10, Pace: 15,
+                Fight: Second + 478, FightFrames: 11, Death: Second + 566, DeathFrames: 6, Stand: Second + 694, StandFrames: 4, StepsPerPose: 2, FallsToItsSide: true),
+            [Scorpion]     = new(Second + 726, Second + 924, Second + 726, Second + 924, RestFrames: 6,
+                Fight: Second + 822, FightFrames: 6, Death: Second + 918, DeathFrames: 6, Stand: Second + 924),
         };
 
         // How many steps of rest there are between two looks around, and how many cells away they see.
-        private static readonly Dictionary<int, (int Steps, int Reach)> Senses = new() { [Hippopotamus] = (90, 4), [Crocodile] = (50, 2), [Hyena] = (16, 10) };
+        private static readonly Dictionary<int, (int Steps, int Reach)> Senses = new() { [Hippopotamus] = (90, 4), [Crocodile] = (50, 2), [Hyena] = (16, 10), [Asp] = (30, 6), [Lion] = (18, 14), [Scorpion] = (20, 6) };
+        // The shortest and the longest rest of those of the land.
+        private static readonly Dictionary<int, (int From, int To)> Rests = new() { [Hyena] = (150, 250), [Asp] = (0, 100), [Lion] = (150, 350), [Scorpion] = (0, 100) };
         private const int StepsPerCell = 18; // that they go after someone, for each cell that they see
         private const int Ripple = Ambient + 214, RippleFrames = 23; // what is seen of one that dies in deep water
         private const int LongestAttack = 200;
@@ -54,6 +63,12 @@ namespace Pharaoh.Core.Simulation
         public void Move(Figure beast)
         {
             var look = Looks[beast.Type];
+            if (IsOfLand(beast))
+            {
+                MoveOnLand(beast, look);
+                Show(beast, turns: true);
+                return;
+            }
             bool isTurning = true;
             if (beast.Action is Moving or Strolling)
             {
@@ -65,9 +80,33 @@ namespace Pharaoh.Core.Simulation
                 if (beast.Frame == WidestYawn && beast.Wait > 0) (beast.Wait, isTurning) = (beast.Wait - 1, false);
                 else if (beast.Frame >= YawnFrames - 1) Choose(beast);
             }
+            else if (beast.IsHidden && beast.Action == Unborn) beast.IsHidden = --beast.Wait > 0;
             else if (--beast.Wait <= 0 && !(beast.Action == Resting && Return(beast))) Choose(beast);
             else if (beast.Action == Resting) LookForPrey(beast);
             Show(beast, isTurning);
+        }
+
+        private static bool IsOfLand(Figure beast) => Rests.ContainsKey(beast.Type);
+
+        private void MoveOnLand(Figure beast, Look look)
+        {
+            switch (beast.Action)
+            {
+                case Strolling when walking.Walk(beast, look.Pace): return;
+                case Hunting: Hunt(beast, look); return;
+                case Resting when --beast.Wait > 0: LookForPrey(beast); return;
+                case Resting when Stroll(beast): return;
+                case Standing when --beast.Wait > 0: return;
+                case Unborn when --beast.Wait > 0: return;
+                default: Settle(beast); return;
+            }
+        }
+
+        private void Settle(Figure beast)
+        {
+            var (from, to) = Rests[beast.Type];
+            _city.ClearRoute(beast);
+            (beast.Action, beast.Wait, beast.Frame, beast.IsHidden) = (scene.Random.Next(2) == 0 ? Resting : Standing, scene.Random.Next(from, to), 0, false);
         }
 
         private void LookForPrey(Figure beast)
@@ -93,19 +132,20 @@ namespace Pharaoh.Core.Simulation
             if (--beast.Wait > 0 && prey is { InUse: true, IsHidden: false } && prey.Action != Combat.Dying
                 && (prey.At == beast.Destination ? isWalking : !Walking.IsAtCrossing(beast) || Chase(beast, prey))) return;
             (beast.Target, beast.Hunger) = (0, 0);
-            if (beast.Type != Hyena || !Stroll(beast)) Choose(beast);
+            if (!IsOfLand(beast)) Choose(beast);
+            else if (!Stroll(beast)) Settle(beast);
         }
 
         private bool Chase(Figure beast, Figure prey)
         {
             _city.ClearRoute(beast);
-            return beast.Type == Hyena ? walking.Head(beast, prey.At) : walking.Head(beast, prey.At, (x, y) => IsWater((x, y)) && !IsFloodplain((x, y)));
+            return IsOfLand(beast) ? walking.Head(beast, prey.At) : walking.Head(beast, prey.At, (x, y) => IsWater((x, y)) && !IsFloodplain((x, y)));
         }
 
         private static readonly FigureSide[] Prey = [FigureSide.Civilian, FigureSide.Soldier, FigureSide.Enemy, FigureSide.Criminal];
 
         /// <summary>First image of a beast that dies.</summary>
-        public static int DeathOf(int type) => Looks[type].Death;
+        public static int DeathOf(Figure beast) => Looks[beast.Type] is var look && look.FallsToItsSide ? look.Death + beast.Facing % Paths.Directions.Length : look.Death;
 
         /// <summary>The image of one that fights towards a side, or that is dying.</summary>
         public static void ShowFight(CityScene scene, Figure beast)
@@ -114,7 +154,8 @@ namespace Pharaoh.Core.Simulation
             if (beast.Action == Combat.Dying)
             {
                 var (first, frames) = IsInDeep(scene, beast) ? (Ripple, RippleFrames) : (look.Death, look.DeathFrames);
-                beast.Image = first + Math.Min(beast.Wait, frames - 1);
+                int pose = Math.Min(beast.Wait, frames - 1);
+                beast.Image = look.FallsToItsSide ? first + beast.Facing % Paths.Directions.Length + Paths.Directions.Length * pose : first + pose;
                 return;
             }
             beast.Frame = (byte)((beast.Frame + 1) % look.FightFrames);
@@ -124,7 +165,6 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Percent of the times that it moves and that it rests after what it has just done. It yawns the others.</summary>
         internal static (int Moves, int Rests) OddsAfter(int type, FigureAction done) => (type, done) switch
         {
-            (Hyena, _)              => (StrollShare, 100 - StrollShare),
             (_, Deciding)           => (50, 50),
             (Hippopotamus, Moving)  => (75, 5),
             (Hippopotamus, Yawning) => (90, 1),
@@ -141,7 +181,7 @@ namespace Pharaoh.Core.Simulation
             int drawn = scene.Random.Next(100);
             _city.ClearRoute(beast);
             beast.Frame = 0;
-            if (drawn < move && (beast.Type == Hyena ? Stroll(beast) : Swim(beast))) return;
+            if (drawn < move && (Swim(beast))) return;
             bool isAttacking = beast.Type == Hippopotamus && wasResting && drawn >= move + rest;
             if (isAttacking && GoAfterSomeone(beast, 2 * Senses[beast.Type].Reach, LongestAttack)) return;
             (beast.Action, beast.Wait) = isAttacking || drawn < move + rest ? (Resting, scene.Random.Next(ShortestRest, LongestRest)) : (Yawning, YawnPause);
@@ -168,7 +208,7 @@ namespace Pharaoh.Core.Simulation
         private bool Return(Figure beast)
         {
             int away = Combat.Distance(beast.At, beast.Source);
-            if (beast.Type == Hyena || away <= HerdReach) return false;
+            if (away <= HerdReach) return false;
             _city.ClearRoute(beast);
             return Enumerable.Range(0, Paths.Directions.Length)
                 .Where(side => Combat.Distance(Beside(beast.At, side), beast.Source) < away)
@@ -179,15 +219,23 @@ namespace Pharaoh.Core.Simulation
 
         private bool Stroll(Figure beast)
         {
-            var to = (X: beast.Source.X + scene.Random.Next(-StrollReach, StrollReach + 1), Y: beast.Source.Y + scene.Random.Next(-StrollReach, StrollReach + 1));
-            if (to == beast.At || !scene.Map.Contains(to.X, to.Y) || !walking.Head(beast, to)) return false;
-            beast.Action = Strolling;
+            _city.ClearRoute(beast);
+            if (!herds.SendNearHerd(beast)) return false;
+            (beast.Action, beast.Frame) = (Strolling, 0);
             return true;
         }
 
         private void Show(Figure beast, bool turns)
         {
             var look = Looks[beast.Type];
+            if (IsOfLand(beast))
+            {
+                var (from, poses) = beast.Action switch { Resting => (look.Rest, look.RestFrames), Standing or Unborn => (look.Stand, look.StandFrames), _ => (look.Walk, look.WalkFrames) };
+                int perPose = beast.Action == Standing ? look.StepsPerPose : 1;
+                beast.Frame = (byte)((beast.Frame + (turns ? 1 : 0)) % (poses * perPose));
+                beast.Image = from + beast.Facing % Paths.Directions.Length + Paths.Directions.Length * (beast.Frame / perPose);
+                return;
+            }
             bool isInDeep = IsInDeep(beast);
             bool isYawning = beast.Action == Yawning;
             var (first, frames) = (beast.Action is Moving or Strolling or Hunting, isInDeep) switch
