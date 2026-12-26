@@ -328,7 +328,7 @@ public partial class City : Node2D
 	private void ApplySettings()
 	{
 		var settings = SettingsManager.Instance;
-		_life.ForcesWaterCarriers = settings.ForcedWaterCarriers;
+		_life.ForcesWalkers       = settings.ForcedWalkers;
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;

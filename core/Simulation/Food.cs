@@ -136,7 +136,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (walking.Appear(Trader, bazaar.Road, FigureAction.Roaming) is not { } trader) return 0;
             trader.Image = TraderImage;
-            walking.StartRoaming(trader, bazaar, TraderLength);
+            walking.StartRound(trader, bazaar, TraderLength);
             return trader.Id;
         }
 

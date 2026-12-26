@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Pharaoh.Core.Simulation;
 
 namespace pharaoh.Scripts.Core;
@@ -32,8 +33,8 @@ public partial class SettingsManager : Node
         set => _difficulty = Mathf.Clamp(value, 0, Core.Difficulty.Highest);
     }
 
-    /// <summary>The water carriers go all the way around their block instead of wandering, as they do in the original.</summary>
-    public bool ForcedWaterCarriers { get; set; }
+    /// <summary>Those who serve the streets go all the way around their block instead of wandering, as they do in the original.</summary>
+    public bool ForcedWalkers { get; set; }
 
     /// <summary>Every building with a road gets workers, without recruiters. See <see cref="CityLife.SharesLabor"/>.</summary>
     public bool GlobalLaborPool { get; set; }
@@ -111,7 +112,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
-            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsWarnings = ShowsWarnings,
+            ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
         };
         string json = JsonSerializer.Serialize(data);
@@ -138,7 +139,7 @@ public partial class SettingsManager : Node
                 Sound = data.Sound ?? new SoundSettings();
                 GameSpeed = data.GameSpeed;
                 ScrollSpeed = data.ScrollSpeed;
-                ForcedWaterCarriers = data.ForcedWaterCarriers;
+                ForcedWalkers = data.ForcedWalkers;
                 GlobalLaborPool = data.GlobalLaborPool;
                 ShowsReach = data.ShowsReach;
                 ShowsRounds = data.ShowsRounds;
@@ -167,7 +168,8 @@ public partial class SettingsManager : Node
         public SoundSettings Sound { get; set; } = new();
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;
         public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
-        public bool ForcedWaterCarriers { get; set; }
+        [JsonPropertyName("ForcedWaterCarriers")] // the only ones at first, and the files have that name
+        public bool ForcedWalkers { get; set; }
         public bool GlobalLaborPool { get; set; }
         public bool ShowsReach { get; set; }
         public bool ShowsRounds { get; set; }

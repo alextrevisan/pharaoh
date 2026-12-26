@@ -106,17 +106,17 @@ layout_mode = 2
 theme_type_variation = &"YellowLabel"
 text = "Walkers"
 
-[node name="WaterCarriers" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="ForcedWalkers" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_fonts/font = ExtResource("font")
-text = "Forced walker for Water supply"
+text = "Forced walkers"
 
-[node name="WaterCarriersNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+[node name="ForcedWalkersNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_type_variation = &"WhiteLabel"
-text = "Water carriers go all the way around their block instead of wandering."
+text = "Those who leave a building to serve the streets go all the way around its block instead of wandering. Recruiters still wander."
 autowrap_mode = 2
 
 [node name="BuildingTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]

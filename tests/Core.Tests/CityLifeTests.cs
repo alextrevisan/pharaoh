@@ -999,16 +999,22 @@ public class CityLifeTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WaterCarriersAreForcedOnlyWhenThePlayerWants(bool isForced)
+    [InlineData(BuildingCatalog.WaterSupply, false)]
+    [InlineData(BuildingCatalog.WaterSupply, true)]
+    [InlineData(BuildingCatalog.Physician, false)]
+    [InlineData(BuildingCatalog.Physician, true)]
+    [InlineData(BuildingCatalog.Bazaar, false)]
+    [InlineData(BuildingCatalog.Bazaar, true)]
+    public void WalkersAreForcedOnlyWhenThePlayerWants(int type, bool isForced)
     {
         var (city, life, construction) = Village();
-        life.ForcesWaterCarriers = isForced;
-        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 22, 11));
-        var carriers = () => city.Figures().Where(f => f.Type == 87).ToArray();
-        for (int step = 0; step < 100 * SavedCity.StepsPerDay && carriers().Length == 0; step++) life.Advance();
-        Assert.Equal(isForced, carriers().Single().LongestRoam > 384);
+        life.ForcesWalkers = isForced;
+        Assert.Equal(BuildResult.Done, Place(construction, type, 22, 11));
+        var place = city.Buildings().Single(b => b.Type == type);
+        if (type == BuildingCatalog.Bazaar) place.AddToBazaar(Building.Pottery, 400);
+        var walkers = () => city.Figures().Where(f => f.Building == place.Id && f.Type is not Figure.Recruiter && f.LongestRoam > 0).ToArray();
+        for (int step = 0; step < 100 * SavedCity.StepsPerDay && walkers().Length == 0; step++) life.Advance();
+        Assert.Equal(isForced, walkers().Single().LongestRoam > 640); // the longest of the others
     }
 
     [Fact]

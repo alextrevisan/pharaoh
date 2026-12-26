@@ -69,9 +69,6 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        /// <summary>Those who leave a water supply go all the way around its block instead of wandering.</summary>
-        public bool ForcesWaterCarriers { get; set; }
-
         public static bool Has(int figure) => Figures.Contains(figure);
 
         /// <summary>Who leaves a building of this type to wander, for how long and with which action, or null if nobody does.</summary>
@@ -115,8 +112,7 @@ namespace Pharaoh.Core.Simulation
             building.Goods -= TempleComplexes.MaterialFor(_city, building.Type, round.Material);
             if (round.OtherMaterial > 0) building.OtherGoods -= round.OtherMaterial;
             figure.Image    = round.Image;
-            if (ForcesWaterCarriers && building.Type == BuildingCatalog.WaterSupply) walking.StartCircuit(figure, building);
-            else walking.StartRoaming(figure, building, round.Length);
+            walking.StartRound(figure, building, round.Length);
         }
 
         public void Move(Figure figure)

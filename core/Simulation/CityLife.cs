@@ -41,6 +41,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Immigration _immigration;
         private readonly Labor _labor;
         private readonly Services _services;
+        private readonly Walking _walking;
         private readonly Desirability _desirability;
         private readonly Surroundings _surroundings;
         private readonly Evolution _evolution;
@@ -142,8 +143,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A choice of the player: the gods that are fond of the city may help to build its pyramids and mastabas.</summary>
         public bool GodsMayBuild { get; set; }
 
-        /// <summary>A choice of the player, which the original does not have. See <see cref="Services.ForcesWaterCarriers"/>.</summary>
-        public bool ForcesWaterCarriers { get => _services.ForcesWaterCarriers; set => _services.ForcesWaterCarriers = value; }
+        /// <summary>A choice of the player, which the original does not have. See <see cref="Walking.ForcesWalkers"/>.</summary>
+        public bool ForcesWalkers { get => _walking.ForcesWalkers; set => _walking.ForcesWalkers = value; }
         /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
         public bool StoresStartClosed { get; set; }
 
@@ -162,6 +163,7 @@ namespace Pharaoh.Core.Simulation
             _map   = city.Map;
             _scene = new CityScene(city, models, seed is { } fixedSeed ? new Random(fixedSeed) : new Random());
             var walking  = new Walking(_scene);
+            _walking     = walking;
             _growth      = new HouseGrowth(_scene);
             _immigration = new Immigration(_scene, walking, _growth);
             _immigration.Warned += line => Warned?.Invoke(line);
@@ -681,7 +683,7 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<ReachedCell> ReachOf(BuildTool tool, int x, int y) => Reach.Of(_scene, tool, x, y);
 
         /// <summary>The roads where those who leave a building would pass if it were built there.</summary>
-        public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) => (_rounds ??= new Rounds(_city, _scene.Models)).Of(tool, x, y, ForcesWaterCarriers);
+        public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) => (_rounds ??= new Rounds(_city, _scene.Models)).Of(tool, x, y, ForcesWalkers);
         private Rounds? _rounds;
 
         /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>

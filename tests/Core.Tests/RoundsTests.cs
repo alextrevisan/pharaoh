@@ -17,10 +17,12 @@ public class RoundsTests
     [InlineData(BuildingCatalog.Physician, false)]
     [InlineData(BuildingCatalog.WaterSupply, false)]
     [InlineData(BuildingCatalog.WaterSupply, true)]
+    [InlineData(BuildingCatalog.Police, true)]
+    [InlineData(BuildingCatalog.Physician, true)]
     public void WalkersGoWhereItWasShown(int type, bool isForced)
     {
         var (city, life, construction) = CityLifeTests.Village();
-        (life.SharesLabor, life.ForcesWaterCarriers) = (true, isForced); // recruiters would take some of the turns
+        (life.SharesLabor, life.ForcesWalkers) = (true, isForced); // recruiters would take some of the turns
         foreach (var (from, to) in new[] { ((20, 16), (32, 16)), ((32, 10), (32, 16)) })
         {
             construction.Preview(BuildTool.Road, from, to);

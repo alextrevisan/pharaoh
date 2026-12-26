@@ -17,7 +17,7 @@ public partial class GameSettings : Control
 	private static readonly (string Box, Func<SettingsManager, bool> Get, Action<SettingsManager, bool> Set)[] Choices =
 	[
 		("%GlobalLabor", settings => settings.GlobalLaborPool, (settings, on) => settings.GlobalLaborPool = on),
-		("%WaterCarriers", settings => settings.ForcedWaterCarriers, (settings, on) => settings.ForcedWaterCarriers = on),
+		("%ForcedWalkers", settings => settings.ForcedWalkers, (settings, on) => settings.ForcedWalkers = on),
 		("%Reach", settings => settings.ShowsReach, (settings, on) => settings.ShowsReach = on),
 		("%Rounds", settings => settings.ShowsRounds, (settings, on) => settings.ShowsRounds = on),
 		("%Trees", settings => settings.ClearsTrees, (settings, on) => settings.ClearsTrees = on),

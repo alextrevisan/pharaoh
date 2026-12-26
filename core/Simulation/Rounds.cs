@@ -27,7 +27,7 @@ namespace Pharaoh.Core.Simulation
             _walking  = new Walking(new CityScene(_deserted, models, new Random(0)));
         }
 
-        /// <param name="isForced">Water carriers go around their block.</param>
+        /// <param name="isForced">They go around their block.</param>
         public IReadOnlyList<PatrolledCell> Of(BuildTool tool, int x, int y, bool isForced)
         {
             if (tool.Kind is not { } kind || TempleComplex.Has(kind.Type) || RoundFrom(kind.Type) is not var (figure, length, roaming)) return [];
@@ -42,12 +42,12 @@ namespace Pharaoh.Core.Simulation
             var building = new Building(new byte[2 * Building.RecordSize], 1);
             building.Create(kind.Type, at.X, at.Y, size, _map);
             building.Road = road;
+            _walking.ForcesWalkers = isForced;
             var times = new Dictionary<(int X, int Y), int>();
             for (int round = 0; round < Sides; round++)
             {
                 if (_walking.Appear(figure, road, roaming) is not { } walker) return [];
-                if (isForced && kind.Type == BuildingCatalog.WaterSupply) _walking.StartCircuit(walker, building);
-                else _walking.StartRoaming(walker, building, length);
+                _walking.StartRound(walker, building, length);
                 var passed = new HashSet<(int X, int Y)>();
                 do passed.Add(walker.At);
                 while (_walking.Patrol(walker, building, roaming));

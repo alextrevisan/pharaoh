@@ -114,6 +114,16 @@ namespace Pharaoh.Core.Simulation
             return true;
         }
 
+        /// <summary>A choice of the player: those who leave a building go all the way around its block instead of wandering.</summary>
+        public bool ForcesWalkers { get; set; }
+
+        /// <summary>Someone leaves the building to serve the streets, in the way that the player chose.</summary>
+        public void StartRound(Figure figure, Building building, int length)
+        {
+            if (ForcesWalkers) StartCircuit(figure, building);
+            else StartRoaming(figure, building, length);
+        }
+
         /// <summary>
         /// Where a walker of this building heads first: the road closest to a point some cells away, on a side that
         /// changes every time. From there on it wanders.

@@ -220,22 +220,22 @@ func run() -> void:
 		options.index_pressed.emit(options.item_count - 1)
 		await settle()
 		var choices := ui.get_node("%Dialogs").get_child(0)
-		check("water carriers wander unless told otherwise", not choices.get_node("%WaterCarriers").button_pressed)
-		choices.get_node("%WaterCarriers").button_pressed = true
+		check("walkers wander unless told otherwise", not choices.get_node("%ForcedWalkers").button_pressed)
+		choices.get_node("%ForcedWalkers").button_pressed = true
 		choices.get_node(ending).pressed.emit()
 		await settle()
-		check("%s of the game settings" % ending, settings.ForcedWaterCarriers == (ending == "%Ok") and not ui.HasDialog)
+		check("%s of the game settings" % ending, settings.ForcedWalkers == (ending == "%Ok") and not ui.HasDialog)
 	check("the choice is kept", FileAccess.get_file_as_string("user://settings.json").contains('"ForcedWaterCarriers":true'))
 	options.index_pressed.emit(options.item_count - 1)
 	await settle()
 	var pool := ui.get_node("%Dialogs").get_child(0)
-	check("nothing is on that was not chosen", not pool.get_node("%GlobalLabor").button_pressed and pool.get_node("%WaterCarriers").button_pressed)
+	check("nothing is on that was not chosen", not pool.get_node("%GlobalLabor").button_pressed and pool.get_node("%ForcedWalkers").button_pressed)
 	pool.get_node("%Defaults").pressed.emit()
-	check("the defaults are those of the original", not pool.get_node("%WaterCarriers").button_pressed and settings.ForcedWaterCarriers)
+	check("the defaults are those of the original", not pool.get_node("%ForcedWalkers").button_pressed and settings.ForcedWalkers)
 	pool.get_node("%GlobalLabor").button_pressed = true
 	pool.get_node("%Ok").pressed.emit()
 	await settle()
-	check("the labor pool is kept", not settings.ForcedWaterCarriers and settings.GlobalLaborPool
+	check("the labor pool is kept", not settings.ForcedWalkers and settings.GlobalLaborPool
 		and FileAccess.get_file_as_string("user://settings.json").contains('"GlobalLaborPool":true'))
 	settings.GlobalLaborPool = false
 
