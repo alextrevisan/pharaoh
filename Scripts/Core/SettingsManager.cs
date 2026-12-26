@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -53,6 +54,36 @@ public partial class SettingsManager : Node
 
     /// <summary>The control panel has what matters of the city under its buttons.</summary>
     public bool ShowsSummary { get; set; }
+
+    /// <summary>The bar at the top also has the ratings, the health of the city and the savings of the family, and leads to the overseers.</summary>
+    public bool ShowsCityStatus { get; set; }
+
+    /// <summary>How many cells there are in what is being dragged shows by the mouse.</summary>
+    public bool ShowsAreaSize { get; set; }
+
+    /// <summary>The lines between the cells show over the whole map.</summary>
+    public bool ShowsGrid { get; set; }
+
+    /// <summary>The same, only around what is being built.</summary>
+    public bool ShowsGridAround { get; set; }
+
+    /// <summary>A workplace may be closed without being demolished. See <see cref="CityLife.CloseAt"/>.</summary>
+    public bool ClosesBuildings { get; set; }
+
+    /// <summary>The special orders of a store may be given to others of its kind.</summary>
+    public bool CopiesOrders { get; set; }
+
+    /// <summary>The menu of overlays also has those of <see cref="OverlayMenu.Others"/>.</summary>
+    public bool ShowsMoreOverlays { get; set; }
+
+    /// <summary>The overseers tell how many houses there are of each level, and how far prosperity can go.</summary>
+    public bool ShowsMoreReports { get; set; }
+
+    /// <summary>The last few automatic saves are kept, instead of only one.</summary>
+    public bool KeepsAutosaves { get; set; }
+
+    /// <summary>The keys that the player chose, by what they do. Those with no key are empty, and the others have the usual one.</summary>
+    public IReadOnlyDictionary<string, string> Keys { get; set; } = new Dictionary<string, string>();
 
     /// <summary>The short banners at the top of the city.</summary>
     public bool ShowsWarnings { get; set; } = true;
@@ -117,6 +148,8 @@ public partial class SettingsManager : Node
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
+            ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
+            CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves, Keys = new Dictionary<string, string>(Keys),
         };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
@@ -155,6 +188,16 @@ public partial class SettingsManager : Node
                 Autosaves = data.Autosaves;
                 GodsMayBuild = data.GodsMayBuild;
                 MouseHelp = data.MouseHelp;
+                ShowsCityStatus = data.ShowsCityStatus;
+                ShowsAreaSize = data.ShowsAreaSize;
+                ShowsGrid = data.ShowsGrid;
+                ShowsGridAround = data.ShowsGridAround;
+                ClosesBuildings = data.ClosesBuildings;
+                CopiesOrders = data.CopiesOrders;
+                ShowsMoreOverlays = data.ShowsMoreOverlays;
+                ShowsMoreReports = data.ShowsMoreReports;
+                KeepsAutosaves = data.KeepsAutosaves;
+                Keys = data.Keys ?? [];
             }
         }
         catch
@@ -186,5 +229,15 @@ public partial class SettingsManager : Node
         public bool Autosaves { get; set; } = true;
         public bool GodsMayBuild { get; set; }
         public MouseHelp MouseHelp { get; set; } = MouseHelp.Full;
+        public bool ShowsCityStatus { get; set; }
+        public bool ShowsAreaSize { get; set; }
+        public bool ShowsGrid { get; set; }
+        public bool ShowsGridAround { get; set; }
+        public bool ClosesBuildings { get; set; }
+        public bool CopiesOrders { get; set; }
+        public bool ShowsMoreOverlays { get; set; }
+        public bool ShowsMoreReports { get; set; }
+        public bool KeepsAutosaves { get; set; }
+        public Dictionary<string, string> Keys { get; set; } = [];
     }
 }

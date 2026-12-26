@@ -177,6 +177,8 @@ namespace Pharaoh.Core.Simulation
             else Goods += amount;
         }
         public int Company         { get => Get(80); set => Set(80, value); }
+        /// <summary>The player closed it, and nobody works there. The original keeps nothing in this place, and does not look: there it opens again.</summary>
+        public bool IsClosed       { get => Record[136] != 0; set => Record[136] = value ? (byte)1 : (byte)0; }
         public int Workers         { get => Get(64); set => Set(64, value); }
         public Sector Sector       { get => (Sector)(sbyte)Record[66]; set => Record[66] = (byte)value; }
         /// <summary>Grows until the building falls down, unless an architect passes by.</summary>

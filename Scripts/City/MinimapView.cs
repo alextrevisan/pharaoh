@@ -54,6 +54,9 @@ public partial class MinimapView : Control
 		_land.Size    = _pixels.GetSize();
 	}
 
+	/// <summary>The whole map, without the figures.</summary>
+	public Image Picture => _pixels.GetRegion((Rect2I)_used);
+
 	/// <summary>Updates the cells that changed in the displayed map.</summary>
 	public void Redraw(SavedCity city, IEnumerable<(int X, int Y)> cells)
 	{

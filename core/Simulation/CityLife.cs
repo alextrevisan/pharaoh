@@ -84,6 +84,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Events _events;
         private readonly Gods _gods;
         private readonly Health _health;
+        private readonly Efficiency _efficiency;
         private readonly Mood _mood;
         private readonly Crime _crime;
         private readonly TombRobbers _robbers;
@@ -193,7 +194,7 @@ namespace Pharaoh.Core.Simulation
             _herds       = new Herds(_scene, walking);
             _hunting     = new Hunting(_scene, walking, _herds);
             _beasts      = new Beasts(_scene, walking, _combat, _herds);
-            _overlays    = new Overlays(_scene);
+            _overlays    = new Overlays(_scene, _efficiency = new Efficiency(_scene));
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
@@ -510,6 +511,7 @@ namespace Pharaoh.Core.Simulation
                     _mining.Work();
                     _industry.Work();
                     _fishing.Work();
+                    _efficiency.Measure();
                     _shipwrights.Work();
                     _ferries.Work();
                     _farming.Grow();
@@ -776,6 +778,29 @@ namespace Pharaoh.Core.Simulation
             _city.SetPriority(sector, priority);
             _labor.ShareWorkers();
         }
+
+        /// <summary>As far as prosperity can go with the houses of now.</summary>
+        public int HighestProsperity => _ratings.HighestProsperity();
+        /// <summary>The houses of each level that the city has.</summary>
+        public IReadOnlyList<HousesOfLevel> Houses => HousesOfLevel.Of(_city);
+
+        /// <summary>What builds another of what is in the cell, or null if nothing that the city may have now is there.</summary>
+        public BuildTool? ToolAt(int x, int y) => Copying.ToolAt(_scene, x, y) is { } tool && (tool.Kind is not { } kind || Allows(kind.Type)) ? tool : null;
+
+        /// <summary>Whether the workplace in the cell was closed by the player. Null if there is none, or it cannot be closed.</summary>
+        public bool? IsClosedAt(int x, int y) => WorkplaceAt(x, y)?.IsClosed;
+
+        /// <summary>Sends the workers of the building away, or looks for others at once.</summary>
+        public void CloseAt(int x, int y, bool isClosed)
+        {
+            if (WorkplaceAt(x, y) is not { } building) return;
+            building.IsClosed = isClosed;
+            if (isClosed) building.Workers = 0;
+            _labor.ShareWorkers();
+        }
+
+        private Building? WorkplaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id
+            && Reports.WholeOf(_scene, _city.Building(id), x, y) is var building && _labor.PlacesOf(building) > 0 ? building : null;
 
         /// <summary>Lines of the section of texts about ratings that explain one of them.</summary>
         public IReadOnlyList<int> AdviceOn(Rating rating) => _ratings.AdviceOn(rating);

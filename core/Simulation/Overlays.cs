@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
     /// The city seen by a single matter. The buildings that have to do with it stay, the others become flat ground, and
     /// columns over them tell how well they are served or how much they risk.
     /// </summary>
-    internal class Overlays(CityScene scene)
+    internal class Overlays(CityScene scene, Efficiency efficiency)
     {
         /// <summary>What is wrong with a building. Each has an icon and a line of text, in this order.</summary>
         [Flags]
@@ -62,6 +62,7 @@ namespace Pharaoh.Core.Simulation
             [Overlay.Malaria]       = [Apothecary],
             [Overlay.Defenses]      = [..Army],
             [Overlay.Magistrates]   = [Courthouse],
+            [Overlay.Efficiency] = [], [Overlay.Employment] = [], [Overlay.Mood] = [], [Overlay.FoodStocks] = [],
         };
 
         /// <summary>The people and animals that are seen.</summary>
@@ -91,6 +92,11 @@ namespace Pharaoh.Core.Simulation
             [Overlay.Malaria]       = [33],
             [Overlay.Defenses]      = [11, 12, 13, 14, ..Enumerable.Range(41, 22), 77, 78, 88, 92, 93],
             [Overlay.Magistrates]   = [89],
+            [Overlay.Efficiency]    = [Carts.Man],
+            [Overlay.Employment]    = [Figure.Recruiter],
+            [Overlay.Mood]          = [],
+            [Overlay.FoodStocks]    = [26, 39, 66, 25],
+            [Overlay.Closed]        = [],
         };
 
         private readonly SavedCity _city = scene.City;
@@ -211,6 +217,7 @@ namespace Pharaoh.Core.Simulation
             {
                 Overlay.Desirability => false,
                 Overlay.Problems     => ProblemsOf(FirstOf(building)) != Problem.None,
+                Overlay.Closed       => FirstOf(building).IsClosed,
                 Overlay.Fire         => building.DaysBurning > 0 || Kept[Overlay.Fire].Contains(building.Type),
                 _                    => Kept[Current].Contains(building.Type),
             };
@@ -249,7 +256,7 @@ namespace Pharaoh.Core.Simulation
         private IReadOnlyList<Pile> ColumnOf(Building building, int height)
         {
             height = Math.Min(height, Tallest);
-            var tint  = Current == Overlay.Water ? Tint.Water : Current is Overlay.Fire or Overlay.Damage or Overlay.Disease or Overlay.Malaria ? Tint.ByHeight : Tint.Plain;
+            var tint  = Current == Overlay.Water ? Tint.Water : Current is Overlay.Employment or Overlay.Fire or Overlay.Damage or Overlay.Disease or Overlay.Malaria ? Tint.ByHeight : Tint.Plain;
             int first = Column + (tint == Tint.ByHeight ? height switch { >= 9 => 9, >= 7 => 6, >= 5 => 3, _ => 0 } : (int)tint);
             var pieces = new List<Pile> { new(first + 2, 9, -8) };
             if (height > 0) pieces.Add(new Pile(first, 5, 15 - 10 * height, IsFromBottom: true));
@@ -265,7 +272,11 @@ namespace Pharaoh.Core.Simulation
         {
             Overlay.Fire   => building.FireRisk / 100,
             Overlay.Damage => building.DamageRisk / 100,
+            Overlay.Efficiency => efficiency.Of(building) / 10,
+            Overlay.Employment => MissingAt(building) is > 0 and var missing ? Math.Max(1, missing * 10 / scene.Models[building.Type].Employees) : null,
+            Overlay.FoodStocks => StocksFood(building) ? (FoodIn(building).Sum(each => each.Amount) + FoodPerPiece - 1) / FoodPerPiece : null,
             _ when !building.IsHouse => null,
+            Overlay.Mood          => building.Population > 0 ? building.Spirits / 10 : null,
             Overlay.Crime         => building.CrimeRisk / 100,
             Overlay.Disease       => building.DiseaseRisk / 100,
             Overlay.Malaria       => building.MalariaRisk / 100,
@@ -276,6 +287,38 @@ namespace Pharaoh.Core.Simulation
             Overlay.Bazaars       => MealsOf(building) / 100,
             _ => AccessOf(building) is { } access ? access.Value / 10 : null,
         };
+
+        private const int FoodPerPiece = Food.GranaryCapacity / Tallest;
+
+        private static bool StocksFood(Building building) => building.Type is Granary or Bazaar or StorageYard;
+
+        private IReadOnlyList<(int Resource, int Amount)> FoodIn(Building store)
+        {
+            var storage = new Storage(scene);
+            return Enumerable.Range(1, Building.FoodKinds).Select(food => (food, store.Type == Bazaar ? store.BazaarStock(food) : storage.StockOf(store, food))).Where(each => each.Item2 > 0).ToArray();
+        }
+
+        /// <summary>The workers that it needs and does not have. Those that work on the floodplain and the closed ones need none.</summary>
+        private int MissingAt(Building building) => building.IsHouse || building.IsClosed || building.Previous != 0 || IsFarm(building.Type) && scene.IsOnFloodplain(building) ? 0
+            : Math.Max(0, scene.Models[building.Type].Employees - building.Workers);
+
+        /// <summary>What the mouse tells over the overlays that the original does not have, or null.</summary>
+        private OverlayTip? NewTipAt(Building building)
+        {
+            int employees = building.IsHouse ? 0 : scene.Models[building.Type].Employees;
+            return Current switch
+            {
+                Overlay.Efficiency when efficiency.Of(building) is { } share => Say($"Working at {share}% of what it could"),
+                Overlay.Employment when building.IsClosed => Say("Disabled"),
+                Overlay.Employment when employees > 0 && !(IsFarm(building.Type) && scene.IsOnFloodplain(building)) => Say($"{building.Workers} of {employees} employees"),
+                Overlay.Mood when building is { IsHouse: true, Population: > 0 } => Say($"Mood: {building.Spirits} of 100"),
+                Overlay.FoodStocks when StocksFood(building) => FoodIn(building) is { Count: > 0 } stock ? Say(string.Empty) with { Stock = stock } : Say("No food"),
+                Overlay.Closed when building.IsClosed => Say("Disabled"),
+                _ => null,
+            };
+
+            static OverlayTip Say(string words) => new([]) { Words = words };
+        }
 
         /// <summary>The food of a house, in percent of its people. The poorest find their own.</summary>
         private int MealsOf(Building house) => scene.Models.House(house.Level).Foods == 0 || house.Population == 0 ? 0
@@ -318,6 +361,7 @@ namespace Pharaoh.Core.Simulation
                 Add(Problem.Devolving, hasPeople && Evolution.IsLosing(building, scene.Models, _city.KindsOfLuxuries));
                 return found;
             }
+            if (building.IsClosed) return found; // as the player wants
             Add(Problem.NoMaterial, (MaterialOf(building.Type) != null || building.Type is Shipwright) && building.Goods <= 0);
             int needed = scene.Models[building.Type].Employees;
             if (needed <= 0) return found;
@@ -341,6 +385,7 @@ namespace Pharaoh.Core.Simulation
             if (Current == Overlay.Water && building is not { IsHouse: true })
                 return _nearWells.Contains((x, y)) ? Line(wellWater) : (_map.TerrainAt(x, y) & Terrain.Groundwater) != 0 ? Line(groundwater) : null;
             if (building is not { } over) return null;
+            if (Current >= Overlay.Efficiency) return NewTipAt(FirstOf(over));
             if (Current == Overlay.Fire) return Line(46 + RiskOf(over.FireRisk));
             if (Current == Overlay.Damage) return Line(52 + RiskOf(over.DamageRisk));
             if (Current == Overlay.Problems)

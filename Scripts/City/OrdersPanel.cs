@@ -16,6 +16,9 @@ public partial class OrdersPanel : Control
 	private readonly List<(int Resource, Control Row)> _rows = [];
 	private Instructions _instructions;
 
+	// What the player copied, for the buildings of the same kind.
+	private static (int Type, byte[] Orders)? _copied;
+
 	public void Open(Instructions instructions)
 	{
 		_instructions = instructions;
@@ -32,8 +35,24 @@ public partial class OrdersPanel : Control
 		// The space stays, to keep the check mark in its corner.
 		if (instructions.IsBazaar) (refuseAll.Disabled, refuseAll.Modulate) = (true, Colors.Transparent);
 
+		OfferCopies();
 		foreach (int resource in instructions.Resources) AddRow(resource);
 		Refresh();
+	}
+
+	private void OfferCopies()
+	{
+		var (copy, paste) = (GetNode<Button>("%Copy"), GetNode<Button>("%Paste"));
+		copy.Visible = paste.Visible = SettingsManager.Instance.CopiesOrders;
+		copy.Pressed += () =>
+		{
+			_copied = (_instructions.Type, _instructions.Orders.Copy());
+			Allow();
+		};
+		paste.Pressed += () => Change(() => _instructions.Orders.Paste(_copied.Value.Orders));
+		Allow();
+
+		void Allow() => paste.Disabled = _copied?.Type != _instructions.Type;
 	}
 
 	private void AddRow(int resource)

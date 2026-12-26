@@ -68,6 +68,7 @@ namespace Pharaoh.Core.GameData
         private const int UsualDifficulty = 2;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
+        private const int BookmarkChunk = 130;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81, HelpChunk = 106;
         private const int Fertility = 135, Growth = 144, Ruins = 168, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
@@ -467,6 +468,21 @@ namespace Pharaoh.Core.GameData
             var (at, isShort) = PlaceOf(effect);
             if (isShort) BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(at), (short)months);
             else Set(CityData, at, months);
+        }
+
+        /// <summary>How many places of the map the player may mark, to go back to them.</summary>
+        public const int Bookmarks = 4;
+        private const int BookmarkSize = 8;
+
+        /// <summary>A marked place, or null if there is none with this number.</summary>
+        public (int X, int Y)? BookmarkAt(int number) =>
+            File[BookmarkChunk].Length < (number + 1) * BookmarkSize || Get(BookmarkChunk, number * BookmarkSize) is not (> 0 and < CityMap.GridCells and var cell) ? null : Map.PlaceOf(cell);
+
+        public void SetBookmark(int number, int x, int y)
+        {
+            if (!Map.Contains(x, y) || File[BookmarkChunk].Length < (number + 1) * BookmarkSize) return;
+            Set(BookmarkChunk, number * BookmarkSize, Map.GridCell(x, y));
+            Set(BookmarkChunk, number * BookmarkSize + 4, -1);
         }
 
         internal Building Building(int id) => new(File[BuildingChunk], id);

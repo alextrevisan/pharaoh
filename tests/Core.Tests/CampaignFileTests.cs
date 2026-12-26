@@ -54,6 +54,15 @@ public class CampaignFileTests
         Assert.Null(After(3));
     }
 
+    /// <summary>It goes on from the furthest one, even if an earlier one is played again.</summary>
+    [Theory]
+    [InlineData(new int[0], null)]
+    [InlineData(new[] { 0 }, 0)]
+    [InlineData(new[] { 0, 2 }, 2)]
+    [InlineData(new[] { 0, 1, 2, 3 }, null)] // it is over
+    public void TheFamilyGoesOnFromTheLastMissionThatItWon(int[] won, int? from) =>
+        Assert.Equal(from, File.Sections[0].LastWon(won.Contains)?.Mission);
+
     [Fact]
     public void ACampaignMayStartByAsking()
     {

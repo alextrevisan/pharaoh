@@ -61,6 +61,15 @@ namespace Pharaoh.Core.GameData
             _                   => StorageOrder.Accept,
         };
 
+        /// <summary>The order and the limit of each resource, to give them to another building.</summary>
+        public byte[] Copy() => [.. Record.Slice(FirstOrder, Resources), .. Record.Slice(FirstLimit, Resources * 2)];
+
+        public void Paste(byte[] orders)
+        {
+            orders.AsSpan(0, Resources).CopyTo(Record[FirstOrder..]);
+            orders.AsSpan(Resources, Resources * 2).CopyTo(Record[FirstLimit..]);
+        }
+
         public void RefuseAll()
         {
             for (int resource = 0; resource < Resources; resource++) this[resource] = StorageOrder.Refuse;

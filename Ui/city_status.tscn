@@ -1,0 +1,243 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/CityStatus.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
+
+[sub_resource type="StyleBoxTexture" id="box"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+texture = ExtResource("inset")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[node name="CityStatus" type="Control"]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Good = Color(0.45, 1, 0.4, 1)
+Usual = Color(1, 1, 1, 1)
+Low = Color(1, 0.65, 0.25, 1)
+Bad = Color(1, 0.35, 0.3, 1)
+
+[node name="Clock" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.5
+autostart = true
+
+[node name="FundsBox" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -17.0
+offset_top = 1.0
+offset_right = 123.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box")
+
+[node name="PopulationBox" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 133.0
+offset_top = 1.0
+offset_right = 253.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box")
+
+[node name="DateBox" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 1.0
+offset_right = -12.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box")
+
+[node name="Ratings" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_top = 1.0
+offset_right = 600.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box")
+
+[node name="Items" type="HBoxContainer" parent="Ratings"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Culture" type="HBoxContainer" parent="Ratings/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Ratings/Items/Culture"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Culture"
+
+[node name="Value" type="Label" parent="Ratings/Items/Culture"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"
+
+[node name="Goal" type="Label" parent="Ratings/Items/Culture"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"YellowLabel"
+text = "50"
+
+[node name="Prosperity" type="HBoxContainer" parent="Ratings/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Ratings/Items/Prosperity"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Prosperity"
+
+[node name="Value" type="Label" parent="Ratings/Items/Prosperity"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"
+
+[node name="Goal" type="Label" parent="Ratings/Items/Prosperity"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"YellowLabel"
+text = "50"
+
+[node name="Monument" type="HBoxContainer" parent="Ratings/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Ratings/Items/Monument"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Monument"
+
+[node name="Value" type="Label" parent="Ratings/Items/Monument"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"
+
+[node name="Goal" type="Label" parent="Ratings/Items/Monument"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"YellowLabel"
+text = "50"
+
+[node name="Kingdom" type="HBoxContainer" parent="Ratings/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Ratings/Items/Kingdom"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Kingdom"
+
+[node name="Value" type="Label" parent="Ratings/Items/Kingdom"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"
+
+[node name="Goal" type="Label" parent="Ratings/Items/Kingdom"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"YellowLabel"
+text = "50"
+
+[node name="Others" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_top = 1.0
+offset_right = 600.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("box")
+
+[node name="Items" type="HBoxContainer" parent="Others"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Health" type="HBoxContainer" parent="Others/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Others/Items/Health"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Health"
+
+[node name="Value" type="Label" parent="Others/Items/Health"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"
+
+[node name="Savings" type="HBoxContainer" parent="Others/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Others/Items/Savings"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "Savings"
+
+[node name="Value" type="Label" parent="Others/Items/Savings"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+text = "50"

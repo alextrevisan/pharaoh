@@ -47,7 +47,7 @@ func run() -> void:
 	var edge: float = ui.get_node("%Panel").global_position.x
 	button.pressed.emit()
 	await settle()
-	check("the button lists the overlays", menu.visible and list.get_child_count() == 10 and list.get_child(2).get_node("Name").text == "Water")
+	check("the button lists the overlays", menu.visible and list.get_children().filter(func(line): return line.visible).size() == 10 and list.get_child(2).get_node("Name").text == "Water")
 	check("beside the panel, below the button", list.global_position == Vector2(edge - 170, 74))
 	button.pressed.emit()
 	check("and closes the list", not menu.visible)

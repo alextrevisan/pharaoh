@@ -66,14 +66,16 @@ public partial class InfoPanel : Control
 	}
 
 	private const int LandInset = 190, HouseInset = 160, WorkInset = 64, SupplyInset = 96, SupplyWidth = 224;
+	private const int AboveBazaar = 124, BazaarInset = 80, ShelfWidth = 110, ShelfIcon = 32, ShelfHeight = 20;
 	private const int AboveHouse = 142, AboveWork = 132, AboveTemple = 52, UnderTexts = 15; // from the edges of the panel
 
 	/// <summary>The inset is always in the same place, whatever the length of the texts.</summary>
 	private void Arrange(Report report)
 	{
-		bool isHouse = report.Stocks.Count > 0 && !report.NamesStocks && report.Output == 0;
+		bool isHouse = report.Stocks.Count > 0 && !report.NamesStocks && !report.IsBazaar && report.Output == 0;
 		GetNode<Control>("%Above").CustomMinimumSize = new Vector2(0, report.IsLand ? 0 : report.God != null ? AboveTemple : isHouse ? AboveHouse : AboveWork);
 		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, report.IsLand ? LandInset : isHouse ? HouseInset : report.Supplies.Count > 0 ? SupplyInset : WorkInset);
+		if (report.IsBazaar) ArrangeBazaar();
 		var god = GetNode<TextureRect>("%God");
 		god.Visible = report.God != null;
 		if (report.God is { } who) god.Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstGod + who}.png");
@@ -102,6 +104,29 @@ public partial class InfoPanel : Control
 		var panel = GetNode<Control>("%Panel");
 		panel.CustomMinimumSize = new Vector2(panel.CustomMinimumSize.X, report.Height);
 		(panel.OffsetTop, panel.OffsetBottom) = (-report.Height / 2f, report.Height / 2f);
+	}
+
+	/// <summary>Four columns, those of the foods over those of the goods, which are always right above the inset.</summary>
+	private void ArrangeBazaar()
+	{
+		GetNode<Control>("%Above").CustomMinimumSize = new Vector2(0, AboveBazaar);
+		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, BazaarInset);
+		var stocks = GetNode<BoxContainer>("%Stocks");
+		stocks.SizeFlagsVertical = SizeFlags.ShrinkEnd | SizeFlags.Expand;
+		stocks.AddThemeConstantOverride("separation", 0);
+		foreach (var row in stocks.GetChildren().Cast<HBoxContainer>())
+		{
+			row.CustomMinimumSize = new Vector2(0, ShelfHeight);
+			row.AddThemeConstantOverride("separation", 0);
+			foreach (var stock in row.GetChildren().Cast<HBoxContainer>())
+			{
+				stock.CustomMinimumSize = new Vector2(stock.GetIndex() < row.GetChildCount() - 1 ? ShelfWidth : 0, 0);
+				stock.AddThemeConstantOverride("separation", 0);
+				var icon = stock.GetNode<TextureRect>("Icon");
+				icon.CustomMinimumSize = new Vector2(ShelfIcon, 0);
+				icon.StretchMode       = TextureRect.StretchModeEnum.Keep;
+			}
+		}
 	}
 
 	/// <summary>A button for each overseer who knows more about it.</summary>
@@ -148,6 +173,22 @@ public partial class InfoPanel : Control
 			Wait(true);
 			open(() => Wait(false));
 		};
+	}
+
+	/// <summary>Lets the player close the building without demolishing it, and open it again.</summary>
+	public void OfferClosing(bool isClosed, Action<bool> onChanged)
+	{
+		var button = GetNode<Button>("%Closing");
+		button.Visible = true;
+		Name();
+		button.Pressed += () =>
+		{
+			isClosed = !isClosed;
+			Name();
+			onChanged(isClosed);
+		};
+
+		void Name() => button.Text = isClosed ? "Enable" : "Disable";
 	}
 
 	private void Wait(bool isWaiting)

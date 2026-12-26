@@ -24,13 +24,9 @@ public partial class City : Node2D
 
 	private const int Warnings = 19, Questions = 5; // text sections
 
-	// The keys of the original.
-	private static readonly Dictionary<Key, Overlay> OverlayKeys = new()
-	{
-		[Key.C] = Overlay.Crime, [Key.D] = Overlay.Damage, [Key.F] = Overlay.Fire, [Key.H] = Overlay.HiddenCliffs, [Key.T] = Overlay.Problems,
-		[Key.W] = Overlay.Water, [Key.X] = Overlay.Taxes, [Key.Y] = Overlay.Malaria, [Key.Z] = Overlay.Disease,
-	};
 	private Overlay _lastOverlay; // the space bar goes back to it
+	private bool _isStill;        // while its picture is taken
+	private Vector2 _mouse;       // the last time that it was over the city
 
 	private double _time;
 	private CityTerrain _terrain;
@@ -48,6 +44,7 @@ public partial class City : Node2D
 	private CityFarmhands _farmhands;
 	private CityRamps _ramps;
 	private CityPiles _piles;
+	private CityGrid _grid;
 
 	public override void _Ready()
 	{
@@ -58,6 +55,7 @@ public partial class City : Node2D
 		_camera    = GetNode<CityCamera>("%Camera");
 		_interface = GetNode<CityInterface>("%Interface");
 
+		_grid = GetNode<CityGrid>("%Grid");
 		_terrain.LayersUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.LayersUnder(Game, x, y);
 		Tiles.Build();
 		_terrain.ShowMap(Map, Tiles);
@@ -300,6 +298,7 @@ public partial class City : Node2D
 		_interface.Minimap.Redraw(Game, cells);
 		_life?.ForgetRounds();
 		_builder.ForgetMarks();
+		_grid.Forget();
 	}
 
 	private void ShowFigures()
@@ -359,7 +358,8 @@ public partial class City : Node2D
 		ApplySettings();
 		ShowChanges();
 		if (!_interface.HasDialog) _builder.Inspect(null);
-		if (_interface.HasDialog || _interface.Paused) return;
+		_grid.Refresh(_builder.Target, delta);
+		if (_interface.HasDialog || _interface.Paused || _isStill) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
 		_time = Math.Min(_time + delta * 1000, MaxLag);
@@ -372,7 +372,7 @@ public partial class City : Node2D
 			if (passed is TimePassed.Month or TimePassed.Year)
 			{
 				ShowStatus();
-				if (Game.CurrentMonth % MonthsBetweenSaves == 0) Autosave();
+				if (Game.CurrentMonth % MonthsBetweenSaves == 0) CitySaves.Autosave(Game);
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
@@ -387,30 +387,6 @@ public partial class City : Node2D
 	}
 
 	private const int MonthsBetweenSaves = 6;
-
-	/// <summary>
-	/// Always in the same file, with the names of the original: one for the campaign and another for the other maps. It is
-	/// written behind the scenes, so the city does not stop.
-	/// </summary>
-	private static void Autosave()
-	{
-		if (!SettingsManager.Instance.Autosaves) return;
-		var file    = Game.Snapshot();
-		string path = SaveManager.SavePath(FamilyHome.FamilyName, file.Mission >= 0 ? "autosave_history" : "autosave");
-		Errands.Run(() =>
-		{
-			try
-			{
-				SavedCity.Write(file, path);
-				return true;
-			}
-			catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
-			{
-				GD.PushWarning($"The city could not be saved: {e.Message}");
-				return false;
-			}
-		});
-	}
 
 	/// <summary>Cuts pieces out of what the city looks like now, around people and animals.</summary>
 	private Func<PersonReport, Texture2D> Views()
@@ -466,21 +442,139 @@ public partial class City : Node2D
 		_interface.ShowChosen(ship == null ? null : GameText.Get(184, ship.IsWarship ? 1 : 0, string.Empty).Trim());
 	}
 
-	private void PressOverlayKey(Key key)
+	/// <summary>Does what a key asks for.</summary>
+	private void Do(string shortcut)
 	{
-		if (_company != null || _ship != null) return; // for them the same keys are orders
-		if (key == Key.Space) Show(_lastOverlay);
-		else if (OverlayKeys.TryGetValue(key, out var overlay)) Show(_life.Overlay == overlay ? Overlay.Normal : overlay);
+		switch (shortcut)
+		{
+			case Shortcuts.Pause:     _interface.Paused = !_interface.Paused; return;
+			case Shortcuts.Faster:    _interface.ChangeSpeed(1); return;
+			case Shortcuts.Slower:    _interface.ChangeSpeed(-1); return;
+			case Shortcuts.Undo:      _interface.AskUndo(); return;
+			case Shortcuts.Save:      _interface.Open("save_game_dialog"); return;
+			case Shortcuts.Load:      _interface.Open("load_game_dialog"); return;
+			case Shortcuts.QuickSave: QuickSave(); return;
+			case Shortcuts.QuickLoad: QuickLoad(); return;
+			case Shortcuts.Picture:   TakePicture(); return;
+			case Shortcuts.Screen:    Keep(GetViewport().GetTexture()?.GetImage(), "screen"); return;
+			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
+			case Shortcuts.FullScreen:
+				var window = GetWindow();
+				window.Mode = window.Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
+				return;
+			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
+			case Shortcuts.Turn:      _builder.Turn(); return;
+			case Shortcuts.Clone:     Clone(); return;
+			case Shortcuts.Close:     CloseUnderMouse(); return;
+			case Shortcuts.Grid:
+				SettingsManager.Instance.ShowsGrid = !SettingsManager.Instance.ShowsGrid;
+				SettingsManager.Instance.SaveSettings();
+				return;
+		}
+		if (Shortcuts.Is(shortcut, Shortcuts.GoTo, out int number))
+		{
+			if (Game.BookmarkAt(number) is var (x, y)) _camera.MoveTo(_terrain.CenterOf(new Vector2(x, y)));
+		}
+		else if (Shortcuts.Is(shortcut, Shortcuts.Mark, out number))
+		{
+			var cell = _terrain.CellAt(_camera.Position);
+			if (!Map.Contains(cell.X, cell.Y)) return;
+			Game.SetBookmark(number, cell.X, cell.Y);
+			_interface.Warn($"Bookmark {number + 1} is here");
+		}
+		else if (Shortcuts.Is(shortcut, Shortcuts.Overseer, out number)) _interface.Visit(number);
+		else if (Shortcuts.Is(shortcut, Shortcuts.Category, out number)) _interface.SelectIfOpen(number);
+		else if (Shortcuts.Is(shortcut, Shortcuts.Build, out number))
+		{
+			if (_life.Allows(number)) _interface.Pick(number);
+		}
+		else if (_company != null || _ship != null) return; // for them the keys of the overlays are orders
+		else if (shortcut == Shortcuts.LastOverlay) Show(_lastOverlay);
+		else if (Shortcuts.Is(shortcut, Shortcuts.Overlay, out number)) Show(_life.Overlay == (Overlay)number ? Overlay.Normal : (Overlay)number);
+	}
+
+	private async void QuickSave()
+	{
+		bool isSaved = await CitySaves.QuickSave(Game);
+		if (IsInstanceValid(this) && IsInsideTree()) _interface.Warn(isSaved ? "Game saved" : "The game could not be saved");
+	}
+
+	private void QuickLoad()
+	{
+		Errands.Finish(); // it may still be on its way to the disk
+		string path = CitySaves.QuickPath;
+		if (!System.IO.File.Exists(path)) _interface.Warn("There is no quick save");
+		else _interface.Ask("Quick load", "Go back to the last quick save?", isYes =>
+		{
+			if (isYes) GameLauncher.Start(this, new LoadSave(path));
+		});
+	}
+
+	private async void TakePicture()
+	{
+		if (_isStill) return;
+		_isStill = true;
+		_interface.Warn("Taking a picture of the city...");
+		string path = await CityPicture.Take(this, _terrain.Bounds);
+		if (!IsInstanceValid(this) || !IsInsideTree()) return;
+		_isStill = false;
+		TellPicture(path);
+	}
+
+	private async void Keep(Image picture, string name)
+	{
+		string path = picture == null ? null : await CityPicture.Save(picture, name);
+		if (IsInstanceValid(this) && IsInsideTree()) TellPicture(path);
+	}
+
+	private void TellPicture(string path)
+	{
+		_interface.Warn(path == null ? "The picture could not be taken" : $"Picture saved in {path}");
+	}
+
+	/// <summary>The cell of the city under the mouse, or null over the panels.</summary>
+	private Vector2I? CellUnderMouse()
+	{
+		if (GetViewport().GuiGetHoveredControl() is not (null or CityHover)) return null;
+		var cell = _terrain.CellUnder(_mouse);
+		return Map.Contains(cell.X, cell.Y) ? cell : null;
+	}
+
+	private void Clone()
+	{
+		if (CellUnderMouse() is not { } at || _life.ToolAt(at.X, at.Y) is not { } tool) return;
+		int category = tool == BuildTool.House ? BuildingMenu.Housing : tool == BuildTool.Road ? BuildingMenu.Roads : BuildingMenu.CategoryOf(tool.Kind.Type);
+		if (category < 0) return;
+		Choose((CompanyOrders)null);
+		_interface.Hold(category);
+		_builder.Tool = tool;
+	}
+
+	private void CloseUnderMouse()
+	{
+		if (CellUnderMouse() is not { } at || _life.IsClosedAt(at.X, at.Y) is not { } isClosed) return;
+		CloseAt(at, !isClosed);
+		_interface.Warn(isClosed ? "The building is enabled" : "The building is disabled");
+	}
+
+	private void CloseAt(Vector2I at, bool isClosed)
+	{
+		_life.CloseAt(at.X, at.Y, isClosed);
+		_terrain.Redraw(Map, _life.TakeOverlayChanges());
+		ShowOverBuildings();
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
+		if (@event is InputEventMouseMotion motion) _mouse = motion.Position;
 		if (Map == null || _interface.HasDialog) return;
 
-		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
-		else if (@event is InputEventKey { Keycode: Key.Equal or Key.Plus or Key.KpAdd, Pressed: true, CtrlPressed: false, AltPressed: false }) _interface.ChangeSpeed(1);
-		else if (@event is InputEventKey { Keycode: Key.Minus or Key.KpSubtract, Pressed: true, CtrlPressed: false, AltPressed: false }) _interface.ChangeSpeed(-1);
-		else if (@event is InputEventKey { Pressed: true, Echo: false, CtrlPressed: false, AltPressed: false } key && (key.Keycode == Key.Space || OverlayKeys.ContainsKey(key.Keycode))) PressOverlayKey(key.Keycode);
+		if (@event is InputEventKey { Pressed: true } key && Shortcuts.Find(key) is { } shortcut)
+		{
+			GetViewport().SetInputAsHandled();
+			// Only the speed goes on changing while the key is held.
+			if (!key.Echo || shortcut is Shortcuts.Faster or Shortcuts.Slower) Do(shortcut);
+		}
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
@@ -514,7 +608,8 @@ public partial class City : Node2D
 		{
 			var report = _life.ReportOn(cell.X, cell.Y);
 			if (report.People.Count == 0) _audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)));
+			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)),
+				SettingsManager.Instance.ClosesBuildings && _life.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);
 			_builder.Inspect(cell);
 		}
 	}

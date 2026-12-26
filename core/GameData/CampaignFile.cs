@@ -28,6 +28,13 @@ namespace Pharaoh.Core.GameData
             return Steps.Skip(Array.IndexOf(Steps, step) + 1).FirstOrDefault(next => next.IsOn(path));
         }
 
+        /// <summary>
+        /// Where the family goes on from: the last mission of the campaign that it has won. Null if it has won none of them, or
+        /// there is nothing after it, and the campaign starts from its beginning.
+        /// </summary>
+        public CampaignStep? LastWon(Func<int, bool> isWon) =>
+            Steps.LastOrDefault(step => step.Mission is { } mission && isWon(mission)) is { } last && After(last) != null ? last : null;
+
         /// <summary>Those that may come after it.</summary>
         internal IEnumerable<CampaignStep?> AllAfter(CampaignStep step) =>
             Enumerable.Range(0, Math.Max(step.Choices.Length, 1)).Select(choice => After(step, choice));

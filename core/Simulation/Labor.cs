@@ -39,7 +39,10 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        private int EmployeesOf(Building building) =>
+        private int EmployeesOf(Building building) => building.IsClosed ? 0 : PlacesOf(building);
+
+        /// <summary>How many people it has work for, or zero if it finds nobody by itself.</summary>
+        public int PlacesOf(Building building) =>
             building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || TempleComplex.IsAnotherHall(building)
                 ? 0 : scene.Models[building.Type].Employees;
 

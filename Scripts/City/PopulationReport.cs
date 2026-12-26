@@ -37,8 +37,22 @@ public partial class PopulationReport : OverseerReport
 		foreach (var button in new[] { "%First", "%Second" }.Select(name => GetNode<Button>(name))) button.TooltipText = GameText.Get(Tips, GraphTip, string.Empty);
 		GetNode<Button>("%First").Pressed  += () => Choose(Others()[0]);
 		GetNode<Button>("%Second").Pressed += () => Choose(Others()[1]);
+		if (SettingsManager.Instance.ShowsMoreReports) OfferHouses();
 		Describe(life.Population);
 		Choose(_chosen);
+	}
+
+	/// <summary>A button that shows the houses of each level instead of the large graph.</summary>
+	private void OfferHouses()
+	{
+		var houses = GD.Load<PackedScene>("res://Ui/housing_report.tscn").Instantiate<HousingReport>();
+		houses.Hide();
+		AddChild(houses);
+		houses.Show(_life.Houses);
+		var button = GetNode<Button>("%Houses");
+		button.Show();
+		button.Pressed += () => houses.Visible = !houses.Visible;
+		foreach (string graph in new[] { "%First", "%Second" }) GetNode<Button>(graph).Pressed += houses.Hide;
 	}
 
 	private static Graph[] Others() => Enum.GetValues<Graph>().Where(graph => graph != _chosen).ToArray();

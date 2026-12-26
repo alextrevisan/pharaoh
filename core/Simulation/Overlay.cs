@@ -10,12 +10,30 @@ namespace Pharaoh.Core.Simulation
         Education = 17, Schools = 18, Libraries = 19, Dentists = 21, Physicians = 22, Apothecaries = 23, Mortuaries = 24,
         Taxes = 25, Bazaars = 26, Desirability = 27, Problems = 31, Disease = 43, Water = 45, Malaria = 48, Defenses = 49,
         Magistrates = 50, HiddenCliffs = 51,
+        // The original does not have these, nor lines with their names.
+        Efficiency = 1001, Employment = 1002, Mood = 1003, FoodStocks = 1004, Closed = 1005,
     }
 
     /// <summary>The menu of overlays, in the order of the original.</summary>
     public static class OverlayMenu
     {
         public const int Names = 14; // text section
+        /// <summary>The line that opens those that the original does not have.</summary>
+        public const int More = 1000;
+
+        /// <summary>The name of what the original does not have, or null for the others.</summary>
+        public static string? NameOf(int name) => name switch
+        {
+            More                     => "More overlays",
+            (int)Overlay.Efficiency  => "Efficiency",
+            (int)Overlay.Employment  => "Employment",
+            (int)Overlay.Mood        => "Mood",
+            (int)Overlay.FoodStocks  => "Food stocks",
+            (int)Overlay.Closed      => "Disabled buildings",
+            _                        => null,
+        };
+
+        public static readonly (int Name, IReadOnlyList<Overlay> Items) Others = (More, [Overlay.Efficiency, Overlay.Employment, Overlay.Mood, Overlay.FoodStocks, Overlay.Closed]);
 
         /// <summary>The line with a name, and the overlays that it opens. Those without any are overlays themselves.</summary>
         public static readonly IReadOnlyList<(int Name, IReadOnlyList<Overlay> Items)> Entries =
@@ -37,5 +55,9 @@ namespace Pharaoh.Core.Simulation
     public readonly record struct OverlayTip(IReadOnlyList<int> Lines, int? Amount = null)
     {
         public const int Section = 66;
+        /// <summary>What an overlay that the original does not have tells, instead of the lines.</summary>
+        public string? Words { get; init; }
+        /// <summary>The resources that there are, after the words.</summary>
+        public IReadOnlyList<(int Resource, int Amount)> Stock { get; init; } = [];
     }
 }
