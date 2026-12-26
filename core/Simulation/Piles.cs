@@ -27,6 +27,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, Stock> Stocks = new()
         {
             [SenetHouse]      = new(Beer, 2, 107, 5),
+            [Zoo]             = new(GameMeat, 2, 200, -10),
             [Mortuary]        = new(Linen, 4, 49, 16),
             [ScribalSchool]   = new(Papyrus, 2, 28, 15),
             [Library]         = new(Papyrus, 2, 61, -13),
@@ -53,6 +54,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly Dictionary<int, Stock> OtherStocks = new()
         {
             [Recruiter]  = new(Chariots, 1, 74, 10),
+            [Zoo]        = new(Straw, 2, 220, 10),
             [Brickworks] = new(Straw, 1, 91, 2),
             [ArtisansGuild] = new(Clay, 4, 1, 7),
             [LampMaker]  = new(279, 1, 50, 20, Expansion),

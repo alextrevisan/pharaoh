@@ -122,6 +122,8 @@ public partial class City : Node2D
 			if (result == BuildResult.NotInCliff) _interface.Warn(GameText.Get(Warnings, 247, "Must build entirely over rocks"));
 			if (result == BuildResult.NoWayIn) _interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || Obelisk.OfType(placed) != null || Mausoleum.OfType(placed) != null || RoyalTomb.OfType(placed) != null || AlexandrianMonument.OfType(placed) != null)) _builder.Tool = null;
+			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } supplied)
+				foreach (int line in _life.WarningsAbout(supplied)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));

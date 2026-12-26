@@ -145,6 +145,21 @@ offset_top = 4.0
 offset_right = 30.0
 offset_bottom = 30.0
 
+[node name="SupplyRow" type="Control" parent="Panel/Rows/Above"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="Supplies" type="GridContainer" parent="Panel/Rows/Above/SupplyRow"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 19.0
+offset_top = -16.0
+offset_right = 443.0
+offset_bottom = 6.0
+theme_override_constants/h_separation = 0
+columns = 2
+
 [node name="Text" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(384, 0)

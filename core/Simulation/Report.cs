@@ -37,6 +37,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<IReadOnlyList<(int Resource, int Amount)>> Stocks { get; init; } = [];
         /// <summary>The stocks come with the name of each resource.</summary>
         public bool NamesStocks { get; init; }
+        /// <summary>What the building has, side by side over the texts.</summary>
+        public IReadOnlyList<ReportLine> Supplies { get; init; } = [];
         /// <summary>How far the works are, one line under the other.</summary>
         public IReadOnlyList<ReportLine> Progress { get; init; } = [];
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
@@ -79,7 +81,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.StorageYard] = 99, [BuildingCatalog.Dock] = 101, [BuildingCatalog.FishingWharf] = 102, [BuildingCatalog.Shipwright] = 100, [BuildingCatalog.TransportWharf] = 174, [BuildingCatalog.WarshipWharf] = 175, [BuildingCatalog.Ferry] = 159, [BuildingCatalog.FigFarm] = 183, [BuildingCatalog.LettuceFarm] = 113, [BuildingCatalog.PomegranateFarm] = 114, [BuildingCatalog.FlaxFarm] = 115,
             [BuildingCatalog.BarleyFarm] = 181, [BuildingCatalog.ChickpeaFarm] = 182, [BuildingCatalog.FestivalSquare] = 188,
             [BuildingCatalog.BricklayersGuild] = Guild, [BuildingCatalog.StonemasonsGuild] = 173, [BuildingCatalog.CarpentersGuild] = 171, [BuildingCatalog.TaxCollector] = TaxOffice, [BuildingCatalog.GrainFarm] = GrainFarms,
-            [BuildingCatalog.Roadblock] = 155, [BuildingCatalog.HennaFarm] = 306, [BuildingCatalog.ArtisansGuild] = 312, [BuildingCatalog.PaintMaker] = 313, [BuildingCatalog.LampMaker] = 314,
+            [BuildingCatalog.Roadblock] = 155, [BuildingCatalog.HennaFarm] = 306, [BuildingCatalog.ArtisansGuild] = 312, [BuildingCatalog.PaintMaker] = 313, [BuildingCatalog.LampMaker] = 314, [BuildingCatalog.Zoo] = 308,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178;
         private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
@@ -440,6 +442,17 @@ namespace Pharaoh.Core.Simulation
                     Text  = [Line(section, staff == 0 ? nobody : building.Goods == 0 ? noBeer : plays)],
                     Inset = [.. inset, new ReportLine(new GameTextLine(section, stored), building.Goods) { Resource = BuildingCatalog.MaterialOf(type)!.Value }],
                 };
+            }
+
+            if (type == BuildingCatalog.Zoo)
+            {
+                const int hasAnimals = 1, noMeat = 2, noStraw = 3, nobody = 4, meat = 6, straw = 7;
+                return report with
+                {
+                    Supplies = [Supply(meat, building.Goods, BuildingCatalog.GameMeat), Supply(straw, building.OtherGoods, BuildingCatalog.Straw)],
+                    Text     = [Line(section, staff == 0 ? nobody : building.Goods == 0 ? noMeat : building.OtherGoods == 0 ? noStraw : hasAnimals)],
+                };
+                ReportLine Supply(int line, int amount, int resource) => new(new GameTextLine(section, line), amount, new GameTextLine(Units, amount == 1 ? 10 : 11)) { Resource = resource };
             }
 
             int staffLine = staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine;

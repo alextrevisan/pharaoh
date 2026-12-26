@@ -59,6 +59,15 @@ public class PermissionsTests
     }
 
     [Fact]
+    public void ZoosNeedACityWithGameAndStraw()
+    {
+        const int zooFlag = 45, meat = 8, straw = 9, grain = 1;
+        bool Has(int[] made, int[] sold) => new Permissions(Scenario([7, zooFlag]), new byte[26], mission: 8, resources: new CityResources(made.ToHashSet(), sold.Contains)).Allows(BuildingCatalog.Zoo);
+        Assert.False(Has([], []) || Has([meat], []) || Has([grain], []));
+        Assert.True(Has([meat, grain], []) && Has([], [meat, straw]) && Has([grain], [meat]));
+    }
+
+    [Fact]
     public void RoadblocksComeWithBeautificationInTheThirdMission()
     {
         Assert.False(new Permissions(Scenario([7]), new byte[26], mission: 1).Allows(BuildingCatalog.Roadblock));

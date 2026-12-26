@@ -36,6 +36,15 @@ public partial class InfoPanel : Control
 		_isThere = isThere;
 		GetNode<Label>("%Title").Text = hasPeople ? string.Empty : Text(report.Title);
 		GetNode<TextureRect>("%Output").Texture = report.Output > 0 ? CommerceReport.IconOf(report.Output) : null;
+		Fill("%Supplies", report.Supplies);
+		foreach (var supply in GetNode("%Supplies").GetChildren())
+		{
+			((Control)supply).CustomMinimumSize = new Vector2(SupplyWidth, 0);
+			((Control)supply).AddThemeConstantOverride("separation", 9);
+			supply.GetNode<Label>("Words").AutowrapMode = TextServer.AutowrapMode.Off;
+		}
+		GetNode<Control>("%SupplyRow").Visible = report.Supplies.Count > 0;
+		if (report.Supplies.Count > 0) GetNode<BoxContainer>("%Lines").Alignment = BoxContainer.AlignmentMode.Begin;
 		Fill("%Text", report.Text);
 		Fill("%Progress", report.Progress);
 		Fill("%Below", report.Below);
@@ -52,7 +61,7 @@ public partial class InfoPanel : Control
 		foreach (var label in GetNode("%Lines").FindChildren("Words", "", true, false).Cast<Label>()) label.HorizontalAlignment = HorizontalAlignment.Center;
 	}
 
-	private const int LandInset = 190, HouseInset = 160, WorkInset = 64;
+	private const int LandInset = 190, HouseInset = 160, WorkInset = 64, SupplyInset = 96, SupplyWidth = 224;
 	private const int AboveHouse = 142, AboveWork = 132, AboveTemple = 52, UnderTexts = 15; // from the edges of the panel
 
 	/// <summary>The inset is always in the same place, whatever the length of the texts.</summary>
@@ -60,7 +69,7 @@ public partial class InfoPanel : Control
 	{
 		bool isHouse = report.Stocks.Count > 0 && !report.NamesStocks && report.Output == 0;
 		GetNode<Control>("%Above").CustomMinimumSize = new Vector2(0, report.IsLand ? 0 : report.God != null ? AboveTemple : isHouse ? AboveHouse : AboveWork);
-		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, report.IsLand ? LandInset : isHouse ? HouseInset : WorkInset);
+		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, report.IsLand ? LandInset : isHouse ? HouseInset : report.Supplies.Count > 0 ? SupplyInset : WorkInset);
 		var god = GetNode<TextureRect>("%God");
 		god.Visible = report.God != null;
 		if (report.God is { } who) god.Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstGod + who}.png");

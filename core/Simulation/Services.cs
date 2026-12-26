@@ -22,6 +22,8 @@ namespace Pharaoh.Core.Simulation
             public FigureAction Returning => Roaming + 1;
             /// <summary>What is used up each time someone leaves.</summary>
             public int Material { get; init; }
+            /// <summary>And of the second thing that the building needs.</summary>
+            public int OtherMaterial { get; init; }
             /// <summary>Lowers a risk of the houses, by as much as the table of buildings tells.</summary>
             public Action<Building, int, HouseModel>? Cure { get; init; }
             /// <summary>What it lowers goes down once for each cell of the house within reach.</summary>
@@ -55,6 +57,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
             new(BuildingCatalog.Mortuary, 34, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = Full; }) { Material = 20 },
             new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = Full; }) { Material = 20 },
+            new(BuildingCatalog.Zoo, Entertainment.Zookeeper, Entertainment.Performing, Entertainment.ZookeeperImage, 512, Pace.Player, house => { if (house.IsHouse) house.Zookeeper = Full; }) { Material = 20, OtherMaterial = 20 },
             .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, Priest,
                 FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); }))),
         ];
@@ -84,6 +87,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var round in rounds)
             {
                 if (Venues.Has(building.Type) && !Entertainment.HasShow(building, round.Figure) || building.Goods < TempleComplexes.MaterialFor(_city, building.Type, round.Material)) continue;
+                if (building.OtherGoods < round.OtherMaterial) continue;
                 Send(building, round);
                 if (building.Type != BuildingCatalog.Pavilion) return;
             }
@@ -104,6 +108,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(round.Figure, building.Road, round.Roaming) is not { } figure) return;
             building.SetWalkerOf(figure.Type, figure.Id);
             building.Goods -= TempleComplexes.MaterialFor(_city, building.Type, round.Material);
+            if (round.OtherMaterial > 0) building.OtherGoods -= round.OtherMaterial;
             figure.Image    = round.Image;
             if (ForcesWaterCarriers && building.Type == BuildingCatalog.WaterSupply) walking.StartCircuit(figure, building);
             else walking.StartRoaming(figure, building, round.Length);

@@ -66,10 +66,10 @@ namespace Pharaoh.Core.GameData
         public static bool IsFarm(int type) => type is FigFarm or HennaFarm or >= BarleyFarm and <= ChickpeaFarm;
 
         // Numbers of the resources.
-        private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, GameMeat = 8, Clay = 11, Pottery = 13,
+        private const int Grain = 1, Meat = 2, Lettuce = 3, Chickpeas = 4, Pomegranates = 5, Figs = 6, Fish = 7, Clay = 11, Pottery = 13,
             Barley = 14, Beer = 15, Flax = 16, Linen = 17, Gems = 18, Luxuries = 19, Gold = 21, Reeds = 22, Papyrus = 23;
         public const int Copper = 29;
-        public const int Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Limestone = 25, Granite = 26, Chariot = 28, Sandstone = 30, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
+        public const int GameMeat = 8, Straw = 9, Weapons = 10, Bricks = 12, Wood = 20, Stone = 24, Limestone = 25, Granite = 26, Chariot = 28, Sandstone = 30, Oil = 31, Henna = 32, Paint = 33, Lamps = 34, Marble = 35;
 
         /// <summary>The resource a building makes, or zero.</summary>
         public static int ResourceOf(int type) => type switch
@@ -129,6 +129,7 @@ namespace Pharaoh.Core.GameData
             LampMaker => Oil,
             CattleRanch => Straw,
             SenetHouse => Beer,
+            Zoo => GameMeat,
             Mortuary => Linen,
             Library => Papyrus,
             _       => null,
@@ -143,7 +144,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
         public static int? SupplyOf(int type) => type switch { Recruiter => Weapons, Shipwright => Wood, _ => MaterialOf(type) };
         /// <summary>The second thing that some of them need.</summary>
-        public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, LampMaker => Pottery, ArtisansGuild => Clay, _ => null };
+        public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, LampMaker => Pottery, ArtisansGuild => Clay, Zoo => Straw, _ => null };
 
         /// <summary>Grain comes with straw.</summary>
         public static bool Makes(int type, int resource) => ResourceOf(type) == resource || type == GrainFarm && resource == Straw;
@@ -165,6 +166,7 @@ namespace Pharaoh.Core.GameData
             General(Pavilion, 4, 1099, Sector.Entertainment, Site.Crossing),
             General(JugglerSchool, 2, 1071, Sector.Entertainment), General(Conservatory, 3, 1070, Sector.Entertainment),
             General(DanceSchool, 4, 1069, Sector.Entertainment), General(SenetHouse, 4, 1100, Sector.Entertainment),
+            new(Zoo, 6, new GameImage("Expansion", 851), Sector.Entertainment),
             General(FestivalSquare, 5, Venues.FirstOfSquare, Sector.None, Site.Crossing),
             General(SmallStatue, 1, 2301), General(MediumStatue, 2, 2305), General(LargeStatue, 3, 2317),
             General(Garden, 1, Beautification.FirstGarden), General(Plaza, 1, Beautification.FirstPlaza, Sector.None, Site.PavedRoad),

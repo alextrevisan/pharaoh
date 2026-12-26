@@ -11,7 +11,7 @@ public class CivicServicesTests
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "31,Booth,{,30,2,1,-1,2,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n33,Stage,{,500,6,1,-1,6,20,0,0,0,0,}\n"
         + "32,Senet,{,1500,-6,1,2,3,25,0,0,20,0,}\n35,Dance School,{,150,-3,1,1,3,10,0,0,0,0,}\n36,Juggler School,{,60,-3,1,1,3,5,0,0,0,0,}\n"
-        + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n47,Mortuary,{,100,-3,2,1,2,8,0,0,20,0,}\n49,Dentist,{,50,2,1,-1,2,2,0,0,0,0,}\n"
+        + "226,Zoo,{,2000,-6,1,2,3,30,5,5,20,0,}\n34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n47,Mortuary,{,100,-3,2,1,2,8,0,0,20,0,}\n49,Dentist,{,50,2,1,-1,2,2,0,0,0,0,}\n"
         + "81,Architect,{,30,0,0,0,0,5,0,0,0,50,}\n72,Yard,{,70,-5,2,2,3,6,0,0,0,0,}\n53,Library,{,450,8,2,-2,6,30,0,0,20,0,}\n51,Scribal School,{,200,4,1,-1,4,10,0,0,10,0,}\n195,Reeds,{,30,-2,1,1,2,8,0,0,0,0,}\n");
 
     private readonly SavedCity _city;
@@ -233,6 +233,22 @@ public class CivicServicesTests
         int most = 0;
         Days(30, () => most = Math.Max(most, _city.Figures().Count(f => Entertainment.IsGoing(f))));
         Assert.True(most > 1);
+    }
+
+    [Fact]
+    public void TheZooNeedsMeatAndStraw()
+    {
+        Assert.Equal([235, 236, 80, 146], _life.WarningsAbout(BuildingCatalog.Zoo));
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Zoo, 20, 11));
+        var zoo = Only(BuildingCatalog.Zoo);
+        Assert.Equal(6, zoo.Size);
+        zoo.Goods = 30;
+        Days(30, () => Assert.False(Walks(105)));
+        zoo.OtherGoods = 50;
+        bool hasLeft = false;
+        Days(30, () => hasLeft |= Walks(105));
+        Assert.True(hasLeft);
+        Assert.Equal((10, 30), (zoo.Goods, zoo.OtherGoods));
     }
 
     [Theory]

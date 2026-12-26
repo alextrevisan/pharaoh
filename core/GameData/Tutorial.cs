@@ -120,6 +120,7 @@ namespace Pharaoh.Core.GameData
             : BuildingCatalog.IsRaw(type) ? Makes(BuildingCatalog.ResourceOf(type)) && (FlagOf(type) is not { } raw || Has(raw))
             : type == BuildingCatalog.Shipwright ? ShipFlags.Any(Has)
             : type == BuildingCatalog.Brickworks ? MakesBricks
+            : type == BuildingCatalog.Zoo && !(CanHave(BuildingCatalog.GameMeat) && HasStraw) ? false
             : type == BuildingCatalog.CattleRanch ? Makes(BuildingCatalog.ResourceOf(type))
             : type == BuildingCatalog.Jeweler && _isBeforeJewelers ? false
             : FlagOf(type) == null && BuildingCatalog.MaterialOf(type) is { } material ? CanHave(material) && (type != BuildingCatalog.LampMaker || CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Potter)!.Value))
@@ -138,10 +139,11 @@ namespace Pharaoh.Core.GameData
         private bool CanHave(int resource) => Makes(resource) || _resources!.IsSold(resource);
 
         /// <summary>There is something to do with the straw that comes with the grain.</summary>
-        internal bool UsesStraw => MakesBricks || Allows(BuildingCatalog.CattleRanch);
+        internal bool UsesStraw => MakesBricks || Allows(BuildingCatalog.CattleRanch) || Allows(BuildingCatalog.Zoo);
 
         /// <summary>It needs clay, and straw or the grain it comes with. The first missions do without it, even if they have both.</summary>
-        private bool MakesBricks => !_isBeforeBrickworks && CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Brickworks)!.Value) && (CanHave(BuildingCatalog.Straw) || Makes(BuildingCatalog.ResourceOf(BuildingCatalog.GrainFarm)));
+        private bool MakesBricks => !_isBeforeBrickworks && CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Brickworks)!.Value) && HasStraw;
+        private bool HasStraw => CanHave(BuildingCatalog.Straw) || Makes(BuildingCatalog.ResourceOf(BuildingCatalog.GrainFarm));
 
         private const int FirstMediumRank = 6, FirstLargeRank = 8;
         private int Rank => Scenario.RankAt + 2 <= _scenario.Length ? BitConverter.ToInt16(_scenario, Scenario.RankAt) : 0;
@@ -207,6 +209,7 @@ namespace Pharaoh.Core.GameData
             BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => 12,
             BuildingCatalog.Pavilion or BuildingCatalog.DanceSchool => 13,
             BuildingCatalog.SenetHouse  => 14,
+            BuildingCatalog.Zoo         => 45,
             BuildingCatalog.FestivalSquare => 15,
             BuildingCatalog.Library     => 17,
             BuildingCatalog.WaterSupply => 18,

@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Entertainment(CityScene scene, Walking walking)
     {
-        public const int Juggler = 15, JugglerImage = 7488, Musician = 16, MusicianImage = 9767, Dancer = 17, DancerImage = 7384, Player = 18, PlayerImage = 22366;
+        public const int Juggler = 15, JugglerImage = 7488, Musician = 16, MusicianImage = 9767, Dancer = 17, DancerImage = 7384, Player = 18, PlayerImage = 22366, Zookeeper = 105, ZookeeperImage = 21960;
 
         /// <summary>Walking from the stage past the houses.</summary>
         public const FigureAction Performing = (FigureAction)12;
@@ -36,10 +36,11 @@ namespace Pharaoh.Core.Simulation
             [Musician] = (700, [BuildingCatalog.Bandstand, BuildingCatalog.Pavilion]),
             [Dancer]   = (1200, [BuildingCatalog.Pavilion]),
             [Player]   = (5000, [BuildingCatalog.SenetHouse]),
+            [Zookeeper] = (7500, [BuildingCatalog.Zoo]),
         };
         private const int Kinds = 25; // from the sum of the percentages to the points of a house
 
-        private const int ByJugglers = 10, ByMusicians = 20, ByDancers = 30, ByPlayers = 40, Most = 100;
+        private const int ByJugglers = 10, ByMusicians = 20, ByDancers = 30, ByPlayers = 40, ByZookeepers = 40, Most = 100;
 
         private readonly SavedCity _city = scene.City;
 
@@ -191,7 +192,7 @@ namespace Pharaoh.Core.Simulation
                 var building = found;
                 if (building.IsHouse)
                     building.Entertainment = (byte)Math.Min(Most, points + (building.Jugglers > 0 ? ByJugglers : 0) + (building.Musicians > 0 ? ByMusicians : 0)
-                        + (building.Dancers > 0 ? ByDancers : 0) + (building.Players > 0 ? ByPlayers : 0));
+                        + (building.Dancers > 0 ? ByDancers : 0) + (building.Players > 0 ? ByPlayers : 0) + (building.Zookeeper > 0 ? ByZookeepers : 0));
                 else if (building.IsFirstStage)
                 {
                     if (building.DaysOfJugglers > 0) building.DaysOfJugglers--;
