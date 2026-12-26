@@ -197,10 +197,11 @@ namespace Pharaoh.Core.Simulation
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, _navy, reasons);
             _fleets.Landed += _events.Disembark;
             _events.Announced += message => Announced?.Invoke(message);
+            _events.AnnouncedAt += (message, place) => AnnouncedAt?.Invoke(message, place);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
             _health      = new Health(_scene, walking);
-            _health.Struck += (disaster, type) => Struck?.Invoke(disaster, type);
+            _health.Struck += (disaster, type, place) => Struck?.Invoke(disaster, type, place);
             _health.Killed += () => Teach(Lesson.Health);
             _health.Warned += line => Warned?.Invoke(line);
             _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health, _immigration);
@@ -255,8 +256,8 @@ namespace Pharaoh.Core.Simulation
                 if (_city.GoldMined < Permissions.GoldToWorship) return;
                 Teach(Lesson.Gods);
             };
-            _fires.Ignited   += type => Tell(Disaster.Fire, Lesson.Fire, type);
-            _fires.Collapsed += type => Tell(Disaster.Collapse, Lesson.Collapse, type);
+            _fires.Ignited   += (type, place) => Tell(Disaster.Fire, Lesson.Fire, type, place);
+            _fires.Collapsed += (type, place) => Tell(Disaster.Collapse, Lesson.Collapse, type, place);
             _food.Stored += stock =>
             {
                 if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
@@ -279,11 +280,13 @@ namespace Pharaoh.Core.Simulation
         /// <summary>One of the first missions gave a lesson, and allows new buildings.</summary>
         public event Action<Lesson>? Taught;
         /// <summary>A building of this type was lost, or its people died. The first fire and collapse come as lessons instead.</summary>
-        public event Action<Disaster, int>? Struck;
+        public event Action<Disaster, int, (int X, int Y)>? Struck;
         /// <summary>The scenario had something happen, such as a request or a new trade route.</summary>
         public event Action<EventNews>? Told;
         /// <summary>Something happened that the message with this number tells, such as what a god did.</summary>
         public event Action<int>? Announced;
+        /// <summary>The same, about something in a place of the city.</summary>
+        public event Action<int, (int X, int Y)>? AnnouncedAt;
         /// <summary>A request that had to wait can be answered now.</summary>
         public event Action<ScenarioEvent>? RequestReady;
         /// <summary>The line, in the section of texts about warnings, of something that the player should know.</summary>
@@ -487,10 +490,10 @@ namespace Pharaoh.Core.Simulation
             Announced?.Invoke(EmployeesNeeded);
         }
 
-        private void Tell(Disaster disaster, Lesson lesson, int type)
+        private void Tell(Disaster disaster, Lesson lesson, int type, (int X, int Y) place)
         {
             if (_city.Permissions.WillGive(lesson)) Teach(lesson);
-            else Struck?.Invoke(disaster, type);
+            else Struck?.Invoke(disaster, type, place);
         }
 
         private void Teach(Lesson lesson)

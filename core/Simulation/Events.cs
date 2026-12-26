@@ -16,7 +16,8 @@ namespace Pharaoh.Core.Simulation
     /// News of an event: the names of its title, text and reason in the file of phrases, with what each one mentions. The
     /// gifts also have what may be answered.
     /// </summary>
-    public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers);
+    public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers,
+        int Invasion = 0, (int X, int Y)? Place = null);
 
     /// <summary>
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
@@ -60,6 +61,8 @@ namespace Pharaoh.Core.Simulation
         public event Action<EventNews>? Told;
         /// <summary>The number of a message of the game that tells what happened, instead of the phrases about events.</summary>
         public event Action<int>? Announced;
+        /// <summary>The same, about something in a place of the city.</summary>
+        public event Action<int, (int X, int Y)>? AnnouncedAt;
         /// <summary>There is enough to answer a request that could not be answered before.</summary>
         public event Action<ScenarioEvent>? Ready;
 
@@ -148,10 +151,10 @@ namespace Pharaoh.Core.Simulation
                     Tell(each);
                     break;
                 case EventKind.MineCollapse:
-                    if (LoseOne(BuildingCatalog.GoldMine)) Tell(each);
+                    if (LoseOne(BuildingCatalog.GoldMine) != null) Tell(each);
                     break;
                 case EventKind.ClayPitFlood:
-                    if (LoseOne(BuildingCatalog.ClayPit)) Announced?.Invoke(FloodedPit);
+                    if (LoseOne(BuildingCatalog.ClayPit) is { } pit) AnnouncedAt?.Invoke(FloodedPit, pit);
                     break;
                 case EventKind.FailedFlood or EventKind.PerfectFlood:
                     int change = scene.Random.Next(LeastFloodChange, MostFloodChange + 1) * FloodChange;
@@ -235,7 +238,7 @@ namespace Pharaoh.Core.Simulation
             }
 
             army.MonthsLeft = 0;
-            if (army.IsByRiver && fleets.Arrive(army) || invasions.Arrive(army)) Tell(army, "city_attacked_alert");
+            if (army.IsByRiver && fleets.Arrive(army) || invasions.Arrive(army)) Tell(army, "city_attacked_alert", GiftAnswer.None, invasions.LastOf(army.Number));
             army.Notices = 0;
             Settle(army);
             Follow(army, army.OnCompleted);
@@ -629,11 +632,13 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The first building of a type falls. False if there is none.</summary>
-        private bool LoseOne(int type)
+        /// <summary>One of these buildings is lost. Returns where it was, or null if there was none.</summary>
+        private (int X, int Y)? LoseOne(int type)
         {
-            if (_city.Buildings().Where(b => b.InUse && b.Type == type).Select(b => (Building?)b).FirstOrDefault() is not { } building) return false;
+            if (_city.Buildings().Where(b => b.InUse && b.Type == type).Select(b => (Building?)b).FirstOrDefault() is not { } building) return null;
+            var place = (building.X, building.Y);
             fires.Raze(building);
-            return true;
+            return place;
         }
 
         // ---- News
@@ -696,11 +701,12 @@ namespace Pharaoh.Core.Simulation
         private void Tell(ScenarioEvent each, string text = "initial_announcement") => Tell(each, text, GiftAnswer.None);
         private void TellGift(ScenarioEvent gift, string text, GiftAnswer answers) => Tell(gift, text, answers);
 
-        private void Tell(ScenarioEvent each, string text, GiftAnswer answers)
+        private void Tell(ScenarioEvent each, string text, GiftAnswer answers, Company? army = null)
         {
             var phrase = PhraseOf(each);
             var (reason, facts) = ReasonOf(each, phrase);
-            Told?.Invoke(new EventNews($"{phrase.Name}_title{phrase.Side}", $"{phrase.Name}_{text}{phrase.Side}", reason, FactsOf(each), facts, each.Number, answers));
+            Told?.Invoke(new EventNews($"{phrase.Name}_title{phrase.Side}", $"{phrase.Name}_{text}{phrase.Side}", reason, FactsOf(each), facts, each.Number, answers,
+                army?.Invasion ?? 0, army?.Post));
         }
 
         /// <summary>Events say what led to them, if one of the others did. If not, they have a reason of their own.</summary>

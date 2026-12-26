@@ -33,10 +33,10 @@ namespace Pharaoh.Core.Simulation
             [(200, 100), (400, 90), (600, 80), (800, 70), (1000, 60), (1100, 50), (1200, 40), (1300, 30), (1400, 20), (1500, 10)];
 
         private readonly SavedCity _city = scene.City;
-        private readonly SortedDictionary<Disaster, int> _news = new(); // the last house of each kind
+        private readonly SortedDictionary<Disaster, (int Type, (int X, int Y) Place)> _news = new(); // the last house of each kind
 
         /// <summary>People in a house of this type died of it.</summary>
-        public event Action<Disaster, int>? Struck;
+        public event Action<Disaster, int, (int X, int Y)>? Struck;
         /// <summary>The people of a house died, whatever the reason.</summary>
         public event Action? Killed;
         /// <summary>The line of a warning about the health of the city.</summary>
@@ -57,7 +57,7 @@ namespace Pharaoh.Core.Simulation
             Reopen();
             if (isSafe) return;
             Spread();
-            foreach (var (disaster, type) in _news) Struck?.Invoke(disaster, type);
+            foreach (var (disaster, (type, place)) in _news) Struck?.Invoke(disaster, type, place);
             _news.Clear();
         }
 
@@ -79,7 +79,7 @@ namespace Pharaoh.Core.Simulation
                 else if (house.DiseaseRisk == Building.WorstRisk)
                 {
                     Strike(house);
-                    _news[Disaster.Disease] = house.Type;
+                    _news[Disaster.Disease] = (house.Type, (house.X, house.Y));
                 }
                 healthy += HealthOf(house) * house.Population / Most;
             }
@@ -131,7 +131,7 @@ namespace Pharaoh.Core.Simulation
             }
             Strike(house);
             _city.Plagues++;
-            _news[Disaster.Plague] = house.Type;
+            _news[Disaster.Plague] = (house.Type, (house.X, house.Y));
             if (walking.Appear(Plagued, (house.X, house.Y), FigureAction.Waiting) is not { } figure) return;
             figure.Image    = PlaguedImage;
             figure.Building = house.Id;
@@ -142,7 +142,7 @@ namespace Pharaoh.Core.Simulation
         {
             Strike(house);
             _city.Malarias++;
-            _news[Disaster.Malaria] = house.Type;
+            _news[Disaster.Malaria] = (house.Type, (house.X, house.Y));
 
             const int healthPerCell = 20, farthest = 4;
             bool isWarm = _city.CurrentMonth is >= 9 and <= 11;

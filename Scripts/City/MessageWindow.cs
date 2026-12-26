@@ -12,7 +12,7 @@ using pharaoh.Scripts.View;
 namespace pharaoh.Scripts.City;
 
 /// <summary>What the messages of the file are about: something in particular in the city, how to play, or anything else.</summary>
-public enum TextKind { Usual, Trouble, Lesson }
+public enum TextKind { Usual, Trouble, Attack, Lesson }
 
 /// <summary>
 /// A message of Pharaoh_MM.txt. Lessons take the whole screen, and news of the city a window over the map. The right
@@ -22,6 +22,7 @@ public partial class MessageWindow : Control
 {
 	private const int FirstPicture = 294; // in Pharaoh_Unloaded
 	private const int AnswerTexts = 44;
+	private const int SiteTexts = 12;
 
 	private string _marked = string.Empty;
 	private bool _mustAnswer;
@@ -61,6 +62,7 @@ public partial class MessageWindow : Control
 	public static TextKind KindOf(int number) => (Messages.GetValueOrDefault(number)?.Kind ?? 0) switch
 	{
 		1 => TextKind.Trouble,
+		7 => TextKind.Attack,
 		4 => TextKind.Lesson,
 		_ => TextKind.Usual,
 	};
@@ -90,10 +92,28 @@ public partial class MessageWindow : Control
 		return window;
 	}
 
+	/// <summary>Whether the message tells of something in a place of the city, where the player can go.</summary>
+	public static bool IsAboutPlace(int number) => KindOf(number) is TextKind.Trouble or TextKind.Attack;
+
+	/// <summary>Offers to go to where it happened. The place is looked for only then, because armies move.</summary>
+	public void OfferSite(Func<Vector2I?> find, Action<Vector2I> onGo)
+	{
+		var text = GetNode<Label>("%GoText");
+		text.Text = GameText.Get(SiteTexts, 1, text.Text);
+		GetNode<CanvasItem>("%Site").Visible = true;
+		GetNode<BaseButton>("%Go").Pressed += () =>
+		{
+			QueueFree();
+			if (find() is { } cell) onGo(cell);
+		};
+	}
+
 	/// <summary>Changes to the smaller window, with when and where it happened.</summary>
 	public void ShowEvent(string date, string place)
 	{
-		Write($"{date}          {place}@L@L{_marked}");
+		var when = GetNode<Label>("%When");
+		(when.Text, when.Visible) = ($"{date}          {place}", true);
+		Write(_marked);
 		var panel = GetNode<Control>("%Panel");
 		var small = GetNode<Control>("%EventArea");
 		(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) =

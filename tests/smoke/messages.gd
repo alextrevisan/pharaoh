@@ -43,6 +43,7 @@ func run() -> void:
 	var dialogs: Control = ui.get_node("%Dialogs")
 	await press(dialogs.get_node("MessageWindow/%Close"))
 
+	check("a quiet city has no trouble spots", ui.get_node("%Trouble").disabled)
 	await press(ui.get_node("%Mission"))
 	var briefing := dialogs.get_child(0)
 	check("the ankh shows the goals over the city", briefing.get_node("%Title").text == "Nubt" and briefing.get_node("%Goals/Goal1").visible)

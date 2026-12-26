@@ -27,6 +27,8 @@ public class MessagesTests
         BitConverter.TryWriteBytes(file[37], -100);
         (file[50][2 * CityRecord], file[50][2 * CityRecord + 3]) = (1, Nekhen);
         _city = SavedCity.From(file)!;
+        for (int y = 16; y < 25; y++)
+            for (int x = 16; x < 25; x++) _city.Map.SetCell(x, y, new CityCell(1, 0, default, 0)); // land, not out of the map
     }
 
     [Fact]
@@ -93,5 +95,45 @@ public class MessagesTests
     {
         for (int i = 0; i < 1000; i++) Assert.NotNull(_city.Messages.Add(111));
         Assert.Null(_city.Messages.Add(112));
+    }
+
+    [Fact]
+    public void MessagesTellWhereItHappened()
+    {
+        var fire = _city.Messages.Add(111, 76, (20, 22))!.Value;
+        var none = _city.Messages.Add(111, 76)!.Value;
+        Assert.Equal(_city.Map.GridCell(20, 22), BitConverter.ToInt32(_city.File[77], 4));
+        Assert.Equal((20, 22), _city.Messages.PlaceOf(fire));
+        Assert.Null(_city.Messages.PlaceOf(none));
+    }
+
+    [Fact]
+    public void AnArmyIsFoundWhereItIsNow()
+    {
+        var company = _city.NewCompany(Company.FirstEnemy)!.Value;
+        company.Attack(Fighters.EgyptianInfantryman, (18, 19), 0, 0, 2, 1, 0);
+        var news    = new EventNews("foreign_army_attacks_you_title", "", "", default, default, 2, GiftAnswer.None, company.Invasion, company.Post);
+        var message = _city.Messages.Add(news, Phrases)!.Value;
+        Assert.Equal((MessageLog.Landing, (18, 19)), (message.Number, _city.Messages.PlaceOf(message)!.Value));
+
+        company.Post = (23, 24);
+        Assert.Equal((23, 24), _city.Messages.PlaceOf(message));
+        company.Delete();
+        Assert.Equal((18, 19), _city.Messages.PlaceOf(message));
+    }
+
+    [Fact]
+    public void SpotsAreThoseOfTheTroublesSinceTheLastYear()
+    {
+        _city.Messages.Add(111, 76, (20, 22));
+        _city.Messages.Add(130, 0, (16, 16));
+        _city.Messages.Add(112, 76);
+        _city.Messages.Add(112, 76, (17, 20));
+        Assert.Equal([(20, 22), (17, 20)], Spots());
+
+        BitConverter.TryWriteBytes(_city.File[77].AsSpan(8), (short)(_city.CurrentYear - 2));
+        Assert.Equal([(17, 20)], Spots());
+
+        IReadOnlyList<(int, int)> Spots() => _city.Messages.Spots(message => message.Number is 111 or 112);
     }
 }

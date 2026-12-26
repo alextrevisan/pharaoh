@@ -26,7 +26,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>Gives the type of the building. A fire that spreads is not another fire.</summary>
-        public event Action<int>? Ignited, Collapsed;
+        public event Action<int, (int X, int Y)>? Ignited, Collapsed;
 
         /// <summary>One more day without a visit for every building.</summary>
         public void Update()
@@ -47,9 +47,9 @@ namespace Pharaoh.Core.Simulation
                 else if (model.FireRisk > 0 && ((building.Id + scene.Map.RandomAt(building.X, building.Y)) & (Groups - 1)) == today)
                     building.FireRisk += model.FireRisk * scene.Random.Next(1, HighestFactor + 1) + (building.IsHouse ? 0 : WorkRisk);
                 if (building.FireRisk <= MostRisk) continue;
-                int type = building.Type;
+                var (type, place) = (building.Type, (building.X, building.Y));
                 Ignite(building);
-                Ignited?.Invoke(type);
+                Ignited?.Invoke(type, place);
             }
         }
 
@@ -64,9 +64,9 @@ namespace Pharaoh.Core.Simulation
 
         private void Collapse(Building building)
         {
-            int type = building.Type;
+            var (type, place) = (building.Type, (building.X, building.Y));
             Raze(building);
-            Collapsed?.Invoke(type);
+            Collapsed?.Invoke(type, place);
         }
 
         /// <summary>Each cell of the building becomes a ruin that burns by itself.</summary>

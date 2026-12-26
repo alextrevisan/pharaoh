@@ -232,9 +232,10 @@ public partial class City : Node2D
 			Offer();
 			_interface.Teach(lesson);
 		};
-		_life.Struck += (disaster, type) => _interface.Tell(disaster, type, Game);
+		_life.Struck += (disaster, type, place) => _interface.Tell(disaster, type, place, Game);
 		_life.Told   += _interface.Tell;
 		_life.Announced += _interface.Announce;
+		_life.AnnouncedAt += (message, place) => _interface.Announce(message, place);
 		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
 		_life.Won    += () => _interface.OpenVictory(Win);

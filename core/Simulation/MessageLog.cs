@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
     public readonly struct StoredMessage(byte[] records, int index)
     {
         internal const int Size = 48;
-        private const int TypeAt = 0, YearAt = 8, NumberAt = 10, OrderAt = 12, ReadAt = 14, MonthAt = 15, TextAt = 16, TitleAt = 18, OtherTextAt = 20;
+        private const int TypeAt = 0, PlaceAt = 4, YearAt = 8, NumberAt = 10, OrderAt = 12, ReadAt = 14, MonthAt = 15, TextAt = 16, TitleAt = 18, OtherTextAt = 20;
         private const int CityAt = 22, AmountAt = 24, ItemAt = 26, MonthsAt = 28, MonthsToAttackAt = 30, ReasonAt = 32, ReasonCityAt = 34, GrantedAt = 36;
         private const int ReasonAmountAt = 40, ReasonItemAt = 42;
 
@@ -26,6 +26,10 @@ namespace Pharaoh.Core.Simulation
         public int Month    => Record[MonthAt];
         /// <summary>The type of the building it is about, or 0.</summary>
         public int Building => ReadInt32LittleEndian(Record[TypeAt..]);
+        /// <summary>The number of the army it is about, when it tells of an attack.</summary>
+        internal int Invasion { get => ReadInt32LittleEndian(Record[TypeAt..]); set => WriteInt32LittleEndian(Record[TypeAt..], value); }
+        /// <summary>The number in the grid of the files of the cell where it happened, or 0.</summary>
+        internal int Cell { get => ReadInt32LittleEndian(Record[PlaceAt..]); set => WriteInt32LittleEndian(Record[PlaceAt..], value); }
         public bool IsRead  { get => Record[ReadAt] != 0; set => Record[ReadAt] = value ? (byte)1 : (byte)0; }
         internal int Order  => (ushort)Get(OrderAt);
         /// <summary>Whether its text is made of the phrases of the events.</summary>
@@ -69,7 +73,9 @@ namespace Pharaoh.Core.Simulation
     /// <summary>The messages the player received, which stay in the saved game until they are deleted.</summary>
     public sealed class MessageLog(SavedCity city)
     {
-        public const int Request = 130, General = 131, Gift = 132, Attack = 113;
+        public const int Request = 130, General = 131, Gift = 132, Attack = 113, Landing = 133;
+        // Those about an army, whose place is wherever it is now.
+        private static readonly int[] AboutArmies = [122, 123, Landing, 313, 320];
         private const int RecordsChunk = 77, OrderChunk = 78, CountChunk = 79;
 
         private byte[] Records => city.File[RecordsChunk];
@@ -81,12 +87,13 @@ namespace Pharaoh.Core.Simulation
         public bool HasUnread => Slots.Any(each => each.Number != 0 && !each.IsRead);
 
         /// <summary>Keeps a message with the date of today. Null when there is no room for more.</summary>
-        public StoredMessage? Add(int number, int building = 0)
+        public StoredMessage? Add(int number, int building = 0, (int X, int Y)? place = null)
         {
             var free = Slots.Where(each => each.Number == 0).Take(1).ToArray();
             if (free.Length == 0) return null;
             int order = BitConverter.ToInt32(city.File[OrderChunk]);
             free[0].Write(number, city.CurrentYear, city.CurrentMonth, order, building);
+            if (place is { } at && city.Map.Contains(at.X, at.Y)) free[0].Cell = city.Map.GridCell(at.X, at.Y);
             BitConverter.TryWriteBytes(city.File[OrderChunk], order + 1);
             Count();
             return free[0];
@@ -96,9 +103,10 @@ namespace Pharaoh.Core.Simulation
         public StoredMessage? Add(EventNews news, EventPhrases phrases)
         {
             int number = news.Answers != GiftAnswer.None || news.Title.StartsWith("gift", StringComparison.Ordinal) ? Gift
+                : news.Invasion != 0 ? Landing
                 : news.Title.Contains("_attacks_you", StringComparison.Ordinal) ? Attack
                 : news.Title.EndsWith("_P", StringComparison.Ordinal) || news.Title.EndsWith("_C", StringComparison.Ordinal) ? Request : General;
-            if (Add(number) is not { } message) return null;
+            if (Add(number, news.Invasion, news.Place) is not { } message) return null;
             message.Write(news, phrases, name => city.Commerce.Cities.Where(each => name >= 0 && each.Name == name).Select(each => each.Number).FirstOrDefault(-1));
             return message;
         }
@@ -106,6 +114,19 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What a message made of phrases said. The gifts can no longer be answered here.</summary>
         public EventNews NewsOf(StoredMessage message, EventPhrases phrases) =>
             message.Read(phrases, number => city.Commerce.Cities.Where(each => each.Number == number).Select(each => each.Name).FirstOrDefault(-1));
+
+        /// <summary>Where it happened. An army is found where it is now, and otherwise where it arrived. Null if it says nothing of a place.</summary>
+        public (int X, int Y)? PlaceOf(StoredMessage message)
+        {
+            if (AboutArmies.Contains(message.Number) && message.Invasion != 0
+                && city.AllCompanies().Where(each => each is { IsArmy: true, IsOurs: false } && each.Invasion == message.Invasion)
+                    .Select(each => ((int X, int Y)?)each.Post).FirstOrDefault() is { } post && post != (0, 0)) return post;
+            return message.Cell > 0 ? city.Map.PlaceOf(message.Cell) : null;
+        }
+
+        /// <summary>Where the troubles since the last year happened, in the order of the file. The caller knows which messages tell of trouble.</summary>
+        public IReadOnlyList<(int X, int Y)> Spots(Func<StoredMessage, bool> isTrouble) =>
+            Slots.Where(each => each.Number != 0 && each.Year >= city.CurrentYear - 1 && isTrouble(each)).Select(PlaceOf).OfType<(int X, int Y)>().ToArray();
 
         public void Delete(StoredMessage message)
         {

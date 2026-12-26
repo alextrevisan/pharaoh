@@ -5,6 +5,9 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/445.png" id="go"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/446.png" id="go_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/447.png" id="go_pressed"]
 
 [node name="MessageWindow" type="Control"]
 layout_mode = 3
@@ -61,9 +64,41 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"InsetContainer"
 
-[node name="Text" type="RichTextLabel" parent="Screen/Panel/Rows/Inset"]
+[node name="Body" type="VBoxContainer" parent="Screen/Panel/Rows/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="When" type="Label" parent="Screen/Panel/Rows/Inset/Body"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Date"
+
+[node name="Site" type="HBoxContainer" parent="Screen/Panel/Rows/Inset/Body"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Go" type="TextureButton" parent="Screen/Panel/Rows/Inset/Body/Site"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+texture_normal = ExtResource("go")
+texture_pressed = ExtResource("go_pressed")
+texture_hover = ExtResource("go_hover")
+
+[node name="GoText" type="Label" parent="Screen/Panel/Rows/Inset/Body/Site"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Go to site of event"
+
+[node name="Text" type="RichTextLabel" parent="Screen/Panel/Rows/Inset/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 bbcode_enabled = true
 text = "Text"
 

@@ -79,6 +79,7 @@ public partial class CityInterface : Control
 	private SavedCity _city;
 	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
+	private int _nextTrouble; // in the list of trouble spots
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private Func<int, bool> _isAllowed = _ => false;
@@ -114,7 +115,7 @@ public partial class CityInterface : Control
 		OnPressed("%OverseersButton", 41, "Visit your overseers", () => Visit(_lastOverseer));
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
 		OnPressed("%Messages", 33, "View messages", OpenMessages);
-		SetTip("%Trouble", 34, "Cycle through any recent trouble spots in the city");
+		OnPressed("%Trouble", 34, "Cycle through any recent trouble spots in the city", GoToTrouble);
 		OnPressed("%Mission", 35, "Review your mission", () => MissionBriefing.Review(_dialogs, _city));
 		SetTip("%Minimap", 36, "Click on this overview map to move to distant parts of your city");
 		SetTip("%Funds", 61, "Current city funds");
@@ -351,7 +352,7 @@ public partial class CityInterface : Control
 	});
 
 	/// <summary>Tells that a building of this type was lost, or that its people died.</summary>
-	public void Tell(Disaster disaster, int type, SavedCity city)
+	public void Tell(Disaster disaster, int type, (int X, int Y) at, SavedCity city)
 	{
 		int message = disaster switch
 		{
@@ -361,7 +362,7 @@ public partial class CityInterface : Control
 			Disaster.Plague   => 327,
 			_                 => 328,
 		};
-		var kept = Keep(_city.Messages.Add(message, type));
+		var kept = Keep(_city.Messages.Add(message, type, at));
 		string date = DateOf(city), place = GameText.Get(28, type, string.Empty);
 		if (disaster is Disaster.Fire or Disaster.Collapse)
 		{
@@ -372,7 +373,9 @@ public partial class CityInterface : Control
 		void Open()
 		{
 			MarkRead(kept);
-			MessageWindow.Open(_dialogs, message).ShowEvent(date, place);
+			var window = MessageWindow.Open(_dialogs, message);
+			window.ShowEvent(date, place);
+			OfferSite(window, kept);
 		}
 	}
 
@@ -384,19 +387,24 @@ public partial class CityInterface : Control
 		_news.Enqueue(() =>
 		{
 			MarkRead(kept);
-			MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer));
+			OfferSite(MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer)), kept);
 		});
 	}
 
 	/// <summary>Tells something with a message of the game, such as what a god did.</summary>
-	public void Announce(int message)
+	public void Announce(int message) => Announce(message, null);
+
+	/// <summary>The same, about something in a place of the city.</summary>
+	public void Announce(int message, (int X, int Y)? at)
 	{
 		string date = DateOf(_city);
-		var kept = Keep(_city.Messages.Add(message));
+		var kept = Keep(_city.Messages.Add(message, place: at));
 		_news.Enqueue(() =>
 		{
 			MarkRead(kept);
-			MessageWindow.Open(_dialogs, message).ShowEvent(date, string.Empty);
+			var window = MessageWindow.Open(_dialogs, message);
+			window.ShowEvent(date, string.Empty);
+			OfferSite(window, kept);
 		});
 	}
 
@@ -413,7 +421,7 @@ public partial class CityInterface : Control
 		MessageList.Open(_dialogs, _city, message =>
 		{
 			MarkRead(message);
-			MessageWindow.Open(_dialogs, message, _city);
+			OfferSite(MessageWindow.Open(_dialogs, message, _city), message);
 		}).TreeExited += ShowUnread;
 	}
 
@@ -429,6 +437,30 @@ public partial class CityInterface : Control
 		ShowUnread();
 	}
 
+	private IReadOnlyList<(int X, int Y)> TroubleSpots => _city.Messages.Spots(message => MessageWindow.IsAboutPlace(message.Number));
+
+	/// <summary>Each time, shows the next place where there was trouble since the last year.</summary>
+	private void GoToTrouble()
+	{
+		if (_city == null) return;
+		var spots = TroubleSpots;
+		if (spots.Count == 0) return;
+		if (_nextTrouble >= spots.Count) _nextTrouble = 0;
+		var (x, y) = spots[_nextTrouble++];
+		Visited?.Invoke(new Vector2I(x, y));
+	}
+
+	private void OfferSite(MessageWindow window, StoredMessage? message)
+	{
+		if (message is not { } kept || !MessageWindow.IsAboutPlace(kept.Number) || _city.Messages.PlaceOf(kept) is null) return;
+		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>
+		{
+			// The list of messages may be open under it.
+			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
+			Visited?.Invoke(cell);
+		});
+	}
+
 	/// <summary>The button stays lit while there are messages to read.</summary>
 	private void ShowUnread()
 	{
@@ -436,6 +468,7 @@ public partial class CityInterface : Control
 		var button = GetNode<TextureButton>("%Messages");
 		_quietMessages ??= button.TextureNormal;
 		button.TextureNormal = _city.Messages.HasUnread ? button.TextureHover : _quietMessages;
+		GetNode<BaseButton>("%Trouble").Disabled = TroubleSpots.Count == 0;
 	}
 
 	/// <summary>Tells that a request can be answered now.</summary>

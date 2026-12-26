@@ -376,7 +376,7 @@ public class EventsTests
         var pit = _city.NewBuilding()!.Value;
         pit.Create(BuildingCatalog.ClayPit, 5, 5, 2, _city.Map);
         List<int> messages = [];
-        _events.Announced += messages.Add;
+        _events.AnnouncedAt += (message, _) => messages.Add(message);
         Add(EventKind.ClayPitFlood, 1);
         PassMonths(1);
         Assert.False(_city.Building(pit.Id).InUse);

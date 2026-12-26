@@ -56,6 +56,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>There are enemies in the city.</summary>
         public bool AreHere => Armies.Any();
 
+        /// <summary>The first company of the last army that an event sent, if it is in the city.</summary>
+        public Company? LastOf(int number) => Armies.Where(company => company.Event == number).OrderByDescending(company => company.Invasion).Select(company => (Company?)company).FirstOrDefault();
+
         // ---- Arrival
 
         /// <summary>The army of an event arrives. False if there is no way for it to.</summary>

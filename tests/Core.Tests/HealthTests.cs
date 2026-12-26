@@ -44,7 +44,7 @@ public class HealthTests
         life.Announced += _messages.Add;
         life.Warned    += _warnings.Add;
         life.Taught    += _lessons.Add;
-        life.Struck    += (disaster, _) => _disasters.Add(disaster);
+        life.Struck    += (disaster, _, _) => _disasters.Add(disaster);
         return (city, life);
     }
 
