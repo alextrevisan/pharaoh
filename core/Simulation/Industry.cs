@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 
@@ -16,7 +17,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction FromYard = (FigureAction)9, BackToYard = (FigureAction)11, ToGetFood = (FigureAction)12, BackWithFood = (FigureAction)13,
             ToGetGoods = (FigureAction)14, BackWithGoods = (FigureAction)15;
         private const int StepsBetweenTries = 30;
-        private const int MostMaterial = 200, StrawPerLoad = 25;
+        private const int StrawPerLoad = 25;
         private const int LeastStaff = 50; // percent, for a yard or granary to send anyone
         private const int MostMoved = 400; // between stores
 
@@ -145,31 +146,54 @@ namespace Pharaoh.Core.Simulation
         {
             int resource = man.Resource;
             if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && storage.CanReceive(b, resource));
-            else if (!Try(ToWorkshop, b => Needs(b, resource)))
+            else if (!Try(ToWorkshop, b => Needs(b, resource), near => ShortestOf(near, resource)))
                 Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanReceive(b, resource));
 
-            bool Try(FigureAction action, Func<Building, bool> fits)
+            bool Try(FigureAction action, Func<Building, bool> fits, Func<Building[], Building[]>? narrow = null)
             {
-                if (scene.Nearest(man.At, _city.Buildings().Where(fits)) is not { } to || !walking.Head(man, to.Road, onRoads: true)) return false;
+                if (scene.Nearest(man.At, _city.Buildings().Where(fits), narrow) is not { } to || !walking.Head(man, to.Road, onRoads: true)) return false;
                 man.Target = to.Id;
                 man.Action = action;
-                if (action == ToWorkshop) to.Expect(resource, true);
+                if (action == ToWorkshop) to.Expect(resource, 1);
                 return true;
             }
         }
 
-        private bool Needs(Building workshop, int material) =>
-            Takes(workshop, material) && workshop.StockOf(material) < MostMaterial && !IsExpected(workshop, material);
+        /// <summary>There is room for another load, besides those on the way.</summary>
+        private bool Needs(Building workshop, int material) => Takes(workshop, material)
+            && workshop.StockOf(material) + (ComingTo(workshop, material) + 1) * Carts.Load <= BuildingCatalog.RoomForSupplies(workshop.Type);
+
+        /// <summary>
+        /// Those with the least material, so that all get their share. Of those with the same, one that expects more loads
+        /// than the first with that little is left out.
+        /// </summary>
+        private Building[] ShortestOf(Building[] workshops, int material)
+        {
+            var shortest = new List<Building>();
+            int least = int.MaxValue, coming = int.MaxValue;
+            foreach (var workshop in workshops)
+            {
+                int stock = workshop.StockOf(material), expected = ComingTo(workshop, material);
+                if (expected > coming || stock > least) continue;
+                if (stock < least)
+                {
+                    shortest.Clear();
+                    (least, coming) = (stock, expected);
+                }
+                shortest.Add(workshop);
+            }
+            return shortest.ToArray();
+        }
 
         private static bool Takes(Building workshop, int material) =>
             BuildingCatalog.SupplyOf(workshop.Type) == material || BuildingCatalog.OtherSupplyOf(workshop.Type) == material;
 
-        private bool IsExpected(Building workshop, int material) => _city.Figures().Any(f => f.Target == workshop.Id && f.Resource == material
+        private int ComingTo(Building workshop, int material) => _city.Figures().Count(f => f.Target == workshop.Id && f.Resource == material
             && f is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard });
 
         /// <summary>
         /// The man of a storage yard or granary goes for what it wants or, if there is nothing to get, takes material to
-        /// the closest workshop that lacks it, food to a granary, or anywhere else what the orders say to get rid of.
+        /// a workshop that lacks it, food to a granary, or anywhere else what the orders say to get rid of.
         /// </summary>
         public void Send(Building store)
         {
@@ -184,12 +208,12 @@ namespace Pharaoh.Core.Simulation
             {
                 foreach (int food in stock.Where(resource => resource <= Building.FoodKinds))
                     if (orders?[food] != StorageOrder.Get && TakeToStore(store, food, b => b.Type == BuildingCatalog.Granary)) return;
-                // What the first workshop of the city that lacks something needs, but the closest one that needs it gets it.
+                // What the first workshop of the city that lacks something needs, but the one with the least of it gets it.
                 foreach (int material in _city.Buildings().SelectMany(b => stock.Where(resource => Needs(b, resource))).Distinct().ToArray())
-                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, material))) is { } workshop
+                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, material)), near => ShortestOf(near, material)) is { } workshop
                         && Take(store, material, Carts.Load, workshop))
                     {
-                        workshop.Expect(material, true);
+                        workshop.Expect(material, 1);
                         return;
                     }
             }
@@ -284,7 +308,7 @@ namespace Pharaoh.Core.Simulation
         private void Deliver(Figure man, Building workshop)
         {
             if (!workshop.InUse || !Takes(workshop, man.Resource)) return;
-            workshop.Expect(man.Resource, false);
+            workshop.Expect(man.Resource, -1);
             workshop.Store(man.Resource, man.Amount);
             man.Amount           = 0;
             Supplied?.Invoke(workshop.Type);
@@ -293,7 +317,7 @@ namespace Pharaoh.Core.Simulation
         private void Forget(Figure man)
         {
             var target = _city.Building(man.Target);
-            if (man is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard } && target.InUse) target.Expect(man.Resource, false);
+            if (man is { Type: Carts.Man, Action: ToWorkshop } or { Type: YardMan, Action: FromYard } && target.InUse) target.Expect(man.Resource, -1);
         }
 
         private void Unload(Figure man)

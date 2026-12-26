@@ -144,6 +144,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>What others bring to the building, for it to work or to give to its people. Null if nothing.</summary>
         public static int? SupplyOf(int type) => type switch { Recruiter => Weapons, Shipwright => Wood, _ => MaterialOf(type) };
+        /// <summary>How much it keeps of each thing that others bring.</summary>
+        public static int RoomForSupplies(int type) => type switch { SenetHouse or ScribalSchool => 300, Mortuary or Library => 500, _ => 200 };
         /// <summary>The second thing that some of them need.</summary>
         public static int? OtherSupplyOf(int type) => type switch { Recruiter => Chariot, Brickworks => Straw, LampMaker => Pottery, ArtisansGuild => Clay, Zoo => Straw, _ => null };
 

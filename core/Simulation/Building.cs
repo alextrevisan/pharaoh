@@ -63,9 +63,12 @@ namespace Pharaoh.Core.Simulation
         public int Next            { get => Get(58); set => Set(58, value); }
         /// <summary>Number of its storage orders, or zero.</summary>
         public byte Orders         { get => Record[193]; set => Record[193] = value; }
-        /// <summary>Of a workshop: someone is on the way with material.</summary>
-        /// <summary>Someone is bringing one of the things it needs.</summary>
-        public void Expect(int resource, bool isComing) => Record[resource == BuildingCatalog.OtherSupplyOf(Type) ? 262 : 260] = isComing ? (byte)1 : (byte)0;
+        /// <summary>How many more, or less, are bringing one of the things it needs.</summary>
+        public void Expect(int resource, int change)
+        {
+            int place = resource == BuildingCatalog.OtherSupplyOf(Type) ? 262 : 260;
+            Set(place, Math.Max(0, Get(place) + change));
+        }
         /// <summary>Of a farm: a peasant works there, and for how many days more.</summary>
         /// <summary>Of a farm: there is an irrigation ditch close by.</summary>
         public bool IsIrrigated    { get => Record[53] != 0; internal set => Record[53] = value ? (byte)1 : (byte)0; }

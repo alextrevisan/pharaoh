@@ -94,13 +94,14 @@ namespace Pharaoh.Core.Simulation
             return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
         }
 
-        /// <summary>The closest one by road, or null if none can be reached.</summary>
-        public Building? Nearest((int X, int Y) from, IEnumerable<Building> buildings)
+        /// <summary>The closest one by road, or null if none can be reached. Those that can be reached may be narrowed down first.</summary>
+        public Building? Nearest((int X, int Y) from, IEnumerable<Building> buildings, Func<Building[], Building[]>? narrow = null)
         {
             var options = buildings.Where(b => b.HasRoad).ToArray();
             if (options.Length == 0) return null;
             var distances = Paths.DistancesFrom(Map, from, onRoads: true, Crossing.Ferry);
             var near = options.Where(b => distances[b.Road.X, b.Road.Y] > 0).ToArray();
+            if (narrow != null) near = narrow(near);
             return near.Length == 0 ? null : near.MinBy(b => distances[b.Road.X, b.Road.Y]);
         }
 

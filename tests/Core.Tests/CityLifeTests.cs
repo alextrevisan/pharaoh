@@ -906,7 +906,7 @@ public class CityLifeTests
     private const int LowReeds = 720, GrownReeds = 800;
 
     /// <summary>The village with a marsh below the road, of 9 cells with grown reeds.</summary>
-    private static (SavedCity City, CityLife Life, Construction Construction) MarshVillage()
+    internal static (SavedCity City, CityLife Life, Construction Construction) MarshVillage()
     {
         var (city, _, _) = Village();
         for (int y = 24; y < 27; y++)
