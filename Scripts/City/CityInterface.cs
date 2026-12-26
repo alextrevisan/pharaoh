@@ -119,6 +119,7 @@ public partial class CityInterface : Control
 		MoveChild(_status, GetNode("%Funds").GetIndex()); // its boxes go under them
 		_status.Originals = [.. new[] { "%Funds", "%Population", "%Date", "%Year" }.Select(path => GetNode<Label>(path))];
 		_status.OverseerAsked += Visit;
+		_summary.AreRatingsAbove = () => _status.HasRatings;
 		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
 		foreach (var (path, overseer) in new[] { ("%Funds", Overseers.Treasury), ("%Population", Overseers.Population) })
 			CityStatus.LeadTo(GetNode<Control>(path), () =>

@@ -192,7 +192,7 @@ theme_override_constants/separation = 4
 [node name="Summary" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and ratings. A small window shows only the first ones."
+tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 text = "City summary in the control panel"
 
 [node name="CityStatus" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]

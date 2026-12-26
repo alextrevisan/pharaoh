@@ -32,6 +32,10 @@ public partial class CityStatus : Control
 
 	private SavedCity _city;
 	private bool? _isDressed;
+	private string _usualTip; // of the population
+
+	/// <summary>The ratings are in the bar now: the player wants them there, and they fit.</summary>
+	public bool HasRatings => Visible && GetNode<Control>("%Ratings").Visible;
 
 	public override void _Ready()
 	{
@@ -63,6 +67,7 @@ public partial class CityStatus : Control
 		Visible = _city != null && SettingsManager.Instance.ShowsCityStatus;
 		Dress();
 		if (!Visible) return;
+		TellPopulation();
 		Write(hasNames: true);
 		foreach (var (side, room) in new[] { "%Ratings", "%Others" }.Select(path => GetNode<Control>(path)).Zip(Room()))
 		{
@@ -86,6 +91,17 @@ public partial class CityStatus : Control
 			else label.RemoveThemeFontOverride("font");
 		}
 		ShowDebt();
+		if (Originals.Length < 2) return;
+		if (Visible) _usualTip = Originals[1].TooltipText;
+		else if (_usualTip != null) Originals[1].TooltipText = _usualTip;
+	}
+
+	/// <summary>How many people there should be, and how many more may come.</summary>
+	private void TellPopulation()
+	{
+		if (Originals.Length < 2) return;
+		int needed = _city.Scenario.OpenPlay ? 0 : _city.Scenario.Population ?? 0;
+		Originals[1].TooltipText = $"{_usualTip}{(needed > 0 ? $"\nNeeded: {Numbers.Of(needed)}" : string.Empty)}\nRoom for {Numbers.Of(_city.Room)}";
 	}
 
 	/// <summary>In the box, a debt is red.</summary>

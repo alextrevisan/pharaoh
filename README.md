@@ -58,7 +58,7 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **Messages as alerts** that open with a click, instead of stopping the game
 - **How the map moves**: with or without the edge of the window and the right button, and dragging either way
 - **Separators** in large numbers
-- **City summary** in the control panel: employment, threats, gods, requests and ratings
+- **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 
 And in the display options, smoother gradients and the look of an old CRT monitor.
 
