@@ -42,7 +42,7 @@ Always there:
 Each of these can be turned on in *Game settings*. With none of them, the game is meant to play like the original:
 
 - **Global labor pool**: buildings get workers without houses nearby
-- **Forced walkers**: whoever serves the streets goes around the block instead of wandering
+- **Forced walkers**: whoever serves the streets goes around the block instead of wandering, also through roadblocks
 - **Reach of a building**: where it is pleasant or not, and where water gets, while you choose its place
 - **Paths of walkers**: the roads that they serve, darker where they pass more often
 - **Clear trees when building**

@@ -145,7 +145,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>
         /// The other way to serve the streets, which the original does not have: all the way around the block of the
-        /// building, always turning to its side, instead of wandering. Each time it leaves in another direction.
+        /// building, always turning to its side, instead of wandering. Each time it leaves in another direction. A roadblock is
+        /// one more piece of road: who wanders must be stopped from going away, but a circuit always comes back.
         /// </summary>
         public void StartCircuit(Figure figure, Building building)
         {
@@ -154,7 +155,7 @@ namespace Pharaoh.Core.Simulation
             // How much the building is to the right of who leaves in that direction. It is the most along its wall.
             int ToTheRight(int way) => Paths.Directions[way].X * middle.Y - Paths.Directions[way].Y * middle.X;
             var ways = Enumerable.Range(0, 4).Select(i => (building.RoamDirection + 2 * i) & 6)
-                .Where(way => IsRoad(at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y, passesRoadblocks: false))
+                .Where(way => IsRoad(at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y, passesRoadblocks: true))
                 .OrderBy(way => Math.Abs(ToTheRight(way)) <= building.Size).ToArray();
 
             int direction          = ways.FirstOrDefault(building.RoamDirection & 6);
@@ -185,7 +186,7 @@ namespace Pharaoh.Core.Simulation
             foreach (int turn in turns)
             {
                 int way = (figure.Direction + turn) & 6;
-                if (IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: false)) return way;
+                if (IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: true)) return way;
             }
             return null;
         }
