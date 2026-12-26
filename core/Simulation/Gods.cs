@@ -92,10 +92,19 @@ namespace Pharaoh.Core.Simulation
             if (city.Population <= 0) return 0;
             int share     = city.Permissions.RoleOf(god) == Permissions.Patron ? 2 : 1;
             int temples   = city.Buildings().Count(b => b.Type == BuildingCatalog.FirstTemple + god && b.Workers > 0);
-            int shrines   = city.Buildings().Count(b => b.Type == BuildingCatalog.FirstShrine + god && b.HasRoad);
+            int shrines   = city.Buildings().Count(b => b.Type == BuildingCatalog.FirstShrine + god && IsReached(city.Map, b));
             bool hasGreat = city.Buildings().Any(b => b.Type == BuildingCatalog.FirstComplex + god && b.Workers > 0);
             long served   = ((long)temples * PeoplePerTemple + shrines * PeoplePerShrine) / share + (hasGreat ? PeoplePerComplex : 0);
             return (int)Math.Min(Most, served * 100 / city.Population);
+        }
+
+        /// <summary>Nobody works in a shrine, but there must be a road in a straight line of up to 2 cells.</summary>
+        internal static bool IsReached(CityMap map, Building shrine)
+        {
+            return Enumerable.Range(1, 2).Any(far => IsRoad(0, -far) || IsRoad(far, 0) || IsRoad(0, far) || IsRoad(-far, 0));
+
+            bool IsRoad(int right, int down) =>
+                map.Contains(shrine.X + right, shrine.Y + down) && (map.TerrainAt(shrine.X + right, shrine.Y + down) & Terrain.Road) != 0;
         }
 
         /// <summary>What the temples and shrines, and the time since the last festival, are worth.</summary>

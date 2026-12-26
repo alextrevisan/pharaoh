@@ -8,7 +8,8 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/696.png" id="help_pressed"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/497.png" id="worker"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/708.png" id="worker"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/707.png" id="occupant"]
 
 [sub_resource type="StyleBoxFlat" id="person"]
 content_margin_left = 4.0
@@ -53,6 +54,7 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 0
+theme_override_constants/separation = 14
 
 [node name="Icon" type="TextureRect" parent="Stock"]
 layout_mode = 2
@@ -100,23 +102,28 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -232.0
-offset_top = 34.0
+offset_top = 32.0
 offset_right = 232.0
-offset_bottom = 386.0
+offset_bottom = 384.0
 grow_horizontal = 2
 
 [node name="Rows" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 0
 
-[node name="Title" type="Label" parent="Panel/Rows"]
+[node name="Above" type="VBoxContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Title" type="Label" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
 
-[node name="Output" type="TextureRect" parent="Panel/Rows/Title"]
+[node name="Output" type="TextureRect" parent="Panel/Rows/Above/Title"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 4.0
@@ -124,21 +131,21 @@ offset_top = 4.0
 offset_right = 30.0
 offset_bottom = 30.0
 
-[node name="Text" type="VBoxContainer" parent="Panel/Rows"]
+[node name="Text" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 4
+theme_override_constants/separation = -5
 
-[node name="Progress" type="VBoxContainer" parent="Panel/Rows"]
+[node name="Progress" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(416, 0)
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_constants/separation = 0
+theme_override_constants/separation = -5
 
-[node name="Stocks" type="VBoxContainer" parent="Panel/Rows"]
+[node name="Stocks" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
@@ -158,11 +165,25 @@ layout_mode = 2
 size_flags_vertical = 0
 texture = ExtResource("worker")
 
+[node name="Occupant" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+texture = ExtResource("occupant")
+
 [node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
+
+[node name="God" type="TextureRect" parent="Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 126)
+layout_mode = 2
+stretch_mode = 3
 
 [node name="People" type="PanelContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
@@ -209,18 +230,27 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Below" type="VBoxContainer" parent="Panel/Rows"]
+[node name="Below" type="VBoxContainer" parent="Panel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+size_flags_vertical = 8
+theme_override_constants/separation = -5
 
-[node name="Buttons" type="HBoxContainer" parent="Panel/Rows"]
+[node name="Foot" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_right = -4
+theme_override_constants/margin_bottom = -5
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Foot"]
 layout_mode = 2
 size_flags_vertical = 10
 alignment = 2
 
-[node name="Help" type="TextureButton" parent="Panel/Rows/Buttons"]
+[node name="Help" type="TextureButton" parent="Panel/Foot/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -228,16 +258,16 @@ texture_normal = ExtResource("help")
 texture_pressed = ExtResource("help_pressed")
 texture_hover = ExtResource("help_hover")
 
-[node name="Overseers" type="HBoxContainer" parent="Panel/Rows/Buttons"]
+[node name="Overseers" type="HBoxContainer" parent="Panel/Foot/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Space" type="Control" parent="Panel/Rows/Buttons"]
+[node name="Space" type="Control" parent="Panel/Foot/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Orders" type="Button" parent="Panel/Rows/Buttons"]
+[node name="Orders" type="Button" parent="Panel/Foot/Buttons"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(271, 20)
@@ -245,11 +275,11 @@ layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 
-[node name="Gap" type="Control" parent="Panel/Rows/Buttons"]
+[node name="Gap" type="Control" parent="Panel/Foot/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Close" type="TextureButton" parent="Panel/Rows/Buttons"]
+[node name="Close" type="TextureButton" parent="Panel/Foot/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0

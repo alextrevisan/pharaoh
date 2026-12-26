@@ -14,7 +14,7 @@ namespace Pharaoh.Core.Simulation
         public const int Peasant = 85;
         internal const int PeasantImage = 6605;
 
-        private const FigureAction ToFarm = (FigureAction)10;
+        internal const FigureAction ToFarm = (FigureAction)10;
         private const int Employees = 10;
         private const int DaysOfWork = 96, FewDays = 48;
         private const int MostOut = 4, FarthestFarm = 40; // of a camp; in cells

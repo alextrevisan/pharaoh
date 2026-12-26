@@ -146,6 +146,7 @@ namespace Pharaoh.Core.Simulation
             _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
             _city[PeopleFact.WagesThisYear] = 0;
             _city.Family.TurnYear();
+            _city.TurnYearOfRobberies();
             // Pharaoh pays to nobody.
             bool pays = _city.Family.Rank < Family.HighestRank, isMissing = pays && _city.Funds <= 0;
             _city[FamilyFact.TributeMissing]      = isMissing ? 1 : 0;

@@ -65,6 +65,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The month when the water starts to climb.</summary>
         public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
 
+        /// <summary>The month that farmers expect it in.</summary>
+        internal static int MonthIn(SavedCity city) => city.River(River.Season) / 30;
+
         /// <summary>The next flood will be better, or worse if negative, than was foretold.</summary>
         public void Improve(int change) =>
             _city.SetRiver(River.NextCopy, Math.Clamp(_city.River(River.NextCopy) + change, 0, PerfectFlood));

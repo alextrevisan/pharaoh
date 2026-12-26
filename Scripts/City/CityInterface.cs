@@ -334,6 +334,7 @@ public partial class CityInterface : Control
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf);
+		panel.AvoidRow(GetViewport().GetMousePosition().Y);
 		panel.HelpAsked += () => OpenHelp(report.Help);
 		if (_city != null) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
 		panel.OverseerAsked += overseer =>

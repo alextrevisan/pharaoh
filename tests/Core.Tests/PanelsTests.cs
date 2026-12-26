@@ -1,0 +1,71 @@
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Xunit;
+using static CityLifeTests;
+
+/// <summary>What the panel of a place looks like: its height, its title and its texts.</summary>
+public class PanelsTests
+{
+    private readonly SavedCity _city;
+    private readonly CityLife _life;
+    private readonly Construction _construction;
+
+    public PanelsTests() => (_city, _life, _construction) = Village();
+
+    private Report Of(int type)
+    {
+        Assert.Equal(BuildResult.Done, Place(_construction, type, 21, 12));
+        return _life.ReportOn(21, 12);
+    }
+
+    [Theory]
+    [InlineData(BuildingCatalog.Police, 256)]
+    [InlineData(BuildingCatalog.Granary, 288)]
+    [InlineData(BuildingCatalog.StorageYard, 352)]
+    [InlineData(BuildingCatalog.Well, 224)]
+    public void EachKindHasItsHeight(int type, int height) => Assert.Equal(height, Of(type).Height);
+
+    [Fact]
+    public void GardensTellWhatTheyAreFor()
+    {
+        var report = Of(BuildingCatalog.Garden);
+        Assert.Equal((new GameTextLine(79, 0), 256), (report.Title, report.Height));
+        Assert.Equal([new GameTextLine(79, 1)], report.Below[0].Parts);
+        Assert.Empty(report.Inset);
+    }
+
+    [Theory]
+    [InlineData(BuildingCatalog.FirstTemple + 4, 96, 0, 4)]
+    [InlineData(BuildingCatalog.FirstShrine + 2, 161, 4, 2)]
+    public void TemplesShowTheirGod(int type, int section, int line, int god)
+    {
+        var report = Of(type);
+        for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance(); // it finds its road
+        report = _life.ReportOn(21, 12);
+        Assert.Equal((god, new GameTextLine(section, line)), (report.God, report.Title));
+        Assert.Empty(report.Text);
+    }
+
+    [Fact]
+    public void ShrinesNeedARoadWithinTwoCells()
+    {
+        _city.Population = 1000;
+        const int shrine = BuildingCatalog.FirstShrine + 2;
+        Assert.Equal(BuildResult.Done, Place(_construction, shrine, 24, 14));
+        Assert.Equal(0, Gods.CoverageOf(_city, 2));
+        Assert.Null(_life.ReportOn(24, 14).God);
+        Assert.Equal(BuildResult.Done, Place(_construction, shrine, 22, 14));
+        Assert.True(Gods.CoverageOf(_city, 2) > 0);
+        Assert.Equal(2, _life.ReportOn(22, 14).God);
+    }
+
+    [Fact]
+    public void PoliceTellOfTheTheftsOfTheYear()
+    {
+        _city.CountRobbery(40);
+        var thefts = Of(BuildingCatalog.Police).Text[^2];
+        Assert.Equal([1, new GameTextLine(88, 10)], thefts.Parts);
+        _city.TurnYearOfRobberies();
+        Assert.Equal(0, _city.RecentRobberies);
+    }
+}

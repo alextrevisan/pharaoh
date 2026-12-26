@@ -21,7 +21,7 @@ public class CityLifeTests
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
         + "195,Reed Gatherer,{,50,-2,1,1,2,8,10,0,0,0,}\n203,Papyrus Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n"
-        + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n"
+        + "86,Tax Collector,{,75,3,1,-1,3,6,0,0,0,0,}\n55,Police Station,{,100,-2,1,1,2,6,0,0,0,0,}\n"
         + "177,Carpenters Guild,{,50,-6,1,1,4,8,20,0,0,0,}\n179,Stonemasons Guild,{,150,-6,1,1,4,12,0,5,0,0,}\n"
         + "231,Artisans Guild,{,150,-6,1,1,4,20,10,10,0,0,}\n178,Bricklayers Guild,{,100,-6,1,1,4,10,10,10,0,0,}\n199,Work Camp,{,60,-3,1,1,3,20,0,0,0,0,}\n"
         + "180,Water Supply,{,30,0,0,0,0,5,0,0,0,0,}\n206,Physician,{,50,2,1,-1,2,8,0,0,0,0,}\n46,Apothecary,{,30,1,1,-1,1,5,0,0,0,0,}\n"
@@ -719,7 +719,7 @@ public class CityLifeTests
         Assert.Equal((70, 46), Told(_life.ReportOn(5, 5).Below[0]));
         Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
         var firehouse = _life.ReportOn(10, 9);
-        Assert.Equal(((28, 167), (164, 3), (164, 9), (164, 1)), (At(firehouse.Title), Told(firehouse.Text[0]), Told(firehouse.Text[1]), Told(firehouse.Below[0])));
+        Assert.Equal(((28, 167), (164, 9), (164, 1)), (At(firehouse.Title), Told(Assert.Single(firehouse.Text)), Told(firehouse.Below[0])));
         Assert.Equal([0, new GameTextLine(8, 13), "(6", new GameTextLine(69, 0)], firehouse.Inset[0].Parts);
 
         static (int, int) At(GameTextLine line) => (line.Section, line.Line);

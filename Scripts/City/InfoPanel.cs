@@ -10,7 +10,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>What there is in a cell of the city. The right button or the check mark closes it.</summary>
 public partial class InfoPanel : Control
 {
-	private const int Resources = 23, FirstPortrait = 513;
+	private const int Resources = 23, FirstPortrait = 513, FirstGod = 222;
 
 	public event Action HelpAsked;
 	/// <summary>The player wants to see the overseer who knows more.</summary>
@@ -39,12 +39,52 @@ public partial class InfoPanel : Control
 		else Fill("%Lines", report.Inset);
 		// Whoever works there has an icon, and nobody does on plain land.
 		GetNode<Control>("%Worker").Visible = !report.IsLand;
+		Arrange(report);
 		if (!report.IsLand) return;
-		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, LandInset);
 		foreach (var label in GetNode("%Lines").FindChildren("Words", "", true, false).Cast<Label>()) label.HorizontalAlignment = HorizontalAlignment.Center;
 	}
 
-	private const int LandInset = 160;
+	private const int LandInset = 190, HouseInset = 160, WorkInset = 64;
+	private const int AboveHouse = 142, AboveWork = 132, AboveTemple = 52, UnderTexts = 15; // from the edges of the panel
+
+	/// <summary>The inset is always in the same place, whatever the length of the texts.</summary>
+	private void Arrange(Report report)
+	{
+		bool isHouse = report.Stocks.Count > 0 && !report.NamesStocks && report.Output == 0;
+		GetNode<Control>("%Above").CustomMinimumSize = new Vector2(0, report.IsLand ? 0 : report.God != null ? AboveTemple : isHouse ? AboveHouse : AboveWork);
+		GetNode<Control>("%Inset").CustomMinimumSize = new Vector2(0, report.IsLand ? LandInset : isHouse ? HouseInset : WorkInset);
+		var god = GetNode<TextureRect>("%God");
+		god.Visible = report.God != null;
+		if (report.God is { } who) god.Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstGod + who}.png");
+		var below = GetNode<Control>("%Below");
+		below.CustomMinimumSize = new Vector2(below.CustomMinimumSize.X, report.BelowFrom - UnderTexts);
+		// How much is ready comes first, a little apart.
+		if (report.Output > 0)
+		{
+			GetNode<Control>("%Above").AddThemeConstantOverride("separation", 0);
+			GetNode<Control>("%Text").AddThemeConstantOverride("separation", 6);
+		}
+		if (isHouse)
+		{
+			GetNode<Control>("%Above").AddThemeConstantOverride("separation", 0);
+			GetNode<Control>("%Lines").AddThemeConstantOverride("separation", 0);
+			GetNode<BoxContainer>("%Lines").Alignment = BoxContainer.AlignmentMode.Begin;
+			(GetNode<Control>("%Worker").Visible, GetNode<Control>("%Occupant").Visible) = (false, true);
+		}
+		var panel = GetNode<Control>("%Panel");
+		panel.CustomMinimumSize = new Vector2(panel.CustomMinimumSize.X, report.Height);
+		panel.OffsetBottom      = panel.OffsetTop + report.Height;
+	}
+
+	private const int Edge = 8, LeastRoom = 480;
+
+	/// <summary>In tall windows, the panel goes away from the cell that it tells about.</summary>
+	public void AvoidRow(float y)
+	{
+		var panel = GetNode<Control>("%Panel");
+		if (Size.Y <= LeastRoom || y > Size.Y / 2 + Edge + 4) return;
+		(panel.OffsetTop, panel.OffsetBottom) = (Size.Y - Edge - (panel.OffsetBottom - panel.OffsetTop), Size.Y - Edge);
+	}
 
 	/// <summary>A button for each overseer who knows more about it.</summary>
 	public void OfferOverseers(IEnumerable<int> overseers)

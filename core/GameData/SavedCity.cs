@@ -188,6 +188,16 @@ namespace Pharaoh.Core.GameData
             Set(CityData, StolenAt, 0);
         }
 
+        internal int RecentRobberies => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(RecentRobberiesAt));
+
+        /// <summary>The robberies of the year go to the place of the last one.</summary>
+        internal void TurnYearOfRobberies()
+        {
+            var recent = File[CityData].AsSpan(RecentRobberiesAt);
+            recent[..2].CopyTo(recent[2..]);
+            recent[..2].Clear();
+        }
+
         /// <summary>Counts a robbery and what was taken.</summary>
         internal void CountRobbery(int amount)
         {
