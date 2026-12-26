@@ -35,6 +35,9 @@ public partial class SettingsManager : Node
     /// <summary>The water carriers go all the way around their block instead of wandering, as they do in the original.</summary>
     public bool ForcedWaterCarriers { get; set; }
 
+    /// <summary>Every building with a road gets workers, without recruiters. See <see cref="CityLife.SharesLabor"/>.</summary>
+    public bool GlobalLaborPool { get; set; }
+
     /// <summary>The short banners at the top of the city.</summary>
     public bool ShowsWarnings { get; set; } = true;
 
@@ -96,7 +99,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
-            ForcedWaterCarriers = ForcedWaterCarriers, ShowsWarnings = ShowsWarnings,
+            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
         };
         string json = JsonSerializer.Serialize(data);
@@ -124,6 +127,7 @@ public partial class SettingsManager : Node
                 GameSpeed = data.GameSpeed;
                 ScrollSpeed = data.ScrollSpeed;
                 ForcedWaterCarriers = data.ForcedWaterCarriers;
+                GlobalLaborPool = data.GlobalLaborPool;
                 ShowsWarnings = data.ShowsWarnings;
                 OnlyAtTop = data.OnlyAtTop;
                 UsesClassicalNames = data.UsesClassicalNames;
@@ -148,6 +152,7 @@ public partial class SettingsManager : Node
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;
         public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
         public bool ForcedWaterCarriers { get; set; }
+        public bool GlobalLaborPool { get; set; }
         public bool ShowsWarnings { get; set; } = true;
         public PopupKind OnlyAtTop { get; set; }
         public bool UsesClassicalNames { get; set; }

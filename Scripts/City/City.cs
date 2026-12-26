@@ -333,6 +333,7 @@ public partial class City : Node2D
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
 		_life.ForcesWaterCarriers = SettingsManager.Instance.ForcedWaterCarriers;
+		_life.SharesLabor = SettingsManager.Instance.GlobalLaborPool;
 		_life.GodsMayBuild = SettingsManager.Instance.GodsMayBuild;
 		for (; _time >= step; _time -= step)
 		{

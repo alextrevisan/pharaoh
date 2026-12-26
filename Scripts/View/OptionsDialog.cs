@@ -32,6 +32,8 @@ public partial class OptionsDialog : Control
 		};
 		GetNode<Button>("%Sound").Pressed += () =>
 			AddChild(GD.Load<PackedScene>("res://Ui/sound_options.tscn").Instantiate());
+		GetNode<Button>("%Game").Pressed += () =>
+			AddChild(GD.Load<PackedScene>("res://Ui/game_settings.tscn").Instantiate());
 		GetNode<Button>("%Back").Pressed += QueueFree;
 
 		void ShowColor() => GetNode<Label>("%CrtColorLabel").Text = $"CRT Color {color.Value}%";

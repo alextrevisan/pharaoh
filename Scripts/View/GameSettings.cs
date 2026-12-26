@@ -1,26 +1,42 @@
+using System;
+using System.Linq;
 using Godot;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
-/// <summary>Choices about how the game is played, which the original does not have. Cancel changes nothing.</summary>
+/// <summary>
+/// Choices about how the game is played, which the original does not have. With none of them the game is like the original.
+/// Nothing changes until OK.
+/// </summary>
 public partial class GameSettings : Control
 {
 	private const int TextSection = 45;
 
+	// The box of each choice. A new choice needs a box in the scene, under the title of its subject, and a line here.
+	private static readonly (string Box, Func<SettingsManager, bool> Get, Action<SettingsManager, bool> Set)[] Choices =
+	[
+		("%GlobalLabor", settings => settings.GlobalLaborPool, (settings, on) => settings.GlobalLaborPool = on),
+		("%WaterCarriers", settings => settings.ForcedWaterCarriers, (settings, on) => settings.ForcedWaterCarriers = on),
+	];
+
 	public override void _Ready()
 	{
-		var settings      = SettingsManager.Instance;
-		var waterCarriers = GetNode<CheckBox>("%WaterCarriers");
-		waterCarriers.ButtonPressed = settings.ForcedWaterCarriers;
+		var settings = SettingsManager.Instance;
+		var boxes    = Choices.Select(choice => GetNode<CheckBox>(choice.Box)).ToArray();
+		for (int i = 0; i < boxes.Length; i++) boxes[i].ButtonPressed = Choices[i].Get(settings);
 
 		GetNode<Button>("%Ok").Text     = GameText.Get(TextSection, 4, "OK");
 		GetNode<Button>("%Cancel").Text = GameText.Get(TextSection, 1, "Cancel");
 		GetNode<Button>("%Ok").Pressed += () =>
 		{
-			settings.ForcedWaterCarriers = waterCarriers.ButtonPressed;
+			for (int i = 0; i < boxes.Length; i++) Choices[i].Set(settings, boxes[i].ButtonPressed);
 			settings.SaveSettings();
 			QueueFree();
+		};
+		GetNode<Button>("%Defaults").Pressed += () =>
+		{
+			foreach (var box in boxes) box.ButtonPressed = false;
 		};
 		GetNode<Button>("%Cancel").Pressed += QueueFree;
 	}

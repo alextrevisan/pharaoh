@@ -34,7 +34,7 @@ layout_mode = 0
 offset_left = 128.0
 offset_top = 160.0
 offset_right = 512.0
-offset_bottom = 380.0
+offset_bottom = 412.0
 
 [node name="Title" type="Label" parent="Screen"]
 unique_name_in_owner = true
@@ -109,11 +109,20 @@ offset_right = 416.0
 offset_bottom = 331.0
 text = "Sound options"
 
+[node name="Game" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 224.0
+offset_top = 338.0
+offset_right = 416.0
+offset_bottom = 363.0
+text = "Game settings"
+
 [node name="Back" type="Button" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 256.0
-offset_top = 338.0
+offset_top = 370.0
 offset_right = 384.0
-offset_bottom = 363.0
+offset_bottom = 395.0
 text = "Back"

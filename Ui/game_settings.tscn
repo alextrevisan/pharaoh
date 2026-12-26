@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/View/GameSettings.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalWhiteOnDark.fnt" id="font"]
 
 [node name="GameSettings" type="Control"]
 layout_mode = 3
@@ -31,51 +32,115 @@ mouse_filter = 2
 [node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 96.0
-offset_top = 80.0
-offset_right = 480.0
-offset_bottom = 272.0
+offset_left = 32.0
+offset_top = 48.0
+offset_right = 448.0
+offset_bottom = 432.0
 
 [node name="Title" type="Label" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 96.0
-offset_top = 87.0
-offset_right = 480.0
-offset_bottom = 125.0
+offset_left = 48.0
+offset_top = 61.0
+offset_right = 432.0
+offset_bottom = 99.0
 theme_type_variation = &"TitleLabel"
 text = "Game settings"
 horizontal_alignment = 1
 
-[node name="Choices" type="VBoxContainer" parent="Screen"]
+[node name="Note" type="Label" parent="Screen"]
 layout_mode = 0
-offset_left = 128.0
-offset_top = 144.0
-offset_right = 448.0
-offset_bottom = 184.0
+offset_left = 48.0
+offset_top = 99.0
+offset_right = 432.0
+offset_bottom = 119.0
+theme_type_variation = &"DarkLabel"
+text = "With none of these the game is like the original"
+horizontal_alignment = 1
 
-[node name="WaterCarriers" type="CheckBox" parent="Screen/Choices"]
+[node name="Inset" type="Panel" parent="Screen"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 124.0
+offset_right = 432.0
+offset_bottom = 380.0
+theme_type_variation = &"InsetPanel"
+
+[node name="Scroll" type="ScrollContainer" parent="Screen/Inset"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -8.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Inset/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WorkersTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+layout_mode = 2
+theme_type_variation = &"YellowLabel"
+text = "Workers"
+
+[node name="GlobalLabor" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Water carriers go all the way around the block of their water supply instead of wandering."
+theme_override_fonts/font = ExtResource("font")
+text = "Global labor pool"
+
+[node name="GlobalLaborNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Every building with a road gets workers, with no houses nearby and nobody out recruiting."
+autowrap_mode = 2
+
+[node name="WalkersTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+layout_mode = 2
+theme_type_variation = &"YellowLabel"
+text = "Walkers"
+
+[node name="WaterCarriers" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("font")
 text = "Forced walker for Water supply"
 
-[node name="Ok" type="Button" parent="Screen"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 192.0
-offset_top = 200.0
-offset_right = 384.0
-offset_bottom = 220.0
-theme_type_variation = &"MenuPlaque"
-text = "OK"
+[node name="WaterCarriersNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Water carriers go all the way around their block instead of wandering."
+autowrap_mode = 2
 
-[node name="Cancel" type="Button" parent="Screen"]
-unique_name_in_owner = true
+[node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
-offset_left = 192.0
-offset_top = 230.0
-offset_right = 384.0
-offset_bottom = 250.0
-theme_type_variation = &"MenuPlaque"
+offset_left = 48.0
+offset_top = 392.0
+offset_right = 432.0
+offset_bottom = 417.0
+theme_override_constants/separation = 12
+
+[node name="Defaults" type="Button" parent="Screen/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset defaults"
+
+[node name="Cancel" type="Button" parent="Screen/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Cancel"
+
+[node name="Ok" type="Button" parent="Screen/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "OK"

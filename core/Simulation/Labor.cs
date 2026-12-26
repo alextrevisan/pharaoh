@@ -16,6 +16,13 @@ namespace Pharaoh.Core.Simulation
         private const int FewHouses = 50, FewHousesForSome = 100;
         private const int RoamLength = 384, RecruiterImage = 10591;
         private const int WholeShare = 10000, ManorLevel = 14;
+        private const int WellKnown = 100; // houses that a building counts as having found when everybody hears about work
+
+        /// <summary>
+        /// A choice of the player, which the original does not have: whoever is out of work hears about every building that a road
+        /// links to the kingdom, and nobody has to go looking for houses.
+        /// </summary>
+        public bool IsShared { get; set; }
 
         private static readonly HashSet<int> NeedsMoreHouses =
         [
@@ -47,6 +54,8 @@ namespace Pharaoh.Core.Simulation
         {
             var employers = _city.Buildings().Where(building => EmployeesOf(building) > 0).ToArray();
             foreach (var building in employers) building.Sector = BuildingCatalog.Find(building.Type)?.Sector ?? building.Sector;
+            if (IsShared)
+                foreach (var building in employers) building.HousesFound = building.HasRoad ? WellKnown : 0;
 
             int able = _city.PeopleAged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
             var active    = employers.Where(b => b.HousesFound > 0 && b.Sector != Sector.None).ToLookup(b => b.Sector);
@@ -112,7 +121,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Sends someone to look for houses, unless there is one out already or enough houses are known.</summary>
         public void SendRecruiter(Building building)
         {
-            if (_city.Population == 0 || building.HousesFound > (NeedsMoreHouses.Contains(building.Type) ? FewHousesForSome : FewHouses)
+            if (IsShared || _city.Population == 0 || building.HousesFound > (NeedsMoreHouses.Contains(building.Type) ? FewHousesForSome : FewHouses)
                 || building.Recruiter != 0 || Services.IsWaiting(building) || EmployeesOf(building) == 0
                 || walking.Appear(Figure.Recruiter, building.Road, FigureAction.Roaming) is not { } figure) return;
             building.Recruiter = figure.Id;
@@ -123,8 +132,9 @@ namespace Pharaoh.Core.Simulation
         public void MoveRecruiter(Figure figure)
         {
             var building = _city.Building(figure.Building);
-            if (!building.InUse || building.Recruiter != figure.Id)
+            if (!building.InUse || building.Recruiter != figure.Id || IsShared)
             {
+                if (building.InUse && building.Recruiter == figure.Id) building.Recruiter = 0;
                 _city.DeleteFigure(figure);
                 return;
             }

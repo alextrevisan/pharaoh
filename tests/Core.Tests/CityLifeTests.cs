@@ -542,6 +542,29 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void WithASharedLaborPoolOnlyTheRoadMatters()
+    {
+        Build(BuildTool.House, (12, 9), (19, 9));
+        Days(20);
+        Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
+        Build(Tool(BuildingCatalog.Granary), (6, 2), (6, 2)); // no road goes there
+        var hasRecruiter = () => _city.Figures().Any(f => f.Type == Figure.Recruiter);
+        Days(1);
+        Assert.True(hasRecruiter());
+
+        _life.SharesLabor = true;
+        Days(2);
+
+        Assert.False(hasRecruiter());
+        Assert.Equal((0, 6), (Only(167).Recruiter, Only(167).Workers));
+        Assert.Equal((0, 0), (Only(71).HousesFound, Only(71).Workers));
+
+        _life.SharesLabor = false;
+        Days(40);
+        Assert.InRange(Only(167).HousesFound, 101, 300); // found again by those who walk past them
+    }
+
+    [Fact]
     public void WorkersAreSharedWhenThereAreFew()
     {
         Build(BuildTool.House, (12, 9), (15, 9));

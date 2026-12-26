@@ -145,6 +145,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A choice of the player, which the original does not have. See <see cref="Services.ForcesWaterCarriers"/>.</summary>
         public bool ForcesWaterCarriers { get => _services.ForcesWaterCarriers; set => _services.ForcesWaterCarriers = value; }
 
+        /// <summary>The same. See <see cref="Labor.IsShared"/>.</summary>
+        public bool SharesLabor { get => _labor.IsShared; set => _labor.IsShared = value; }
+
         public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
         public bool HasAllWarshipWharves => _city.Buildings().Count(b => b.Type == BuildingCatalog.WarshipWharf) >= Shore.MostWarshipWharves;
 

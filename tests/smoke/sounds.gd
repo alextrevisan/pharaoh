@@ -81,6 +81,9 @@ func run() -> void:
 	check("clicking the button makes a sound on the Effects bus", await effects_peak(click.bind(MOUSE_BUTTON_LEFT, at)) > 1000
 		and s.has_node("OptionsDialog"))
 	var options := s.get_node("OptionsDialog")
+	await press(options, "%Game")
+	check("the game settings are in the main menu too", options.has_node("GameSettings"))
+	await press(options.get_node("GameSettings"), "%Cancel")
 	await press(options, "%Sound")
 	var sound := options.get_node("SoundOptions")
 	await press(sound, "%Music/Toggle")
