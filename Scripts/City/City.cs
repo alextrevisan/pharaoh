@@ -99,6 +99,8 @@ public partial class City : Node2D
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{
+			if (result is BuildResult.Done or BuildResult.NoRoad && _builder.Tool?.Kind?.Type is { } built)
+				foreach (int line in _life.WarningsAbout(built)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
 			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));
@@ -122,19 +124,13 @@ public partial class City : Node2D
 			if (result == BuildResult.NotInCliff) _interface.Warn(GameText.Get(Warnings, 247, "Must build entirely over rocks"));
 			if (result == BuildResult.NoWayIn) _interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
 			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || Obelisk.OfType(placed) != null || Mausoleum.OfType(placed) != null || RoyalTomb.OfType(placed) != null || AlexandrianMonument.OfType(placed) != null)) _builder.Tool = null;
-			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } supplied)
-				foreach (int line in _life.WarningsAbout(supplied)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
 			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
 			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
 			if (result == BuildResult.NoOtherBank) _interface.Warn(GameText.Get(Warnings, 66, "There is no valid spot for this Ferry Landing"));
 			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
 				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
-			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) is { } plan)
-			{
-				WarnAboutMaterials(plan);
-				_builder.Tool = null;
-			}
+			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) != null) _builder.Tool = null;
 			ShowMoney();
 		};
 		_builder.AskToClear += clear => _interface.Ask(GameText.Get(Questions, 106, "Demolishing a Temple Complex"), GameText.Get(Questions, 107, "Shall we really demolish this Temple Complex?"), clear);
@@ -148,12 +144,6 @@ public partial class City : Node2D
 		_interface.BuildingPicked += type =>
 		{
 			_builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
-			if (AlexandrianMonument.OfType(type) is { } alexandrian)
-			{
-				if (!_life.HasInYards(BuildingCatalog.Marble)) _interface.Warn(GameText.Get(Warnings, 240, "This monument needs marble"));
-				if (alexandrian.Takes(BuildingCatalog.Granite) && !_life.HasInYards(BuildingCatalog.Granite)) _interface.Warn(GameText.Get(Warnings, 246, "This monument needs granite"));
-				if (alexandrian.Takes(BuildingCatalog.Copper) && !_life.HasInYards(BuildingCatalog.Copper)) _interface.Warn(GameText.Get(Warnings, 239, "This monument needs copper"));
-			}
 			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasInYards(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));
 			if (!_life.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
@@ -164,17 +154,6 @@ public partial class City : Node2D
 			_construction.Undo();
 			ShowMoney();
 		};
-	}
-
-	private void WarnAboutMaterials(MonumentPlan plan)
-	{
-		bool NeedsAll(params int[] materials) => materials.All(plan.Materials.Contains);
-		var (line, fallback) = NeedsAll(BuildingCatalog.Stone, BuildingCatalog.Limestone) ? (148, "This monument needs plain stone and limestone")
-			: NeedsAll(BuildingCatalog.Bricks, BuildingCatalog.Limestone) ? (157, "This monument needs bricks and limestone")
-			: NeedsAll(BuildingCatalog.Stone) ? (155, "This monument needs plain stone") : (161, "This monument needs bricks");
-		_interface.Warn(GameText.Get(Warnings, line, fallback));
-		if (NeedsAll(BuildingCatalog.Stone) && !_life.HasBuilding(BuildingCatalog.StoneQuarry)) _interface.Warn(GameText.Get(Warnings, 149, "Build a Plain Stone Quarry"));
-		if (NeedsAll(BuildingCatalog.Limestone) && !_life.HasBuilding(BuildingCatalog.LimestoneQuarry)) _interface.Warn(GameText.Get(Warnings, 152, "Build a Limestone Quarry"));
 	}
 
 	private void WarnAboutSite(BuildingKind kind)

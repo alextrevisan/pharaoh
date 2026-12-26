@@ -753,7 +753,7 @@ namespace Pharaoh.Core.Simulation
         public BuildResult? WhyNoSunTemple() => _sunTemples.UnderWay != null ? BuildResult.SunTempleUnderWay : _sunTemples.HasSandstone ? null : BuildResult.NoSandstoneForSunTemple;
         public bool HasSandstoneForMausoleum => _mausoleums.HasSandstone;
         /// <summary>Lines of the section of warnings about what a building that was just placed will not get.</summary>
-        public IReadOnlyList<int> WarningsAbout(int type) => Supplies.WarningsFor(_city, _storage, type);
+        public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, CanMake).WarningsAbout(type);
 
         /// <summary>There is some of it in the storage yards.</summary>
         public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;
