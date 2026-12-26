@@ -81,6 +81,15 @@ func run() -> void:
 	await press(s, "RamsesII")
 	check("the others stay locked", s.get_node("%Play").disabled)
 
+	# With the first two of the Archaic period won, the history goes on from the third.
+	for won in [3, 4]: dat[won * 64 + 60] = 1
+	write("user://Save/Kiya.dat", dat)
+	s = await goto("family_home")
+	s = await press(s, "ResumeFamilyHistory")
+	check("the history says which mission is next", s.get_node("%CampaignTitle").text == "Archaic Period" and s.get_node("%CampaignText").text.begins_with("Timna"))
+	s = await press(s, "Play")
+	check("and goes on to it", s.name == "MissionBriefing" and s.get_node("%Title").text == "Timna")
+
 	# The Old Kingdom starts on the map, with two cities to pick.
 	dat[6 * 64 + 60] = 1
 	write("user://Save/Kiya.dat", dat)

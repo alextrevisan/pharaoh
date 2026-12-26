@@ -87,8 +87,9 @@ public partial class ExploreHistory : Control
 	{
 		if (GetNode<Control>("%CampaignMode").Visible)
 		{
+			if (LastWon(Campaign) is { } last && ChooseCity.GoOn(this, SectionOf(Campaign), last, savings: 0)) return;
 			await VideoScreen.Play(this, Videos.OfCampaign(Campaign));
-			if (MissionData.Paths.Sections.FirstOrDefault(section => section.Key == Campaign) is { Steps: [{ Mission: null } first, ..] } asks
+			if (SectionOf(Campaign) is { Steps: [{ Mission: null } first, ..] } asks
 				&& ChooseCity.GoOn(this, asks, first, savings: 0)) return;
 		}
 
@@ -96,6 +97,12 @@ public partial class ExploreHistory : Control
 		MissionBriefing.Savings   = 0;
 		GetTree().ChangeSceneToFile("res://Ui/mission_briefing.tscn");
 	}
+
+	private static CampaignSection SectionOf(string campaign) => MissionData.Paths.Sections.FirstOrDefault(section => section.Key == campaign);
+
+	/// <summary>In the history of the family, the mission that the campaign goes on from. Null if it starts from the beginning.</summary>
+	private CampaignStep LastWon(string campaign) =>
+		MissionsLocked ? SectionOf(campaign)?.LastWon(id => PlayerDat.IsMissionCompleted(_progress, id)) : null;
 
 	private void SetMode(bool individual)
 	{
@@ -137,9 +144,14 @@ public partial class ExploreHistory : Control
 		if (MissionData.FindCampaign(key) is not { MissionIds.Length: > 0 } campaign) return;
 
 		Campaign = key;
-		Select(campaign.MissionIds[0]);
+		var last = LastWon(key);
+		// Where the family has a city to pick, it still sees the one that it comes from.
+		var next = last is not { Choices.Length: > 1 } ? last == null ? null : SectionOf(key).After(last) : last;
+		Select(next?.Mission ?? campaign.MissionIds[0]);
+		if (MissionsLocked) GetNode<Button>("%Play").Text = last == null ? "Begin" : "Continue";
 		GetNode<Label>("%CampaignTitle").Text = campaign.Name;
-		GetNode<Label>("%CampaignText").Text  = _play.Disabled ? campaign.SelectionText : campaign.Description;
+		GetNode<Label>("%CampaignText").Text  = _play.Disabled ? campaign.SelectionText
+			: last is { Choices.Length: <= 1 } && next?.Mission is { } mission ? $"{MissionData.Missions[mission].Name}\n\n{campaign.Description}" : campaign.Description;
 	}
 
 	/// <summary>The last campaign that the family has come to.</summary>
