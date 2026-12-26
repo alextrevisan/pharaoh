@@ -39,6 +39,10 @@ window/size/window_height_override=768
 
 project/assembly_name="pharaoh"
 
+[editor]
+
+export/convert_text_resources_to_binary=false
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/vfs_plugin/plugin.cfg")

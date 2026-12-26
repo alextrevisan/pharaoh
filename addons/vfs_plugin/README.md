@@ -46,3 +46,14 @@ one to a texture property, or double-click it to copy the path.
 ## Without the game files
 
 The scene opens with an empty texture in place, and saving it keeps the paths.
+
+## Exporting the game
+
+`export_presets.cfg` has presets for Linux and Windows. Two settings matter:
+
+- `editor/export/convert_text_resources_to_binary` is off in the project settings. With it on, Godot drops the
+  `vfs://` references while converting the scenes, and the exported game has no images or fonts.
+- The presets leave out `Assets/`, `Data/`, `icon.png` and the text files, which may hold original files. The player
+  chooses their own Pharaoh folder on the first run.
+
+Build the C# project and open it in the editor once before exporting, so that the `vfs://` loader is registered.
