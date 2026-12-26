@@ -188,7 +188,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A camp has a peasant to spare, who works on the ground or goes for material.</summary>
         public void SendPeasant(Building camp)
         {
-            foreach (var door in Doors().Where(door => door.BlocksLeft > 0).ToArray())
+            foreach (var door in Doors().Where(door => door.BlocksLeft > 0 && !IsHelped).ToArray())
             {
                 if (EntryOf(door) is not { } entry) continue;
                 var others = PeasantsOf(door).ToArray();
@@ -267,8 +267,7 @@ namespace Pharaoh.Core.Simulation
                 case Leveling:
                     Walking.Animate(peasant, LevelingImage, LevelingFrames);
                     if (--peasant.Wait > 0) break;
-                    if (GroundworkOf(door) is { } work) work.Work(peasant.Destination);
-                    else Level(door, peasant.Destination);
+                    WorkOn(door, peasant.Destination);
                     if (++peasant.CellsLeveled < CellsInARow && !isNeededInFarms() && CellToLevel(door) is { } next) Sleds.GoAcross(peasant, next, Crossing);
                     else Sleds.GoAcross(peasant, entry, Leaving);
                     break;
@@ -378,7 +377,7 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var door in Doors().Where(door => PlanOf(door).Guilds.Contains(crew.Guild)).ToArray())
             {
-                if (IsBeingLeveled(door) || WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
+                if (IsHelped || IsBeingLeveled(door) || WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
             return obelisks.Send(guild, crew.Figure, crew.Image) || works.Any(each => each.Send(guild, crew.Figure, crew.Image)) || sphinxes.Send(guild, crew.Figure, crew.Image);
@@ -464,20 +463,20 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>
         /// The next one of the lowest layer that has nobody on it, or null if they are all taken, wait for a ramp or are for the
-        /// other guild. In a pyramid, the farthest from the ramp to that layer goes first. The sides are smoothed from the top.
+        /// other guild, if one is given. In a pyramid, the farthest from the ramp to that layer goes first. The sides are smoothed from the top.
         /// </summary>
-        private Building? PartToBuild(Building door, Crew crew)
+        private Building? PartToBuild(Building door, Crew? crew)
         {
             var plan       = PlanOf(door);
             var parts      = PartsOf(door);
             var taken      = LayersOf(door).Where(f => CrewOf(f).HasPart(f) && !IsOnCauseway(f)).Select(f => f.Target).ToHashSet();
             var unfinished = parts.Where(part => !IsLaid(part)).ToArray();
             bool isSmoothing = unfinished.Length == 0;
-            if (isSmoothing) unfinished = plan.IsSmoothed && crew.Figure == Stonemason ? parts.Where(part => part.Layer > 0).ToArray() : [];
+            if (isSmoothing) unfinished = plan.IsSmoothed && crew is not { Figure: not Stonemason } ? parts.Where(part => part.Layer > 0).ToArray() : [];
             if (unfinished.Length == 0) return null;
             int height = isSmoothing ? unfinished.Max(part => part.Height) : unfinished.Min(part => part.Height);
             var free   = unfinished.Where(part => part.Height == height && !taken.Contains(part.Id)
-                && (isSmoothing || MonumentPlan.GuildFor(NextMaterial(part)!.Value) == crew.Guild)).ToArray();
+                && (isSmoothing || crew == null || MonumentPlan.GuildFor(NextMaterial(part)!.Value) == crew.Guild)).ToArray();
             if (free.Length == 0) return null;
             if (plan is not Pyramid pyramid) return free[0];
 
@@ -591,7 +590,7 @@ namespace Pharaoh.Core.Simulation
         private void SendCarpenter(Building guild)
         {
             if (guild.Progress < Industry.WorkshopProgress || guild.Goods < Carts.Load) return;
-            foreach (var door in Doors().Where(door => door.BlocksLeft > 0).ToArray())
+            foreach (var door in Doors().Where(door => door.BlocksLeft > 0 && !IsHelped).ToArray())
             {
                 if (EntryOf(door) is not { } entry || RampToBuild(door) is not { } next) continue;
                 if (!SendTo(guild, next.Part, entry, Carpenter, ToRamp, CarpenterImage) || SentTo(next.Part) == 0) return;
@@ -684,6 +683,64 @@ namespace Pharaoh.Core.Simulation
                 if (PlanOf(door) is Pyramid plan)
                     foreach (var part in PartsOf(door))
                         if (part.Ramp > 0 && plan.RampOf(part.Level, part.Ramp) is { } ramp) yield return (part, ramp);
+        }
+
+        // ---- The help of the gods.
+
+        private const int HalfDone = 50, AlmostDone = 75;
+
+        /// <summary>How much a god may help the largest monument: 2 until it is half done, then 1, and 0 when it is too late or there is none.</summary>
+        internal int HelpWanted
+        {
+            get
+            {
+                var doors = Doors().ToArray();
+                if (doors.Length == 0) return 0;
+                int progress = ProgressOf(doors.MaxBy(door => door.MonumentSize));
+                return progress < HalfDone ? 2 : progress < AlmostDone ? 1 : 0;
+            }
+        }
+
+        /// <summary>From now on the monuments grow by themselves for a while, and the people who worked on them stand aside.</summary>
+        internal void Help(int strength)
+        {
+            int steps = int.MaxValue;
+            foreach (var door in Doors().Where(door => !IsDone(door)).ToArray())
+            {
+                foreach (var figure in PeasantsOf(door).Concat(LayersOf(door)).Concat(CarpentersOf(door)).ToArray()) _city.DeleteFigure(figure);
+                int share = PlanOf(door).Parts.Count * strength;
+                steps = Math.Min(steps, IsBeingLeveled(door) ? Math.Min(PlacesLeftIn(door) + 1, share * 2) : share);
+            }
+            if (steps != int.MaxValue) _city.StepsOfHelp = steps;
+        }
+
+        private IEnumerable<Figure> CarpentersOf(Building door) => _city.Figures().Where(f => f.Type == Carpenter && DoorFor(f.Target)?.Id == door.Id);
+
+        private int PlacesLeftIn(Building door) => GroundworkOf(door)?.PlacesLeft ?? PlacesToWorkOn(door);
+
+        private bool IsHelped => _city.StepsOfHelp > 0;
+
+        /// <summary>One step of the help of a god, which does in each monument the work of one person.</summary>
+        internal void ContinueHelp()
+        {
+            if (!IsHelped || --_city.StepsOfHelp == 0) return;
+            foreach (var door in Doors().Where(door => !IsDone(door)).ToArray())
+            {
+                if (IsBeingLeveled(door))
+                {
+                    if (CellToLevel(door) is { } cell) WorkOn(door, cell);
+                    continue;
+                }
+                while (RampToBuild(door) is { } next) AddRamp(door, next.Part);
+                if (PartToBuild(door, null) is { } part) Lay(part, door);
+                else BuildPiece(door);
+            }
+        }
+
+        private void WorkOn(Building door, (int X, int Y) cell)
+        {
+            if (GroundworkOf(door) is { } work) work.Work(cell);
+            else Level(door, cell);
         }
 
         /// <summary>The layers of blocks under the step that the image of a part shows, or zero for any other building.</summary>

@@ -320,16 +320,47 @@ public partial class City : Node2D
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
 		_life.ForcesWaterCarriers = SettingsManager.Instance.ForcedWaterCarriers;
+		_life.GodsMayBuild = SettingsManager.Instance.GodsMayBuild;
 		for (; _time >= step; _time -= step)
 		{
 			var passed = _life.Advance();
-			if (passed is TimePassed.Month or TimePassed.Year) ShowStatus();
+			if (passed is TimePassed.Month or TimePassed.Year)
+			{
+				ShowStatus();
+				if (Game.CurrentMonth % MonthsBetweenSaves == 0) Autosave();
+			}
 			if (passed == TimePassed.Step) continue;
 			_terrain.ShowCrops(_life.VisibleCrops());
 			_terrain.Redraw(Map, _life.TakeOverlayChanges());
 			ShowOverBuildings();
 		}
 		ShowFigures();
+	}
+
+	private const int MonthsBetweenSaves = 6;
+
+	/// <summary>
+	/// Always in the same file, with the names of the original: one for the campaign and another for the other maps. It is
+	/// written behind the scenes, so the city does not stop.
+	/// </summary>
+	private static void Autosave()
+	{
+		if (!SettingsManager.Instance.Autosaves) return;
+		var file    = Game.Snapshot();
+		string path = SaveManager.SavePath(FamilyHome.FamilyName, file.Mission >= 0 ? "autosave_history" : "autosave");
+		Errands.Run(() =>
+		{
+			try
+			{
+				SavedCity.Write(file, path);
+				return true;
+			}
+			catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+			{
+				GD.PushWarning($"The city could not be saved: {e.Message}");
+				return false;
+			}
+		});
 	}
 
 	/// <summary>Cuts pieces out of what the city looks like now, around people and animals.</summary>

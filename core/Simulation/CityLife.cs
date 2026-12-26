@@ -127,6 +127,9 @@ namespace Pharaoh.Core.Simulation
         public int Patron => Enumerable.Range(0, BuildingCatalog.Gods).OrderByDescending(god => _city.Permissions.RoleOf(god)).First();
 
         public bool HasAllForts => _army.HasAllForts;
+        /// <summary>A choice of the player: the gods that are fond of the city may help to build its pyramids and mastabas.</summary>
+        public bool GodsMayBuild { get; set; }
+
         /// <summary>A choice of the player, which the original does not have. See <see cref="Services.ForcesWaterCarriers"/>.</summary>
         public bool ForcesWaterCarriers { get => _services.ForcesWaterCarriers; set => _services.ForcesWaterCarriers = value; }
 
@@ -220,6 +223,7 @@ namespace Pharaoh.Core.Simulation
             _health.Warned += line => Warned?.Invoke(line);
             _gods        = new Gods(_scene, _storage, _ratings, _fires, _flood, _farming, Festivals, _health, _immigration);
             _gods.Acted  += message => Announced?.Invoke(message);
+            _gods.HelpsToBuild = HelpToBuild;
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
             _monuments.Finished += Congratulate;
@@ -285,6 +289,19 @@ namespace Pharaoh.Core.Simulation
                 if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(Lesson.Industry);
                 if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
+        }
+
+        private static readonly string[] GodNames = ["Osiris", "Ra", "Ptah", "Seth", "Bast"]; // in the phrases of the events
+
+        /// <summary>Half of the times, a god helps with the monuments instead of blessing the city. For a small blessing they have to be far from done.</summary>
+        private bool HelpToBuild(int god, bool isGreat)
+        {
+            int wanted = GodsMayBuild ? _monuments.HelpWanted : 0;
+            if (wanted < (isGreat ? 1 : 2) || _scene.Random.Next(2) == 0) return false;
+            Told?.Invoke(new EventNews("pyramid_speedup_title", isGreat ? "pyramid_speedup_announcement" : "pyramid_minor_speedup_announcement",
+                $"pyramid_speedup_{GodNames[god]}", default, default, 0, GiftAnswer.None));
+            _monuments.Help(isGreat ? wanted : 1);
+            return true;
         }
 
         /// <summary>Cells whose image or terrain changed.</summary>
@@ -454,6 +471,7 @@ namespace Pharaoh.Core.Simulation
                 case CrimeStep:  _crime.Break(); break;
             }
 
+            _monuments.ContinueHelp();
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
@@ -688,6 +706,7 @@ namespace Pharaoh.Core.Simulation
         private bool Changing(Func<bool> action)
         {
             bool isDone = action();
+            _monuments.ContinueHelp();
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (isDone) StatusChanged?.Invoke();
             return isDone;

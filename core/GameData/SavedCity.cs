@@ -68,7 +68,7 @@ namespace Pharaoh.Core.GameData
         private const int UsualDifficulty = 2;
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
-        private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81;
+        private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81, HelpChunk = 106;
         private const int Fertility = 135, Growth = 144, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
@@ -117,6 +117,12 @@ namespace Pharaoh.Core.GameData
         public Commerce Commerce { get; }
         /// <summary>The messages that came to the player.</summary>
         public MessageLog Messages => new(this);
+        /// <summary>For how many steps more a god helps to build the monuments.</summary>
+        internal int StepsOfHelp
+        {
+            get => BitConverter.ToInt32(File[HelpChunk]);
+            set => BitConverter.TryWriteBytes(File[HelpChunk], value);
+        }
         /// <summary>The luxuries made here and those of the cities we buy from.</summary>
         public int KindsOfLuxuries => Commerce.KindsOfLuxuries(Buildings().Any(b => b.Type == BuildingCatalog.Jeweler));
         public Family Family { get; }
@@ -889,12 +895,22 @@ namespace Pharaoh.Core.GameData
             }
         }
 
-        public void Save(string path)
+        public void Save(string path) => Write(Prepare(), path);
+
+        /// <summary>The file as it is now, apart from the city, so another thread can write it while the city goes on.</summary>
+        public SaveFile Snapshot() => Prepare().Copy();
+
+        private SaveFile Prepare()
         {
             CountPeopleOut();
             Map.CopyTo(File[Images], File[Edges], File[TerrainChunk], File[BridgePieces]);
+            return File;
+        }
+
+        public static void Write(SaveFile file, string path)
+        {
             using var stream = new MemoryStream();
-            File.Write(stream);
+            file.Write(stream);
             // Only once complete, so a failure does not ruin the previous file.
             System.IO.File.WriteAllBytes(path, stream.ToArray());
         }

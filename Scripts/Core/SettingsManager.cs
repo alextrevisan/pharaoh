@@ -1,5 +1,7 @@
+using System;
 using Godot;
 using System.Text.Json;
+using Pharaoh.Core.Simulation;
 
 namespace pharaoh.Scripts.Core;
 
@@ -36,6 +38,27 @@ public partial class SettingsManager : Node
     /// <summary>The short banners at the top of the city.</summary>
     public bool ShowsWarnings { get; set; } = true;
 
+    /// <summary>The messages that only say so at the top of the city, instead of opening.</summary>
+    public PopupKind OnlyAtTop { get; set; }
+
+    /// <summary>The cities have the names the Greeks gave them.</summary>
+    public bool UsesClassicalNames { get; set; }
+
+    /// <summary>The city is saved twice a year, always in the same file.</summary>
+    public bool Autosaves { get; set; } = true;
+
+    /// <summary>See <see cref="CityLife.GodsMayBuild"/>.</summary>
+    public bool GodsMayBuild { get; set; }
+
+    private MouseHelp _mouseHelp = MouseHelp.Full;
+
+    /// <summary>What tells something when the mouse rests over it.</summary>
+    public MouseHelp MouseHelp
+    {
+        get => _mouseHelp;
+        set => _mouseHelp = Enum.IsDefined(value) ? value : MouseHelp.Full;
+    }
+
     public SoundSettings Sound { get; private set; } = new();
 
     private int _gameSpeed = Core.GameSpeed.Default;
@@ -62,6 +85,7 @@ public partial class SettingsManager : Node
     {
         Instance = this;
         LoadSettings();
+        Tooltips.Watch(GetTree());
         // The interface does not shrink with the window; this is the size of the original screens.
         GetWindow().MinSize = new Vector2I(640, 480);
         GameIcon.Show();
@@ -73,6 +97,7 @@ public partial class SettingsManager : Node
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWaterCarriers = ForcedWaterCarriers, ShowsWarnings = ShowsWarnings,
+            OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
         };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
@@ -100,6 +125,11 @@ public partial class SettingsManager : Node
                 ScrollSpeed = data.ScrollSpeed;
                 ForcedWaterCarriers = data.ForcedWaterCarriers;
                 ShowsWarnings = data.ShowsWarnings;
+                OnlyAtTop = data.OnlyAtTop;
+                UsesClassicalNames = data.UsesClassicalNames;
+                Autosaves = data.Autosaves;
+                GodsMayBuild = data.GodsMayBuild;
+                MouseHelp = data.MouseHelp;
             }
         }
         catch
@@ -119,5 +149,10 @@ public partial class SettingsManager : Node
         public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
         public bool ForcedWaterCarriers { get; set; }
         public bool ShowsWarnings { get; set; } = true;
+        public PopupKind OnlyAtTop { get; set; }
+        public bool UsesClassicalNames { get; set; }
+        public bool Autosaves { get; set; } = true;
+        public bool GodsMayBuild { get; set; }
+        public MouseHelp MouseHelp { get; set; } = MouseHelp.Full;
     }
 }

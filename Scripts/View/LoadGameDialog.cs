@@ -5,15 +5,25 @@ using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
-/// <summary>Lists the saved games of the family open in FamilyHome.</summary>
+/// <summary>Lists the saved games of the family open in FamilyHome, to load one or only to delete them.</summary>
 public partial class LoadGameDialog : Control
 {
 	public event Action Closed;
+
+	private bool _isToDelete;
 
 	private string[] _saves;
 	private TextList _list;
 	private Button   _proceed;
 	private Button   _delete;
+
+	/// <summary>Opens the list to delete games.</summary>
+	public static void OpenToDelete(Node parent)
+	{
+		var dialog = GD.Load<PackedScene>("res://Ui/load_game_dialog.tscn").Instantiate<LoadGameDialog>();
+		dialog._isToDelete = true;
+		parent.AddChild(dialog);
+	}
 
 	public override void _Ready()
 	{
@@ -22,11 +32,12 @@ public partial class LoadGameDialog : Control
 		_delete  = GetNode<Button>("%Delete");
 
 		var title  = GetNode<Label>("%Title");
-		title.Text = GameText.Get(43, 1, "Loading saved game");
+		title.Text = _isToDelete ? GameText.Get(43, 6, "Delete a file") : GameText.Get(43, 1, "Loading saved game");
+		_delete.Visible = !_isToDelete;
 
 		_list.ItemSelected  += _ => UpdateButtons();
-		_list.ItemActivated += _ => Load();
-		_proceed.Pressed    += Load;
+		_list.ItemActivated += _ => Proceed();
+		_proceed.Pressed    += Proceed;
 		_delete.Pressed     += ConfirmDelete;
 		GetNode<Button>("%Cancel").Pressed += Close;
 
@@ -50,7 +61,18 @@ public partial class LoadGameDialog : Control
 		UpdateButtons();
 	}
 
-	private void UpdateButtons() => (_proceed.Disabled, _delete.Disabled) = (Selected == null, Selected == null || !SaveManager.MayDeleteSave(Selected));
+	private void UpdateButtons()
+	{
+		_delete.Disabled  = Selected == null || !SaveManager.MayDeleteSave(Selected);
+		_proceed.Disabled = _isToDelete ? _delete.Disabled : Selected == null;
+	}
+
+	private void Proceed()
+	{
+		if (_proceed.Disabled) return;
+		if (_isToDelete) ConfirmDelete();
+		else Load();
+	}
 
 	private void Load()
 	{

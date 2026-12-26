@@ -10,7 +10,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>The map of the kingdom, with the cities to trade with. Time stops until it closes.</summary>
 public partial class KingdomMap : Control
 {
-	private const int Texts = 47, Questions = 5, CityNames = 195, Regions = 196, NewRoute = 142, Money = 8;
+	private const int Texts = 47, Questions = 5, Regions = 196, NewRoute = 142, Money = 8;
 	private const int OnTheRight = 2; // side of the name of a city
 	private const float ScrollSpeed = 600, EdgeWidth = 3, PointGap = 8, NameGap = 3;
 	private const int FirstQuotaMark = 2032, SmallQuota = 15, MediumQuota = 25;
@@ -181,6 +181,6 @@ public partial class KingdomMap : Control
 		QueueFree();
 	}
 
-	private static string NameOf(TradeCity city) => GameText.Get(CityNames, city.Name, string.Empty);
+	private static string NameOf(TradeCity city) => CityNames.Of(city.Name);
 	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

@@ -235,16 +235,16 @@ public partial class CityInterface : Control
 		SetUpMenu("%File", 1, "File", 51, "Load, save, new game and exit",
 			(1, "New game", () => NewGame?.Invoke()), (2, "Replay mission", () => Replay?.Invoke()),
 			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", () => Open("save_game_dialog")),
-			(6, "Delete game", NotAvailable), (5, "Exit game", AskToQuit));
+			(6, "Delete game", () => LoadGameDialog.OpenToDelete(_dialogs)), (5, "Exit game", AskToQuit));
 		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
-			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", NotAvailable), (7, "Cities - Egyptian", NotAvailable),
-			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable),
+			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", () => Open("popup_messages")), (7, "Cities - Egyptian", ToggleNames),
+			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", ToggleAutosave), (4, "Pyramid Speedup - OFF", ToggleHelpOfGods),
 			(NoText, "Game settings", () => Open("game_settings")));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
-			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", ToggleWarnings),
+			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", ChangeMouseHelp), (6, "Warnings - ON", ToggleWarnings),
 			(7, "About", () => OpenHelp(HelpTopics.About)));
-		ShowWarnings();
+		ShowChoices();
 		string[] overseers =
 		[
 			"Overseer of the Workers", "Overseer of the Military", "Political Overseer", "Ratings Overseer",
@@ -258,20 +258,36 @@ public partial class CityInterface : Control
 
 	private void OpenHelp(int topic) => MessageWindow.Open(_dialogs, topic);
 
-	private const int WarningsItem = 2, WarningsOff = 5; // in the help menu and in its texts
+	private void ToggleNames()      => Choose(settings => settings.UsesClassicalNames = !settings.UsesClassicalNames);
+	private void ToggleAutosave()   => Choose(settings => settings.Autosaves = !settings.Autosaves);
+	private void ToggleHelpOfGods() => Choose(settings => settings.GodsMayBuild = !settings.GodsMayBuild);
+	private void ToggleWarnings()   => Choose(settings => settings.ShowsWarnings = !settings.ShowsWarnings);
+	private void ChangeMouseHelp()  => Choose(settings => settings.MouseHelp = settings.MouseHelp == MouseHelp.Full ? MouseHelp.Off : settings.MouseHelp + 1);
 
-	private void ToggleWarnings()
+	private void Choose(Action<SettingsManager> change)
 	{
-		var settings = SettingsManager.Instance;
-		settings.ShowsWarnings = !settings.ShowsWarnings;
-		settings.SaveSettings();
-		ShowWarnings();
+		change(SettingsManager.Instance);
+		SettingsManager.Instance.SaveSettings();
+		ShowChoices();
 	}
 
-	private void ShowWarnings()
+	/// <summary>The items of the menus that change something say how it is now.</summary>
+	private void ShowChoices()
 	{
-		bool isOn = SettingsManager.Instance.ShowsWarnings;
-		GetNode<PopupMenu>("%Help").SetItemText(WarningsItem, GameText.Get(3, isOn ? WarningsOff + 1 : WarningsOff, isOn ? "Warnings - ON" : "Warnings - OFF"));
+		var settings = SettingsManager.Instance;
+		Show("%Options", 4, 2, settings.UsesClassicalNames ? (8, "Cities - Classical") : (7, "Cities - Egyptian"));
+		Show("%Options", 6, 2, settings.Autosaves ? (9, "Autosave - ON") : (10, "Autosave - OFF"));
+		Show("%Options", 7, 2, settings.GodsMayBuild ? (5, "Pyramid Speedup - ON") : (4, "Pyramid Speedup - OFF"));
+		Show("%Help", 1, 3, settings.MouseHelp switch
+		{
+			MouseHelp.Off  => (2, "Mouse help - OFF"),
+			MouseHelp.Some => (3, "Mouse help - SOME"),
+			_              => (4, "Mouse help - FULL"),
+		});
+		Show("%Help", 2, 3, settings.ShowsWarnings ? (6, "Warnings - ON") : (5, "Warnings - OFF"));
+
+		void Show(string menu, int item, int section, (int Line, string Fallback) text) =>
+			GetNode<PopupMenu>(menu).SetItemText(item, GameText.Get(section, text.Line, text.Fallback));
 	}
 
 	private void SetUpMenu(string path, int section, string title, int tip, string tipFallback,
@@ -389,6 +405,7 @@ public partial class CityInterface : Control
 			_                 => 328,
 		};
 		var kept = Keep(_city.Messages.Add(message, type, at));
+		if (IsOnlyAtTop(Banner.For(message))) return;
 		string date = DateOf(city), place = GameText.Get(28, type, string.Empty);
 		if (disaster is Disaster.Fire or Disaster.Collapse)
 		{
@@ -410,6 +427,7 @@ public partial class CityInterface : Control
 	{
 		string date = DateOf(_city);
 		var kept = Keep(_city.Messages.Add(news, EventTexts.Phrases));
+		if (news.Answers == GiftAnswer.None && IsOnlyAtTop(Banner.For(news))) return;
 		_news.Enqueue(() =>
 		{
 			MarkRead(kept);
@@ -425,6 +443,7 @@ public partial class CityInterface : Control
 	{
 		string date = DateOf(_city);
 		var kept = Keep(_city.Messages.Add(message, place: at));
+		if (IsOnlyAtTop(Banner.For(message))) return;
 		_news.Enqueue(() =>
 		{
 			MarkRead(kept);
@@ -512,8 +531,25 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>Tells that a request can be answered now.</summary>
-	public void TellReady(ScenarioEvent request) => Warn(
-		$"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)} {GameText.Get(52, request.Item == EventItems.Deben ? 44 : 43, string.Empty)}");
+	public void TellReady(ScenarioEvent request)
+	{
+		if (request.Item == EventItems.Deben)
+		{
+			Announce(Banner.EnoughDeben);
+			return;
+		}
+		bool isOnlyAtTop = SettingsManager.Instance.OnlyAtTop.HasFlag(PopupKind.Compliance);
+		Announce(Banner.EnoughGoods);
+		if (isOnlyAtTop) _life.Answer(request);
+	}
+
+	/// <summary>Whether the player has it said at the top of the city only, which this does.</summary>
+	private bool IsOnlyAtTop(Banner? banner)
+	{
+		if (banner is not { } known || !SettingsManager.Instance.OnlyAtTop.HasFlag(known.Kind)) return false;
+		Warn(GameText.Get(19, known.Line, string.Empty));
+		return true;
+	}
 
 	private static string DateOf(SavedCity city) => $"{GameText.Get(25, city.CurrentMonth, string.Empty)}  {ScenarioText.Year(city.CurrentYear)}";
 

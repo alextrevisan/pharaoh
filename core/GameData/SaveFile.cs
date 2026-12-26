@@ -132,6 +132,14 @@ namespace Pharaoh.Core.GameData
             return save;
         }
 
+        /// <summary>Another file with the same contents.</summary>
+        public SaveFile Copy()
+        {
+            var copy = new SaveFile([.. _start]);
+            for (int i = 0; i < TableLength; i++) copy._chunks[i] = _chunks[i] is { } chunk ? [.. chunk] : null!;
+            return copy;
+        }
+
         public void Write(Stream stream)
         {
             stream.Write(_start);

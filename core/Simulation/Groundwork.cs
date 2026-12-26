@@ -12,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     internal class Groundwork(CityScene scene, Pyramid plan, IReadOnlyList<Building> parts)
     {
         private const byte AllCells = 15;
-        private const int FarAway = 1000;
+        private const int FarAway = 1000, CellsOfPart = 4;
 
         private (int X, int Y) North => (parts[0].X - plan.Handle.X, parts[0].Y - plan.Handle.Y);
 
@@ -33,6 +33,12 @@ namespace Pharaoh.Core.Simulation
                 .Where((_, cell) => part.Stage != (byte)stage || (part.ReadyCells & 1 << cell) == 0));
             return cells.MinBy(at => Score(at, stage));
         }
+
+        /// <summary>Cells to work on, or parts when they are paved whole, until the tomb can be roofed.</summary>
+        public int PlacesLeft => parts.Sum(part => Enumerable.Range((int)GroundStage.Cleared, GroundStage.Tomb - GroundStage.Cleared).Sum(stage =>
+            stage < part.Stage ? 0
+            : stage > part.Stage ? stage == (int)GroundStage.Paved ? 1 : CellsOfPart
+            : part.ReadyCells == AllCells ? 0 : stage == (int)GroundStage.Paved ? 1 : CellsOfPart - System.Numerics.BitOperations.PopCount(part.ReadyCells)));
 
         /// <summary>How many more peasants would find something to do.</summary>
         public int PartsToWorkOn => parts.All(part => NextOf(part) == GroundStage.Tomb) ? 1 : parts.Count(part => NextOf(part) < GroundStage.Tomb);

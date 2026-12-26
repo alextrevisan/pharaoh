@@ -24,6 +24,8 @@ public partial class CityHover : Control
 
 	private const int TipWidth = 240;
 
+	public override void _Ready() => AddToGroup(Tooltips.Essential);
+
 	// The one of the palace comes from the scene. This only says that there is one.
 	public override string _GetTooltip(Vector2 atPosition) => TipAt(atPosition) is { } tip ? TextOf(tip)
 		: IsPalace(atPosition) ? GameText.Get(Tips, Names[0], "Unemployment") : string.Empty;

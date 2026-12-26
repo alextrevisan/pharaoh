@@ -48,6 +48,9 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        /// <summary>Whether the god helps to build a monument instead of blessing the city, with a large blessing or a small one.</summary>
+        public Func<int, bool, bool> HelpsToBuild { get; set; } = (_, _) => false;
+
         /// <summary>A god did something, told by the message with this number.</summary>
         public event Action<int>? Acted;
 
@@ -146,6 +149,7 @@ namespace Pharaoh.Core.Simulation
             _city.SetDivine(isGood ? Divine.Kindness : Divine.Anger, god, 0);
             int step = deed is Deed.GreatBlessing or Deed.Wrath ? LargeStep : SmallStep;
             _city.SetDivine(Divine.Mood, god, _city.DivineOf(Divine.Mood, god) + (isGood ? -step : step));
+            if (isGood && HelpsToBuild(god, deed == Deed.GreatBlessing)) return;
             Acted?.Invoke(deed switch
             {
                 Deed.GreatBlessing => BlessGreatly(god),
