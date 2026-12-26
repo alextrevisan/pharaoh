@@ -11,8 +11,8 @@ action_mode = 0
 
 [node name="Name" type="Label" parent="."]
 layout_mode = 0
-offset_left = 4.0
-offset_right = 184.0
+offset_left = 6.0
+offset_right = 186.0
 offset_bottom = 20.0
 mouse_filter = 2
 text = "Building"

@@ -11,6 +11,7 @@ namespace pharaoh.Scripts.City;
 public partial class BuildMenu : VBoxContainer
 {
 	private const int Names = 28, MonumentNames = 198; // text sections
+	private const float Lowest = 460, RaiseOfOdd = 8;
 
 	/// <summary>One line: a plaque with the name and the price.</summary>
 	[Export] public PackedScene Item { get; set; }
@@ -30,9 +31,14 @@ public partial class BuildMenu : VBoxContainer
 			{
 				Clear();
 				foreach (int type in entry.Items) AddBuilding(type);
+				Settle();
 			});
+		Settle();
 		Visible = entries.Count > 0;
 	}
+
+	/// <summary>The last line is a little higher when their number is odd.</summary>
+	private void Settle() => OffsetBottom = Lowest - GetChildCount() % 2 * RaiseOfOdd;
 
 	public void Close()
 	{

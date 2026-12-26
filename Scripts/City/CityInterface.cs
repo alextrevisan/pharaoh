@@ -20,7 +20,7 @@ public partial class CityInterface : Control
 	private const int BarHeight = 30;
 
 	private const float WarningSeconds = 8;
-	private const float MenuGap = 6;
+	private const float MenuGap = 3;
 	private const float PausedHeight = 70;
 
 	public event Action NewGame;
