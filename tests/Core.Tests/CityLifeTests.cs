@@ -1273,6 +1273,24 @@ public class CityLifeTests
         }
     }
 
+    // The tiles are made when the map opens, from those that it has then and those that are foretold.
+    [Fact]
+    public void WhatIsCutHasAnImageReady()
+    {
+        var (city, life, _) = MarshVillage();
+        var ready  = CityLife.PlantImages.ToHashSet();
+        var random = new Random(1);
+        foreach (bool isGrown in new[] { true, false })
+            for (int land = 0; land <= 100; land++) Assert.Contains(Woods.ImageFor(city.Map, land, (random.Next(40), random.Next(40)), isGrown), ready);
+
+        city.SetGrowth(23, 24, 0);
+        var seen = new HashSet<GameImage>();
+        life.Changed += cells => seen.UnionWith(cells.Where(at => (city.Map.TerrainAt(at.X, at.Y) & Terrain.Marsh) != 0).Select(at => city.Map.ImageAt(at.X, at.Y)!.Value));
+        for (int i = 0; i < 3000 * SavedCity.StepsPerDay && city.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
+        Assert.NotEmpty(seen);
+        Assert.Subset(ready, seen);
+    }
+
     [Fact]
     public void ReedsGrowBack()
     {

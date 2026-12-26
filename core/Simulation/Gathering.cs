@@ -28,7 +28,11 @@ namespace Pharaoh.Core.Simulation
         private const int ExtraGrowth = 10; // from zero to less than this, at random
         private const int GrowthWithOsiris = 125; // percent, with an oracle
         // The same eight images, for low and for grown reeds. The shores of the marsh always look the same.
+        private const string Land = "Pharaoh_Terrain";
         private const int FirstLow = 720, FirstGrown = 800, Images = 8;
+
+        /// <summary>Every image that the reeds and the trees get when they are cut or grow back. A map may start with only some of them.</summary>
+        public static IEnumerable<GameImage> PlantImages => new[] { FirstLow, FirstGrown }.SelectMany(first => Enumerable.Range(first, Images)).Select(index => new GameImage(Land, index)).Concat(Woods.Images);
 
         private readonly SavedCity _city = scene.City;
         private readonly List<(int X, int Y)> _cells = (from y in Enumerable.Range(0, scene.Map.Size) from x in Enumerable.Range(0, scene.Map.Size)
@@ -59,7 +63,7 @@ namespace Pharaoh.Core.Simulation
         private GameImage? ImageFor((int X, int Y) at, GameImage? now, bool isGrown)
         {
             if (crop.Ground == Terrain.Tree) return Woods.ImageFor(scene.Map, _city.LandAt(at.X, at.Y), at, isGrown);
-            if (now is not { Archive: "Pharaoh_Terrain" } image
+            if (now is not { Archive: Land } image
                 || image.Index is not (>= FirstLow and < FirstLow + Images or >= FirstGrown and < FirstGrown + Images)) return null;
             return image with { Index = (scene.Map.RandomAt(at.X, at.Y) % Images) + (isGrown ? FirstGrown : FirstLow) };
         }

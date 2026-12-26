@@ -670,6 +670,8 @@ namespace Pharaoh.Core.Simulation
         public bool ShowsMonuments => _overlays.IsWholeCity;
         /// <summary>The images that the overlays put on the ground.</summary>
         public static IEnumerable<GameImage> OverlayImages => Overlays.Images;
+        /// <summary>The images that the reeds and the trees get when they are cut or grow back.</summary>
+        public static IEnumerable<GameImage> PlantImages => Gathering.PlantImages;
         /// <summary>Changes the overlay, and gives the cells that look different.</summary>
         public IReadOnlyCollection<(int X, int Y)> Choose(Overlay overlay) => _overlays.Choose(overlay);
         /// <summary>The cells that the overlay shows in another way since the last time.</summary>

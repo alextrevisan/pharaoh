@@ -11,6 +11,11 @@ namespace Pharaoh.Core.GameData
         private const int BestLand = 100, LandStep = 34; // percentage of fertility
         private const int KindsPerLand = 2, FirstDeep = 6, Deep = 2, Deepest = 3;
 
+        /// <summary>Of every kind, grown and cut.</summary>
+        public static IEnumerable<GameImage> Images =>
+            Enumerable.Range(FirstTree, (FirstDeep + Deepest - Deep + 1) * Looks).Concat(Enumerable.Range(FirstCut, (BestLand / LandStep + 1) * Looks))
+                .Select(index => new GameImage("Pharaoh_Terrain", index));
+
         public static GameImage ImageFor(CityMap map, int land, (int X, int Y) at, bool isGrown)
         {
             int look  = map.RandomAt(at.X, at.Y) % Looks;
