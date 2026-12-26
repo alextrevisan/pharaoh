@@ -66,6 +66,10 @@
 [ext_resource type="PackedScene" path="res://Ui/workers_report.tscn" id="workers"]
 [ext_resource type="PackedScene" path="res://Ui/political_report.tscn" id="political"]
 [ext_resource type="PackedScene" path="res://Ui/temples_report.tscn" id="temples"]
+[ext_resource type="PackedScene" path="res://Ui/health_report.tscn" id="health"]
+[ext_resource type="PackedScene" path="res://Ui/learning_report.tscn" id="learning"]
+[ext_resource type="PackedScene" path="res://Ui/diversions_report.tscn" id="diversions"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/291.png" id="hall"]
 [ext_resource type="PackedScene" path="res://Ui/monuments_report.tscn" id="monuments"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
@@ -82,7 +86,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), null, null, null, null, ExtResource("temples"), ExtResource("treasury"), null, ExtResource("monuments")])
+Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), null, ExtResource("health"), ExtResource("learning"), ExtResource("diversions"), ExtResource("temples"), ExtResource("treasury"), null, ExtResource("monuments")])
 
 [node name="Screen" type="Control" parent="."]
 layout_mode = 1
@@ -98,6 +102,15 @@ offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="Hall" type="TextureRect" parent="Screen"]
+layout_mode = 0
+offset_left = -192.0
+offset_top = -144.0
+offset_right = 832.0
+offset_bottom = 624.0
+mouse_filter = 2
+texture = ExtResource("hall")
 
 [node name="Panel" type="Panel" parent="Screen"]
 layout_mode = 0

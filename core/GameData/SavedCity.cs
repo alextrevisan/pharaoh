@@ -164,7 +164,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>How healthy the city is, from 0 to 100, and where that is going. The latter may go beyond 100.</summary>
         public int Health           { get => Get(CityData, HealthAt);     internal set => Set(CityData, HealthAt, value); }
         internal int HealthDeserved { get => Get(CityData, HealthAt - 4); set => Set(CityData, HealthAt - 4, value); }
-        /// <summary>Times that malaria and plague broke out.</summary>
+        /// <summary>Houses that got malaria this month, and times that the plague broke out.</summary>
         internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
         internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
 

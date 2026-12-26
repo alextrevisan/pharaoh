@@ -136,7 +136,7 @@ public class HealthTests
         Assert.Equal([0, 0, 5, 5, 5, 5], houses.Select(house => house.Population));
         _life.Health.TurnMonth();
         Assert.Equal([0, 0, 0, 5, 5, 5], houses.Select(house => house.Population));
-        Assert.Equal(1, _city.Malarias);
+        Assert.Equal(0, _city.Malarias); // none broke out this month, it only spread
     }
 
     [Fact]

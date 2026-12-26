@@ -11,7 +11,8 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Evolution(CityScene scene, HouseGrowth growth)
     {
-        private const int LastLevel = 19, DaysOfGrace = 2;
+        public const int LastLevel = 19;
+        private const int DaysOfGrace = 2;
 
         /// <summary>Lines of the section of texts about houses, for what keeps one from evolving.</summary>
         private enum Reason

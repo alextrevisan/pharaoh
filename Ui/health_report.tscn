@@ -1,0 +1,239 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/HealthReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="HealthReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Height = 352
+
+[node name="Health" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 43.0
+offset_right = 540.0
+offset_bottom = 83.0
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 2
+text = "City health is average."
+
+[node name="WorkingHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 91.0
+offset_right = 280.0
+offset_bottom = 111.0
+theme_type_variation = &"DarkLabel"
+text = "Working"
+
+[node name="PeopleHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_top = 91.0
+offset_right = 440.0
+offset_bottom = 111.0
+theme_type_variation = &"DarkLabel"
+text = "Care for"
+
+[node name="CoverageHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 478.0
+offset_top = 91.0
+offset_right = 628.0
+offset_bottom = 111.0
+theme_type_variation = &"DarkLabel"
+text = "City coverage"
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 108.0
+offset_right = 608.0
+offset_bottom = 172.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Rows" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 108.0
+offset_right = 640.0
+offset_bottom = 172.0
+mouse_filter = 2
+
+[node name="Physicians" type="Control" parent="Rows"]
+layout_mode = 0
+offset_top = 4.0
+offset_right = 640.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Physicians"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = -3.0
+offset_right = 180.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "Physicians"
+
+[node name="Working" type="Label" parent="Rows/Physicians"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = -3.0
+offset_right = 250.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "0"
+
+[node name="People" type="Label" parent="Rows/Physicians"]
+layout_mode = 0
+offset_left = 280.0
+offset_top = -3.0
+offset_right = 450.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "0 people"
+
+[node name="Coverage" type="Label" parent="Rows/Physicians"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = -3.0
+offset_right = 620.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "None"
+
+[node name="Dentists" type="Control" parent="Rows"]
+layout_mode = 0
+offset_top = 24.0
+offset_right = 640.0
+offset_bottom = 44.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Dentists"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = -3.0
+offset_right = 180.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "Dentists"
+
+[node name="Working" type="Label" parent="Rows/Dentists"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = -3.0
+offset_right = 250.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "0"
+
+[node name="People" type="Label" parent="Rows/Dentists"]
+layout_mode = 0
+offset_left = 280.0
+offset_top = -3.0
+offset_right = 450.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "0 people"
+
+[node name="Coverage" type="Label" parent="Rows/Dentists"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = -3.0
+offset_right = 620.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "None"
+
+[node name="Mortuaries" type="Control" parent="Rows"]
+layout_mode = 0
+offset_top = 44.0
+offset_right = 640.0
+offset_bottom = 64.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Mortuaries"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = -3.0
+offset_right = 180.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "Mortuaries"
+
+[node name="Working" type="Label" parent="Rows/Mortuaries"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = -3.0
+offset_right = 250.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "0"
+
+[node name="People" type="Label" parent="Rows/Mortuaries"]
+layout_mode = 0
+offset_left = 280.0
+offset_top = -3.0
+offset_right = 450.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "0 people"
+
+[node name="Coverage" type="Label" parent="Rows/Mortuaries"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = -3.0
+offset_right = 620.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "None"
+
+[node name="Malaria" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 191.0
+offset_right = 600.0
+offset_bottom = 231.0
+theme_type_variation = &"DarkLabel"
+text = "0 Apothecaries currently work to protect the city from malaria."
+
+[node name="Foods" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 247.0
+offset_right = 540.0
+offset_bottom = 267.0
+theme_type_variation = &"DarkLabel"
+text = "1 varieties of food in your city."
+
+[node name="Advice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 272.0
+offset_right = 540.0
+offset_bottom = 328.0
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 2
+text = "Advice"
+

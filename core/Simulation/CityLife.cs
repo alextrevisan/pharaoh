@@ -99,6 +99,12 @@ namespace Pharaoh.Core.Simulation
         internal Crime Crime => _crime;
         public Festivals Festivals { get; }
 
+        public HealthStanding PublicHealth => PublicServices.Health(_city, _scene.Models, _ratings);
+        /// <summary>The schools and the libraries, and the line of the section of texts about learning with the advice.</summary>
+        public (IReadOnlyList<ServiceStanding> Services, int Advice) Learning => PublicServices.Learning(_city, _scene.Models, _ratings);
+        /// <summary>Jugglers, musicians, dancers, senet players and zoos, and the line of the section of texts about diversions with the advice.</summary>
+        public (IReadOnlyList<ServiceStanding> Services, int Advice) Diversions => PublicServices.Diversions(_city, _scene.Models);
+
         /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
         public IReadOnlyList<GodStanding> Worship => Simulation.Worship.Of(_city);
         /// <summary>Line of the section of texts about temples with what the priests advise.</summary>

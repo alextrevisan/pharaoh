@@ -11,6 +11,9 @@ namespace pharaoh.Scripts.City;
 /// <summary>What an overseer shows about the city.</summary>
 public abstract partial class OverseerReport : Control
 {
+	/// <summary>Of the panel behind the report. The hall of the palace is seen under those that need less.</summary>
+	[Export] public int Height { get; set; } = 432;
+
 	public abstract void Show(SavedCity city, CityLife life);
 }
 
@@ -18,11 +21,12 @@ public abstract partial class OverseerReport : Control
 public partial class Overseers : Control
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
-	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Temples = 9, Treasury = 10, Monuments = 12;
+	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Health = 6, Learning = 7, Diversions = 8, Temples = 9, Treasury = 10, Monuments = 12;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
 	private const int Menu = 4, Tips = 68, Politics = 52; // text sections
 	private const int PoliticalFor = 81;
+	private const int HelpFromBottom = 39;
 
 	/// <summary>Another tab was chosen.</summary>
 	public event Action<int> Changed;
@@ -44,7 +48,7 @@ public partial class Overseers : Control
 	/// <summary>The player wants to know more about this overseer.</summary>
 	public event Action<int> HelpAsked;
 
-	public static bool IsReady(int overseer) => overseer is Workers or Military or Political or Ratings or Commerce or Temples or Treasury or Monuments;
+	public static bool IsReady(int overseer) => overseer is Workers or Military or Political or Ratings or Commerce or Health or Learning or Diversions or Temples or Treasury or Monuments;
 
 	/// <summary>The missions that ask for no rating do not have its overseer, and trade may come with a lesson.</summary>
 	public static bool IsIn(int overseer, SavedCity city) => overseer == Commerce ? city.Permissions.CanTrade : overseer != Ratings
@@ -79,6 +83,10 @@ public partial class Overseers : Control
 		foreach (var old in place.GetChildren()) old.QueueFree();
 		var report = Reports[overseer].Instantiate<OverseerReport>();
 		place.AddChild(report);
+		var panel = GetNode<Control>("Screen/Panel");
+		var help  = GetNode<Control>("%Help");
+		panel.Size    = new Vector2(panel.Size.X, report.Height);
+		help.Position = new Vector2(help.Position.X, report.Height - HelpFromBottom);
 		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		if (report is TemplesReport temples) temples.Paid += () => Paid?.Invoke();
 		if (report is PoliticalReport political) political.Paid += () => Paid?.Invoke();

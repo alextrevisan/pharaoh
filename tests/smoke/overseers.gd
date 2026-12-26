@@ -52,7 +52,7 @@ func run() -> void:
 	check("the rate goes up", find.call("Expected").text.begins_with("10%"))
 	for i in 12: find.call("Lower").pressed.emit()
 	check("but not below zero", find.call("Expected").text.begins_with("0%"))
-	check("overseers with no report have no tab", window.get_node("%Tabs/Learning").disabled)
+	check("overseers with no report have no tab", window.get_node("%Tabs/Chief").disabled)
 
 	window.get_node("%Tabs/Workers").pressed.emit()
 	await settle()
@@ -96,6 +96,19 @@ func run() -> void:
 	donation.get_node("%Give").pressed.emit()
 	await settle()
 	check("the donation closes the dialog", political.get_child(-1) != donation)
+
+	window.get_node("%Tabs/Health").pressed.emit()
+	await settle()
+	var health: Control = window.get_node("%Report").get_child(-1)
+	check("a village has no problems with health yet", health.get_node("%Health").text.begins_with("Your small settlement"))
+	check("nobody takes care of it", health.get_node("%Rows").get_child(0).get_node("Working").text == "0" and health.get_node("%Rows").get_child(0).get_node("Coverage").text == "None")
+	check("the hall is seen under a short report", window.get_node("Screen/Panel").size.y == 352)
+	window.get_node("%Tabs/Learning").pressed.emit()
+	await settle()
+	check("the schools and the library", window.get_node("%Report").get_child(-1).get_node("%Rows").get_child(1).get_node("Name").text == "Library")
+	window.get_node("%Tabs/Diversions").pressed.emit()
+	await settle()
+	check("five kinds of diversions", window.get_node("%Report").get_child(-1).get_node("%Rows").get_child(4).get_node("Name").text == "Zoos")
 
 	window.get_node("%Tabs/Temples").pressed.emit()
 	await settle()

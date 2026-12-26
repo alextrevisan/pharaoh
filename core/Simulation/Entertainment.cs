@@ -146,13 +146,20 @@ namespace Pharaoh.Core.Simulation
         private static void CountShows(Building stage) =>
             stage.Shows = (byte)((stage.DaysOfJugglers > 0 ? 1 : 0) + (stage.DaysOfMusic > 0 ? 1 : 0) + (stage.DaysOfDance > 0 ? 1 : 0));
 
+        /// <summary>How many people each place where a performer is seen is enough for.</summary>
+        public static int PeoplePerPlace(int performer) => Places[performer].People;
+
+        /// <summary>The performer is seen in this building, and it is not just another stage of a venue.</summary>
+        public static bool IsPlaceOf(Building building, int performer) =>
+            Places[performer].Buildings.Contains(building.Type) && (building.IsFirstStage || !Venues.Has(building.Type));
+
+        public static int OpenPlaces(SavedCity city, int performer) => city.Buildings().Count(b => IsPlaceOf(b, performer) && b.Workers > 0);
+
         /// <summary>The percentage of the people that the places where a performer is seen are enough for.</summary>
         public static int CoverageOf(SavedCity city, int performer)
         {
             if (city.Population <= 0) return 0;
-            var (people, buildings) = Places[performer];
-            int open = city.Buildings().Count(b => buildings.Contains(b.Type) && b.Workers > 0 && (b.IsFirstStage || !Venues.Has(b.Type)));
-            return (int)Math.Min(Most, open * people * 100L / city.Population);
+            return (int)Math.Min(Most, OpenPlaces(city, performer) * PeoplePerPlace(performer) * 100L / city.Population);
         }
 
         /// <summary>A day less of each show, and what the houses think of the entertainment they get.</summary>

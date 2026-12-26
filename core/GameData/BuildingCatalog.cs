@@ -54,7 +54,7 @@ namespace Pharaoh.Core.GameData
         public const int FirstPalace = 187, LastPalace = 189;
         public const int CattleRanch = 194;
         public const int FirstMansion = 77, LastMansion = 79;
-        public const int SenetHouse = 32, Pavilion = 33, DanceSchool = 35, Mortuary = 47, Dentist = 49, Library = 53;
+        public const int SenetHouse = 32, Pavilion = 33, DanceSchool = 35, Mortuary = 47, Dentist = 49, Library = 53, Zoo = 226;
 
         /// <summary>A part of a pyramid or a mastaba, the way into its site, or a piece of its causeway.</summary>
         public static bool IsOfMonument(int type) => type is Monument or MonumentEntry || Causeway.Has(type);

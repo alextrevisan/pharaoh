@@ -13,7 +13,8 @@ namespace Pharaoh.Core.Simulation
         private const int Most = 100;
         private const int LateProgress = 2, KingdomOfOpenPlay = 50;
         private const int MonthsPerProsperity = 3;
-        private const int PupilsPerSchool = 300, ReadersPerLibrary = 800, OldestPupil = 13;
+        public const int PupilsPerSchool = 300, ReadersPerLibrary = 800;
+        private const int OldestPupil = 13;
         private const int LastShantyLevel = 3, FirstManorLevel = 14;
         private const int MostShanties = 95, ManyManors = 10;
 
@@ -29,11 +30,11 @@ namespace Pharaoh.Core.Simulation
             new(city => city.Shows(Entertainment.Player), Most, 50, 55, 65, 75, 85, 95, 100),
             new(_ => 0, Most, 70, 75, 80, 85, 90, 95, 100),   // zoo
             new(city => city.Worship(), Most, 0, 10, 25, 40, 60, 85, 100),
-            new(city => city.Schools(), Most, 40, 45, 50, 60, 75, 85, 100),
-            new(city => city.Libraries(), Most, 60, 65, 70, 75, 80, 90, 100),
-            new(city => city.Visited(house => house.Dentist > 0), 90, 15, 20, 25, 35, 50, 65, 100),
-            new(city => city.Visited(house => house.Physician > 0), 90, 20, 25, 30, 40, 55, 70, 100),
-            new(city => city.Visited(house => house.Mortuary > 0), Most, 35, 45, 55, 70, 85, 100, 100),
+            new(city => city.Schools, Most, 40, 45, 50, 60, 75, 85, 100),
+            new(city => city.Libraries, Most, 60, 65, 70, 75, 80, 90, 100),
+            new(city => city.Dentists, 90, 15, 20, 25, 35, 50, 65, 100),
+            new(city => city.Physicians, 90, 20, 25, 30, 40, 55, 70, 100),
+            new(city => city.Mortuaries, Most, 35, 45, 55, 70, 85, 100, 100),
         ];
 
         private readonly SavedCity _city = scene.City;
@@ -140,13 +141,20 @@ namespace Pharaoh.Core.Simulation
 
         private int Shows(int performer) => Entertainment.CoverageOf(_city, performer);
 
-        private int Libraries() => ShareOfPeople((long)ReadersPerLibrary * _city.Buildings().Count(b => b.Type == BuildingCatalog.Library && b.Workers > 0));
+        public int Libraries => ShareOfPeople((long)ReadersPerLibrary * _city.Buildings().Count(b => b.Type == BuildingCatalog.Library && b.Workers > 0));
 
-        private int Schools()
+        public int Schools
         {
-            int children = _city.PeopleAged(0, OldestPupil), places = PupilsPerSchool * _city.Buildings().Count(b => b.Type == BuildingCatalog.ScribalSchool && b.Workers > 0);
-            return children == 0 ? 0 : Math.Min(Most, places * Most / children);
+            get
+            {
+                int children = _city.PeopleAged(0, OldestPupil), places = PupilsPerSchool * _city.Buildings().Count(b => b.Type == BuildingCatalog.ScribalSchool && b.Workers > 0);
+                return children == 0 ? 0 : Math.Min(Most, places * Most / children);
+            }
         }
+
+        public int Dentists   => Visited(house => house.Dentist > 0);
+        public int Physicians => Visited(house => house.Physician > 0);
+        public int Mortuaries => Visited(house => house.Mortuary > 0);
 
         private int Visited(Func<Building, bool> isVisited) =>
             ShareOfPeople(_city.Buildings().Where(b => b.IsHouse && isVisited(b)).Sum(b => b.Population));

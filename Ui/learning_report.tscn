@@ -1,0 +1,163 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/LearningReport.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="LearningReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Height = 256
+
+[node name="WorkingHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 83.0
+offset_right = 280.0
+offset_bottom = 103.0
+theme_type_variation = &"DarkLabel"
+text = "Working"
+
+[node name="PeopleHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_top = 83.0
+offset_right = 440.0
+offset_bottom = 103.0
+theme_type_variation = &"DarkLabel"
+text = "Can educate"
+
+[node name="CoverageHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 478.0
+offset_top = 83.0
+offset_right = 628.0
+offset_bottom = 103.0
+theme_type_variation = &"DarkLabel"
+text = "City coverage"
+
+[node name="Inset" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 100.0
+offset_right = 608.0
+offset_bottom = 148.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Rows" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 100.0
+offset_right = 640.0
+offset_bottom = 148.0
+mouse_filter = 2
+
+[node name="Schools" type="Control" parent="Rows"]
+layout_mode = 0
+offset_top = 5.0
+offset_right = 640.0
+offset_bottom = 25.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Schools"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = -3.0
+offset_right = 180.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "Schools"
+
+[node name="Working" type="Label" parent="Rows/Schools"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = -3.0
+offset_right = 250.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "0"
+
+[node name="People" type="Label" parent="Rows/Schools"]
+layout_mode = 0
+offset_left = 280.0
+offset_top = -3.0
+offset_right = 450.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "0 people"
+
+[node name="Coverage" type="Label" parent="Rows/Schools"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = -3.0
+offset_right = 620.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "None"
+
+[node name="Libraries" type="Control" parent="Rows"]
+layout_mode = 0
+offset_top = 25.0
+offset_right = 640.0
+offset_bottom = 45.0
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Libraries"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = -3.0
+offset_right = 180.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "Libraries"
+
+[node name="Working" type="Label" parent="Rows/Libraries"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = -3.0
+offset_right = 250.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "0"
+
+[node name="People" type="Label" parent="Rows/Libraries"]
+layout_mode = 0
+offset_left = 280.0
+offset_top = -3.0
+offset_right = 450.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+text = "0 people"
+
+[node name="Coverage" type="Label" parent="Rows/Libraries"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = -3.0
+offset_right = 620.0
+offset_bottom = 17.0
+theme_type_variation = &"WhiteLabel"
+horizontal_alignment = 1
+text = "None"
+
+[node name="Advice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 60.0
+offset_top = 177.0
+offset_right = 540.0
+offset_bottom = 233.0
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 2
+text = "Advice"
+

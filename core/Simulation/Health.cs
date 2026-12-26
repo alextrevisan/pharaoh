@@ -46,6 +46,7 @@ namespace Pharaoh.Core.Simulation
 
         public void TurnMonth()
         {
+            _city.Malarias = 0;
             bool isSafe = _city.File.Mission is >= 0 and < MissionsWithoutSickness;
             if (isSafe) _city.Health = _city.HealthDeserved = HealthOfThose;
             else
