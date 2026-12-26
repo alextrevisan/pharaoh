@@ -682,12 +682,35 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The cells that a building would change if it were built there.</summary>
         public IReadOnlyList<ReachedCell> ReachOf(BuildTool tool, int x, int y) => Reach.Of(_scene, tool, x, y);
 
-        /// <summary>The roads where those who leave a building would pass if it were built there.</summary>
-        public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) => (_rounds ??= new Rounds(_city, _scene.Models)).Of(tool, x, y, ForcesWalkers);
+        /// <summary>
+        /// The roads where those who leave a building would pass if it were built there, together with those that the overlay
+        /// already shows if they do the same.
+        /// </summary>
+        public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) =>
+            tool.Kind is not { } kind || Rounds.WalkerFrom(kind.Type) == null ? RoundsOnOverlay()
+            : _overlays.IsAboutWalkersOf(kind.Type) ? Rounds.Together(RoundsOnOverlay().Concat(Walked.Of(tool, x, y, ForcesWalkers)))
+            : Walked.Of(tool, x, y, ForcesWalkers);
+
         /// <summary>The same for the building that is in a cell.</summary>
-        public IReadOnlyList<PatrolledCell> RoundsOf(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is not 0 and var id
-            ? (_rounds ??= new Rounds(_city, _scene.Models)).Of(_city.Building(id), ForcesWalkers) : [];
+        public IReadOnlyList<PatrolledCell> RoundsOf(int x, int y) =>
+            _map.Contains(x, y) && _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id) is var building
+            && Rounds.WalkerFrom(building.Type) != null && !_overlays.IsAboutWalkersOf(building.Type) ? Walked.Of(building, ForcesWalkers) : RoundsOnOverlay();
+
+        /// <summary>The same for all the buildings that the overlay is about.</summary>
+        public IReadOnlyList<PatrolledCell> RoundsOnOverlay()
+        {
+            if (_onOverlay is var (overlay, isForced, cells) && (overlay, isForced) == (Overlay, ForcesWalkers)) return cells;
+            cells = Rounds.Together(_city.Buildings().Where(building => building.InUse && _overlays.IsAboutWalkersOf(building.Type)).SelectMany(building => Walked.Of(building, ForcesWalkers)));
+            _onOverlay = (Overlay, ForcesWalkers, cells);
+            return cells;
+        }
+
+        /// <summary>The roads or the buildings are others.</summary>
+        public void ForgetRounds() => _onOverlay = null;
+
+        private Rounds Walked => _rounds ??= new Rounds(_city, _scene.Models);
         private Rounds? _rounds;
+        private (Overlay, bool IsForced, IReadOnlyList<PatrolledCell>)? _onOverlay;
 
         /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>

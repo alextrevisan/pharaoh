@@ -105,6 +105,10 @@ namespace Pharaoh.Core.Simulation
             new[] { (Flat, 8), (Sand, 8), (Pleasant, Levels), (PleasantHouse, Levels), (Ground, 3), (HouseGround, 3) }
                 .SelectMany(each => Enumerable.Range(each.Item1, each.Item2)).Select(index => new GameImage(Land, index));
 
+        /// <summary>The overlay is about those who leave the buildings of this type to wander.</summary>
+        public bool IsAboutWalkersOf(int type) => Rounds.WalkerFrom(type) is { } walker
+            && Kept.TryGetValue(Current, out var kept) && kept.Contains(type) && Seen.TryGetValue(Current, out var seen) && seen.Contains(walker);
+
         /// <summary>Nothing is hidden, except perhaps the cliffs.</summary>
         public bool IsWholeCity => Current is Overlay.Normal or Overlay.HiddenCliffs;
 

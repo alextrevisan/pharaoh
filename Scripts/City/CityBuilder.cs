@@ -20,8 +20,13 @@ public partial class CityBuilder : Node2D
 	[Export] public Color Pleasant { get; set; } = new(0.2f, 0.9f, 0.3f);
 	[Export] public Color Unpleasant { get; set; } = new(1, 0.25f, 0.1f);
 	[Export] public Color Water { get; set; } = new(0.15f, 0.5f, 1);
-	[Export] public Color Round { get; set; } = new(0.6f, 0.1f, 0.9f); // seen on sand, on grass and on the reach of water
-	private const float OtherRound = 0.22f, NextRound = 0.6f;
+	/// <summary>Of the roads where walkers pass once in the four rounds, and of those where they pass many times.</summary>
+	[Export] public Color SeldomPassed { get; set; } = new(0.25f, 0.5f, 1, 0.45f);
+	[Export] public Color OftenPassed { get; set; } = new(0, 0, 0.5f, 0.6f);
+	[Export] public Color Exit { get; set; } = new(0.1f, 0.9f, 0.1f, 0.6f);
+	[Export] public Color Entrance { get; set; } = new(1, 0.1f, 0.1f, 0.6f);
+	[Export] public Color ExitAndEntrance { get; set; } = new(1, 0.3f, 0.8f, 0.6f);
+	private const int ManyTimes = 8;
 	private const float FaintestReach = 0.12f, StrongestReach = 0.5f, ReachPerPoint = 0.03f;
 
 	private CityTerrain _terrain;
@@ -33,7 +38,7 @@ public partial class CityBuilder : Node2D
 	private Node2D _cells;
 	private Label _cost;
 	private CellMarks _reach, _rounds;
-	private (BuildTool? Tool, Vector2I? At, Vector2I? Inspected, bool Fits) _marked; // what the marks are of
+	private (BuildTool? Tool, Vector2I? At, Vector2I? Inspected, bool Fits, Overlay, bool ShowsReach, bool ShowsRounds, bool IsForced)? _marked; // what the marks are of
 	private Vector2I? _inspected;
 	private bool _fits;
 
@@ -59,13 +64,21 @@ public partial class CityBuilder : Node2D
 	/// <summary>The same for a building that is there.</summary>
 	public Func<int, int, IReadOnlyList<PatrolledCell>> RoundsFrom { private get; set; }
 
+	/// <summary>The same for all the buildings that the overlay is about.</summary>
+	public Func<IReadOnlyList<PatrolledCell>> RoundsOnOverlay { private get; set; }
+
+	/// <summary>What the map shows of the city.</summary>
+	public Overlay Overlay { private get; set; }
+
 	/// <summary>The building that the player looks at shows where those who leave it pass. Null for none.</summary>
 	public void Inspect(Vector2I? cell)
 	{
-		if (_inspected == cell) return;
 		_inspected = cell;
 		ShowMarks();
 	}
+
+	/// <summary>The roads or the buildings are others.</summary>
+	public void ForgetMarks() => _marked = null;
 
 	/// <summary>Tool in use, or null.</summary>
 	public BuildTool? Tool
@@ -105,7 +118,7 @@ public partial class CityBuilder : Node2D
 	private void Finish()
 	{
 		var result = _construction.Commit();
-		_marked = default; // the roads may be others
+		ForgetMarks();
 		Refresh();
 		Built?.Invoke(result);
 	}
@@ -211,17 +224,22 @@ public partial class CityBuilder : Node2D
 	private void ShowMarks()
 	{
 		(BuildTool, Vector2I)? place = _tool is { } tool && _at is { } at ? (tool, at) : null;
-		if (_marked == (_tool, _at, _inspected, _fits)) return;
-		_marked = (_tool, _at, _inspected, _fits);
 		var settings = SettingsManager.Instance;
+		var shown    = (_tool, _at, _inspected, _fits, Overlay, settings.ShowsReach, settings.ShowsRounds, settings.ForcedWalkers);
+		if (_marked == shown) return;
+		_marked = shown;
 		var reach    = settings.ShowsReach && place is var (kind, cell) ? ReachOf(kind, cell.X, cell.Y) : [];
-		var rounds   = settings.ShowsRounds && _fits && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y)
-			: settings.ShowsRounds && _inspected is { } looked ? RoundsFrom(looked.X, looked.Y) : [];
+		var rounds   = !settings.ShowsRounds ? []
+			: _fits && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y)
+			: _inspected is { } looked ? RoundsFrom(looked.X, looked.Y) : RoundsOnOverlay();
 		_reach.Show(reach.Select(each => (MiddleOf(each.X, each.Y), ColorOf(each))));
-		_rounds.Show(rounds.Select(each => (MiddleOf(each.X, each.Y), Round with { A = each.IsNext ? NextRound : OtherRound })));
+		_rounds.Show(rounds.Select(each => (_terrain.MapToLocal(new Vector2I(each.X, each.Y)), ColorOf(each))));
 	}
 
 	private Vector2 MiddleOf(int x, int y) => _terrain.MapToLocal(new Vector2I(x, y)) - Position;
+
+	private Color ColorOf(PatrolledCell cell) => cell.IsExit && cell.IsEntrance ? ExitAndEntrance : cell.IsExit ? Exit : cell.IsEntrance ? Entrance
+		: SeldomPassed.Lerp(OftenPassed, (Math.Min(cell.Times, ManyTimes) - 1f) / (ManyTimes - 1));
 
 	private Color ColorOf(ReachedCell cell) => cell.Kind == ReachKind.Water ? Water with { A = StrongestReach }
 		: (cell.Kind == ReachKind.Pleasant ? Pleasant : Unpleasant) with { A = Math.Min(StrongestReach, FaintestReach + ReachPerPoint * cell.Strength) };

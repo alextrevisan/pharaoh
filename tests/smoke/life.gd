@@ -35,6 +35,12 @@ func click(cell: Vector2i, button := MOUSE_BUTTON_LEFT) -> void:
 		event.global_position = at
 		root.push_input(event, true)
 
+func press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event, true)
+
 func tile(cell: Vector2i) -> Vector2i: return terrain.get_cell_atlas_coords(cell)
 func population() -> int: return int(ui.get_node("%Population").text.split(" ", false)[-1])
 
@@ -114,6 +120,12 @@ func run() -> void:
 	ui.get_node("%Dialogs/InfoPanel/%Close").pressed.emit()
 	await settle()
 	check("until the panel closes", marks.Count == 0 and not ui.HasDialog)
+	press(KEY_F)
+	await settle()
+	check("the overlay of fire shows where all the marshals go", marks.Count > 0)
+	press(KEY_F)
+	await settle()
+	check("and the whole city does not", marks.Count == 0)
 	root.get_node("SettingsManager").ShowsRounds = false
 	city.get_node("%Click").stop()
 	await create_timer(0.3).timeout

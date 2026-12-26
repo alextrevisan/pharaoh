@@ -53,6 +53,10 @@ unique_name_in_owner = true
 y_sort_enabled = true
 texture_filter = 1
 
+[node name="Rounds" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("marks")
+
 [node name="Tops" type="TileMapLayer" parent="."]
 unique_name_in_owner = true
 y_sort_enabled = true
@@ -97,10 +101,6 @@ unique_name_in_owner = true
 script = ExtResource("builder")
 
 [node name="Reach" type="Node2D" parent="Builder"]
-unique_name_in_owner = true
-script = ExtResource("marks")
-
-[node name="Rounds" type="Node2D" parent="Builder"]
 unique_name_in_owner = true
 script = ExtResource("marks")
 

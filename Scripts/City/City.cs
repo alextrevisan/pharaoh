@@ -100,6 +100,7 @@ public partial class City : Node2D
 		_builder.ReachOf = (tool, x, y) => _life.ReachOf(tool, x, y);
 		_builder.RoundsOf = (tool, x, y) => _life.RoundsOf(tool, x, y);
 		_builder.RoundsFrom = (x, y) => _life.RoundsOf(x, y);
+		_builder.RoundsOnOverlay = () => _life.RoundsOnOverlay();
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{
@@ -286,6 +287,8 @@ public partial class City : Node2D
 	{
 		_terrain.Redraw(Map, cells);
 		_interface.Minimap.Redraw(Game, cells);
+		_life?.ForgetRounds();
+		_builder.ForgetMarks();
 	}
 
 	private void ShowFigures()
@@ -307,6 +310,7 @@ public partial class City : Node2D
 		if (overlay == _life.Overlay) return;
 		_lastOverlay = overlay == Overlay.Normal ? _life.Overlay : Overlay.Normal;
 		_terrain.Redraw(Map, _life.Choose(overlay));
+		_builder.Overlay = overlay;
 		_interface.ShowOverlay(overlay);
 		_terrain.ShowCrops(_life.VisibleCrops());
 		ShowOverBuildings();

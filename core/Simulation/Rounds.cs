@@ -5,8 +5,11 @@ using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>A cell of road where whoever leaves the building passes: in the next round, or only in one of the others.</summary>
-    public readonly record struct PatrolledCell(int X, int Y, bool IsNext);
+    /// <summary>
+    /// A cell of road, how many times those who leave the building pass there in the four rounds, and whether it is
+    /// where they come out or where they go back in.
+    /// </summary>
+    public readonly record struct PatrolledCell(int X, int Y, int Times, bool IsExit, bool IsEntrance);
 
     /// <summary>
     /// Where those who leave a building go, to show also before it is there. The building sends them to each side in turn, and
@@ -45,7 +48,7 @@ namespace Pharaoh.Core.Simulation
             return Of(building, figure, length, roaming, isForced);
         }
 
-        /// <summary>For one that is there. The next round is the one under way, if someone is out.</summary>
+        /// <summary>For one that is there.</summary>
         public IReadOnlyList<PatrolledCell> Of(Building building, bool isForced)
         {
             if (TempleComplex.Has(building.Type) || RoundFrom(building.Type) is not var (figure, length, roaming)) return [];
@@ -54,28 +57,39 @@ namespace Pharaoh.Core.Simulation
             if (road is not { } door) return [];
             var copy = new Building(new byte[2 * Building.RecordSize], 1);
             copy.Create(building.Type, building.X, building.Y, building.Size, _map);
-            copy.Road          = door;
-            // It already points to the side of the one after.
-            copy.RoamDirection = (building.RoamDirection - (building.WalkerOf(figure) != 0 ? 2 : 0)) & 6;
+            copy.Road = door;
             return Of(copy, figure, length, roaming, isForced);
         }
 
         private IReadOnlyList<PatrolledCell> Of(Building building, int figure, int length, FigureAction roaming, bool isForced)
         {
             _walking.ForcesWalkers = isForced;
-            var cells = new Dictionary<(int X, int Y), bool>();
+            var cells = new List<PatrolledCell>();
             for (int round = 0; round < Sides; round++)
             {
                 if (_walking.Appear(figure, building.Road, roaming) is not { } walker) return [];
                 _walking.StartRound(walker, building, length);
-                var passed = new HashSet<(int X, int Y)>();
-                do passed.Add(walker.At);
-                while (_walking.Patrol(walker, building, roaming));
+                cells.Add(new PatrolledCell(walker.At.X, walker.At.Y, 1, IsExit: true, IsEntrance: false));
+                var last = walker.At;
+                while (_walking.Patrol(walker, building, roaming))
+                {
+                    if (walker.At == last) continue;
+                    last = walker.At;
+                    cells.Add(new PatrolledCell(last.X, last.Y, 1, false, false));
+                }
+                if (walker.At == (walker.Action == roaming ? building.Road : walker.Destination)) cells.Add(new PatrolledCell(last.X, last.Y, 0, false, IsEntrance: true));
                 _deserted.DeleteFigure(walker);
-                foreach (var cell in passed) cells.TryAdd(cell, round == 0);
             }
-            return cells.Select(each => new PatrolledCell(each.Key.X, each.Key.Y, each.Value)).ToArray();
+            return Together(cells);
         }
+
+        /// <summary>The rounds of many buildings in one.</summary>
+        public static IReadOnlyList<PatrolledCell> Together(IEnumerable<PatrolledCell> cells) =>
+            cells.GroupBy(cell => (cell.X, cell.Y)).Select(same => new PatrolledCell(same.Key.X, same.Key.Y,
+                same.Sum(cell => cell.Times), same.Any(cell => cell.IsExit), same.Any(cell => cell.IsEntrance))).ToArray();
+
+        /// <summary>Who leaves a building of this type to wander, or null.</summary>
+        public static int? WalkerFrom(int type) => TempleComplex.Has(type) ? null : RoundFrom(type)?.Figure;
 
         private static (int Figure, int Length, FigureAction Roaming)? RoundFrom(int type) =>
             type == BuildingCatalog.Bazaar ? (Food.Trader, Food.TraderLength, FigureAction.Roaming) : Services.RoundFrom(type);
