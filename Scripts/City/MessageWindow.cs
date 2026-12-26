@@ -20,15 +20,18 @@ public enum TextKind { Usual, Trouble, Attack, Lesson }
 /// </summary>
 public partial class MessageWindow : Control
 {
-	private const int FirstPicture = 294; // in Pharaoh_Unloaded
+	private const int FirstPicture = 294, FirstDrawing = 657; // in Pharaoh_Unloaded
+	private const int FirstOverseer = 427; // in Pharaoh_General, three pictures for each button
+	private static readonly Rect2 DrawnArea = new(0, 28, 480, 448);
 	private const int AnswerTexts = 44;
 	private const int SiteTexts = 12;
+	private const int Politics = 63, ToWhom = 5; // the line that says who the message is for
 	private const int Help = 0, About = 1, News = 2; // kinds of window
 
 	private const int BackTexts = 12, Block = 16, PictureSpace = 113;
 
 	/// <summary>What the window shows. The links open others over it, and the player can come back.</summary>
-	private record Page(string Title, string Caption, string Marked, CampaignParser.MmLayout Layout);
+	private record Page(int Number, string Title, string Caption, string Marked, CampaignParser.MmLayout Layout);
 	private readonly Stack<Page> _before = new();
 	private Page _page;
 	private bool _hasDate, _hasSite;
@@ -46,8 +49,8 @@ public partial class MessageWindow : Control
 	}
 
 	private static Page PageOf(int number) => Messages.GetValueOrDefault(number) is { } message
-		? new Page(message.Title, message.Caption, message.Marked, message.Layout)
-		: new Page(string.Empty, string.Empty, string.Empty, new CampaignParser.MmLayout(0, 0, 0, 0, 0));
+		? new Page(number, message.Title, message.Caption, message.Marked, message.Layout)
+		: new Page(number, string.Empty, string.Empty, string.Empty, new CampaignParser.MmLayout(0, 0, 0, 0, 0));
 
 	private void Show(Page page)
 	{
@@ -63,16 +66,33 @@ public partial class MessageWindow : Control
 		if (layout.Width > 0)
 		{
 			var panel = GetNode<Control>("%Panel");
-			(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) = (0, layout.Top, layout.Width * Block, layout.Top + layout.Height * Block);
+			var area  = layout.Drawing > 0 ? DrawnArea : new Rect2(0, layout.Top, layout.Width * Block, layout.Height * Block);
+			(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) = (area.Position.X, area.Position.Y, area.End.X, area.End.Y);
 		}
+		bool isDrawn = layout.Drawing > 0;
+		GetNode<TextureRect>("%Drawing").Texture  = isDrawn ? GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstDrawing + layout.Drawing}.png") : null;
+		GetNode<CanvasItem>("%Drawing").Visible   = isDrawn;
+		// The drawing takes the place of the title, which goes under the text.
+		title.Visible = !isDrawn;
+		GetNode<Label>("%Subject").Text = isDrawn ? page.Title : string.Empty;
 		Write(page.Marked);
 
 		bool isFirst = _before.Count == 0;
 		GetNode<CanvasItem>("%When").Visible = isFirst && _hasDate;
 		GetNode<CanvasItem>("%Site").Visible = isFirst && _hasSite;
 		GetNode<CanvasItem>("%Back").Visible = !isFirst;
-		GetNode<CanvasItem>("%Help").Visible = isFirst && layout.Window == News;
+		int? overseer = isFirst && layout.Window == News && !_mustAnswer ? HelpTopics.OverseerOf(page.Number) : null;
+		var shortcut = GetNode<TextureButton>("%Overseer");
+		shortcut.Visible = overseer != null;
+		if (overseer is { } who)
+			(shortcut.TextureNormal, shortcut.TextureHover, shortcut.TexturePressed) = (IconOf(who, 0), IconOf(who, 1), IconOf(who, 2));
+		GetNode<CanvasItem>("%Help").Visible = isFirst && layout.Window == News && overseer == null && !_mustAnswer;
 	}
+
+	/// <summary>The player wants to see the overseer that the message is about.</summary>
+	public event Action<int> OverseerAsked;
+
+	private static Texture2D IconOf(int overseer, int state) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstOverseer + overseer * 3 + state}.png");
 
 	/// <summary>Opens the message of a link in the place of this one.</summary>
 	private void Follow(int number)
@@ -89,7 +109,7 @@ public partial class MessageWindow : Control
 		if (message.HasPhrases)
 		{
 			var news = EventTexts.NewsOf(message, city);
-			return OpenNews(parent, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), GiftAnswer.None, null);
+			return OpenNews(parent, message.Number, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), GiftAnswer.None, null);
 		}
 		var window = Open(parent, message.Number);
 		if (KindOf(message.Number) != TextKind.Lesson)
@@ -109,13 +129,13 @@ public partial class MessageWindow : Control
 	};
 
 	/// <summary>Shows the news of an event. Those that offer something only close with an answer.</summary>
-	public static MessageWindow OpenNews(Node parent, string title, string date, string text, GiftAnswer answers, Action<GiftAnswer> onAnswer)
+	public static MessageWindow OpenNews(Node parent, int number, string title, string date, string text, GiftAnswer answers, Action<GiftAnswer> onAnswer)
 	{
 		var window = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
 		parent.AddChild(window);
-		window.Show(new Page(title, string.Empty, text, new CampaignParser.MmLayout(0, 0, 0, 0, 0)));
-		window.ShowEvent(date, string.Empty);
 		window._mustAnswer = answers != GiftAnswer.None;
+		window.Show(PageOf(number) with { Title = title, Marked = text });
+		window.ShowEvent(date, string.Empty);
 		window.GetNode<CanvasItem>("%Close").Visible = !window._mustAnswer;
 		var choices = new[] { ("%Accept", GiftAnswer.Accept, 207), ("%Refuse", GiftAnswer.Refuse, 208), ("%Postpone", GiftAnswer.Postpone, 209) };
 		foreach (var (path, answer, line) in choices)
@@ -151,6 +171,7 @@ public partial class MessageWindow : Control
 	/// <summary>Tells when and where it happened. The news without a window of their own take the smaller one, and lessons and help have no date.</summary>
 	public void ShowEvent(string date, string place)
 	{
+		if (place == string.Empty) place = $"{GameText.Get(Politics, ToWhom, "To")} {FamilyHome.FamilyName}";
 		var when = GetNode<Label>("%When");
 		if (_page.Layout is { Width: > 0, Window: not News }) return;
 		(when.Text, when.Visible, _hasDate) = ($"{date}          {place}", true, true);
@@ -165,6 +186,11 @@ public partial class MessageWindow : Control
 	{
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
 		GetNode<BaseButton>("%Help").Pressed  += () => Follow(HelpTopics.Contents);
+		GetNode<BaseButton>("%Overseer").Pressed += () =>
+		{
+			QueueFree();
+			if (HelpTopics.OverseerOf(_page.Number) is { } overseer) OverseerAsked?.Invoke(overseer);
+		};
 		GetNode<BaseButton>("%Back").Pressed  += () => Show(_before.Pop());
 		var back = GetNode<Label>("%BackText");
 		back.Text = GameText.Get(BackTexts, 0, back.Text);

@@ -151,7 +151,7 @@ namespace Pharaoh.Core.Simulation
                     Tell(each);
                     break;
                 case EventKind.MineCollapse:
-                    if (LoseOne(BuildingCatalog.GoldMine) != null) Tell(each);
+                    if (LoseOne(BuildingCatalog.GoldMine) is { } mine) Tell(each, "initial_announcement", GiftAnswer.None, place: mine);
                     break;
                 case EventKind.ClayPitFlood:
                     if (LoseOne(BuildingCatalog.ClayPit) is { } pit) AnnouncedAt?.Invoke(FloodedPit, pit);
@@ -701,12 +701,12 @@ namespace Pharaoh.Core.Simulation
         private void Tell(ScenarioEvent each, string text = "initial_announcement") => Tell(each, text, GiftAnswer.None);
         private void TellGift(ScenarioEvent gift, string text, GiftAnswer answers) => Tell(gift, text, answers);
 
-        private void Tell(ScenarioEvent each, string text, GiftAnswer answers, Company? army = null)
+        private void Tell(ScenarioEvent each, string text, GiftAnswer answers, Company? army = null, (int X, int Y)? place = null)
         {
             var phrase = PhraseOf(each);
             var (reason, facts) = ReasonOf(each, phrase);
             Told?.Invoke(new EventNews($"{phrase.Name}_title{phrase.Side}", $"{phrase.Name}_{text}{phrase.Side}", reason, FactsOf(each), facts, each.Number, answers,
-                army?.Invasion ?? 0, army?.Post));
+                army?.Invasion ?? 0, place ?? army?.Post));
         }
 
         /// <summary>Events say what led to them, if one of the others did. If not, they have a reason of their own.</summary>

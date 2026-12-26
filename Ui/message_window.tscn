@@ -58,6 +58,14 @@ offset_bottom = 480.0
 layout_mode = 2
 theme_override_constants/separation = 4
 
+[node name="Drawing" type="TextureRect" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(452, 239)
+expand_mode = 1
+layout_mode = 2
+stretch_mode = 3
+
 [node name="Title" type="Label" parent="Screen/Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -134,6 +142,12 @@ texture_normal = ExtResource("help")
 texture_pressed = ExtResource("help_pressed")
 texture_hover = ExtResource("help_hover")
 
+[node name="Overseer" type="TextureButton" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+
 [node name="Back" type="TextureButton" parent="Screen/Panel/Rows/Buttons"]
 unique_name_in_owner = true
 visible = false
@@ -151,9 +165,12 @@ offset_left = 36.0
 theme_type_variation = &"DarkLabel"
 text = "Back"
 
-[node name="Space" type="Control" parent="Screen/Panel/Rows/Buttons"]
+[node name="Subject" type="Label" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
+horizontal_alignment = 1
 
 [node name="Accept" type="Button" parent="Screen/Panel/Rows/Buttons"]
 unique_name_in_owner = true

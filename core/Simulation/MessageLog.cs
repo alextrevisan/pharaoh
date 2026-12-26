@@ -76,6 +76,13 @@ namespace Pharaoh.Core.Simulation
         public const int Request = 130, General = 131, Gift = 132, Attack = 113, Landing = 133;
         // Those about an army, whose place is wherever it is now.
         private static readonly int[] AboutArmies = [122, 123, Landing, 313, 320];
+        private static readonly (string Title, int Number)[] Templates =
+        [
+            ("eg_city_saved", 262), ("battle_won", 263), ("sandstorm", 264), ("landslide", 264), ("stormy_seas", 265), ("egyptian_city_attacked", 266),
+            ("wage_change_title_I", 267), ("wage_change_title_D", 268), ("bad_water", 269), ("goldmine_cavein", 270), ("distant_battle", 272),
+            ("demand_change_title_I", 273), ("demand_change_title_D", 274), ("great_festival", 275), ("project", 276),
+            ("price_change_title_I", 277), ("price_change_title_D", 278), ("famine", 330), ("eg_city_falls", 338), ("foreign_city_conquered", 339),
+        ];
         private const int RecordsChunk = 77, OrderChunk = 78, CountChunk = 79;
 
         private byte[] Records => city.File[RecordsChunk];
@@ -100,14 +107,21 @@ namespace Pharaoh.Core.Simulation
             return free[0];
         }
 
+        /// <summary>The message of the file that gives the news of an event their window. The words are those of the event.</summary>
+        public static int NumberOf(EventNews news)
+        {
+            if (news.Answers != GiftAnswer.None || news.Title.StartsWith("gift", StringComparison.Ordinal)) return Gift;
+            if (news.Invasion != 0) return Landing;
+            if (news.Title.Contains("_attacks_you", StringComparison.Ordinal)) return Attack;
+            foreach (var (title, number) in Templates)
+                if (news.Title.StartsWith(title, StringComparison.Ordinal)) return number;
+            return news.Title.EndsWith("_P", StringComparison.Ordinal) || news.Title.EndsWith("_C", StringComparison.Ordinal) ? Request : General;
+        }
+
         /// <summary>Keeps the news of an event.</summary>
         public StoredMessage? Add(EventNews news, EventPhrases phrases)
         {
-            int number = news.Answers != GiftAnswer.None || news.Title.StartsWith("gift", StringComparison.Ordinal) ? Gift
-                : news.Invasion != 0 ? Landing
-                : news.Title.Contains("_attacks_you", StringComparison.Ordinal) ? Attack
-                : news.Title.EndsWith("_P", StringComparison.Ordinal) || news.Title.EndsWith("_C", StringComparison.Ordinal) ? Request : General;
-            if (Add(number, news.Invasion, news.Place) is not { } message) return null;
+            if (Add(NumberOf(news), news.Invasion, news.Place) is not { } message) return null;
             message.Write(news, phrases, name => city.Commerce.Cities.Where(each => name >= 0 && each.Name == name).Select(each => each.Number).FirstOrDefault(-1));
             return message;
         }

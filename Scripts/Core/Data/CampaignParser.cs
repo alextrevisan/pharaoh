@@ -36,7 +36,11 @@ public static class CampaignParser
     }
 
     /// <summary>What kind of window the message has, its height on the screen and its size, in blocks of 16 pixels, and the picture beside the title.</summary>
-    public record MmLayout(int Window, int Top, int Width, int Height, int Picture);
+    public record MmLayout(int Window, int Top, int Width, int Height, int Picture)
+    {
+        /// <summary>The number of the drawing that takes the top half of the window, or 0. Others have videos that are not in every copy of the game.</summary>
+        public int Drawing { get; init; }
+    }
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
     // --- Public API -------------------------------------------------------
@@ -220,6 +224,10 @@ public static class CampaignParser
             else if (line.StartsWith("BOX_X="))
             {
                 layout = layout with { Top = NumberIn(line, "BOX_Y"), Width = NumberIn(line, "BOX_W"), Height = NumberIn(line, "BOX_H") };
+            }
+            else if (line.StartsWith("ANIMATION="))
+            {
+                layout = layout with { Drawing = Regex.Match(line, "\"@(\\d+)\"") is { Success: true } drawing ? int.Parse(drawing.Groups[1].Value) : 0 };
             }
             else if (line.StartsWith("PIC1="))
             {

@@ -401,7 +401,7 @@ public partial class CityInterface : Control
 			MarkRead(kept);
 			var window = MessageWindow.Open(_dialogs, message);
 			window.ShowEvent(date, place);
-			OfferSite(window, kept);
+			AddLinks(window, kept);
 		}
 	}
 
@@ -413,7 +413,7 @@ public partial class CityInterface : Control
 		_news.Enqueue(() =>
 		{
 			MarkRead(kept);
-			OfferSite(MessageWindow.OpenNews(_dialogs, EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer)), kept);
+			AddLinks(MessageWindow.OpenNews(_dialogs, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer)), kept);
 		});
 	}
 
@@ -430,7 +430,7 @@ public partial class CityInterface : Control
 			MarkRead(kept);
 			var window = MessageWindow.Open(_dialogs, message);
 			window.ShowEvent(date, string.Empty);
-			OfferSite(window, kept);
+			AddLinks(window, kept);
 		});
 	}
 
@@ -447,7 +447,7 @@ public partial class CityInterface : Control
 		MessageList.Open(_dialogs, _city, message =>
 		{
 			MarkRead(message);
-			OfferSite(MessageWindow.Open(_dialogs, message, _city), message);
+			AddLinks(MessageWindow.Open(_dialogs, message, _city), message);
 		}).TreeExited += ShowUnread;
 	}
 
@@ -476,8 +476,14 @@ public partial class CityInterface : Control
 		Visited?.Invoke(new Vector2I(x, y));
 	}
 
-	private void OfferSite(MessageWindow window, StoredMessage? message)
+	/// <summary>The message may lead to where it happened and to an overseer.</summary>
+	private void AddLinks(MessageWindow window, StoredMessage? message)
 	{
+		window.OverseerAsked += overseer =>
+		{
+			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
+			Visit(overseer);
+		};
 		if (message is not { } kept || !MessageWindow.IsAboutPlace(kept.Number) || _city.Messages.PlaceOf(kept) is null) return;
 		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>
 		{

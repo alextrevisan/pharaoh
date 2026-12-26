@@ -87,6 +87,9 @@ public class MessagesTests
     [InlineData("gift_title_C", GiftAnswer.Accept, MessageLog.Gift)]
     [InlineData("foreign_army_attacks_you_title", GiftAnswer.None, MessageLog.Attack)]
     [InlineData("rating_change_title_I", GiftAnswer.None, MessageLog.General)]
+    [InlineData("distant_battle_title_P", GiftAnswer.None, 272)]
+    [InlineData("price_change_title_D", GiftAnswer.None, 278)]
+    [InlineData("general_request_title_C", GiftAnswer.None, MessageLog.Request)]
     public void NewsHaveTheTemplateOfTheirKind(string title, GiftAnswer answers, int number) =>
         Assert.Equal(number, _city.Messages.Add(new EventNews(title, "", "", default, default, 0, answers), Phrases)!.Value.Number);
 

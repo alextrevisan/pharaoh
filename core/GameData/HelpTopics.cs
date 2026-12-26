@@ -42,6 +42,16 @@ namespace Pharaoh.Core.GameData
             return Contents;
         }
 
+        /// <summary>The overseer that a message leads to, by the place in the menu, or null.</summary>
+        public static int? OverseerOf(int message) => message switch
+        {
+            113 or 118 or 119 or (>= 122 and <= 129) => 1, // of the military
+            130               => 2, // of politics
+            135 or 136 or 309 or 314 => 0, // of the workers
+            301 or 302 or 303 => 6, // of health
+            _                 => null,
+        };
+
         /// <summary>By the place of the overseer in the menu.</summary>
         public static int OfOverseer(int overseer) => Overseers[overseer];
     }

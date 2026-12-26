@@ -21,4 +21,11 @@ public class HelpTopicsTests
 
     [Fact]
     public void TheLastOverseerIsOfMonuments() => Assert.Equal((20, 373), (HelpTopics.OfOverseer(0), HelpTopics.OfOverseer(12)));
+
+    [Theory]
+    [InlineData(113, 1)]
+    [InlineData(130, 2)]
+    [InlineData(301, 6)]
+    [InlineData(111, null)]
+    public void SomeMessagesLeadToAnOverseer(int message, int? overseer) => Assert.Equal(overseer, HelpTopics.OverseerOf(message));
 }
