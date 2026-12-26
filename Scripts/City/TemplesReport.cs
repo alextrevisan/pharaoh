@@ -12,6 +12,7 @@ namespace pharaoh.Scripts.City;
 public partial class TemplesReport : OverseerReport
 {
 	private const int Texts = 59, FestivalTexts = 58, FestivalAdvice = 295, Names = 157, Titles = 158, Roles = 187, Problems = 5, MonthNames = 160;
+	private const int FirstGod = 32, GrayHeight = 208, NoteHeight = 208;
 	private const int FirstMood = 20, LastMood = 30, FeelingsPerIcon = 10, MoodsPerWord = 10;
 
 	/// <summary>A festival was paid for.</summary>
@@ -37,12 +38,7 @@ public partial class TemplesReport : OverseerReport
 		{
 			var row = scene.Instantiate<Button>();
 			Fill(row, god, standing);
-			row.Pressed += () =>
-			{
-				var info = GD.Load<PackedScene>("res://Ui/god_info.tscn").Instantiate<GodInfo>();
-				info.Show(god);
-				AddChild(info);
-			};
+			row.Pressed += () => OverseerNote.Open(this, Text(FirstGod + god), GrayHeight, NoteHeight);
 			rows.AddChild(row);
 		}
 		Write("%Advice", Text(life.WorshipAdvice));

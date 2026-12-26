@@ -21,7 +21,6 @@ public enum TextKind { Usual, Trouble, Attack, Lesson }
 public partial class MessageWindow : Control
 {
 	private const int FirstPicture = 294, FirstDrawing = 657; // in Pharaoh_Unloaded
-	private const int FirstOverseer = 427; // in Pharaoh_General, three pictures for each button
 	private static readonly Rect2 DrawnArea = new(0, 28, 480, 448);
 	private const int AnswerTexts = 44;
 	private const int SiteTexts = 12;
@@ -85,14 +84,12 @@ public partial class MessageWindow : Control
 		var shortcut = GetNode<TextureButton>("%Overseer");
 		shortcut.Visible = overseer != null;
 		if (overseer is { } who)
-			(shortcut.TextureNormal, shortcut.TextureHover, shortcut.TexturePressed) = (IconOf(who, 0), IconOf(who, 1), IconOf(who, 2));
+			(shortcut.TextureNormal, shortcut.TextureHover, shortcut.TexturePressed) = (OverseerNote.IconOf(who, 0), OverseerNote.IconOf(who, 1), OverseerNote.IconOf(who, 2));
 		GetNode<CanvasItem>("%Help").Visible = isFirst && layout.Window == News && overseer == null && !_mustAnswer;
 	}
 
 	/// <summary>The player wants to see the overseer that the message is about.</summary>
 	public event Action<int> OverseerAsked;
-
-	private static Texture2D IconOf(int overseer, int state) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstOverseer + overseer * 3 + state}.png");
 
 	/// <summary>Opens the message of a link in the place of this one.</summary>
 	private void Follow(int number)

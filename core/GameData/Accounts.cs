@@ -57,6 +57,9 @@ namespace Pharaoh.Core.GameData
         public int Uncollected { get => this[UntaxedAt]; internal set => this[UntaxedAt] = value; }
         public int Registered  => this[RegisteredAt + 24];
 
+        /// <summary>The collectors visit less than half of the people.</summary>
+        public bool IsMostlyUntaxed => this[RegisteredAt] + this[RegisteredAt + 4] < this[RegisteredAt + 8] + this[RegisteredAt + 12];
+
         internal void Add(Entry entry, int amount) => this[Places[(int)entry].This] += amount;
 
         internal void SetTaxed(int people, int nobles, int others, int otherNobles)

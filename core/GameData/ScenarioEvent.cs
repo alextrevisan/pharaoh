@@ -83,6 +83,8 @@ namespace Pharaoh.Core.GameData
         public int MonthsLeft       { get => Get(MonthsLeftAt);            internal set => Set(MonthsLeftAt, value); }
         /// <summary>For gifts, one of <see cref="GiftState"/>.</summary>
         public EventState State     { get => (EventState)Record[StateAt];  internal set => Record[StateAt] = (byte)value; }
+        /// <summary>Asks for soldiers, and not for goods.</summary>
+        public bool IsForTroops     => Kind == EventKind.Request && (Item == EventItems.Troops || Request is RequestKind.CityUnderAttack or RequestKind.DistantBattle);
         /// <summary>For requests of troops.</summary>
         public TroopState Troops    { get => (TroopState)Record[StateAt];  internal set => Record[StateAt] = (byte)value; }
         /// <summary>Months that the troops need to arrive before the deadline, on top of the way, when it is told again.</summary>

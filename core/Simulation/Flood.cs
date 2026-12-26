@@ -187,7 +187,11 @@ namespace Pharaoh.Core.Simulation
         // What is expected of this flood is what it will be. Whoever has a complex of Osiris gets some more.
         private int Expected => Math.Min(PerfectFlood, _city.River(River.Next) + (HasComplexOfOsiris ? GiftOfOsiris : 0));
         private bool HasComplexOfOsiris => _city.Buildings().Any(b => b.Type == BuildingCatalog.FirstComplex + Gods.Osiris);
-        private int Forecast => (_city.Permissions.RoleOf(Gods.Osiris) != 0 ? ForecastsWithOsiris : Forecasts)[(Expected + ForecastStep - 1) / ForecastStep];
+        private int Forecast => (_city.Permissions.RoleOf(Gods.Osiris) != 0 ? ForecastsWithOsiris : Forecasts)[Quality];
+        /// <summary>How good the next flood should be, from 0, none at all, to 5.</summary>
+        public int Quality => (Expected + ForecastStep - 1) / ForecastStep;
+        /// <summary>When it should come, in halves of a month since the year began. The season is in days of months of 30.</summary>
+        public int HalfMonth => _city.River(River.Season) / 15;
 
         /// <summary>What people expect gets closer to what will come, little by little.</summary>
         private void ComeCloser()

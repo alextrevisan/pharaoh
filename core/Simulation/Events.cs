@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The requests that wait for an answer.</summary>
         public IEnumerable<ScenarioEvent> Requests =>
-            List.All.Where(each => each is { Kind: EventKind.Request, IsActive: true, State: <= EventState.Overdue } && !IsForTroops(each));
+            List.All.Where(each => each is { Kind: EventKind.Request, IsActive: true, State: <= EventState.Overdue } && !each.IsForTroops);
 
         public void TurnMonth()
         {
@@ -78,7 +78,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var each = List[i];
                 if (!each.IsActive) continue;
-                if (IsForTroops(each)) ContinueBattle(each);
+                if (each.IsForTroops) ContinueBattle(each);
                 else if (each.Kind == EventKind.Request) Continue(each);
                 else if (each.Kind == EventKind.Gift) ContinueGift(each);
             }
@@ -115,7 +115,7 @@ namespace Pharaoh.Core.Simulation
             bool isOver = true;
             switch (each.Kind)
             {
-                case EventKind.Request when IsForTroops(each):
+                case EventKind.Request when each.IsForTroops:
                     CallTroops(each);
                     isOver = false;
                     break;
@@ -180,7 +180,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What happened is over, or happens again some years later. The year of a request for troops is needed until its deadline.</summary>
         private void Settle(ScenarioEvent each)
         {
-            if (each.Trigger == EventTrigger.Recurring && !IsForTroops(each))
+            if (each.Trigger == EventTrigger.Recurring && !each.IsForTroops)
             {
                 int now = Now / SavedCity.MonthsPerYear;
                 each.RollYear(scene.Random);
@@ -275,9 +275,6 @@ namespace Pharaoh.Core.Simulation
 
         // ---- Requests
 
-        private bool IsForTroops(ScenarioEvent request) => request.Kind == EventKind.Request
-            && (request.Item == EventItems.Troops || request.Request is RequestKind.CityUnderAttack or RequestKind.DistantBattle);
-
         public bool CanAnswer(ScenarioEvent request) => StockFor(request) >= AmountOf(request);
 
         /// <summary>What the city has of what is asked for: deben, or what is in the storage yards.</summary>
@@ -354,7 +351,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly (int Below, int Losses)[] LossesOfWinners = [(10, 70), (25, 50), (50, 25), (75, 15), (100, 10), (int.MaxValue, 5)];
 
         /// <summary>The requests for troops that the player knows about and are not over.</summary>
-        public IEnumerable<ScenarioEvent> Battles => List.All.Where(each => IsForTroops(each) && each is { IsActive: true, Troops: not TroopState.Over });
+        public IEnumerable<ScenarioEvent> Battles => List.All.Where(each => each.IsForTroops && each is { IsActive: true, Troops: not TroopState.Over });
 
         private void CallTroops(ScenarioEvent request)
         {
@@ -643,13 +640,13 @@ namespace Pharaoh.Core.Simulation
 
         // ---- News
 
-        private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, IsForTroops(each) ? MonthsToSend(each) : each.MonthsLeft, CityOf(each)?.Name ?? -1);
+        private EventFacts FactsOf(ScenarioEvent each) => new(each.Item, each.Amount, each.IsForTroops ? MonthsToSend(each) : each.MonthsLeft, CityOf(each)?.Name ?? -1);
 
         private static string SideOf(ScenarioEvent each) => each.IsFromPharaoh ? "_P" : "_C";
 
         private Phrase PhraseOf(ScenarioEvent each) => each.Kind switch
         {
-            EventKind.Request when IsForTroops(each) => each.Request == RequestKind.CityUnderAttack
+            EventKind.Request when each.IsForTroops => each.Request == RequestKind.CityUnderAttack
                 ? new Phrase("egyptian_city_attacked", SideOf(each), 0, 0) : new Phrase("distant_battle", SideOf(each), 4, 1),
             EventKind.Request      => RequestPhrase(each),
             EventKind.Invasion     => (ArmyKind)each.Item switch
@@ -737,7 +734,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The table has a line for each outcome of requests and gifts, in different orders.</summary>
         private int CauseRow(ScenarioEvent cause, Phrase phrase, int outcome) => phrase.Cause + cause.Kind switch
         {
-            EventKind.Request when IsForTroops(cause) => outcome switch { Completed => 0, Defeated => 1, TooLate => 2, _ => 3 },
+            EventKind.Request when cause.IsForTroops => outcome switch { Completed => 0, Defeated => 1, TooLate => 2, _ => 3 },
             EventKind.Request => outcome switch { Completed => 0, TooLate => 1, _ => 2 },
             EventKind.Gift    => outcome switch { Refused => 0, TooLate => 1, _ => 2 },
             _                 => 0,
@@ -745,7 +742,7 @@ namespace Pharaoh.Core.Simulation
 
         private int OutcomeOf(ScenarioEvent cause, ScenarioEvent effect)
         {
-            if (IsForTroops(cause))
+            if (cause.IsForTroops)
                 return cause.Troops switch { TroopState.Latecomers => TooLate, TroopState.Over => -1 - cause.MonthsLeft, _ => Completed };
             if (cause.Kind == EventKind.Request)
                 return cause.State == EventState.Failed ? Refused : cause.IsOverdue ? TooLate : Completed;

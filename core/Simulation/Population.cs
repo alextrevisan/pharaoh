@@ -17,6 +17,8 @@ namespace Pharaoh.Core.Simulation
     internal static class Population
     {
         private const int Share = 25, MonthsPerYear = SavedCity.MonthsPerYear, Load = 100; // each person eats a quarter of a unit in a month
+        /// <summary>The line about the lack of places in the houses.</summary>
+        public const int NoRoom = 20;
         private const int EnemiesToFear = 3, SlowFlow = 80, ManyArrivals = 5;
 
         // What a farm grows in a day, times these, is ten times what it gives in a month.
@@ -67,7 +69,7 @@ namespace Pharaoh.Core.Simulation
 
         public static PopulationStanding Of(CityScene scene)
         {
-            const int war = 26, coming = 25, noRoom = 20;
+            const int war = 26, coming = 25;
             var city = scene.City;
             int fed  = FoodPerMonth(scene) * 100 / Share, flow = city[PeopleFact.Flow];
             var granaries = city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && b.Workers * 2 >= scene.Models[b.Type].Employees).ToArray();
@@ -76,14 +78,18 @@ namespace Pharaoh.Core.Simulation
 
             bool isAtWar = IsAtWar(city), comes = city.ArrivalsThisMonth >= ManyArrivals, hasRoom = city[PeopleFact.Refused] == 0 && city.Room > 0;
             bool isSlow  = !comes && hasRoom && flow < SlowFlow;
-            int? reason  = isAtWar || comes ? null : !hasRoom ? noRoom : isSlow ? ReasonOf((Complaint)city[PeopleFact.Complaint]) : null;
+            int? reason  = isAtWar || comes ? null : !hasRoom ? NoRoom : isSlow ? ReasonOf((Complaint)city[PeopleFact.Complaint]) : null;
             return new PopulationStanding(fed, BalanceOf(city.Population > 0 ? fed * 100 / city.Population : 0, flow), granaries.Length, months, StockOf(months, stock, eaten), city.Room,
                 isAtWar || isSlow ? war : coming, reason, city.ArrivalsThisMonth, isAtWar);
         }
 
         /// <summary>Each one has a line for a city that stays as it is, another for one that people leave and another for one that they come to.</summary>
         private static int BalanceOf(int share, int flow) =>
-            share switch { > 150 => 51, > 110 => 48, > 95 => 45, > 85 => 42, > 70 => 39, _ => 36 } + (flow < 0 ? 1 : flow > 0 ? 2 : 0);
+            FirstBalance + StepOf(share) * 3 + (flow < 0 ? 1 : flow > 0 ? 2 : 0);
+        private const int FirstBalance = 36;
+
+        /// <summary>How much of what the people eat the city produces, from far too little, 0, to much more, 5.</summary>
+        public static int StepOf(int share) => share switch { > 150 => 5, > 110 => 4, > 95 => 3, > 85 => 2, > 70 => 1, _ => 0 };
 
         private static int StockOf(int months, int stock, int eaten)
         {

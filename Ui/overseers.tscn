@@ -71,6 +71,7 @@
 [ext_resource type="PackedScene" path="res://Ui/learning_report.tscn" id="learning"]
 [ext_resource type="PackedScene" path="res://Ui/diversions_report.tscn" id="diversions"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/291.png" id="hall"]
+[ext_resource type="PackedScene" path="res://Ui/chief_report.tscn" id="chief"]
 [ext_resource type="PackedScene" path="res://Ui/monuments_report.tscn" id="monuments"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
@@ -87,7 +88,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), ExtResource("population"), ExtResource("health"), ExtResource("learning"), ExtResource("diversions"), ExtResource("temples"), ExtResource("treasury"), null, ExtResource("monuments")])
+Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), ExtResource("population"), ExtResource("health"), ExtResource("learning"), ExtResource("diversions"), ExtResource("temples"), ExtResource("treasury"), ExtResource("chief"), ExtResource("monuments")])
 
 [node name="Screen" type="Control" parent="."]
 layout_mode = 1

@@ -173,6 +173,15 @@ namespace Pharaoh.Core.GameData
         internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
         internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
 
+        /// <summary>This month, and the debens that were taken.</summary>
+        internal int Robberies => Get(CityData, RobberiesAt);
+        internal int Stolen    => Get(CityData, StolenAt);
+        internal void ForgetRobberies()
+        {
+            Set(CityData, RobberiesAt, 0);
+            Set(CityData, StolenAt, 0);
+        }
+
         /// <summary>Counts a robbery and what was taken.</summary>
         internal void CountRobbery(int amount)
         {

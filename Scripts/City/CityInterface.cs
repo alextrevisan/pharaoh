@@ -545,7 +545,7 @@ public partial class CityInterface : Control
 	/// <summary>Opens the report of an overseer, by its place in the menu.</summary>
 	private void Visit(int overseer)
 	{
-		if (_city == null || !Overseers.IsReady(overseer))
+		if (_city == null)
 		{
 			NotAvailable();
 			return;

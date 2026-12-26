@@ -104,6 +104,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How many people live in the houses of each level.</summary>
         public IReadOnlyList<int> PeopleByLevel => Simulation.Population.ByLevel(_city);
 
+        /// <summary>What the chief overseer says about each matter, and the line with the time of the next flood.</summary>
+        public (IReadOnlyList<Matter> Matters, GameTextLine? Flood) Review => (Chief.Review(_city, Population, Threat, _city.Events.All.ToArray(), _flood), Chief.DateOf(_flood));
+
         public HealthStanding PublicHealth => PublicServices.Health(_city, _scene.Models, _ratings);
         /// <summary>The schools and the libraries, and the line of the section of texts about learning with the advice.</summary>
         public (IReadOnlyList<ServiceStanding> Services, int Advice) Learning => PublicServices.Learning(_city, _scene.Models, _ratings);
@@ -317,6 +320,7 @@ namespace Pharaoh.Core.Simulation
             if (passed is TimePassed.Month or TimePassed.Year)
             {
                 _city.ArrivalsThisMonth = 0;
+                _city.ForgetRobberies();
                 _finance.TurnMonth();
                 if (passed is TimePassed.Year)
                 {

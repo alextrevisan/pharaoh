@@ -1,14 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://Scripts/City/GodInfo.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/City/OverseerNote.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Shader" path="res://shaders/grayscale.gdshader" id="grayscale"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/696.png" id="help_pressed"]
 
 [sub_resource type="ShaderMaterial" id="gray"]
 shader = ExtResource("grayscale")
 shader_parameter/of_screen = true
 
-[node name="GodInfo" type="Control"]
+[node name="OverseerNote" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,6 +20,7 @@ theme = ExtResource("theme")
 script = ExtResource("script")
 
 [node name="Gray" type="ColorRect" parent="."]
+unique_name_in_owner = true
 material = SubResource("gray")
 layout_mode = 0
 offset_left = 32.0
@@ -25,6 +29,7 @@ offset_right = 608.0
 offset_bottom = 268.0
 
 [node name="Panel" type="Panel" parent="."]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 16.0
 offset_top = 144.0
@@ -42,9 +47,24 @@ autowrap_mode = 2
 
 [node name="Continue" type="Label" parent="Panel"]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -27.0
+offset_right = 592.0
+offset_bottom = -7.0
+horizontal_alignment = 1
+
+[node name="More" type="TextureButton" parent="Panel"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 16.0
-offset_top = 181.0
-offset_right = 592.0
-offset_bottom = 201.0
-horizontal_alignment = 1
+offset_top = 128.0
+offset_right = 43.0
+offset_bottom = 155.0
+texture_normal = ExtResource("help")
+texture_pressed = ExtResource("help_pressed")
+texture_hover = ExtResource("help_hover")

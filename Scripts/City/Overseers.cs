@@ -21,7 +21,7 @@ public abstract partial class OverseerReport : Control
 public partial class Overseers : Control
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
-	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Population = 5, Health = 6, Learning = 7, Diversions = 8, Temples = 9, Treasury = 10, Monuments = 12;
+	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Population = 5, Health = 6, Learning = 7, Diversions = 8, Temples = 9, Treasury = 10, Chief = 11, Monuments = 12;
 
 	private const int Count = 13, FirstIcon = 402, FirstTip = 71, LeaveTip = 84;
 	private const int Menu = 4, Tips = 68, Politics = 52; // text sections
@@ -37,7 +37,7 @@ public partial class Overseers : Control
 	/// <summary>The city paid for something.</summary>
 	public event Action Paid;
 
-	/// <summary>The report of each overseer, or null for those that do not exist yet.</summary>
+	/// <summary>The report of each overseer.</summary>
 	[Export] public PackedScene[] Reports { get; set; } = [];
 
 	private SavedCity _city;
@@ -47,8 +47,6 @@ public partial class Overseers : Control
 
 	/// <summary>The player wants to know more about this overseer.</summary>
 	public event Action<int> HelpAsked;
-
-	public static bool IsReady(int overseer) => overseer is Workers or Military or Political or Ratings or Commerce or Population or Health or Learning or Diversions or Temples or Treasury or Monuments;
 
 	/// <summary>The missions that ask for no rating do not have its overseer, and trade may come with a lesson.</summary>
 	public static bool IsIn(int overseer, SavedCity city) => overseer == Commerce ? city.Permissions.CanTrade : overseer != Ratings
@@ -61,7 +59,7 @@ public partial class Overseers : Control
 		for (int i = 0; i < Count; i++)
 		{
 			int each = i;
-			_tabs[i].Disabled    = !IsReady(i) || !IsIn(i, city);
+			_tabs[i].Disabled    = !IsIn(i, city);
 			_tabs[i].TooltipText = GameText.Get(Tips, FirstTip + i, string.Empty);
 			_tabs[i].Pressed    += () => Turn(each);
 		}
@@ -97,6 +95,11 @@ public partial class Overseers : Control
 			military.Titled  += title => GetNode<Label>("%Title").Text = title;
 		}
 		if (report is PopulationReport population) population.Titled += title => GetNode<Label>("%Title").Text = title;
+		if (report is ChiefReport chief)
+		{
+			chief.OverseerAsked += Turn;
+			chief.HelpAsked     += () => HelpAsked?.Invoke(Chief);
+		}
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
 	}
