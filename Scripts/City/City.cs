@@ -324,19 +324,28 @@ public partial class City : Node2D
 		_interface.ShowHint(Request is StartMap ? null : Hints.For(Game));
 	}
 
+	/// <summary>The player may change them at any time, and build while the city is paused.</summary>
+	private void ApplySettings()
+	{
+		var settings = SettingsManager.Instance;
+		_life.ForcesWaterCarriers = settings.ForcedWaterCarriers;
+		_life.SharesLabor         = settings.GlobalLaborPool;
+		_life.GodsMayBuild        = settings.GodsMayBuild;
+		_construction.ClearsTrees = settings.ClearsTrees;
+	}
+
 	public override void _Process(double delta)
 	{
 		_camera?.SetProcess(!_interface.HasDialog);
 		if (_audio != null) _audio.IsStill = _interface.HasDialog || _interface.Paused;
-		if (Map == null || _interface.HasDialog || _interface.Paused) return;
+		if (Map == null) return;
+		ApplySettings();
+		if (_interface.HasDialog || _interface.Paused) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
 		_time = Math.Min(_time + delta * 1000, MaxLag);
 		double step = GameSpeed.StepMilliseconds(SettingsManager.Instance.GameSpeed);
 		if (_time < step) return;
-		_life.ForcesWaterCarriers = SettingsManager.Instance.ForcedWaterCarriers;
-		_life.SharesLabor = SettingsManager.Instance.GlobalLaborPool;
-		_life.GodsMayBuild = SettingsManager.Instance.GodsMayBuild;
 		for (; _time >= step; _time -= step)
 		{
 			var passed = _life.Advance();

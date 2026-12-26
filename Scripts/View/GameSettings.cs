@@ -20,6 +20,7 @@ public partial class GameSettings : Control
 		("%WaterCarriers", settings => settings.ForcedWaterCarriers, (settings, on) => settings.ForcedWaterCarriers = on),
 		("%Reach", settings => settings.ShowsReach, (settings, on) => settings.ShowsReach = on),
 		("%Rounds", settings => settings.ShowsRounds, (settings, on) => settings.ShowsRounds = on),
+		("%Trees", settings => settings.ClearsTrees, (settings, on) => settings.ClearsTrees = on),
 	];
 
 	public override void _Ready()

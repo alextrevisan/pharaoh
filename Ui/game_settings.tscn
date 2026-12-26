@@ -150,6 +150,19 @@ theme_type_variation = &"WhiteLabel"
 text = "While you choose its place: the roads where those who leave the building will pass, stronger where they pass more often."
 autowrap_mode = 2
 
+[node name="Trees" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("font")
+text = "Clear trees when building"
+
+[node name="TreesNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
+autowrap_mode = 2
+
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
 offset_left = 48.0

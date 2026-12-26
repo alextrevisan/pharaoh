@@ -44,6 +44,9 @@ public partial class SettingsManager : Node
     /// <summary>And also the roads where those who leave it would pass.</summary>
     public bool ShowsRounds { get; set; }
 
+    /// <summary>Trees do not get in the way of what is built. See <see cref="Pharaoh.Core.GameData.Construction.ClearsTrees"/>.</summary>
+    public bool ClearsTrees { get; set; }
+
     /// <summary>The short banners at the top of the city.</summary>
     public bool ShowsWarnings { get; set; } = true;
 
@@ -105,7 +108,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
-            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ShowsWarnings = ShowsWarnings,
+            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
         };
         string json = JsonSerializer.Serialize(data);
@@ -136,6 +139,7 @@ public partial class SettingsManager : Node
                 GlobalLaborPool = data.GlobalLaborPool;
                 ShowsReach = data.ShowsReach;
                 ShowsRounds = data.ShowsRounds;
+                ClearsTrees = data.ClearsTrees;
                 ShowsWarnings = data.ShowsWarnings;
                 OnlyAtTop = data.OnlyAtTop;
                 UsesClassicalNames = data.UsesClassicalNames;
@@ -163,6 +167,7 @@ public partial class SettingsManager : Node
         public bool GlobalLaborPool { get; set; }
         public bool ShowsReach { get; set; }
         public bool ShowsRounds { get; set; }
+        public bool ClearsTrees { get; set; }
         public bool ShowsWarnings { get; set; } = true;
         public PopupKind OnlyAtTop { get; set; }
         public bool UsesClassicalNames { get; set; }
