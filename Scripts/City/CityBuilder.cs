@@ -18,6 +18,9 @@ public partial class CityBuilder : Node2D
 	private static readonly Vector2 CostOffset = new(32, -18); // from the middle of the cell, measured in the original
 
 	[Export] public Color Pleasant { get; set; } = new(0.2f, 0.9f, 0.3f);
+	/// <summary>Of the building under the mouse, where it can be built, and where the ground is free but it cannot.</summary>
+	[Export] public Color Fitting { get; set; } = new(0.1f, 1, 0.12f);
+	[Export] public Color Unfitting { get; set; } = new(1, 1, 1, 0.45f);
 	[Export] public Color Unpleasant { get; set; } = new(1, 0.25f, 0.1f);
 	[Export] public Color Water { get; set; } = new(0.15f, 0.5f, 1);
 	/// <summary>Of the roads where walkers pass once in the four rounds, and of those where they pass many times.</summary>
@@ -265,7 +268,7 @@ public partial class CityBuilder : Node2D
 	private Color ColorOf(ReachedCell cell) => cell.Kind == ReachKind.Water ? Water with { A = StrongestReach }
 		: (cell.Kind == ReachKind.Pleasant ? Pleasant : Unpleasant) with { A = Math.Min(StrongestReach, FaintestReach + ReachPerPoint * cell.Strength) };
 
-	/// <summary>Where the building does not fit, or if it has no picture, shows which of its cells are free.</summary>
+	/// <summary>Where some cell is taken, or if the building has no picture, shows which of its cells are free.</summary>
 	private void ShowCells((int X, int Y)[] cells, bool[] free)
 	{
 		foreach (var old in _cells.GetChildren()) old.Free();
@@ -287,11 +290,14 @@ public partial class CityBuilder : Node2D
 		bool shown = ghost.Length > 0;
 		var cells  = shown ? _construction.SiteOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
 		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
-		bool fits  = shown && free.All(cell => cell);
-		_fits = fits;
-		bool isDrawn = fits && _tool.Value.Kind is not { IsMonument: true };
+		bool isFree     = free.All(cell => cell);
+		bool isMonument = shown && _tool.Value.Kind is { IsMonument: true };
+		_fits = shown && _construction.MayBuild(_tool.Value, _at.Value.X, _at.Value.Y);
+		bool isDrawn = shown && isFree && !isMonument;
 		_ghost.Visible   = isDrawn;
-		_blocked.Visible = shown && !fits && cells.Length == 1;
+		_ghost.Modulate  = _fits ? Fitting : Unfitting;
+		_blocked.Visible = shown && !isDrawn && cells.Length == 1;
+		if (isMonument && isFree && !_fits) Array.Fill(free, false); // it has no picture to tell it
 		if (!shown || isDrawn || cells.Length < 2) (cells, free) = ([], []);
 		// Where the second ferry landing may go.
 		var others = _construction?.OtherBanks.SelectMany(at => Construction.CellsOf(_tool.Value, at.X, at.Y)).Distinct().Except(cells).ToArray() ?? [];
