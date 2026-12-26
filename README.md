@@ -1,0 +1,75 @@
+# Pharaoh <img src="packaging/pharaoh.svg" width="48" alt="">
+
+[![Build](https://github.com/alextrevisan/pharaoh/actions/workflows/build.yml/badge.svg)](https://github.com/alextrevisan/pharaoh/actions/workflows/build.yml)
+
+An open source engine for *Pharaoh* (1999) and its expansion *Cleopatra*, made with Godot and C#.
+=======
+
+| Platform | Latest release | Unstable build |
+|----------|----------------|----------------|
+| Windows - 64 bit | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-windows-x86_64.zip) |
+| Linux AppImage | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-linux-x86_64.AppImage) |
+| Mac | Next release! | [Download](https://github.com/alextrevisan/pharaoh/releases/download/development/pharaoh-macos.zip) |
+
+The aim of this project is to play Pharaoh on current computers as close as possible to the original, with optional
+enhancements to the interface and to the gameplay. It is to Pharaoh what
+[Julius](https://github.com/bvschaik/julius) and [Augustus](https://github.com/Keriew/augustus) are to Caesar 3, the
+projects that inspired it. It shares no code with them.
+
+**This project requires the original assets (graphics, sounds, texts, maps) from Pharaoh to run.** They are not included,
+and you need your own copy of the game, which is still sold in digital stores.
+
+It is still in development. Missions of the campaign are being tested one by one, so expect to find bugs in the later ones.
+
+## Enhancements
+
+Always there:
+
+- Any resolution, with the map and the interface at their original size
+- Zoom with the mouse wheel or the `+` and `-` keys, only on the map
+- `R` rotates what can be rotated before it is built
+
+Each of these can be turned on in *Game settings*. With none of them, the game is meant to play like the original:
+
+- **Global labor pool**: buildings get workers without houses nearby
+- **Forced walkers**: whoever serves the streets goes around the block instead of wandering
+- **Reach of a building**: where it is pleasant or not, and where water gets, while you choose its place
+- **Paths of walkers**: the roads that they serve, darker where they pass more often
+- **Clear trees when building**
+- **New stores accept nothing** until you say what to take
+- **City summary** in the control panel: employment, threats, gods, requests and ratings
+
+And in the display options, smoother gradients and the look of an old CRT monitor.
+
+## Saved games
+
+It loads the saved games of the original and writes them in the same format. Keep a copy of the ones that matter to you.
+
+## Running the game
+
+1. Install Pharaoh, with Cleopatra. The text files next to `Pharaoh.exe` and the `Data` and `Audio` folders are needed.
+2. Download this game for your platform from the list above. Alternatively, [build it yourself](doc/BUILDING.md).
+3. Run it. The first time, it asks where the folder of Pharaoh is.
+
+Its saves and settings stay in your own data folder, not in that of the original game.
+
+- **Windows**: unpack the whole `.zip` and run `pharaoh.exe`. The program is not signed, so Windows may ask for a
+  confirmation.
+- **Linux**: make the AppImage executable (`chmod +x pharaoh-linux-x86_64.AppImage`) and run it.
+- **Mac**: the program is not notarized. If macOS refuses to open it, allow it in *System Settings > Privacy & Security*.
+
+## Bugs
+
+Report them in the [issues](https://github.com/alextrevisan/pharaoh/issues), if possible with a saved game from just
+before. Please do not attach files of the original game.
+
+## Contributing
+
+See [how to build it](doc/BUILDING.md). Do not send graphics, sounds, texts or code of the original game.
+
+## License
+
+[GNU Affero General Public License v3](LICENSE). See also the [notices](NOTICE.md) of what comes with the builds.
+
+This is a fan project, not affiliated with or endorsed by the owners of *Pharaoh*. *Pharaoh* and *Cleopatra* are
+trademarks of their owners.

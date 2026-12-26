@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pharaoh
+Comment=Open source engine for Pharaoh (1999). Needs the files of the original game
+Exec=pharaoh
+Icon=pharaoh
+Categories=Game;StrategyGame;
+Terminal=false
