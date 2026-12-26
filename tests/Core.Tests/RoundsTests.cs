@@ -62,6 +62,24 @@ public class RoundsTests
         static (int, int)[] Next(IEnumerable<PatrolledCell> cells) => cells.Where(cell => cell.IsNext).Select(cell => (cell.X, cell.Y)).Order().ToArray();
     }
 
+    // Beside the end of a street, one of the sides has only a few cells: they come back past the door and go on.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(6)]
+    public void ADeadEndIsNotAWholeRound(int side)
+    {
+        var (city, life, construction) = CityLifeTests.Village();
+        (life.SharesLabor, life.ForcesWalkers) = (true, true);
+        construction.Preview(BuildTool.Road, (21, 20), (33, 20));
+        construction.Commit();
+        Assert.Equal(BuildResult.Done, CityLifeTests.Place(construction, BuildingCatalog.Firehouse, 31, 21));
+        city.Buildings().Single(b => b.Type == BuildingCatalog.Firehouse).RoamDirection = side;
+        var next = life.RoundsOf(31, 21).Where(cell => cell.IsNext).Select(cell => (cell.X, cell.Y)).ToHashSet();
+        Assert.Superset(Enumerable.Range(21, 11).Select(x => (x, 20)).ToHashSet(), next);
+    }
+
     [Fact]
     public void ShowingThemLeavesNoTrace()
     {

@@ -162,6 +162,7 @@ namespace Pharaoh.Core.Simulation
             figure.Building        = building.Id;
             figure.Direction       = (byte)direction;
             figure.TurnSide        = (sbyte)(ToTheRight(direction) < 0 ? -2 : 2);
+            figure.StepsBeforeTurn = (sbyte)direction; // a circuit has no other use for it
             figure.RoamLength      = figure.CellsRoamed = 0;
             figure.LongestRoam     = LongestCircuit;
             figure.IsWandering     = true;
@@ -170,21 +171,30 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Whoever left on a circuit finishes it, even in another game.</summary>
         private static bool IsOnCircuit(Figure figure) => figure.LongestRoam == LongestCircuit;
 
-        private static bool IsBackFromCircuit(Figure figure) =>
-            IsOnCircuit(figure) && IsAtCrossing(figure) && figure.CellsRoamed > 0 && figure.At == figure.Source;
+        /// <summary>
+        /// Only when it would leave again the way it first did: whoever comes back from a dead end passes the door and
+        /// still has the other side to serve.
+        /// </summary>
+        private bool IsBackFromCircuit(Figure figure) =>
+            IsOnCircuit(figure) && IsAtCrossing(figure) && figure.CellsRoamed > 0 && figure.At == figure.Source && WayOnCircuit(figure) == figure.StepsBeforeTurn;
 
         /// <summary>To the side of the building if it can, or else ahead, to the other side, or back.</summary>
-        private byte? FollowCircuit(Figure figure)
+        private int? WayOnCircuit(Figure figure)
         {
             int[] turns = [figure.TurnSide, 0, -figure.TurnSide, 4];
             foreach (int turn in turns)
             {
                 int way = (figure.Direction + turn) & 6;
-                if (!IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: false)) continue;
-                figure.CellsRoamed = (byte)Math.Min(byte.MaxValue, figure.CellsRoamed + 1);
-                return (byte)way;
+                if (IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: false)) return way;
             }
             return null;
+        }
+
+        private byte? FollowCircuit(Figure figure)
+        {
+            if (WayOnCircuit(figure) is not { } way) return null;
+            figure.CellsRoamed = (byte)Math.Min(byte.MaxValue, figure.CellsRoamed + 1);
+            return (byte)way;
         }
 
         /// <summary>
