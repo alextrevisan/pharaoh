@@ -18,6 +18,14 @@ public static class EventTexts
 	private static EventPhrases _phrases;
 	public static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
 
+	/// <summary>Reads all that the news need, on any thread. The first ones would stop the city for that, and for longer if the disk is asleep.</summary>
+	public static void Prepare()
+	{
+		GameText.Prepare();
+		MessageWindow.Prepare();
+		_ = Phrases;
+	}
+
 	/// <summary>The nation of the foreign armies of the scenario.</summary>
 	public static int Enemy { get; set; }
 

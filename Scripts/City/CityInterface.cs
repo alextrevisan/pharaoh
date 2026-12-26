@@ -89,6 +89,8 @@ public partial class CityInterface : Control
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
 	private TextureButton[][] _categories;
+	// Godot forgets a window that nobody has, and would load it again each time it opens.
+	private readonly PackedScene[] _kept = new[] { "message_window", "confirm_dialog", "info_panel", "overseers" }.Select(name => GD.Load<PackedScene>($"res://Ui/{name}.tscn")).ToArray();
 
 	public override void _Ready()
 	{

@@ -17,8 +17,8 @@ namespace Pharaoh.Core.GameData
         private const int BlockSize = 1 << 18;
 
         public static IEnumerable<string> Files(string root) =>
-            Folders.Select(folder => GameInstall.Resolve(root, folder)).OfType<string>()
-                .SelectMany(folder => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories));
+            Directory.EnumerateFiles(root, "*.txt").Concat(Folders.Select(folder => GameInstall.Resolve(root, folder)).OfType<string>()
+                .SelectMany(folder => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)));
 
         /// <summary>Reads everything, unless it is told to stop. Returns how many bytes there were.</summary>
         public static long Run(string root, CancellationToken stop)

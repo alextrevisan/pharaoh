@@ -14,6 +14,15 @@ public class GameTextFileTests
 
     [Fact]
     public void ReadSection_Missing_IsEmpty() => Assert.Empty(GameTextFile.ReadSection("*10 ---\nA", 1));
+
+    [Fact]
+    public void ReadSections_AreThoseReadOneByOne()
+    {
+        const string text = "before\n*10 ---\r\nA\r\n\r\nB \r\n*100 --\r\nC\n*10 again\nD\n*7\n";
+        var sections = GameTextFile.ReadSections(text);
+        Assert.Equal([7, 10, 100], sections.Keys.Order());
+        Assert.All(sections, section => Assert.Equal(GameTextFile.ReadSection(text, section.Key), section.Value));
+    }
 }
 
 public class PlayerDatTests

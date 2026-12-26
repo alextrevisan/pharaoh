@@ -38,6 +38,7 @@ public partial class MessageWindow : Control
 
 	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
 	private static Dictionary<int, CampaignParser.MmBriefing> Messages => _messages ??= CampaignParser.ParseMmFile(PharaohFiles.Briefings);
+	internal static void Prepare() => _ = Messages;
 
 	public static MessageWindow Open(Node parent, int number)
 	{
