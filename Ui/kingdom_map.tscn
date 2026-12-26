@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+[ext_resource type="PackedScene" path="res://Ui/kingdom_cities.tscn" id="cities"]
 
 [node name="KingdomMap" type="Control"]
 layout_mode = 3
@@ -38,8 +39,7 @@ mouse_filter = 0
 texture = ExtResource("ground")
 stretch_mode = 1
 
-[node name="View" type="ScrollContainer" parent="."]
-unique_name_in_owner = true
+[node name="Split" type="HSplitContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,14 +48,19 @@ offset_left = 16.0
 offset_top = 16.0
 offset_right = -16.0
 offset_bottom = -130.0
+
+[node name="View" type="ScrollContainer" parent="Split"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 3
 
-[node name="Kingdom" type="TextureRect" parent="View"]
+[node name="Kingdom" type="TextureRect" parent="Split/View"]
 layout_mode = 2
 texture = ExtResource("kingdom")
 
-[node name="Routes" type="Control" parent="View/Kingdom"]
+[node name="Routes" type="Control" parent="Split/View/Kingdom"]
 unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
@@ -63,13 +68,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Marks" type="Control" parent="View/Kingdom"]
+[node name="Marks" type="Control" parent="Split/View/Kingdom"]
 unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="List" parent="Split" instance=ExtResource("cities")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="Top" type="TextureRect" parent="."]
 layout_mode = 1
@@ -385,3 +395,20 @@ offset_bottom = 112.0
 theme_override_constants/h_separation = 5
 theme_override_constants/v_separation = 0
 columns = 2
+
+[node name="Fold" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -84.0
+offset_top = -108.0
+offset_right = -20.0
+offset_bottom = -84.0
+tooltip_text = "Shows or hides the list of cities"
+focus_mode = 0
+toggle_mode = true
+text = "Cities"

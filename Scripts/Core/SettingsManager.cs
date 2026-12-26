@@ -100,6 +100,12 @@ public partial class SettingsManager : Node
     /// <summary>Dragging moves the view with the mouse, instead of the ground.</summary>
     public bool DragsBackwards { get; set; }
 
+    /// <summary>The cities to trade with are in a list beside the map of the kingdom.</summary>
+    public bool ListsPartners { get; set; }
+
+    /// <summary>Something goes along the open routes of the map of the kingdom.</summary>
+    public bool AnimatesRoutes { get; set; }
+
     /// <summary>Only the middle button drags the map.</summary>
     public bool KeepsRightButton { get; set; }
 
@@ -183,6 +189,7 @@ public partial class SettingsManager : Node
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
             CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
             AlertsOnly = AlertsOnly, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
+            ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
             Window = Window, Keys = new Dictionary<string, string>(Keys),
         };
         string json = JsonSerializer.Serialize(data);
@@ -237,6 +244,8 @@ public partial class SettingsManager : Node
                 StaysAtEdge = data.StaysAtEdge;
                 DragsBackwards = data.DragsBackwards;
                 KeepsRightButton = data.KeepsRightButton;
+                ListsPartners = data.ListsPartners;
+                AnimatesRoutes = data.AnimatesRoutes;
                 Window = data.Window ?? new WindowState();
                 Keys = data.Keys ?? [];
             }
@@ -286,6 +295,8 @@ public partial class SettingsManager : Node
         public bool StaysAtEdge { get; set; }
         public bool DragsBackwards { get; set; }
         public bool KeepsRightButton { get; set; }
+        public bool ListsPartners { get; set; }
+        public bool AnimatesRoutes { get; set; }
         public WindowState Window { get; set; } = new();
         public Dictionary<string, string> Keys { get; set; } = [];
     }

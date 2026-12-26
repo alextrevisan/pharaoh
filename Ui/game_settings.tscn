@@ -260,6 +260,18 @@ layout_mode = 2
 tooltip_text = "The middle button still does."
 text = "Do not drag the map with the right button"
 
+[node name="Partners" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Beside the map of the kingdom: all the cities to trade with, what they sell and buy, what was traded this year, the funds and the prices. They can be sorted and filtered, and routes can be opened there."
+text = "List of cities in the map of the kingdom"
+
+[node name="Routes" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Something goes along the open trade routes, in the map of the kingdom."
+text = "Animate trade routes"
+
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
 offset_left = 16.0

@@ -759,7 +759,7 @@ public partial class CityInterface : Control
 			map.QueueFree();
 			Visit(Overseers.Commerce);
 		};
-		map.Open(_city);
+		map.Open(_city, _life);
 	}
 
 	/// <summary>What the tutorial suggests doing now, by its line of the texts, or null.</summary>

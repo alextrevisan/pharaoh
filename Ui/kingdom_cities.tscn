@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/KingdomCities.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://Ui/kingdom_city.tscn" id="card"]
+
+[node name="KingdomCities" type="PanelContainer"]
+custom_minimum_size = Vector2(346, 0)
+theme = ExtResource("theme")
+theme_type_variation = &"InsetContainer"
+script = ExtResource("script")
+Card = ExtResource("card")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+
+[node name="Funds" type="Label" parent="Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Current city funds"
+mouse_filter = 0
+theme_type_variation = &"WhiteLabel"
+text = "Dn 5000"
+
+[node name="Prices" type="Button" parent="Rows/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+tooltip_text = "What each product costs you, and what you get for it"
+focus_mode = 0
+toggle_mode = true
+text = "Prices"
+
+[node name="Choices" type="GridContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+
+[node name="Order" type="OptionButton" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "What comes first"
+focus_mode = 0
+clip_text = true
+fit_to_longest_item = false
+selected = 0
+item_count = 5
+popup/item_0/text = "By name"
+popup/item_1/text = "By exports"
+popup/item_1/id = 1
+popup/item_2/text = "By imports"
+popup/item_2/id = 2
+popup/item_3/text = "By route cost"
+popup/item_3/id = 3
+popup/item_4/text = "By profit"
+popup/item_4/id = 4
+
+[node name="Reversed" type="CheckBox" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Reversed"
+
+[node name="State" type="OptionButton" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Which routes to show"
+focus_mode = 0
+clip_text = true
+fit_to_longest_item = false
+selected = 0
+item_count = 3
+popup/item_0/text = "All routes"
+popup/item_1/text = "Open"
+popup/item_1/id = 1
+popup/item_2/text = "Closed"
+popup/item_2/id = 2
+
+[node name="Way" type="OptionButton" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Which ways to show"
+focus_mode = 0
+clip_text = true
+fit_to_longest_item = false
+selected = 0
+item_count = 3
+popup/item_0/text = "Land and water"
+popup/item_1/text = "By land"
+popup/item_1/id = 1
+popup/item_2/text = "By water"
+popup/item_2/id = 2
+
+[node name="Side" type="OptionButton" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "What the city does with the product"
+focus_mode = 0
+clip_text = true
+fit_to_longest_item = false
+selected = 0
+item_count = 3
+popup/item_0/text = "Buys or sells"
+popup/item_1/text = "Sells"
+popup/item_1/id = 1
+popup/item_2/text = "Buys"
+popup/item_2/id = 2
+
+[node name="Good" type="OptionButton" parent="Rows/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Only the cities that trade it"
+focus_mode = 0
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Nobody" type="Label" parent="Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "No city is like that"
+horizontal_alignment = 1
+
+[node name="List" type="MarginContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Rows/List"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Cities" type="VBoxContainer" parent="Rows/List/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PriceList" type="GridContainer" parent="Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 0
+columns = 4

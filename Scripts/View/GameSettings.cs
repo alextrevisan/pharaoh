@@ -39,6 +39,8 @@ public partial class GameSettings : Control
 		("%Edge", settings => settings.StaysAtEdge, (settings, on) => settings.StaysAtEdge = on),
 		("%Backwards", settings => settings.DragsBackwards, (settings, on) => settings.DragsBackwards = on),
 		("%NoRightDrag", settings => settings.KeepsRightButton, (settings, on) => settings.KeepsRightButton = on),
+		("%Partners", settings => settings.ListsPartners, (settings, on) => settings.ListsPartners = on),
+		("%Routes", settings => settings.AnimatesRoutes, (settings, on) => settings.AnimatesRoutes = on),
 	];
 
 	public override void _Ready()

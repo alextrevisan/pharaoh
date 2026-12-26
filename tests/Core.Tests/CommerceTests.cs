@@ -117,6 +117,9 @@ public class CommerceTests
         Assert.Equal(300, _storage.StockOf(Papyrus));
         Assert.Equal(9 * 165, _city.Accounts.ThisYear(Entry.Exports));
         Assert.Equal(9, _city.Commerce.TradedWith(City(Partner), Papyrus));
+        Assert.Equal(9 * 165, _city.Commerce.ProfitWith(City(Partner)));
+        Assert.Equal(9 / 25.0, _city.Commerce.ShareTraded(City(Partner), isExport: true));
+        Assert.Equal(0, _city.Commerce.ShareTraded(City(Partner), isExport: false));
     }
 
     [Fact]
@@ -128,6 +131,8 @@ public class CommerceTests
         Pass(60);
         Assert.Equal(1000, _storage.StockOf(Bricks));
         Assert.Equal(10 * 105, _city.Accounts.ThisYear(Entry.Imports));
+        Assert.Equal(-10 * 105, _city.Commerce.ProfitWith(City(Partner)));
+        Assert.Equal(10 / 25.0, _city.Commerce.ShareTraded(City(Partner), isExport: false));
     }
 
     [Theory]
