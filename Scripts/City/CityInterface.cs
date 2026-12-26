@@ -128,17 +128,20 @@ public partial class CityInterface : Control
 	public void ShowStatus(int funds, int population, int month, int year)
 	{
 		ShowFunds(funds);
-		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}   {population}";
+		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{population}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
 		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", "  ");
 	}
 
+	private bool IsNarrow => Size.X < WideStatus;
+	/// <summary>Between a name and its number.</summary>
+	private string Gap => IsNarrow ? " " : "   ";
+
 	/// <summary>At the minimum width, funds and population sit closer together, so the date fits.</summary>
 	private void PlaceStatus()
 	{
-		bool narrow = Size.X < WideStatus;
-		Place("%Funds", narrow ? -68 : -17);
-		Place("%Population", narrow ? 58 : 133);
+		Place("%Funds", IsNarrow ? -70 : -17);
+		Place("%Population", IsNarrow ? 46 : 133);
 
 		void Place(string path, float left)
 		{
@@ -152,7 +155,7 @@ public partial class CityInterface : Control
 	public void ShowFunds(int funds)
 	{
 		var label = GetNode<Label>("%Funds");
-		label.Text               = $"{GameText.Get(6, 0, "Db")}   {funds}";
+		label.Text               = $"{GameText.Get(6, 0, "Db")}{Gap}{funds}";
 		label.ThemeTypeVariation = funds < 0 ? "YellowLabel" : string.Empty;
 	}
 

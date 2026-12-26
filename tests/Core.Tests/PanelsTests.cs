@@ -26,6 +26,17 @@ public class PanelsTests
     public void EachKindHasItsHeight(int type, int height) => Assert.Equal(height, Of(type).Height);
 
     [Fact]
+    public void RubbleTellsWhatItWas()
+    {
+        Of(BuildingCatalog.Police);
+        var fires = new Fires(new CityScene(_city, CityModels, new Random(1)), null!);
+        fires.Raze(_city.Building(_city.BuildingAt(21, 12)));
+        var report = _life.ReportOn(21, 12);
+        Assert.Equal((new GameTextLine(140, 0), 256), (report.Title, report.Height));
+        Assert.Equal([new GameTextLine(41, BuildingCatalog.Police), new GameTextLine(140, 1)], report.Below.Select(line => line.Parts.Single()));
+    }
+
+    [Fact]
     public void GardensTellWhatTheyAreFor()
     {
         var report = Of(BuildingCatalog.Garden);

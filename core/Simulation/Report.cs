@@ -42,6 +42,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
         /// <summary>Of the panel, in pixels, and of the texts below, from its bottom.</summary>
         public int Height { get; init; } = PanelSizes.Usual;
+        /// <summary>The first line below is apart from the others, as a name.</summary>
+        public bool HasNameBelow { get; init; }
         public int BelowFrom { get; init; } = 105;
         /// <summary>Who knows more about it.</summary>
         public IReadOnlyList<Overseer> Overseers { get; init; } = [];
@@ -57,7 +59,7 @@ namespace Pharaoh.Core.Simulation
     internal static class Reports
     {
         private const int HouseNames = 29, FirstHouseName = 0;
-        private const int Names = 28, Land = 70, Working = 69, Units = 8, House = 127, Resources = 23, Vacant = 128;
+        private const int Names = 28, TypeNames = 41, Land = 70, Working = 69, Units = 8, House = 127, Resources = 23, Vacant = 128;
 
         // In the section about land, each name has its description this many lines below.
         private const int Descriptions = 26;
@@ -141,6 +143,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == AbuSimbel.Type) return AboutAbuSimbel(scene, building);
             if (AlexandrianMonument.OfType(building.Type) != null) return AboutAlexandrian(scene, building);
             if (building.IsHouse) return AboutHouse(scene, building, foods);
+            if (building.Type == BuildingCatalog.BurningRuin) return AboutRuin(scene.City, x, y, Sections[building.Type]);
             if (building.Type is Forts.Fort or Forts.Ground) return AboutFort(scene.City.Company(building.Company));
             if (Statues.Contains(building.Type)) return Decoration(80);
             int section = Sections.GetValueOrDefault(building.Type), needed = scene.Models[building.Type].Employees;
@@ -267,6 +270,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (Ditches.IsSeen(scene.Map, (x, y)) && (scene.Map.TerrainAt(x, y) & Terrain.Road) == 0) return AboutDitch(scene, x, y);
             if (AboutDecoration(scene.Map, x, y) is { } decoration) return decoration;
+            if (Name(scene.Map.TerrainAt(x, y)) == RubbleName) return AboutRuin(scene.City, x, y, Rubble);
             bool isPlaza = Beautification.IsPlaza(scene.Map.ImageAt(x, y));
             int name   = scene.Map.BridgeAt(x, y) != 0 ? BridgeName : Name(scene.Map.TerrainAt(x, y) & (scene.Map.IsFerryLane(x, y) ? ~Terrain.Road : ~default(Terrain)));
             var people = PeopleReports.Around(scene, x, y);
@@ -280,7 +284,7 @@ namespace Pharaoh.Core.Simulation
             };
         }
 
-        private const int PlazaTexts = 137, LandText = 113, DecorationText = 158;
+        private const int PlazaTexts = 137, Rubble = 140, RubbleName = 18, LandText = 113, DecorationText = 158;
 
         /// <summary>Gardens and walls tell what they are for, whoever is there.</summary>
         private static Report? AboutDecoration(CityMap map, int x, int y)
@@ -296,6 +300,14 @@ namespace Pharaoh.Core.Simulation
         private static Report Decoration(int section, int line = 0) =>
             new(new GameTextLine(section, line), [], []) { Below = [Line(section, line + 1)], Height = PanelSizes.Small, BelowFrom = DecorationText };
 
+        /// <summary>What is left of a building, burning or not, and which one it was.</summary>
+        private static Report AboutRuin(SavedCity city, int x, int y, int section)
+        {
+            const int fromBottom = 173;
+            int building = city.RuinAt(x, y);
+            return Decoration(section) with { Below = building == 0 ? [Line(section, 1)] : [Line(TypeNames, building), Line(section, 1)], BelowFrom = building == 0 ? 143 : fromBottom, HasNameBelow = building != 0 };
+        }
+
         private static Report AboutDitch(CityScene scene, int x, int y)
         {
             const int section = 141, hasWater = 1, isDry = 2;
@@ -310,7 +322,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var (kind, line) in new[]
                      {
                          (Terrain.Road, RoadName), (Terrain.Floodplain, 29), (Terrain.Water, 13), (Terrain.Rock, 12), (Terrain.Tree, 11),
-                         (Terrain.Wall, 34), (Terrain.Marsh, 31), (Terrain.Rubble, 18), (Terrain.Garden, 22),
+                         (Terrain.Wall, 34), (Terrain.Marsh, 31), (Terrain.Rubble, RubbleName), (Terrain.Garden, 22),
                          (Terrain.Meadow, 35), (Terrain.Dune, 32),
                      })
                 if ((terrain & kind) != 0) return line;

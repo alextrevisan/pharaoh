@@ -53,10 +53,18 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>The cells that will be in ruins, which keep the name of the building.</summary>
+        private (int X, int Y)[] CellsOf(Building building)
+        {
+            var cells = scene.GroundOf(building);
+            foreach (var (x, y) in cells) _city.SetRuin(x, y, building.Type);
+            return cells;
+        }
+
         /// <summary>Leaves only rubble of the building.</summary>
         public void Raze(Building building)
         {
-            var cells = scene.GroundOf(building);
+            var cells = CellsOf(building);
             scene.Remove(building);
             foreach (var at in cells) LeaveRubble(at);
             scene.JoinWalls(cells);
@@ -72,7 +80,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Each cell of the building becomes a ruin that burns by itself.</summary>
         public void Ignite(Building building)
         {
-            var cells = scene.GroundOf(building);
+            var cells = CellsOf(building);
             scene.Remove(building);
             foreach (var at in cells)
             {

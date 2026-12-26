@@ -665,6 +665,7 @@ public class CityLifeTests
         fires.Ignite(_city.Building(_city.BuildingAt(13, 9)));
         Assert.Equal(ground | Terrain.Rubble, _city.Map.TerrainAt(12, 9));
         Assert.Equal(ground | Terrain.Building, _city.Map.TerrainAt(13, 9));
+        Assert.Equal((10, 10), (_city.RuinAt(12, 9), _city.RuinAt(13, 9)));
     }
 
     [Fact]

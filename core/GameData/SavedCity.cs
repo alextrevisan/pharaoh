@@ -69,7 +69,7 @@ namespace Pharaoh.Core.GameData
         // The message that opens each of these missions was shown.
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81, HelpChunk = 106;
-        private const int Fertility = 135, Growth = 144, Land = 170, RiverChunk = 147;
+        private const int Fertility = 135, Growth = 144, Ruins = 168, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
         /// <summary>The files before this version have other numbers for some images.</summary>
@@ -527,6 +527,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>How much the reeds or the tree of a cell have grown, up to 255.</summary>
         internal byte GrowthAt(int x, int y) => File[Growth][Map.GridCell(x, y)];
         internal void SetGrowth(int x, int y, byte value) => File[Growth][Map.GridCell(x, y)] = value;
+        /// <summary>The type of the building whose rubble is in a cell.</summary>
+        internal int RuinAt(int x, int y) => File[Ruins][Map.GridCell(x, y)];
+        internal void SetRuin(int x, int y, int type) => File[Ruins][Map.GridCell(x, y)] = (byte)type;
         /// <summary>How good the ground is for the trees and the grass, which is not the fertility of the floodplain.</summary>
         internal byte LandAt(int x, int y) => File[Land][Map.GridCell(x, y)];
 

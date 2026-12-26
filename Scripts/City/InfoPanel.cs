@@ -66,6 +66,7 @@ public partial class InfoPanel : Control
 		if (report.God is { } who) god.Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstGod + who}.png");
 		var below = GetNode<Control>("%Below");
 		below.CustomMinimumSize = new Vector2(below.CustomMinimumSize.X, report.BelowFrom - UnderTexts);
+		if (report.HasNameBelow) below.AddThemeConstantOverride("separation", 9);
 		// How much is ready comes first, a little apart.
 		if (report.Output > 0)
 		{
