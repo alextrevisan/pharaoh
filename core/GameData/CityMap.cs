@@ -65,6 +65,7 @@ namespace Pharaoh.Core.GameData
         {
             (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
             (_border, _imageShift, Complex, Monument, Site) = (other._border, other._imageShift, other.Complex, other.Monument, other.Site);
+            (Groundwater, Fertility) = (other.Groundwater, other.Fertility);
             (_images, _terrain, _edges, _random, _bridges) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
                 (byte[])other._edges.Clone(), other._random, (byte[])other._bridges.Clone());
         }
@@ -109,6 +110,14 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Number drawn at random when the map was made, to vary how cells look.</summary>
         public byte RandomAt(int x, int y) => _random[Cell(x, y)];
+
+        /// <summary>How much water there is under each cell of the grid, up to 100, or 128 and the shape of where it ends. Null if the file does not tell.</summary>
+        internal byte[]? Groundwater { get; set; }
+        /// <summary>How fertile each cell of the grid is, up to 100, if the file tells it.</summary>
+        internal byte[]? Fertility { get; set; }
+        internal int FertilityAt(int x, int y) => Fertility is { } levels ? levels[Cell(x, y)] : 0;
+        internal bool KnowsGroundwater => Groundwater != null;
+        internal int GroundwaterAt(int x, int y) => (TerrainAt(x, y) & Terrain.Groundwater) != 0 && Groundwater is { } levels ? levels[Cell(x, y)] : 0;
 
         /// <summary>The piece of a bridge over the water of the cell, or zero.</summary>
         internal byte BridgeAt(int x, int y) => Contains(x, y)

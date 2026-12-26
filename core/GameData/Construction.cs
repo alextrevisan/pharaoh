@@ -440,6 +440,7 @@ namespace Pharaoh.Core.GameData
             bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Simulation.Gods.IsReached(_map, at));
             bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
             var built = _before.Keys.ToArray();
+            RedrawGround(built);
             _before = new();
             Cost    = 0;
             Announce();
@@ -1213,6 +1214,14 @@ namespace Pharaoh.Core.GameData
         private void JoinDitches()
         {
             foreach (var (at, image) in Ditches.Outdated(_map, _before.Keys).ToArray()) SetImage(at, image);
+        }
+
+        /// <summary>Grass near something is not like the grass in the open.</summary>
+        private void RedrawGround(IReadOnlyCollection<(int X, int Y)> changed)
+        {
+            foreach (var (at, image) in Ground.Lay(_map, changed, isCleared: _tool == BuildTool.Clear))
+                if (_map.ImageAt(at.X, at.Y) != image)
+                    Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y)), remember: true);
         }
 
         /// <summary>Walls are drawn according to what is around them.</summary>

@@ -962,6 +962,7 @@ namespace Pharaoh.Core.GameData
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
                 file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0), file[BridgePieces]);
             if (map == null) return null;
+            if (file[Land].Any(level => level != 0)) (map.Groundwater, map.Fertility) = (file[Land], file[Fertility]);
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
             map.Site     = GameImage.SiteOf(scenario.Monuments);
