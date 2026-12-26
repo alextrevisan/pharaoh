@@ -161,8 +161,11 @@ func run() -> void:
 	orders.get_node("%Close").pressed.emit()
 	await settle()
 	check("the panel comes back", dialogs.get_child_count() == 1 and panel.visible)
-	panel.get_node("%Close").pressed.emit()
+	check("and offers the overseers who know more", panel.get_node("%Overseers").get_child_count() >= 2)
+	panel.get_node("%Overseers").get_child(1).pressed.emit()
 	await settle()
+	check("one of them takes its place", dialogs.get_child_count() == 1 and dialogs.get_child(0).name == "Overseers")
+	dialogs.get_child(0).free()
 
 	ui = await open(0)
 	ui.get_node("%WorldMap").pressed.emit()

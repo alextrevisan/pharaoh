@@ -41,6 +41,16 @@ namespace Pharaoh.Core.Simulation
         public abstract bool IsDone(Building whole);
         /// <summary>From 0 to 100.</summary>
         public abstract int ProgressOf(Building whole);
+        /// <summary>The loads that masons still wait for, one after another.</summary>
+        protected abstract int LoadsLeft(Building whole);
+        /// <summary>All the loads that masons lay in one.</summary>
+        protected abstract int Loads { get; }
+        /// <summary>The foreman of some counts those that left the storage yards at the beginning too.</summary>
+        protected virtual int LoadsTold => 0;
+        public MonumentAccount AccountOf(Building whole) => new(NumberOf(whole), ProgressOf(whole), [(BuildingCatalog.Sandstone, LoadsLeft(whole))])
+        {
+            Total = [(BuildingCatalog.Sandstone, Loads + LoadsTold)],
+        };
         /// <summary>The ground of the part needs a peasant now.</summary>
         protected abstract bool NeedsPeasant(Building part, Building whole);
         /// <summary>The part needs a mason now, and sandstone.</summary>

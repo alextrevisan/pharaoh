@@ -27,6 +27,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The scenario asks for one more than there are.</summary>
         public bool CanBuild(Mausoleum mausoleum) => City.Scenario.Monuments.Contains(mausoleum.Number) && All.Count() < City.Scenario.Monuments.Count(Mausoleum.Has);
 
+        protected override int Loads => Mausoleum.Pieces * Mausoleum.StonesOfPiece;
+        protected override int LoadsLeft(Building whole) => Loads - PartsOf(whole).Take(Mausoleum.Pieces).Sum(wall => BitOperations.PopCount(wall.Stones));
+
         public override int ProgressOf(Building whole)
         {
             var parts = PartsOf(whole);

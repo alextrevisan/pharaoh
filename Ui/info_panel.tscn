@@ -131,6 +131,13 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 4
 
+[node name="Progress" type="VBoxContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(416, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_constants/separation = 0
+
 [node name="Stocks" type="VBoxContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 0)
@@ -220,6 +227,11 @@ focus_mode = 0
 texture_normal = ExtResource("help")
 texture_pressed = ExtResource("help_pressed")
 texture_hover = ExtResource("help_hover")
+
+[node name="Overseers" type="HBoxContainer" parent="Panel/Rows/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="Space" type="Control" parent="Panel/Rows/Buttons"]
 layout_mode = 2

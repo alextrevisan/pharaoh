@@ -29,6 +29,14 @@ namespace Pharaoh.Core.Simulation
         public int NumberOf(Building whole) => KindOf(whole).Number;
         public int PointsOf(Building whole) => KindOf(whole).Points;
         public int ProgressOf(Building whole) => KindOf(whole).ProgressOf(whole.PartStage);
+        /// <summary>The sleds that its masons still wait for, those of marble first.</summary>
+        public MonumentAccount AccountOf(Building whole)
+        {
+            var kind = KindOf(whole);
+            var left = Enumerable.Range(whole.PartStage, kind.Finished - whole.PartStage).Where(stage => kind.TaskFor(stage, false) != null && (stage > whole.PartStage || Needs(whole, Monuments.Stonemason)))
+                .GroupBy(kind.MaterialAt).ToDictionary(stages => stages.Key, stages => stages.Count() * kind.Sleds);
+            return new(kind.Number, ProgressOf(whole), [.. new[] { BuildingCatalog.Marble, BuildingCatalog.Granite, BuildingCatalog.Copper }.Where(left.ContainsKey).Select(material => (material, left[material]))]);
+        }
         public static bool IsDone(Building whole) => whole.PartStage >= KindOf(whole).Finished;
         /// <summary>The first part of the one that a part belongs to.</summary>
         public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);

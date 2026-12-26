@@ -28,6 +28,11 @@ namespace Pharaoh.Core.Simulation
         private static TemplePart KindOf(Building part) => SunTemple.Parts[part.Level].Kind;
 
         public override int ProgressOf(Building temple) => PartsOf(temple).Sum(part => part.PartStage) * 100 / SunTemple.AllStages;
+        protected override int Loads => SunTemple.Parts.Select(part => part.Kind).Where(IsOfMasons).Sum(kind => SunTemple.LastStage(kind) - 1);
+        protected override int LoadsTold => SunTemple.Sandstone / Sleds.Units;
+        protected override int LoadsLeft(Building temple) => PartsOf(temple).Where(part => IsOfMasons(KindOf(part)))
+            .Sum(part => SunTemple.LastStage(KindOf(part)) - Math.Max(1, (int)part.PartStage));
+        private static bool IsOfMasons(TemplePart kind) => kind != TemplePart.Obelisk && !SunTemple.IsYard(kind);
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
         public void Build(IReadOnlyCollection<(int X, int Y)> cells)

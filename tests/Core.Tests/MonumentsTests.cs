@@ -393,7 +393,7 @@ public class MonumentsTests
         BuildResult Mark() => Place(construction, SunTemple.Type, x, y);
         Building Temple() => temples.All.Single();
         Building Part(TemplePart kind) => city.Building(Temple().Id + SunTemple.Parts.Select((part, i) => (part.Kind, i)).First(part => part.Kind == kind).i);
-        string Report() => string.Join(",", life.ReportOn(Temple().X, Temple().Y).Text.SelectMany(line => line.Parts).OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
 
         Assert.Equal((true, true, true), (life.Allows(SunTemple.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));

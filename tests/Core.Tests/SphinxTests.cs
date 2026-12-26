@@ -44,7 +44,7 @@ public class SphinxTests
         life.Told += each => news.Add(each.Text);
         Building[] Pieces() => city.Buildings().Where(b => b.Type == Sphinx.Type).ToArray();
         string Look(SavedCity of) => string.Join(" ", Enumerable.Range(0, 3).Select(i => of.Map.ImageAt(x + 6 * i, y + 5)).Select(image => $"{image?.Archive}.{image?.Index}"));
-        string Report() => string.Join(",", life.ReportOn(x + 7, y + 2).Text.SelectMany(line => line.Parts).OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.ReportOn(x + 7, y + 2).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
         Assert.Equal((true, true, true), (life.Allows(Sphinx.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.Blocked, Place(construction, Sphinx.Type, x - 1, y)); // over the road

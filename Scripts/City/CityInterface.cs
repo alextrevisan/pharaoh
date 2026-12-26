@@ -148,7 +148,13 @@ public partial class CityInterface : Control
 		}
 	}
 
-	public void ShowFunds(int funds) => GetNode<Label>("%Funds").Text = $"{GameText.Get(6, 0, "Db")}   {funds}";
+	/// <summary>A debt is in another color.</summary>
+	public void ShowFunds(int funds)
+	{
+		var label = GetNode<Label>("%Funds");
+		label.Text               = $"{GameText.Get(6, 0, "Db")}   {funds}";
+		label.ThemeTypeVariation = funds < 0 ? "YellowLabel" : string.Empty;
+	}
 
 	/// <summary>Lights up or dims the undo button.</summary>
 	public void AllowUndo(bool allowed) => GetNode<BaseButton>("%Undo").Disabled = !allowed;
@@ -329,6 +335,12 @@ public partial class CityInterface : Control
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf);
 		panel.HelpAsked += () => OpenHelp(report.Help);
+		if (_city != null) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
+		panel.OverseerAsked += overseer =>
+		{
+			panel.QueueFree();
+			Visit(overseer);
+		};
 		if (report.Orders is not { } text || instructions == null) return;
 		panel.OfferOrders(text, onClosed =>
 		{

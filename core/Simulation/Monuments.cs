@@ -747,6 +747,31 @@ namespace Pharaoh.Core.Simulation
         public static int LayersUnder(SavedCity city, Building building) => building.Type != BuildingCatalog.Monument ? 0
             : MonumentPlan.Of(city.Map.Monument, building.MonumentSize)?.LayersBelow(building.Step) ?? building.Step * MonumentPlan.Layers;
 
+        /// <summary>What the foreman counts. A sled brings the blocks of two parts.</summary>
+        public MonumentAccount AccountOf(Building door)
+        {
+            const int partsOfSled = 2;
+            var plan  = PlanOf(door);
+            var parts = PartsOf(door);
+            int Layers(int height) => height == 0 ? 0 : plan.LayersBelow((height - 1) / MonumentPlan.Layers) + (height - 1) % MonumentPlan.Layers + 1;
+            IReadOnlyList<(int, int)> Count(IEnumerable<int> materials) => [.. plan.Materials.Select(material => (material, materials.Count(each => each == material) / partsOfSled))];
+            // Blocks that were laid are smoothed later, which takes no more of them.
+            IEnumerable<int> From(Building part, int height)
+            {
+                for (int next = plan.NextHeight(height); next <= plan.HeightOf(part.Level); next = plan.NextHeight(next)) yield return plan.MaterialOf(part.Level, next);
+            }
+
+            bool isLeveled = !IsBeingLeveled(door);
+            var open       = isLeveled ? parts.Where(part => !IsLaid(part)).ToArray() : [.. parts];
+            int courses    = open.Length == 0 || !isLeveled ? 0 : open.Min(part => Layers(part.Height));
+            return new MonumentAccount(plan.Number, ProgressOf(door), Count(open.SelectMany(part => From(part, isLeveled ? part.Height : 0)).ToArray()))
+            {
+                Total   = Count(parts.SelectMany(part => From(part, 0)).ToArray()),
+                Courses = courses,
+                Course  = isLeveled && open.Length > 0 ? Count(open.Where(part => Layers(part.Height) == courses).Select(part => plan.MaterialOf(part.Level, plan.NextHeight(part.Height))).ToArray()) : [],
+            };
+        }
+
         /// <summary>From 0 to 100. Leveling the ground is a twentieth of the work.</summary>
         internal int ProgressOf(Building door)
         {

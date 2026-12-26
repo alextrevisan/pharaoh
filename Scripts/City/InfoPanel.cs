@@ -13,6 +13,8 @@ public partial class InfoPanel : Control
 	private const int Resources = 23, FirstPortrait = 513;
 
 	public event Action HelpAsked;
+	/// <summary>The player wants to see the overseer who knows more.</summary>
+	public event Action<int> OverseerAsked;
 
 	public override void _Ready()
 	{
@@ -27,6 +29,7 @@ public partial class InfoPanel : Control
 		GetNode<Label>("%Title").Text = hasPeople ? string.Empty : Text(report.Title);
 		GetNode<TextureRect>("%Output").Texture = report.Output > 0 ? CommerceReport.IconOf(report.Output) : null;
 		Fill("%Text", report.Text);
+		Fill("%Progress", report.Progress);
 		Fill("%Below", report.Below);
 		ShowStocks(report);
 
@@ -42,6 +45,21 @@ public partial class InfoPanel : Control
 	}
 
 	private const int LandInset = 160;
+
+	/// <summary>A button for each overseer who knows more about it.</summary>
+	public void OfferOverseers(IEnumerable<int> overseers)
+	{
+		foreach (int overseer in overseers)
+		{
+			var button = new TextureButton
+			{
+				TextureNormal = OverseerNote.IconOf(overseer, 0), TextureHover = OverseerNote.IconOf(overseer, 1), TexturePressed = OverseerNote.IconOf(overseer, 2),
+				FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			};
+			button.Pressed += () => OverseerAsked?.Invoke(overseer);
+			GetNode("%Overseers").AddChild(button);
+		}
+	}
 
 	/// <summary>Offers the special orders of the building. This panel waits while the player gives them.</summary>
 	public void OfferOrders(GameTextLine text, Action<Action> open)
@@ -76,7 +94,7 @@ public partial class InfoPanel : Control
 			var row = (Control)GetNode("%Line").Duplicate();
 			row.GetNode<TextureRect>("Icon").Texture = line.Resource > 0 ? CommerceReport.IconOf(line.Resource) : null;
 			row.GetNode<Control>("Icon").Visible     = line.Resource > 0;
-			row.GetNode<Label>("Words").Text = string.Join(" ", line.Parts.Select(part => part is GameTextLine words ? Text(words) : part.ToString()));
+			row.GetNode<Label>("Words").Text = Words(line);
 			row.Visible = true;
 			list.AddChild(row);
 		}
@@ -137,5 +155,7 @@ public partial class InfoPanel : Control
 		QueueFree();
 	}
 
+	private static string Words(ReportLine line) => line.Values.Aggregate(Join(line.Parts), (text, value) => text.Replace($"[{value.Key}]", Join(value.Value)));
+	private static string Join(IEnumerable<object> parts) => string.Join(" ", parts.Select(part => part is GameTextLine words ? Text(words) : part.ToString()));
 	private static string Text(GameTextLine line) => GameText.Get(line.Section, line.Line, string.Empty).Trim();
 }
