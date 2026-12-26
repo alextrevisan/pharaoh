@@ -61,7 +61,18 @@ public partial class ExploreHistory : Control
 		if (MissionData.MissingFiles is { Length: > 0 } missing)
 			GetNode<Label>("%CampaignText").Text = $"Not found in the Pharaoh folder: {string.Join(", ", missing)}";
 
+		if (MissionsLocked) ShowFamily();
 		SetMode(individual: false);
+	}
+
+	/// <summary>The history of a family only has its campaigns. Those that it has not come to are yellow, and only tell why.</summary>
+	private void ShowFamily()
+	{
+		GetNode<Label>("%Title").Text = $"{FamilyHome.FamilyName} family";
+		foreach (string path in new[] { "%IndividualMissions", "%Campaigns", "%Exit" }) GetNode<Control>(path).Visible = false;
+		foreach (var (path, key) in CampaignButtons)
+			if (MissionData.FindCampaign(key) is { MissionIds.Length: > 0 } campaign && !IsReached(_progress, campaign.MissionIds[0]))
+				GetNode<Button>(path).AddThemeFontOverride("font", GetThemeFont("font", "YellowLabel"));
 	}
 
 	public override void _Input(InputEvent @event)
@@ -90,7 +101,7 @@ public partial class ExploreHistory : Control
 	{
 		GetNode<Control>("%CampaignMode").Visible   = !individual;
 		GetNode<Control>("%IndividualMode").Visible = individual;
-		GetNode<Button>("%Play").Text = individual ? "Play this mission" : "Play";
+		GetNode<Button>("%Play").Text = individual ? "Play this mission" : MissionsLocked ? "Begin" : "Play";
 
 		if (individual) _missions.Select(Mathf.Max(_missions.Selected, 0));
 		else ShowCampaign(Campaign);
@@ -146,6 +157,7 @@ public partial class ExploreHistory : Control
 	{
 		_selectedMissionId = missionId;
 		_play.Disabled = MissionsLocked && !IsReached(_progress, missionId);
+		_play.Visible  = !_play.Disabled;
 		if (MissionData.GetScenario(missionId) is { } scenario)
 			GetNode<TextureRect>("%MissionImage").Texture = ScenarioText.Picture(scenario);
 	}

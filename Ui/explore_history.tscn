@@ -52,6 +52,7 @@ mouse_filter = 2
 
 [node name="Title" type="Label" parent="Screen"]
 unique_name_in_owner = true
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 132.0
 offset_top = 14.0

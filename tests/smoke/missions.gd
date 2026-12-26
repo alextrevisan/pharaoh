@@ -43,6 +43,10 @@ func goals(briefing: Node) -> Array:
 
 func _initialize() -> void: run.call_deferred()
 
+## The campaigns of the screen that the family has not come to.
+func yellow(screen: Node) -> Array:
+	return CAMPAIGNS.filter(func(b): return screen.get_node("%" + b).has_theme_font_override("font"))
+
 func run() -> void:
 	var s := await goto("enter_family_name")
 	s.get_node("%FamilyNameInput").text = "Kiya"
@@ -61,7 +65,10 @@ func run() -> void:
 
 	s = await goto("family_home")
 	s = await press(s, "ResumeFamilyHistory")
+	check("only the campaigns to come are yellow", yellow(s) == CAMPAIGNS.slice(1))
+	check("the history is that of the family", s.get_node("%Title").text == "Kiya family" and not s.get_node("%IndividualMissions").visible)
 	await press(s, "ArchaicPeriod")
+	check("a future campaign cannot begin", not s.get_node("%Play").visible)
 	check("a future campaign is locked with an explanation", s.get_node("%Play").disabled and s.get_node("%CampaignText").text != "")
 
 	# Winning the last Predynastic mission (2) unlocks the first Archaic one (3).
@@ -70,7 +77,7 @@ func run() -> void:
 	write("user://Save/Kiya.dat", dat)
 	s = await goto("explore_history")
 	await press(s, "ArchaicPeriod")
-	check("winning the previous one unlocks the next", not s.get_node("%Play").disabled)
+	check("winning the previous one unlocks the next", s.get_node("%Play").visible and yellow(s) == CAMPAIGNS.slice(2))
 	await press(s, "RamsesII")
 	check("the others stay locked", s.get_node("%Play").disabled)
 
