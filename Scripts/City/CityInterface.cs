@@ -210,9 +210,10 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>Tells which buildings the city may have now, and what they cost.</summary>
-	public void Offer(Func<int, bool> isAllowed, Func<int, int> priceOf)
+	public void Offer(Func<int, bool> isAllowed, Func<int, int> priceOf, int? godOfComplex = null)
 	{
 		(_isAllowed, _priceOf) = (isAllowed, priceOf);
+		_buildMenu.GodOfComplex = godOfComplex ?? 0;
 		foreach (var panel in _categories)
 			for (int i = 0; i < panel.Length; i++) panel[i].Disabled = !BuildingMenu.IsOpen(i, isAllowed);
 	}
@@ -654,6 +655,9 @@ public partial class CityInterface : Control
 
 	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),
 		GameText.Get(5, 1, "Leave the Kingdom?"), () => GetTree().Quit());
+
+	/// <summary>A question about the city, that does nothing if the answer is no.</summary>
+	public void Ask(string title, string message, Action onYes) => ConfirmDialog.Ask(_dialogs, title, message, onYes);
 
 	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
 

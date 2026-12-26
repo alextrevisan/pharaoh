@@ -190,12 +190,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The ground of a hidden building, with a border at the two sides that are farther.</summary>
         private GameImage FlatOf(Building building, int x, int y)
         {
-            var first = building.Type is StorageSpace or StorageYard || IsComplex(building.Type) ? FirstOf(building) : building;
+            var first = building.Type is StorageSpace or StorageYard || TempleComplex.Has(building.Type) ? FirstOf(building) : building;
             int part  = (x == first.X, y == first.Y) switch { (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 3 };
             return new GameImage(Land, (building.IsHouse ? FlatHouse : Flat) + part);
         }
-
-        private static bool IsComplex(int type) => type is >= 65 and <= 69;
 
         private Building FirstOf(Building part)
         {

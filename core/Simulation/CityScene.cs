@@ -34,6 +34,11 @@ namespace Pharaoh.Core.Simulation
                 FreeCrossing(building);
                 return;
             }
+            if (TempleComplex.Has(building.Type))
+            {
+                new TempleComplexes(this).Remove(building);
+                return;
+            }
             if (building.Type is Forts.Fort or Forts.Ground) Disband(building);
             if (building.IsHouse) City.RemovePeople(building.Population, Random);
             foreach (var (x, y) in SquareFrom(building))
@@ -69,6 +74,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The cells that are lost with the building. The roads under a venue stay.</summary>
         public (int X, int Y)[] GroundOf(Building building) => building.Type == BuildingCatalog.FestivalSquare ? SquareFrom(building).Where(IsNotRoad).ToArray()
+            : TempleComplex.Has(building.Type) ? TempleComplexes.CellsOf(new TempleComplexes(this).FirstOf(building))
             : Venues.Has(building.Type)
             ? VenueOf(building).Where(IsNotRoad).ToArray() : SquareFrom(building);
 

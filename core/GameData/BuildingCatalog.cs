@@ -21,7 +21,8 @@ namespace Pharaoh.Core.GameData
         public int Rows { get; init; } = Size;
 
         public bool IsMonument => MonumentPlan.OfType(Type) != null || Mausoleum.OfType(Type) != null || RoyalTomb.OfType(Type) != null || Type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || AlexandrianMonument.OfType(Type) != null;
-        public bool NeedsRoad => Sector != Sector.None || Site == Site.Farmland;
+        /// <summary>The player is told if there is no road. Nothing is said about a temple complex.</summary>
+        public bool NeedsRoad => !TempleComplex.Has(Type) && (Sector != Sector.None || Site == Site.Farmland);
     }
 
     /// <summary>The square buildings, measured in saved games of the original. Houses are not here.</summary>
@@ -40,7 +41,7 @@ namespace Pharaoh.Core.GameData
             CopperMine = 217, GemMine = 162, GraniteQuarry = 216, StoneQuarry = 106, LimestoneQuarry = 107, SandstoneQuarry = 221, Weaver = 111, Jeweler = 113;
 
         /// <summary>The first temple and the first shrine. Those of the other gods follow, in the order of the gods.</summary>
-        public const int FirstTemple = 60, FirstComplex = 65, FirstShrine = 140, Gods = 5;
+        public const int FirstTemple = 60, FirstComplex = 65, LastComplex = 69, FirstShrine = 140, Gods = 5;
 
         /// <summary>Each part of a monument, and the way into the site.</summary>
         public const int Monument = 183, MonumentEntry = 215, Mausoleum = 222, SmallTomb = 229, MediumTomb = 234, LargeTomb = 235, GrandTomb = 236, Pharos = 228, Caesareum = 227, GreatLibrary = 225;
@@ -148,10 +149,11 @@ namespace Pharaoh.Core.GameData
         public static bool Makes(int type, int resource) => ResourceOf(type) == resource || type == GrainFarm && resource == Straw;
         public static bool Uses(int type, int resource) => MaterialOf(type) == resource || type != Recruiter && OtherSupplyOf(type) == resource;
 
-        /// <summary>The god of a temple or shrine, from 0, or null for the other buildings.</summary>
+        /// <summary>The god of a temple, a shrine or a temple complex, from 0, or null for the other buildings.</summary>
         public static int? GodOf(int type) => type switch
         {
             >= FirstTemple and < FirstTemple + Gods => type - FirstTemple,
+            >= FirstComplex and < FirstComplex + Gods => type - FirstComplex,
             >= FirstShrine and < FirstShrine + Gods => type - FirstShrine,
             _                                       => null,
         };
@@ -172,6 +174,8 @@ namespace Pharaoh.Core.GameData
             General(ScribalSchool, 2, 1205, Sector.Education), General(Library, 3, 1186, Sector.Education),
             General(60, 3, 2675, Sector.Religion), General(61, 3, 2714, Sector.Religion),
             General(62, 3, 2701, Sector.Religion), General(63, 3, 2688, Sector.Religion), General(64, 3, 2727, Sector.Religion),
+            .. Enumerable.Range(0, Gods).Select(god => new BuildingKind(FirstComplex + god, TempleComplex.HallSize, TempleComplex.HallOf(god, 0, false, 0), Sector.Religion)),
+            new(TempleComplex.Altar, 1, TempleComplex.HallOf(0, 2, false, TempleComplex.HasAltar)), new(TempleComplex.Oracle, 1, TempleComplex.HallOf(0, 1, false, TempleComplex.HasOracle)),
             General(140, 1, 2740), General(141, 1, 2743), General(142, 1, 2742), General(143, 1, 2741), General(144, 1, 2744),
             General(Bazaar, 2, 816, Sector.Food), General(Granary, 4, 2284, Sector.Food),
             General(HuntingLodge, 2, 1050, Sector.Food), General(CattleRanch, 3, 2200, Sector.Food),
@@ -217,7 +221,7 @@ namespace Pharaoh.Core.GameData
         ];
 
         private static readonly Dictionary<int, BuildingKind> ByType = Kinds.ToDictionary(kind => kind.Type);
-        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers or Gatehouse)).ToDictionary(kind => kind.Image);
+        private static readonly Dictionary<GameImage, BuildingKind> ByImage = Kinds.Where(kind => !kind.IsMonument && !IsFarm(kind.Type) && !IsGround(kind.Type) && !TempleComplex.IsUpgrade(kind.Type) && kind.Type is not (Forts.Archers or Forts.Charioteers or Gatehouse)).ToDictionary(kind => kind.Image);
 
         /// <summary>How a building looks where it is pleasant, for those that change.</summary>
         public static GameImage? FineImageOf(int type) => type switch

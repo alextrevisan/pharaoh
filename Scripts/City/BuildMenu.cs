@@ -10,7 +10,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>The list of buildings of a category, over the city, with the price of each.</summary>
 public partial class BuildMenu : VBoxContainer
 {
-	private const int Names = 28, MonumentNames = 198; // text sections
+	private const int Names = 28, MonumentNames = 198, UpgradeNames = 189; // text sections
 	private const float Lowest = 460, RaiseOfOdd = 8;
 
 	/// <summary>One line: a plaque with the name and the price.</summary>
@@ -18,6 +18,9 @@ public partial class BuildMenu : VBoxContainer
 
 	/// <summary>A building was chosen, by type.</summary>
 	public event Action<int> Picked;
+
+	/// <summary>The god of the temple complex, from 0, whose altar and oracle have names of their own.</summary>
+	public int GodOfComplex { get; set; }
 
 	private Func<int, int> _priceOf;
 
@@ -54,7 +57,9 @@ public partial class BuildMenu : VBoxContainer
 	});
 
 	private void Add(int name, string price, Action run) => Add($"Item{name}", (MonumentPlan.OfType(name)?.Number ?? Obelisk.OfType(name)?.Number ?? Mausoleum.OfType(name)?.Number ?? RoyalTomb.OfType(name)?.Number ?? AlexandrianMonument.OfType(name)?.Number ?? (name == SunTemple.Type ? SunTemple.Number : name == Sphinx.Type ? Sphinx.Number : name == AbuSimbel.Type ? AbuSimbel.Number : null)) is { } monument
-		? GameText.Get(MonumentNames, monument, "Monument") : GameText.Get(Names, name, $"Building {name}"), price, run);
+		? GameText.Get(MonumentNames, monument, "Monument")
+		: TempleComplex.IsUpgrade(name) ? GameText.Get(UpgradeNames, GodOfComplex * 2 + name - TempleComplex.Altar, name == TempleComplex.Altar ? "Altar" : "Oracle")
+		: GameText.Get(Names, name, $"Building {name}"), price, run);
 
 	private void Add(string node, string text, string price, Action run)
 	{

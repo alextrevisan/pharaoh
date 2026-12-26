@@ -71,7 +71,7 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.HuntingLodge] = 154, [BuildingCatalog.Granary] = 98, [BuildingCatalog.Bazaar] = 97,
             [BuildingCatalog.Firehouse] = 164, [BuildingCatalog.Architect] = 104, [BuildingCatalog.Well] = 109,
             [BuildingCatalog.WaterLift] = 107, [BuildingCatalog.WaterSupply] = 108, [BuildingCatalog.BurningRuin] = 111, [36] = 77, [34] = 75, [35] = 76, [32] = 73, [46] = 81, [47] = 82, [49] = 84,
-            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [BuildingCatalog.Police] = 88, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192, [BuildingCatalog.StoneQuarry] = 118, [BuildingCatalog.LimestoneQuarry] = 119, [BuildingCatalog.SandstoneQuarry] = 194,
+            [206] = 83, [BuildingCatalog.ScribalSchool] = 85, [53] = 87, [BuildingCatalog.Courthouse] = 176, [BuildingCatalog.Police] = 88, [95] = 136, [112] = 124, [BuildingCatalog.GoldMine] = GoldMines, [187] = 105, [188] = 105, [189] = 105, [77] = Mansion, [78] = Mansion, [79] = Mansion, [60] = 92, [61] = 93, [62] = 94, [63] = 95, [64] = 96, [65] = 92, [66] = 93, [67] = 94, [68] = 95, [69] = 96, [BuildingCatalog.CopperMine] = 193, [BuildingCatalog.GemMine] = 163, [BuildingCatalog.GraniteQuarry] = 192, [BuildingCatalog.StoneQuarry] = 118, [BuildingCatalog.LimestoneQuarry] = 119, [BuildingCatalog.SandstoneQuarry] = 194,
             [BuildingCatalog.Weaver] = 123, [BuildingCatalog.Jeweler] = 125, [31] = 72, [BuildingCatalog.Bandstand] = 71, [BuildingCatalog.Pavilion] = 74, [BuildingCatalog.WorkCamp] = 179, [BuildingCatalog.CattleRanch] = 117,
             [BuildingCatalog.WoodCutter] = 120, [BuildingCatalog.Brickworks] = 180, [BuildingCatalog.ChariotMaker] = 185, [BuildingCatalog.Academy] = 135,
             [BuildingCatalog.Gatehouse] = 168, [BuildingCatalog.Tower] = 170,
@@ -125,6 +125,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The building that answers for one: the first stage for the whole venue, and the yard for its spaces.</summary>
         private static Building WholeOf(CityScene scene, Building building, int x, int y) =>
             Venues.Has(building.Type) ? scene.StagesOf(building)[0]
+            : TempleComplex.Has(building.Type) ? new TempleComplexes(scene).FirstOf(building)
             : building.Type == BuildingCatalog.StorageSpace
                 ? scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y))) : building;
 
@@ -154,7 +155,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.FestivalSquare)
                 return report with { Text = [Line(section, 1), Line(section, scene.City.FestivalOf(FestivalFact.Size) > 0 ? 3 : 2)] };
             if (BuildingCatalog.IsMansion(building.Type)) return AboutMansion(scene.City.Family, report);
-            if (building.Type is >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstTemple + BuildingCatalog.Gods or >= BuildingCatalog.FirstShrine and < BuildingCatalog.FirstShrine + BuildingCatalog.Gods)
+            if (building.Type is >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstComplex + BuildingCatalog.Gods or >= BuildingCatalog.FirstShrine and < BuildingCatalog.FirstShrine + BuildingCatalog.Gods)
                 return AboutTemple(scene.Map, building, report);
             if (needed == 0) return report;
             report = AboutWork(scene, building, report, section, building.Workers * 100 / needed, foods);
@@ -165,7 +166,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The others have the name that is in the menu.</summary>
         private static bool HasOwnTitle(int type) => BuildingCatalog.IsFarm(type) || type is BuildingCatalog.ChariotMaker or BuildingCatalog.Academy or BuildingCatalog.TaxCollector
-            or >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstTemple + BuildingCatalog.Gods;
+            or >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstComplex + BuildingCatalog.Gods;
 
         /// <summary>Its god says everything. Shrines have nobody at work.</summary>
         private static Report AboutTemple(CityMap map, Building temple, Report report)
@@ -173,7 +174,7 @@ namespace Pharaoh.Core.Simulation
             const int shrines = 161, noRoad = 25;
             bool isShrine = temple.Type >= BuildingCatalog.FirstShrine;
             bool isReached = isShrine ? Gods.IsReached(map, temple) : temple.HasRoad;
-            int god = temple.Type - (isShrine ? BuildingCatalog.FirstShrine : BuildingCatalog.FirstTemple);
+            int god = BuildingCatalog.GodOf(temple.Type)!.Value;
             return report with
             {
                 Title = isShrine ? new GameTextLine(shrines, 2 * god) : report.Title, Text = [], Inset = isShrine ? [] : report.Inset,

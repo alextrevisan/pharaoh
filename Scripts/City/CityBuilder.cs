@@ -31,6 +31,9 @@ public partial class CityBuilder : Node2D
 	/// <summary>The map was pressed with a tool. This is when the original plays the sound, not on release.</summary>
 	public event Action Pressed;
 
+	/// <summary>The temple complex is about to be demolished. What it is called with does it.</summary>
+	public event Action<Action> AskToClear;
+
 	/// <summary>A building was finished, or an attempt at one.</summary>
 	public event Action<BuildResult> Built;
 
@@ -67,6 +70,13 @@ public partial class CityBuilder : Node2D
 		_construction = construction;
 	}
 
+	private void Finish()
+	{
+		var result = _construction.Commit();
+		Refresh();
+		Built?.Invoke(result);
+	}
+
 	/// <summary>Gives up the drag. Returns false if there was none.</summary>
 	public bool Cancel()
 	{
@@ -89,11 +99,20 @@ public partial class CityBuilder : Node2D
 	{
 		if (IsDragging && @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
 		{
+			var (from, at) = (_from.Value, _at ?? _from.Value);
 			_from = null;
-			var result = _construction.Commit();
-			Refresh();
-			Built?.Invoke(result);
 			GetViewport().SetInputAsHandled();
+			if (_construction.ClearsComplex)
+			{
+				_construction.Cancel();
+				Refresh();
+				AskToClear?.Invoke(() =>
+				{
+					_construction.Preview(BuildTool.Clear, (from.X, from.Y), (at.X, at.Y));
+					Finish();
+				});
+			}
+			else Finish();
 		}
 		else if (IsDragging && @event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
 		{

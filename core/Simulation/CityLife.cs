@@ -62,6 +62,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Obelisks _obelisks;
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
+        private readonly TempleComplexes _complexes;
         private readonly Mausoleums _mausoleums;
         private readonly RoyalTombs _tombs;
         private readonly AbuSimbelWorks _abuSimbel;
@@ -121,7 +122,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city has a building of this type.</summary>
         public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
 
-        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type));
+        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
+        /// <summary>The god of the temple complex, or null if there is none.</summary>
+        public int? GodOfComplex => _complexes.Whole is { } complex ? BuildingCatalog.GodOf(complex.Type) : null;
 
         /// <summary>The god whose statues the gatehouses have, from 0: the patron or, if there is none, the first that people know.</summary>
         public int Patron => Enumerable.Range(0, BuildingCatalog.Gods).OrderByDescending(god => _city.Permissions.RoleOf(god)).First();
@@ -189,6 +192,7 @@ namespace Pharaoh.Core.Simulation
             _abuSimbel   = new AbuSimbelWorks(_scene, walking, _sleds);
             _alexandria  = new AlexandrianWorks(_scene, walking, _storage, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
+            _complexes   = new TempleComplexes(_scene);
             _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
@@ -733,7 +737,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
             && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum))
-            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild) && (AlexandrianMonument.OfType(type) is not { } alexandrian || _alexandria.CanBuild(alexandrian));
+            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild) && (AlexandrianMonument.OfType(type) is not { } alexandrian || _alexandria.CanBuild(alexandrian))
+            && _complexes.Allows(type);
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -848,10 +853,12 @@ namespace Pharaoh.Core.Simulation
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _growth.Create(x, y);
                 else if (Venues.Find(_map, x, y) is { Type: not BuildingCatalog.FestivalSquare } venue) _entertainment.Build(venue);
+                else if (TempleComplex.Find(_map, x, y) is { } complex) _complexes.Build(complex);
                 else if (Gatehouse.Find(_map, x, y) is { } gate) CreateGatehouse(gate);
                 else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
                     Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
             }
+            _complexes.Look();
             if (changesRiver) _ferries.Update();
             if (_city.Population != before) StatusChanged?.Invoke();
         }
@@ -941,10 +948,11 @@ namespace Pharaoh.Core.Simulation
             var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             var networks  = Paths.RoadNetworks(_map);
             _alexandria.FindDoors(distances);
-            foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0))
+            foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0 && !TempleComplex.IsAnotherHall(b)))
             {
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
+                    : TempleComplex.Has(building.Type) ? Paths.RoadAlong(_map, TempleComplex.AroundOf((building.X, building.Y), building.Side == TempleComplex.Standing), networks)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
                 bool isFlooded = BuildingCatalog.Find(building.Type)?.Site is not (Site.Shore or Site.Bank) && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;

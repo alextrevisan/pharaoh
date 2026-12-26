@@ -20,13 +20,13 @@ namespace Pharaoh.Core.GameData
         /// <summary>Null for houses, roads and clearing.</summary>
         public BuildingKind? Kind { get; }
 
-        /// <summary>A gatehouse goes along the other axis of the map.</summary>
+        /// <summary>A gatehouse or a temple complex goes along the other axis of the map.</summary>
         public bool IsTurned { get; }
         /// <summary>The same the other way, if it makes a difference.</summary>
-        public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse ? new(_action, Kind, !IsTurned) : this;
+        public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
     }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -76,7 +76,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
-                .Concat(Venues.Images).Concat(Ditches.Images).Concat(Lifts.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
+                .Concat(Venues.Images).Concat(Ditches.Images).Concat(Lifts.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Concat(TempleComplex.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;
         private readonly CityMap _original;
@@ -136,6 +136,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
 
+        /// <summary>What is about to be cleared has a temple complex, or part of it.</summary>
+        public bool ClearsComplex => _tool == BuildTool.Clear && _before.Values.Any(cell => _map.ImageOf(cell) is { } image && GameImage.Complexes.Contains(image.Archive));
+
         public bool CanUndo => _undo != null;
 
         /// <summary>Cells whose image changed.</summary>
@@ -171,6 +174,16 @@ namespace Pharaoh.Core.GameData
                 return BridgeFrom(tool, x, y) is { Length: > 0 } bridge ? bridge.Select(cell => (cell.X - x, cell.Y - y, Bridges.ImageOf(cell.Piece)!.Value, 1)).OrderBy(cell => cell.Item1 + cell.Item2) : [(0, 0, kind.Image, 1)];
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
+            if (TempleComplex.Has(kind.Type))
+            {
+                int god = kind.Type - BuildingCatalog.FirstComplex;
+                return TempleComplex.YardOf(god, tool.IsTurned).Select(cell => (cell.X, cell.Y, cell.Image, 1))
+                    .Concat(Enumerable.Range(0, TempleComplex.Halls).Select(hall => (hall, at: TempleComplex.HallAt(hall, tool.IsTurned)))
+                        .Select(each => (each.at.X, each.at.Y, TempleComplex.HallOf(god, each.hall, tool.IsTurned, 0), TempleComplex.HallSize)))
+                    .OrderBy(piece => piece.Item1 + piece.Item2 + piece.Item4 - 1);
+            }
+            if (TempleComplex.IsUpgrade(kind.Type))
+                return UpgradeAt(kind.Type, x, y) is { } upgrade ? [(upgrade.X - x, upgrade.Y - y, upgrade.Image, TempleComplex.HallSize)] : [(0, 0, kind.Image, 1)];
             if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
             if (Mausoleum.OfType(kind.Type) is { } mausoleum)
                 return Mausoleum.Parts.Take(Mausoleum.Pieces).Select((part, piece) => (part.X, part.Y, mausoleum.PieceAt(piece, 0), part.Size));
@@ -183,6 +196,11 @@ namespace Pharaoh.Core.GameData
             if (tool.Kind is { } fort && Forts.Has(fort.Type))
             {
                 foreach (var cell in Forts.Cells) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (tool.Kind is { } complex && TempleComplex.Has(complex.Type))
+            {
+                foreach (var cell in TempleComplex.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
                 yield break;
             }
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
@@ -258,6 +276,11 @@ namespace Pharaoh.Core.GameData
             }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
+            if (TempleComplex.IsUpgrade(tool.Kind?.Type ?? 0))
+            {
+                bool isRight = tool == _tool && _before.Count > 0 || UpgradeAt(tool.Kind!.Type, x, y) != null;
+                return cells.Select(_ => isRight).ToArray();
+            }
             if (tool.Kind?.Type == AbuSimbel.Type)
                 return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
@@ -313,6 +336,16 @@ namespace Pharaoh.Core.GameData
                 && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Kept | Terrain.Road)) == 0);
             return cells.Select(at => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
+        }
+
+        /// <summary>Where the upgrade would go in the complex under the mouse, and its look. Null if there is no place for it.</summary>
+        private (int X, int Y, GameImage Image)? UpgradeAt(int type, int x, int y)
+        {
+            if (TempleComplex.Find(_map, x, y) is not { } complex) return null;
+            int upgrades = TempleComplex.UpgradesOf(_map, complex), flag = TempleComplex.FlagOf(type), hall = TempleComplex.HallFor(type);
+            if ((upgrades & flag) != 0) return null;
+            var at = TempleComplex.HallAt(hall, complex.IsStanding);
+            return (complex.X + at.X, complex.Y + at.Y, TempleComplex.HallOf(complex.God, hall, complex.IsStanding, flag));
         }
 
         /// <summary>The parts of a venue over the roads that are there, or null if they do not cross as they should.</summary>
@@ -471,7 +504,7 @@ namespace Pharaoh.Core.GameData
                 Terrain.Building | Terrain.Water => Shore.Find(_map.ImageAt(at.X, at.Y)) != null || Lifts.Find(_map.ImageAt(at.X, at.Y)) != null,
                 Terrain.Building | Terrain.Road or Terrain.Building | Terrain.Garden => Venues.Find(_map, at.X, at.Y) != null || _map.IsRoadblock(at.X, at.Y),
                 Terrain.Building => _map.ImageAt(at.X, at.Y) is { } image && (image == Lot || HouseImages.Contains(image) || BuildingCatalog.DrawnWith(image) != null
-                    || TowerOf(at) != null || Forts.Find(_map, at.X, at.Y) != null || Venues.Find(_map, at.X, at.Y) != null),
+                    || TowerOf(at) != null || Forts.Find(_map, at.X, at.Y) != null || TempleComplex.Find(_map, at.X, at.Y) != null || Venues.Find(_map, at.X, at.Y) != null),
                 _                => false,
             };
         }
@@ -536,9 +569,14 @@ namespace Pharaoh.Core.GameData
                 : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
                 : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
                 : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
-                : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+                : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
                 : BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
+            if (TempleComplex.IsUpgrade(kind.Type))
+            {
+                PlaceUpgrade(kind, north);
+                return;
+            }
             if (kind.Site == Site.River)
             {
                 PlaceBridge(kind, north);
@@ -637,6 +675,11 @@ namespace Pharaoh.Core.GameData
             if (MonumentPlan.OfType(kind.Type) is { } plan)
             {
                 MarkSite(plan, cells, (plan as Pyramid)?.Causeway);
+                return;
+            }
+            if (TempleComplex.Has(kind.Type))
+            {
+                PlaceComplex(kind, north);
                 return;
             }
             if (Forts.Has(kind.Type))
@@ -783,6 +826,32 @@ namespace Pharaoh.Core.GameData
 
         private bool CanReach((int X, int Y)? berth) => RiverEntry is not { } entry
             || berth is { } at && Paths.DistancesFrom(_map, entry, _map.CanSail)[at.X, at.Y] > 0;
+
+        private void PlaceComplex(BuildingKind kind, (int X, int Y) north)
+        {
+            int god = kind.Type - BuildingCatalog.FirstComplex;
+            _map.Complex = GameImage.Complexes[god];
+            foreach (var (x, y, image) in TempleComplex.YardOf(god, _tool.IsTurned)) Place((north.X + x, north.Y + y), Terrain.Building, image);
+            for (int hall = 0; hall < TempleComplex.Halls; hall++)
+            {
+                var (x, y) = TempleComplex.HallAt(hall, _tool.IsTurned);
+                PutSquare((north.X + x, north.Y + y), TempleComplex.HallSize, TempleComplex.HallOf(god, hall, _tool.IsTurned, 0), Terrain.Building);
+            }
+            Cost = _models[kind.Type].Cost;
+        }
+
+        /// <summary>One of the halls of the complex changes, wherever in it the mouse is.</summary>
+        private void PlaceUpgrade(BuildingKind kind, (int X, int Y) at)
+        {
+            if (UpgradeAt(kind.Type, at.X, at.Y) is not { } upgrade)
+            {
+                _refusal = HasBuilding?.Invoke(BuildingCatalog.FirstComplex) == false ? BuildResult.NoComplex
+                    : TempleComplex.Find(_map, at.X, at.Y) == null ? BuildResult.NotOnComplex : BuildResult.HasUpgrade;
+                return;
+            }
+            foreach (var cell in Rectangle((upgrade.X, upgrade.Y), (upgrade.X + TempleComplex.HallSize - 1, upgrade.Y + TempleComplex.HallSize - 1))) SetImage(cell, upgrade.Image);
+            Cost = _models[kind.Type].Cost;
+        }
 
         private void PlaceFort((int X, int Y) north)
         {
@@ -1044,6 +1113,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>A building is cleared whole, even if only one of its cells is touched.</summary>
         private IEnumerable<(int X, int Y)> Whole((int X, int Y) at) =>
             Venues.Find(_map, at.X, at.Y) is { } venue ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y))
+            : TempleComplex.Find(_map, at.X, at.Y) is { } complex ? TempleComplex.CellsOf(complex.IsStanding).Select(cell => (complex.X + cell.X, complex.Y + cell.Y))
             : Forts.Find(_map, at.X, at.Y) is { } fort ? Forts.Cells.Select(cell => (fort.X + cell.X, fort.Y + cell.Y))
             : TowerOf(at) is { } tower ? Rectangle(tower, (tower.X + YardSize - 1, tower.Y + YardSize - 1))
             : Gatehouse.Find(_map, at.X, at.Y) is { } gate ? Gatehouse.CellsOf(gate.IsTurned).Select(cell => (gate.X + cell.X, gate.Y + cell.Y))

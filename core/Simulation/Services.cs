@@ -54,8 +54,8 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
             new(BuildingCatalog.Mortuary, 34, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = Full; }) { Material = 20 },
             new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = Full; }) { Material = 20 },
-            .. Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(BuildingCatalog.FirstTemple + god, 27,
-                FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); })),
+            .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, 27,
+                FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); }))),
         ];
         private static void CalmDown(Building house, int amount, HouseModel model) => house.CrimeRisk = Math.Max(model.LeastCrime, house.CrimeRisk - amount);
 

@@ -17,7 +17,7 @@ public class CityLifeTests
 
     internal static readonly BuildingModels CityModels = BuildingModels.Parse(
         "70,Bazaar,{,40,-2,1,1,6,5,20,0,0,0,}\n71,Granary,{,250,-8,1,2,4,12,20,5,0,0,}\n"
-        + "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n"
+        + "161,Gold Mine,{,250,-16,2,3,6,12,0,0,0,0,}\n187,Small Palace,{,900,20,2,-4,4,20,0,0,0,0,}\n64,Temple,{,150,6,2,-2,6,8,0,0,0,0,}\n69,Temple Complex,{,2000,20,2,-4,6,50,0,10,0,0,}\n"
         + "36,Juggler School,{,50,2,1,-1,2,5,0,0,0,0,}\n31,Booth,{,50,2,1,-1,2,8,0,0,0,0,}\n"
         + "34,Conservatory,{,100,-3,1,1,3,8,0,0,0,0,}\n30,Bandstand,{,150,4,1,-1,4,12,0,0,0,0,}\n"
         + "195,Reed Gatherer,{,50,-2,1,1,2,8,10,0,0,0,}\n203,Papyrus Maker,{,100,-4,1,1,4,12,20,0,0,0,}\n72,Storage Yard,{,50,-5,2,2,3,6,0,0,0,0,}\n"

@@ -170,6 +170,18 @@ namespace Pharaoh.Core.GameData
         public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
         /// <summary>Of the sphinx, up to <see cref="Sphinx.Finished"/>. Zero if there is none.</summary>
         public int SphinxStage { get => BitConverter.ToInt16(File[CityData], SphinxAt); internal set => BitConverter.TryWriteBytes(File[CityData].AsSpan(SphinxAt), (short)value); }
+
+        // What the original keeps about the temple complex: whether there is one, how finished it is, its first hall, and ten if it is of Bast.
+        private const int HasComplexAt = 0x8E50, ComplexStageAt = 0x8E62, ComplexAt = 0x9104, ComplexOfBastAt = 0x9368;
+        private const int FinishedComplex = 2, OfBast = 10;
+
+        internal void NoteComplex(Building? first)
+        {
+            BitConverter.TryWriteBytes(File[CityData].AsSpan(HasComplexAt), (short)(first == null ? 0 : 1));
+            BitConverter.TryWriteBytes(File[CityData].AsSpan(ComplexStageAt), (short)(first == null ? 0 : FinishedComplex));
+            Set(CityData, ComplexAt, first?.Id ?? 0);
+            Set(CityData, ComplexOfBastAt, first?.Type == BuildingCatalog.LastComplex ? OfBast : 0);
+        }
         public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
 
         /// <summary>How healthy the city is, from 0 to 100, and where that is going. The latter may go beyond 100.</summary>

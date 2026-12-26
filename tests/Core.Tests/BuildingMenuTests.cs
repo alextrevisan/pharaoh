@@ -12,6 +12,9 @@ public class BuildingMenuTests
     public void WorkshopsComeInTheOrderOfTheOriginal() => Assert.Equal([3, 113, 114, 110, 111, 203, 204, 74, 232, 233, 4], TypesOf(Industry));
 
     [Fact]
+    public void ComplexesComeAfterTheTemples() => Assert.Equal([150, 96, 97, 48, BuildingCatalog.FestivalSquare], TypesOf(Religion));
+
+    [Fact]
     public void TheFestivalSquareIsAmongTheReligiousBuildings()
     {
         Assert.Equal(BuildingCatalog.FestivalSquare, TypesOf(Religion)[^1]);

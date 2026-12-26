@@ -33,7 +33,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         private int EmployeesOf(Building building) =>
-            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage
+            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || TempleComplex.IsAnotherHall(building)
                 ? 0 : scene.Models[building.Type].Employees;
 
         /// <summary>The houses found are forgotten little by little.</summary>

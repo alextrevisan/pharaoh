@@ -22,7 +22,7 @@ public partial class City : Node2D
 
 	private const double MaxLag = 250; // milliseconds
 
-	private const int Warnings = 19; // text section
+	private const int Warnings = 19, Questions = 5; // text sections
 
 	// The keys of the original.
 	private static readonly Dictionary<Key, Overlay> OverlayKeys = new()
@@ -105,6 +105,10 @@ public partial class City : Node2D
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.NoWall) _interface.Warn(GameText.Get(Warnings, 39, "Must be next to a Wall to send out a patrol"));
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
+			if (result == BuildResult.NoComplex) _interface.Warn(GameText.Get(Warnings, 71, "You must build a Temple Complex first"));
+			if (result == BuildResult.HasUpgrade) _interface.Warn(GameText.Get(Warnings, 72, "A Temple Complex can have only one Oracle and one Altar."));
+			if (result == BuildResult.NotOnComplex) _interface.Warn(GameText.Get(Warnings, 73, "You must place Oracles and Altars on a Temple Complex."));
+			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } sacred && (TempleComplex.Has(sacred) || TempleComplex.IsUpgrade(sacred))) _builder.Tool = null;
 			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
 			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
 			if (result == BuildResult.TooManyWarshipWharves) _interface.Warn(GameText.Get(Warnings, 82, "Your city has its full complement of Warship Wharves"));
@@ -131,6 +135,7 @@ public partial class City : Node2D
 			}
 			ShowMoney();
 		};
+		_builder.AskToClear += clear => _interface.Ask(GameText.Get(Questions, 106, "Demolishing a Temple Complex"), GameText.Get(Questions, 107, "Shall we really demolish this Temple Complex?"), clear);
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
 			BuildingMenu.Housing   => BuildTool.House,
@@ -192,7 +197,7 @@ public partial class City : Node2D
 		_interface.Warn(GameText.Get(Warnings, line, fallback));
 	}
 
-	private void Offer() => _interface.Offer(_life.Allows, type => _models[type].Cost);
+	private void Offer() => _interface.Offer(_life.Allows, type => _models[type].Cost, _life.GodOfComplex);
 
 	// Each level of difficulty has its own tables.
 	private static BuildingModels ReadModels() => BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(Game.Difficulty)));

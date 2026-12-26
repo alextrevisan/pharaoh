@@ -125,6 +125,8 @@ namespace Pharaoh.Core.GameData
             : FlagOf(type) == null && BuildingCatalog.MaterialOf(type) is { } material ? CanHave(material) && (type != BuildingCatalog.LampMaker || CanHave(BuildingCatalog.MaterialOf(BuildingCatalog.Potter)!.Value))
             : IsThirdMission && type == BuildingCatalog.StorageYard ? true
             : type == BuildingCatalog.Roadblock ? !IsSecondMission
+            : TempleComplex.Has(type) ? Has(FirstComplexFlag + type - BuildingCatalog.FirstComplex)
+            : TempleComplex.IsUpgrade(type) ? true
             : BuildingCatalog.GodOf(type) is { } god ? Knows(god) && (!IsSecondMission || WasGiven(Lesson.Gods))
             : IsSecondMission && WasGiven(Lesson.Entertainment) && type is BuildingCatalog.Booth or BuildingCatalog.JugglerSchool ? true
             : FlagOf(type) is { } flag && (flag == 0 || Has(flag)) && IsOfRank(type);
@@ -179,7 +181,7 @@ namespace Pharaoh.Core.GameData
             _ => null,
         };
 
-        private const int SchoolFlag = 16;
+        private const int SchoolFlag = 16, FirstComplexFlag = 104;
         // Fishing boats, warships and transports.
         private static readonly int[] ShipFlags = [5, 43, 44];
 

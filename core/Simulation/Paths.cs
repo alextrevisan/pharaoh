@@ -100,12 +100,12 @@ namespace Pharaoh.Core.Simulation
         public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size) => RoadBeside(map, x, y, size, new int[map.Size, map.Size]);
 
         /// <summary>The same, preferring what is in the largest network of roads, so that a loose piece does not cut the building off.</summary>
-        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size, int[,] networks)
-        {
-            return Around(x, y, size).Where(((int X, int Y) at) => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y)
-                    && (map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0)
-                .OrderByDescending(((int X, int Y) at) => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
-        }
+        public static (int X, int Y)? RoadBeside(CityMap map, int x, int y, int size, int[,] networks) => RoadAlong(map, Around(x, y, size), networks);
+
+        /// <summary>The road that is in the largest network, among the cells around something.</summary>
+        public static (int X, int Y)? RoadAlong(CityMap map, IEnumerable<(int X, int Y)> around, int[,] networks) =>
+            around.Where(at => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0)
+                .OrderByDescending(at => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
 
         /// <summary>For each road, how many cells can be reached from it by road, itself included. Zero for everything else.</summary>
         public static int[,] RoadNetworks(CityMap map)
