@@ -27,7 +27,7 @@ jobs:
   version:
     runs-on: ubuntu-24.04
     env:
-      SERIES: '0.1'
+      SERIES: '0.2'
     outputs:
       version: ${{ steps.next.outputs.version }}
     steps:
