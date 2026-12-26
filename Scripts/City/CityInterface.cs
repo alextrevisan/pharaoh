@@ -332,9 +332,10 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>Opens the information panel over the city. Time stops until it closes.</summary>
-	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null, Instructions instructions = null)
+	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null, Instructions instructions = null, Action<PersonReport> onMet = null)
 	{
 		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
+		if (onMet != null) panel.Met += onMet;
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));

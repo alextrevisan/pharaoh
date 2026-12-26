@@ -26,6 +26,7 @@ public class HerdsTests
         var figure = _city.NewFigure()!.Value;
         (figure.Type, figure.Action, figure.Source, figure.Wait, figure.Company) = (type, (FigureAction)18, at, 60, company);
         _city.MoveFigure(figure, at);
+        figure.Fine = (at.X * Figure.CellLength + 7, at.Y * Figure.CellLength + 7);
         return figure;
     }
 
@@ -77,6 +78,19 @@ public class HerdsTests
         foreach (var each in _city.Figures().Where(f => f.Type == Beasts.Lion).ToArray()) _city.DeleteFigure(each);
         for (int i = 0; i < 30 * Turn; i++) life.Advance();
         Assert.Equal(0, Count(Beasts.Lion));
+    }
+
+    [Fact]
+    public void ALionAndItsPreyAreHeard()
+    {
+        Put(Beasts.Lion, (25, 25), Herd(Beasts.Lion, (25, 25), 1).Id);
+        var victim = Put(Villager, (28, 25));
+        var life  = Life();
+        var heard = new List<CitySound>();
+        life.Sounded += heard.Add;
+        for (int step = 0; step < 3000 && victim.InUse; step++) life.Advance();
+        Assert.Contains(heard, each => each.File.EndsWith("lion_r.wav") && Math.Abs(each.X - 28) < 4);
+        Assert.Contains(heard, each => each.File.Contains("/die"));
     }
 
     [Fact]

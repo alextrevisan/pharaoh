@@ -24,6 +24,7 @@ public partial class SoundManager : Node
 		ProcessMode = ProcessModeEnum.Always;
 		_music  = AddPlayer(SoundChannel.Music);
 		_speech = AddPlayer(SoundChannel.Speech);
+		_music.Finished += () => _musicFile = null;
 		ApplySettings();
 		GameFolder.ReadAhead();
 	}
@@ -40,8 +41,8 @@ public partial class SoundManager : Node
 		}
 	}
 
-	/// <summary>Looping music. If it is already the one playing, it goes on without restarting.</summary>
-	public async void PlayMusic(string file)
+	/// <summary>Music that starts again at its end, unless told otherwise. If it is already the one playing, it goes on without restarting.</summary>
+	public async void PlayMusic(string file, bool loops = true)
 	{
 		if (_musicFile == file) return; // playing, or about to
 
@@ -50,11 +51,20 @@ public partial class SoundManager : Node
 		_music.VolumeLinear = 1;
 		_musicFile = file;
 		var stream = await Read(file);
-		if (!IsInstanceValid(this) || _musicFile != file || stream == null) return;
-		if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
+		if (!IsInstanceValid(this) || _musicFile != file) return;
+		if (stream == null)
+		{
+			_musicFile = null;
+			return;
+		}
+		if (stream is AudioStreamMP3 mp3) mp3.Loop = loops;
 		_music.Stream = stream;
 		_music.Play();
 	}
+
+	/// <summary>There is music, even if it is still being read or held.</summary>
+	public bool HasMusic => _musicFile != null;
+	public bool IsSpeaking => _speech.Playing;
 
 	/// <summary>Holds the music, or lets it go on from where it was.</summary>
 	public void PauseMusic(bool paused) => _music.StreamPaused = paused;
@@ -69,8 +79,8 @@ public partial class SoundManager : Node
 		_musicFade.TweenCallback(new Callable(_music, AudioStreamPlayer.MethodName.Stop));
 	}
 
-	/// <summary>Speech over everything: the music fades to make room for it.</summary>
-	public async void PlaySpeech(string file)
+	/// <summary>Speech over everything: the music fades to make room for it, except when it is just someone in the street.</summary>
+	public async void PlaySpeech(string file, bool silencesMusic = true)
 	{
 		StopSpeech();
 		_speechFile = file;
@@ -78,7 +88,7 @@ public partial class SoundManager : Node
 		if (!IsInstanceValid(this) || _speechFile != file || stream == null) return;
 
 		_speech.Stream = stream;
-		FadeOutMusic();
+		if (silencesMusic) FadeOutMusic();
 		_speech.Play();
 	}
 

@@ -53,6 +53,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (ship.Action == InRepair) shipwrights.Dismiss(ship);
                 (ship.Action, ship.Wait) = (Sinking, 0);
+                combat.Tell(ship, Cry.Death);
                 army.Drown(ship.CompanyAboard, ship);
             }
             if (hasWharf && ship.Action != New) wharf.Ship = ship.Action != Sinking && IsHome(ship) ? ship.Id : 0;

@@ -120,4 +120,29 @@ func run() -> void:
 			and music.playing and is_equal_approx(music.volume_linear, 1))
 		await press(s, "%IndividualMissions")
 	check("each mission has its own narration", lengths.size() == 4)
+
+	# In the city: its own music, the background of what is in view and the noises of its places.
+	s = await goto("family_home")
+	var pak := FileAccess.open(OS.get_environment("PHARAOH_DIR") + "/mission1.pak", FileAccess.READ)
+	pak.seek(pak.get_32())
+	var save := FileAccess.open("user://Save/Kiya/mission.sav", FileAccess.WRITE)
+	save.store_buffer(pak.get_buffer(1 << 20))
+	save.close()
+	s = await press(s, "%LoadSavedGame")
+	s.get_node("LoadGameDialog/%SaveList").Select(0)
+	s = await press(s.get_node("LoadGameDialog"), "%Proceed")
+	var background: AudioStreamPlayer = s.get_node("%Audio/%Background") if s.has_node("%Audio/%Background") else s.get_node("Audio/Background")
+	for i in 100:
+		if music.playing and background.playing: break
+		await create_timer(0.05).timeout
+	check("the city has music, which gives way to the next at its end", music.playing and not music.stream.loop and music.stream != stream)
+	check("what is in view has its background, which goes on", background.playing and background.stream.loop)
+	await create_timer(1).timeout
+	check("the background grows until it is heard", is_equal_approx(background.volume_linear, 1))
+	s.get_node("%Interface").Paused = true
+	await create_timer(1.5).timeout
+	check("the background is silent while the city stands still, but not the music", background.volume_linear < 0.01 and music.playing)
+	s.get_node("%Interface").Paused = false
+	await create_timer(1.5).timeout
+	check("and comes back", is_equal_approx(background.volume_linear, 1))
 	quit(1 if failures else 0)

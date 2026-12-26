@@ -291,6 +291,14 @@ namespace Pharaoh.Core.Simulation
                 if (_city.GoldMined < Permissions.GoldToWorship) return;
                 Teach(Lesson.Gods);
             };
+            _combat.Heard += (figure, cry) => Hear(CitySounds.Of(figure.Type, cry, System.Random.Shared.Next), figure);
+            _hunting.Shot += (hunter, prey) =>
+            {
+                Hear(CitySounds.ShotAt(prey.Type), hunter);
+                Hear(CitySounds.Of(prey.Type, Cry.Death, System.Random.Shared.Next), prey);
+            };
+            _fires.Ignited   += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Fire, place.X, place.Y));
+            _fires.Collapsed += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _fires.Ignited   += (type, place) => Tell(Disaster.Fire, Lesson.Fire, type, place);
             _fires.Collapsed += (type, place) => Tell(Disaster.Collapse, Lesson.Collapse, type, place);
             _food.Stored += stock =>
@@ -320,6 +328,30 @@ namespace Pharaoh.Core.Simulation
             _monuments.Help(isGreat ? wanted : 1);
             return true;
         }
+
+        // ---- Sounds
+
+        /// <summary>Something was heard in the city.</summary>
+        public event Action<CitySound>? Sounded;
+
+        private void Hear(string? file, Figure figure)
+        {
+            if (file != null) Sounded?.Invoke(new CitySound(file, figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength, CitySounds.CarriesFar(figure.Type)));
+        }
+
+        /// <summary>What is always heard with this cell in the middle of the view.</summary>
+        public string? BackgroundAt(int x, int y) => CitySounds.BackgroundAt(_city, x, y);
+        /// <summary>What may be heard now and then from the cell.</summary>
+        public string? SpotSoundAt(int x, int y) => CitySounds.SpotAt(_city, x, y, System.Random.Shared.Next);
+        /// <summary>The answer of the building to a click.</summary>
+        public string? AskedSoundAt(int x, int y) => CitySounds.AskedAt(_city, x, y);
+        /// <summary>The voice of an animal that the player asks about.</summary>
+        public static string? AnimalSound(int type) => CitySounds.Of(type, Cry.Click, System.Random.Shared.Next);
+
+        private const int FewEnemies = 15, FewShips = 4;
+
+        /// <summary>There are enough enemies for the music of the battle.</summary>
+        public bool IsInvaded => _city.Figures().Count(f => f.InUse && Fighters.IsEnemy(f.Type)) > FewEnemies || _city.Figures().Count(f => f.InUse && Fleets.Has(f.Type)) > FewShips;
 
         /// <summary>Cells whose image or terrain changed.</summary>
         public event Action<IReadOnlyCollection<(int X, int Y)>>? Changed;

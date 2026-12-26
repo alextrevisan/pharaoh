@@ -30,6 +30,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The body of someone who died is about to go.</summary>
         public event Action<Figure>? Vanishing;
 
+        /// <summary>Someone may be heard, fighting or at the end.</summary>
+        public event Action<Figure, Cry>? Heard;
+
+        public void Tell(Figure figure, Cry cry) => Heard?.Invoke(figure, cry);
+
         public FigureModels Models { get; set; } = models;
 
         private int Nation => _city.Scenario.Enemy;
@@ -124,6 +129,7 @@ namespace Pharaoh.Core.Simulation
                 Strike(figure, foe);
                 if (figure.Action != Fighting) return;
             }
+            if (IsLoud(figure.Type)) Tell(figure, Cry.Attack);
             if (CompanyOf(figure) is { } company) company.FightHalt = FightHalt;
             if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
             else if (Fighters.FightOf(figure.Type, Nation) is { } fight)
@@ -134,6 +140,9 @@ namespace Pharaoh.Core.Simulation
             else if (Fighters.WalkOf(figure.Type, Nation) is { } walk) Walking.Animate(figure, walk);
         }
 
+        // Beasts and guards are heard all the time that they fight, and the others with each blow.
+        private static bool IsLoud(int type) => Beasts.Has(type) || type is Sentries.Sentry or 22 or 88 or Fighters.Bedouin;
+
         private static int DeathFrame(int wait) => (wait / 2) switch { < 4 => wait / 2, < 16 => 4, < 36 => 5, _ => 6 };
 
         private bool CanFight(Figure figure, int id) =>
@@ -143,6 +152,7 @@ namespace Pharaoh.Core.Simulation
         {
             var (own, other) = (ModelOf(attacker), ModelOf(foe));
             if (own.Attack <= 0) return;
+            if (!IsLoud(attacker.Type)) Tell(attacker, Cry.Attack);
             int attack = own.Attack + AttackBonus(attacker, foe), armor = other.Armor + ArmorBonus(foe);
             Hurt(foe, (MostArmor - Math.Clamp(armor, 0, MostArmor)) * attack / MostArmor, attacker.Company);
         }
@@ -197,6 +207,7 @@ namespace Pharaoh.Core.Simulation
             figure.Action     = Dying;
             figure.Wait       = 0;
             figure.CartImage  = 0;
+            Tell(figure, Cry.Death);
             if (byCompany > 0 && side is not (FigureSide.Criminal or FigureSide.Animal) && _city.Company(byCompany) is { IsOurs: true } winner)
                 winner.Experience = Math.Min(MostExperience, winner.Experience + 1);
             if (CompanyOf(figure) is { } loser) Dishearten(loser);
@@ -275,6 +286,7 @@ namespace Pharaoh.Core.Simulation
         {
             int type = Fighters.IsEnemy(archer.Type) || Fleets.Has(archer.Type) ? Fighters.Spear : Fighters.Arrow;
             if (walking.Appear(type, archer.At, default) is not { } missile) return;
+            Tell(archer, Cry.Attack);
             missile.Fine     = archer.Fine;
             missile.Company  = archer.Company;
             missile.Resource = (byte)archer.Type;

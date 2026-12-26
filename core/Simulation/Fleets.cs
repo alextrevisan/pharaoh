@@ -75,7 +75,11 @@ namespace Pharaoh.Core.Simulation
         public void Move(Figure ship)
         {
             ship.Frame = (byte)((ship.Frame + 1) % Frames);
-            if (ship.Life <= 0 && ship.Action != Sinking) (ship.Action, ship.Wait) = (Sinking, 0);
+            if (ship.Life <= 0 && ship.Action != Sinking)
+            {
+                (ship.Action, ship.Wait) = (Sinking, 0);
+                combat.Tell(ship, Cry.Death);
+            }
             if (ship.Action == Sinking)
             {
                 Sink(ship, Fighters.SinkingOf(ship.Type, _city.Scenario.Enemy));

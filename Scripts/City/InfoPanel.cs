@@ -225,6 +225,9 @@ public partial class InfoPanel : Control
 		GetNode("%Views").GetChildren().OfType<TextureButton>().First(button => button.Visible).ButtonPressed = true;
 	}
 
+	/// <summary>The player looks at someone, who may be heard.</summary>
+	public event Action<PersonReport> Met;
+
 	private void ShowPerson(PersonReport person)
 	{
 		GetNode<TextureRect>("%Portrait").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPortrait + person.Type}.png");
@@ -233,12 +236,17 @@ public partial class InfoPanel : Control
 		name.Visible = person.Name != null;
 		_person = person;
 		Say(person.Sayings);
+		Met?.Invoke(person);
 	}
+
+	public override void _ExitTree() => SoundManager.Instance.StopSpeech();
 
 	/// <summary>The first thing that they say. The others wait until the player wants to know more.</summary>
 	private void Say(IReadOnlyList<Saying> sayings)
 	{
 		_sayings = sayings;
+		SoundManager.Instance.StopSpeech();
+		if (sayings.Count > 0 && CitySounds.VoiceOf(sayings[0].Text) is { } voice) SoundManager.Instance.PlaySpeech(voice, false);
 		Fill("%About", _person.Lines.Concat(sayings.Take(1).Select(saying => new ReportLine(saying.Text))));
 		GetNode<Button>("%More").Visible = sayings.Count > 1;
 		OfferOverseers(sayings.Take(1).Where(saying => saying.Expert is { } expert && _isThere?.Invoke((int)expert) == true).Select(saying => (int)saying.Expert));

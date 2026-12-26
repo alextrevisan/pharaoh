@@ -35,6 +35,9 @@ public partial class CityTerrain : TileMapLayer
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
 	public Vector2I CellUnder(Vector2 mouse) => LocalToMap(ToLocal(GetCanvasTransform().AffineInverse() * mouse));
 
+	/// <summary>The cell at this point of the city.</summary>
+	public Vector2I CellAt(Vector2 point) => LocalToMap(ToLocal(point));
+
 	public override void _Ready() =>
 		(_gaps, _crops, _bridges, _tops, _fronts) = (GetNode<TileMapLayer>("%Gaps"), GetNode<TileMapLayer>("%Crops"), GetNode<TileMapLayer>("%Bridges"), GetNode<TileMapLayer>("%Tops"), GetNode<TileMapLayer>("%Fronts"));
 

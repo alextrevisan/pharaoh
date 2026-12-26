@@ -10,6 +10,9 @@ namespace Pharaoh.Core.Simulation
     {
         public const int Hunter = 73;
 
+        /// <summary>A hunter shot this animal.</summary>
+        public event Action<Figure, Figure>? Shot;
+
         internal const FigureAction Carrying = (FigureAction)12;
         private const FigureAction Choosing = (FigureAction)8, Chasing = (FigureAction)9, PickingUp = (FigureAction)10,
             Fetching = (FigureAction)11, Resting = (FigureAction)14, Shooting = (FigureAction)15;
@@ -121,6 +124,7 @@ namespace Pharaoh.Core.Simulation
         {
             _city.ClearRoute(prey);
             (prey.Action, prey.Wait, prey.Frame) = (Dying, PickUpTime, 0);
+            Shot?.Invoke(hunter, prey);
             if (walking.Head(hunter, prey.At)) hunter.Action = Fetching;
             else Start(hunter, PickingUp, PickUpTime);
         }

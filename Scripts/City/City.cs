@@ -40,6 +40,7 @@ public partial class City : Node2D
 	private Construction _construction;
 	private BuildingModels _models;
 	private CityLife _life;
+	private CityAudio _audio;
 	private CityFigures _figures;
 	private CompanyOrders _company; // the one that waits for orders
 	private ShipOrders _ship;       // the same, of a ship
@@ -97,6 +98,10 @@ public partial class City : Node2D
 		_builder = GetNode<CityBuilder>("%Builder");
 		_builder.Start(_terrain, _construction);
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
+		_builder.Built += result =>
+		{
+			if (result == BuildResult.Done && _builder.Tool == BuildTool.Clear) _audio.Play(CitySounds.Demolition);
+		};
 		_builder.Built += result =>
 		{
 			if (result is BuildResult.Done or BuildResult.NoRoad && _builder.Tool?.Kind?.Type is { } built)
@@ -232,10 +237,16 @@ public partial class City : Node2D
 			Offer();
 			_interface.Teach(lesson);
 		};
+		_audio = GetNode<CityAudio>("%Audio");
+		_audio.Start(_life, _terrain, _camera, new CityMusic(GameFolder.ReadText(PharaohFiles.CityMusic), Game.File.Mission), () => Game.Population);
 		_life.Struck += (disaster, type, place) => _interface.Tell(disaster, type, place, Game);
 		_life.Told   += _interface.Tell;
 		_life.Announced += _interface.Announce;
 		_life.AnnouncedAt += (message, place) => _interface.Announce(message, place);
+		_life.Struck += (_, _, _) => _audio.Play(CitySounds.News);
+		_life.Told   += _ => _audio.Play(CitySounds.News);
+		_life.Announced += _ => _audio.Play(CitySounds.News);
+		_life.AnnouncedAt += (_, _) => _audio.Play(CitySounds.News);
 		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
 		_life.Won    += () => _interface.OpenVictory(Win);
@@ -313,6 +324,7 @@ public partial class City : Node2D
 	public override void _Process(double delta)
 	{
 		_camera?.SetProcess(!_interface.HasDialog);
+		if (_audio != null) _audio.IsStill = _interface.HasDialog || _interface.Paused;
 		if (Map == null || _interface.HasDialog || _interface.Paused) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
@@ -453,9 +465,18 @@ public partial class City : Node2D
 	/// <summary>Forts show their company, ships the orders they may take, and everything else has a report.</summary>
 	private void Inform(Vector2I cell)
 	{
-		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome)) _interface.Inform(company, () => Choose(company));
+		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
+		{
+			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
+			_interface.Inform(company, () => Choose(company));
+		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
-		else _interface.Inform(_life.ReportOn(cell.X, cell.Y), Views(), _life.InstructionsAt(cell.X, cell.Y));
+		else
+		{
+			var report = _life.ReportOn(cell.X, cell.Y);
+			if (report.People.Count == 0) _audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
+			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)));
+		}
 	}
 
 	private void Win()

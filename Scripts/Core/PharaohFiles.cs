@@ -19,6 +19,7 @@ public static class PharaohFiles
     /// <summary>The original program. Only its mouse pointers are used.</summary>
     public const string Program = "Pharaoh.exe";
 
+    public const string CityMusic = "music.txt";
     public const string MenuMusic = "Audio/Music/Setup.mp3";
 
     /// <summary>Briefing narration. The missions of the Cleopatra expansion, from 38 on, use another prefix.</summary>
