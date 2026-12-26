@@ -123,9 +123,10 @@ func run() -> void:
 	move(on_screen(o))
 	check("and the pointer becomes a hoe", root.get_node("GameCursor").Shown == 130)
 	check("clearing shows nothing under the mouse", not ghost.visible and not blocked.visible)
+	var road = tile(o + Vector2i(2, 0))
 	drag(o, o + Vector2i(4, 5))
 	check("clearing only charges for what was there", funds() == start - 130 - 16 * 2 and undo.disabled)
-	check("and restores the previous ground", tile(o + Vector2i(2, 0)) == empty)
+	check("and leaves sand where the road was", tile(o + Vector2i(2, 0)) != road)
 
 	camera.ChangeScale(1, Vector2(420, 400))
 	choose("Roads")

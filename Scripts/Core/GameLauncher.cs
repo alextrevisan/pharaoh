@@ -43,7 +43,13 @@ public static class GameLauncher
 		var screen = LoadingScreen.Open(from, request is LoadSave);
 		try
 		{
-			var read = ReaderOf(request);
+			var reader = ReaderOf(request);
+			var read = () =>
+			{
+				var city = reader();
+				city?.Map.LaySand();
+				return city;
+			};
 			// The screen has to be drawn before anything else.
 			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			CleanExit.Release();

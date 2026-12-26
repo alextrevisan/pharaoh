@@ -80,4 +80,19 @@ public class GroundTests
         Assert.Equal(491 + 5, ground[(14, 10)].Index);
         Assert.Empty(Ground.Lay(_map, cleared, isCleared: false));
     }
+
+    /// <summary>All the desert gets its sand when a city opens, and nothing else changes.</summary>
+    [Fact]
+    public void OpeningACityLaysItsSand()
+    {
+        Land(0);
+        SetTerrain((20, 20), Terrain.Road);
+        var road = _map.CellAt(20, 20);
+        _map.LaySand();
+        Assert.Equal(road, _map.CellAt(20, 20));
+        Assert.Equal(491 + 42, _map.ImageAt(3, 3)!.Value.Index); // the first with room for a large piece
+        var sand = _map.CellAt(21, 20);
+        _map.LaySand();
+        Assert.Equal(sand, _map.CellAt(21, 20));
+    }
 }

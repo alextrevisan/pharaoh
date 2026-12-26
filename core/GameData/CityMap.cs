@@ -172,6 +172,15 @@ namespace Pharaoh.Core.GameData
             else if ((cell.Terrain & Terrain.Building) == 0) _mirrored.Remove((x, y));
         }
 
+        /// <summary>The sand is laid again when a city opens: the files may still have it as it was before the last changes.</summary>
+        public void LaySand()
+        {
+            var bare = (from y in Enumerable.Range(0, Size) from x in Enumerable.Range(0, Size)
+                where Contains(x, y) && TerrainAt(x, y) == 0 && IsInside(x, y) select (x, y)).ToHashSet();
+            foreach (var (at, image) in Ground.Lay(this, bare, isCleared: true))
+                if (bare.Contains(at)) SetCell(at.X, at.Y, CellAt(at.X, at.Y) with { Image = NumberOf(image), Edge = SingleCell });
+        }
+
         internal GameImage? ImageOf(CityCell cell) => Find(cell.Image);
 
         /// <summary>The files with the images of the complex and the monument of the city.</summary>
