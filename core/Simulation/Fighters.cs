@@ -14,6 +14,7 @@ namespace Pharaoh.Core.Simulation
         // Each walk of 96 images has the 8 of a death next, and then the fight.
         private const int ToDeath = 96, ToFight = 104, ToChariotFight = 108;
         private const int ThiefWalk = 2656, ConstableFight = 1984;
+        public const int TombRobberWalk = Others + 1482;
 
         // Where the images of each archive start, in the numbers of the saved games.
         private const int People = 683, Foreign = 11008, Ambient = 15831, Egyptian = 20105, Others = 20884, Expansion = 23236;
@@ -54,6 +55,7 @@ namespace Pharaoh.Core.Simulation
             Army.Charioteer     => 4851,
             Sentries.Sentry     => 4075,
             Crime.Thief         => ThiefWalk,
+            TombRobbers.Robber  => TombRobberWalk,
             Bedouin             => Ambient + 257,
             EgyptianArcher      => Egyptian + 110,
             EgyptianInfantryman => Egyptian + 406,
@@ -68,7 +70,7 @@ namespace Pharaoh.Core.Simulation
         public static int? FightOf(int type, int nation) => type switch
         {
             Crime.Constable => ConstableFight,
-            Crime.Thief     => null,
+            Crime.Thief or TombRobbers.Robber => null,
             EgyptianCharioteer or ForeignCharioteer => WalkOf(type, nation) + ToChariotFight,
             _               => WalkOf(type, nation) + ToFight,
         };

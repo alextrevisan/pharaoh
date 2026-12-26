@@ -44,6 +44,7 @@ public class RoyalTombTests
         var storage = new Storage(scene);
         var works   = new RoyalTombs(scene, null!, storage, null!);
         var news    = new List<string>();
+        var warnings = new List<int>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
         int Count() => city.Buildings().Count(b => b.Type == tomb.Type);
@@ -107,6 +108,8 @@ public class RoyalTombTests
         Assert.Superset(new HashSet<string> { "105", "144" }, reports);
         // Dug, plastered and painted.
         Assert.Superset(new HashSet<GameImage?>(Enumerable.Range(1, 3).Select(stage => (GameImage?)tomb.ImageOf(0, (RoomStage)Math.Max(stage + 1, 2), false, false, 0))), looks);
+        string Pictures() => string.Join(" ", from row in Enumerable.Range(y - 14, 26) from column in Enumerable.Range(x - 7, 13) select $"{city.Map.ImageAt(column, row)}{city.Map.CellAt(column, row).Edge}");
+        string open = Pictures();
         // The dead still need something.
         Assert.Equal(("145", false, 0), (Report(), RoyalTombs.IsDone(Whole()), news.Count));
         Fill(4, linen);
@@ -118,6 +121,19 @@ public class RoyalTombTests
         Assert.True(IsPlateau());
         life.Choose(Overlay.HiddenCliffs);
         Assert.Equal(tomb.ImageOf(0, RoomStage.Ready, false, true, 0), life.ImageAt(x + 3, y - 6));
+        life.Choose(Overlay.Normal);
+
+        // A robber goes in and takes what was buried, so that it opens until there is more.
+        life.Warned += warnings.Add;
+        city.Kingdom = 50;
+        var robber = new Walking(scene).Appear(TombRobbers.Robber, (20, 10), FigureAction.Waiting)!.Value;
+        for (int day = 0; day < 20 && robber.InUse; day++) Run();
+        Assert.Equal((false, 0, false, 47), (robber.InUse, city.Provisions.Sent(linen), RoyalTombs.IsDone(Whole()), city.Kingdom));
+        Assert.Contains(251, warnings);
+        Assert.Equal(("145", open), (Report(), Pictures()));
+        Fill(4, linen);
+        Assert.True(life.Bury(linen, 1));
+        Assert.Equal((true, true), (RoyalTombs.IsDone(Whole()), IsPlateau()));
 
         void Run(int days = 1)
         {

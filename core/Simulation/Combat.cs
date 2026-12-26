@@ -27,6 +27,9 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
+        /// <summary>The body of someone who died is about to go.</summary>
+        public event Action<Figure>? Vanishing;
+
         public FigureModels Models { get; set; } = models;
 
         private int Nation => _city.Scenario.Enemy;
@@ -95,7 +98,11 @@ namespace Pharaoh.Core.Simulation
             if (figure.Action == Dying)
             {
                 int first = figure.Image - DeathFrame(figure.Wait);
-                if (++figure.Wait >= StepsToVanish) _city.DeleteFigure(figure);
+                if (++figure.Wait >= StepsToVanish)
+                {
+                    Vanishing?.Invoke(figure);
+                    _city.DeleteFigure(figure);
+                }
                 else if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
                 else figure.Image = first + DeathFrame(figure.Wait);
                 return;

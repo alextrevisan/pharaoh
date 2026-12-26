@@ -21,13 +21,13 @@ namespace Pharaoh.Core.Simulation
         private static readonly Overseer[] Experts =
             [Overseer.Health, Overseer.Chief, Overseer.Military, Overseer.Workers, Overseer.Temples, Overseer.Ratings, Overseer.Workers, Overseer.Diversions];
 
-        private const int FirstGodSection = 230, Priest = 27, Physician = 32, Herbalist = 33, Embalmer = 34, Protester = 22, TombRobber = 24, TaxCollector = 7, Architect = 8, Magistrate = 89, Plagued = 98;
+        private const int FirstGodSection = 230, Priest = 27, Physician = 32, Herbalist = 33, Embalmer = 34, Protester = 22, TaxCollector = 7, Architect = 8, Magistrate = 89, Plagued = 98;
         private const int GameSection = 210, OstrichSection = 209, AntelopeSection = 208, FarAway = 25;
         private static readonly Dictionary<int, int> Sections = new()
         {
             [Figure.Immigrant] = 202, [Figure.Emigrant] = 203, [Figure.Homeless] = 204, [Carts.Man] = 222, [Figure.Recruiter] = 213, [TaxCollector] = 245, [Architect] = 243,
             [Industry.YardMan] = 222, [Fires.Marshal] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229, [Caravans.Leader] = 225, [Ships.Ship] = 224, [Caravans.Donkey] = 225,
-            [Crime.Thief] = 205, [TombRobber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [29] = 235, [30] = 236, [31] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
+            [Crime.Thief] = 205, [TombRobbers.Robber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [29] = 235, [30] = 236, [31] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
             [Docks.Docker] = 222, [Food.Buyer] = 219, [40] = 207, [Sentries.Sentry] = 252, [Food.Boy] = 221, [Gathering.TreeCutter] = 214, [Navy.Transport] = 250, [Navy.Warship] = 249,
             [Monuments.Carpenter] = 216, [Monuments.Bricklayer] = 217, [Monuments.Stonemason] = 218, [Farming.Peasant] = 212, [87] = 237, [Crime.Constable] = 244, [Magistrate] = 246,
             [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [105] = 309, [RoyalTombs.Artisan] = 247,
@@ -123,7 +123,7 @@ namespace Pharaoh.Core.Simulation
                     };
                 case Figure.Homeless: return (NextOf(figure, 2), chief);
                 case Crime.Thief:     return (NextOf(figure, 4), chief);
-                case TombRobber:      return (NextOf(figure, 2), works);
+                case TombRobbers.Robber: return (NextOf(figure, 2), works);
                 case Plagued:         return (0, Overseer.Health);
                 case Hunting.Hunter:  return (figure.Action == Hunting.Carrying ? 1 : 0, null);
                 case Fishing.Boat:

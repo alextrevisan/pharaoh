@@ -170,6 +170,21 @@ namespace Pharaoh.Core.Simulation
             return null;
         }
 
+        /// <summary>The closest way to each monument from where the distances are measured. The finished ones have no entry, but whoever wants can get close.</summary>
+        public IEnumerable<(Building Door, (int X, int Y) Way)> WaysTo(int[,] distances)
+        {
+            foreach (var door in Doors())
+            {
+                var plan = PlanOf(door);
+                var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
+                var ways = EntryOf(door) is { } entry ? [entry]
+                    : from y in Enumerable.Range(north - 1, plan.Rows + 2) from x in Enumerable.Range(west - 1, plan.Columns + 2)
+                      where x < west || x == west + plan.Columns || y < north || y == north + plan.Rows select (X: x, Y: y);
+                var closest = ways.Where(at => scene.Map.Contains(at.X, at.Y) && distances[at.X, at.Y] > 0).OrderBy(at => distances[at.X, at.Y]).Take(1);
+                foreach (var way in closest) yield return (door, way);
+            }
+        }
+
         private IEnumerable<Figure> PeasantsOf(Building door) =>
             _city.Figures().Where(f => f.Type == Farming.Peasant && f.Home == door.Id && f.Action is ToYard or ToSite or Hauling or Unloading or Crossing or Leveling);
 

@@ -38,6 +38,7 @@ namespace Pharaoh.Core.GameData
             [12] = new(FigureSide.Soldier, 120, 12, 2, 3, Pace: 9),
             [13] = new(FigureSide.Soldier, 200, 15, 5, 3, 10, 8, 120, 21),
             [23] = new(FigureSide.Criminal, 10),
+            [24] = new(FigureSide.Criminal, 10),
             [43] = new(FigureSide.Enemy, 70, 5, 0, 0, 4, 10, 70, Share: 30),
             [44] = new(FigureSide.Enemy, 90, 7, Share: 70),
             [54] = new(FigureSide.Enemy, 150, 12, 5, 6, Pace: 9, Share: 60),

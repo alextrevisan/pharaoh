@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
 
         // The better the mood, the more the risk of crime goes down each day.
         private const int CalmMood = 80, MoodPerCrime = 5;
-        private const int DaysBetweenCrimes = 10, PeoplePerThief = 50;
+        private const int DaysBetweenCrimes = 10, PeoplePerThief = 50, MostRobbers = 3;
         private const int DoorReach = 2, SouthEast = 4, ThiefSpeed = 2;
         private const int ShortestPlan = 10, PlanDelays = 16, LastStepOfPlan = 40, StepsToRob = 10;
         private const int SharePerLevel = 3, MinerLoss = 100;
@@ -36,6 +36,10 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
         private int _daysWithoutCrimes;
 
+        /// <summary>Those who go for the tombs, while there is something in them.</summary>
+        public TombRobbers? Robbers { get; set; }
+        private bool HaveRobbersWork => Robbers is { HaveWork: true };
+
         /// <summary>The line of a warning about a robbery.</summary>
         public event Action<int>? Warned;
 
@@ -52,16 +56,16 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        /// <summary>From time to time, thieves leave the worst houses.</summary>
+        /// <summary>From time to time, thieves leave the worst houses. The first ones rob tombs, if there is any.</summary>
         public void Break()
         {
             if (++_daysWithoutCrimes < DaysBetweenCrimes) return;
             _daysWithoutCrimes = 0;
-            int most = _city.Population / PeoplePerThief;
+            int most = _city.Population / PeoplePerThief, robbers = HaveRobbersWork ? MostRobbers : 0;
             foreach (var each in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0, CrimeRisk: Building.WorstRisk }).Take(most).ToArray())
             {
                 var house = each;
-                SendThief(house);
+                SendThief(house, robbers-- > 0);
                 house.CrimeRisk = scene.Models.House(house.Level).LeastCrime;
             }
         }
@@ -74,23 +78,23 @@ namespace Pharaoh.Core.Simulation
                 var worst = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0, CrimeRisk: > 0 } && !HasThief(b))
                     .OrderByDescending(b => b.CrimeRisk).Select(b => (Building?)b).FirstOrDefault();
                 if (worst is not { } house) return;
-                SendThief(house);
+                SendThief(house, HaveRobbersWork);
             }
         }
 
-        private bool HasThief(Building house) => house.Walker != 0 && _city.Figures().Any(f => f.Id == house.Walker && f.Type == Thief && f.Building == house.Id);
+        private bool HasThief(Building house) => house.Walker != 0 && _city.Figures().Any(f => f.Id == house.Walker && f.Type is Thief or TombRobbers.Robber && f.Building == house.Id);
 
-        private void SendThief(Building house)
+        private void SendThief(Building house, bool robsTombs)
         {
             if (HasThief(house)) return;
             house.Walker = 0;
             if (Paths.ClosestRoad(scene.Map, house.X, house.Y, house.Size, DoorReach) is not { } road
-                || walking.Appear(Thief, road, FigureAction.Waiting) is not { } thief) return;
+                || walking.Appear(robsTombs ? TombRobbers.Robber : Thief, road, FigureAction.Waiting) is not { } thief) return;
             house.Walker    = thief.Id;
             thief.Building  = house.Id;
             thief.Direction = SouthEast;
             thief.Wait      = ShortestPlan + house.Delay % PlanDelays;
-            thief.Image     = ThiefImage + SouthEast;
+            thief.Image     = (robsTombs ? Fighters.TombRobberWalk : ThiefImage) + SouthEast;
         }
 
         /// <summary>Shares the treasury out among the places that keep it, for thieves to choose.</summary>

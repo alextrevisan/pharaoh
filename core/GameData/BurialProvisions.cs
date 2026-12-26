@@ -27,6 +27,9 @@ namespace Pharaoh.Core.GameData
         internal void Add(int resource, int loads) =>
             BitConverter.TryWriteBytes(_scenario.AsSpan(SentAt + resource * sizeof(int)), Sent(resource) + loads);
 
+        /// <summary>The resources that something was sent of.</summary>
+        internal IEnumerable<int> Buried => Kinds.Order().Where(resource => Sent(resource) > 0);
+
         /// <summary>Nothing is missing. A mission without them is always so.</summary>
         public bool AreComplete => Asked.All(resource => Missing(resource) == 0);
 

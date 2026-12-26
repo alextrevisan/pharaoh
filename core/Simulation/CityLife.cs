@@ -83,6 +83,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Health _health;
         private readonly Mood _mood;
         private readonly Crime _crime;
+        private readonly TombRobbers _robbers;
         private readonly Army _army;
         private readonly Combat _combat;
         private readonly Invasions _invasions;
@@ -197,6 +198,10 @@ namespace Pharaoh.Core.Simulation
             _sphinxes    = new Sphinxes(_scene, walking);
             _complexes   = new TempleComplexes(_scene);
             _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
+            _robbers     = new TombRobbers(_scene, walking, _monuments, _tombs);
+            _robbers.Warned += line => Warned?.Invoke(line);
+            _crime.Robbers     = _robbers;
+            _combat.Vanishing += _robbers.Bury;
             _farming     = new Farming(_scene, walking, _flood, _industry, _monuments);
             _irrigation  = new Irrigation(_scene, _flood, _farming);
             _flood.HarvestTime += _farming.Harvest;
@@ -383,6 +388,7 @@ namespace Pharaoh.Core.Simulation
                     case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
                     case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
+                    case TombRobbers.Robber: _robbers.Move(figure); break;
                     case Army.Standard: _army.Wave(figure); break;
                     case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
                     case Sentries.Sentry: _sentries.Move(figure); break;

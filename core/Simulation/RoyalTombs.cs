@@ -79,10 +79,10 @@ namespace Pharaoh.Core.Simulation
         public bool IsDark(Building whole) => whole.Lamps == 0 && !WorkersOf(whole).Any();
 
         /// <summary>Draws again what changed.</summary>
-        private void Show(Building whole)
+        private void Show(Building whole, bool all = false)
         {
             bool isDark = IsDark(whole);
-            foreach (var part in IsDone(whole) ? PartsOf(whole) : RoomsOf(whole))
+            foreach (var part in all || IsDone(whole) ? PartsOf(whole) : RoomsOf(whole))
                 foreach (var at in CityScene.SquareFrom(part))
                 {
                     var (image, edge) = LookOf(scene.Map, part, at, IsDone(whole), isDark);
@@ -103,7 +103,7 @@ namespace Pharaoh.Core.Simulation
             var plan = PlanOf(part);
             int look = map.RandomAt(at.X, at.Y);
             if (isHidden) return (plan.Parts[part.Level].Kind == TombPart.Entrance ? MonumentPlan.Dirt(look) : Cliffs.ImageAt(map, at.X, at.Y, IsCliff), CityMap.SingleCell);
-            return part.RoomStage == RoomStage.Closed ? (plan.Ground(look), CityMap.SingleCell)
+            return plan.Parts[part.Level].IsRoom && part.RoomStage == RoomStage.Closed ? (plan.Ground(look), CityMap.SingleCell)
                 : (plan.ImageOf(part.Level, part.RoomStage, isDark, isFinished: false, look), CityMap.EdgeOf(at.X - part.X, at.Y - part.Y, part.Size));
         }
 
@@ -292,6 +292,23 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var whole in UnderWay.ToArray()) TryFinish(whole);
         }
+
+        /// <summary>Something that the dead need is missing again, so that the finished ones open until it comes.</summary>
+        public void OpenAll()
+        {
+            foreach (var each in All.Where(IsDone).ToArray())
+            {
+                var whole = each;
+                whole.IsTombFinished = false;
+                Show(whole, all: true);
+                ShapeAround(CellsOf(whole));
+            }
+        }
+
+        /// <summary>The cell is of the first room or of the entrance, which lead into the tomb.</summary>
+        public static bool IsWayIn(SavedCity city, Building whole, int x, int y) =>
+            city.BuildingAt(x, y) is not 0 and var id && PlanOf(whole) is var plan && id >= whole.Id && id < whole.Id + plan.Parts.Count
+            && (id == whole.Id || plan.Parts[id - whole.Id].Kind == TombPart.Entrance);
 
         private bool TryFinish(Building whole)
         {

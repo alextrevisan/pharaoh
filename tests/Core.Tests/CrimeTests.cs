@@ -207,4 +207,68 @@ public class CrimeTests
         Assert.Equal((1000 - stolen, stolen, 1000 - stolen), (_city.Funds, _city.Accounts.ThisYear(Entry.Theft), _city.Family.Savings));
         Assert.Equal(stolen == 0 ? [] : [198, 197], _warnings);
     }
+
+    // ---- Tomb robbers.
+
+    private IEnumerable<Figure> Robbers => _city.Figures().Where(f => f.Type == TombRobbers.Robber);
+
+    [Fact]
+    public void TheFirstThreeCriminalsRobTombsIfThereIsAnythingInThem()
+    {
+        for (int x = 5; x < 10; x++)
+        {
+            var house = AddHouse(x);
+            house.CrimeRisk = Building.WorstRisk;
+        }
+        _city.Provisions.Add(Building.Beer, 1);
+        for (int i = 0; i < 10; i++) _life.Crime.Break();
+        Assert.Equal((3, 2), (Robbers.Count(), Thieves.Count()));
+        // They give up if there is no tomb.
+        for (int day = 0; day < 2; day++)
+            for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance();
+        Assert.Empty(Robbers);
+        Assert.Empty(_warnings.Where(line => line is >= 249 and <= 252));
+    }
+
+    [Theory]
+    [InlineData(2, 44)]
+    [InlineData(4, 40)]
+    public void AMausoleumOfAMissionBeforeIsPlundered(int difficulty, int kingdom)
+    {
+        InheritMausoleum();
+        _city.ChangeDifficulty(difficulty);
+        _city.Kingdom = 50;
+        SendThief(AddHouse(5));
+        Assert.Single(Robbers);
+        Assert.Empty(Thieves);
+        for (int i = 0; i < 20 * SavedCity.StepsPerDay && Robbers.Any(); i++) _life.Advance();
+        Assert.Empty(Robbers);
+        Assert.Contains(250, _warnings);
+        Assert.Equal((kingdom, 1), (_city.Kingdom, _city.RecentRobberies));
+    }
+
+    [Fact]
+    public void ACaughtTombRobberPleasesTheKingdom()
+    {
+        InheritMausoleum();
+        _city.Kingdom = 50;
+        var station = Add(BuildingCatalog.Police, 12, 11, 1);
+        (station.Workers, station.DaysSinceWalker) = (6, 5);
+        SendThief(AddHouse(5));
+        for (int i = 0; i < 40 * SavedCity.StepsPerDay && Robbers.Any(); i++)
+        {
+            station.Workers = 6;
+            _life.Advance();
+        }
+        Assert.Equal([252], _warnings.Where(line => line is >= 249 and <= 252));
+        Assert.Equal((51, 0), (_city.Kingdom, _city.RecentRobberies));
+    }
+
+    /// <summary>One part of it is enough. Its way in is by the road.</summary>
+    private void InheritMausoleum()
+    {
+        var part = _city.NewBuilding()!.Value;
+        part.Create(BuildingCatalog.Mausoleum, 14, 5, Mausoleum.PieceSize, _city.Map);
+        part.Inherit((14, 5), isTurned: false);
+    }
 }
