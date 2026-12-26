@@ -114,7 +114,9 @@ public partial class CityInterface : Control
 		_summary.SpeedAsked    += ChangeSpeed;
 
 		_status = GD.Load<PackedScene>("res://Ui/city_status.tscn").Instantiate<CityStatus>();
-		GetNode("When").AddSibling(_status);
+		AddChild(_status);
+		MoveChild(_status, GetNode("%Funds").GetIndex()); // its boxes go under them
+		_status.Originals = [.. new[] { "%Funds", "%Population", "%Date", "%Year" }.Select(path => GetNode<Label>(path))];
 		_status.OverseerAsked += Visit;
 		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
 		foreach (var (path, overseer) in new[] { ("%Funds", Overseers.Treasury), ("%Population", Overseers.Population) })
@@ -166,6 +168,7 @@ public partial class CityInterface : Control
 	{
 		Place("%Funds", IsNarrow ? -70 : -17);
 		Place("%Population", IsNarrow ? 46 : 133);
+		foreach (string box in new[] { "%FundsBox", "%PopulationBox", "%DateBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
 		var when = GetNode<HBoxContainer>("When");
 		when.OffsetLeft = IsNarrow ? -144 : -140;
 		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);
@@ -184,6 +187,7 @@ public partial class CityInterface : Control
 		var label = GetNode<Label>("%Funds");
 		label.Text               = $"{GameText.Get(6, 0, "Db")}{Gap}{funds}";
 		label.ThemeTypeVariation = funds < 0 ? "YellowLabel" : string.Empty;
+		_status.ShowDebt();
 	}
 
 	/// <summary>Lights up or dims the undo button.</summary>

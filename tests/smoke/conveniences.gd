@@ -78,7 +78,7 @@ func run() -> void:
 	settings.ShowsAreaSize = true
 	status.Refresh()
 	await settle()
-	check("the bar tells more", status.visible and status.get_node("%Health").text.length() > 0)
+	check("the bar tells more", status.visible and status.get_node("%Health/Value").text.is_valid_int())
 	press(KEY_6)
 	await settle()
 	check("a key opens the overseer of the granaries", ui.get_node("%Dialogs").get_child_count() == 1)
