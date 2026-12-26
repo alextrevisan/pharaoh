@@ -151,6 +151,20 @@ namespace Pharaoh.Core.Simulation
             return part;
         }
 
+        /// <summary>Everything that goes when it is demolished: the parts, the way in and the causeway, even what is only marked.</summary>
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part)
+        {
+            var door  = DoorOf(part);
+            var cells = PartsOf(door).SelectMany(CityScene.SquareFrom).ToHashSet();
+            if (EntryOf(door) is { } entry && _city.BuildingAt(entry.X, entry.Y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.MonumentEntry) cells.Add(entry);
+            if (CausewayFrom(door) is var (x, y))
+                for (; IsOfCauseway((x, y)); x += Causeway.PieceSize) cells.UnionWith(Causeway.CellsOf((x, y)));
+            return cells;
+
+            bool IsOfCauseway((int X, int Y) at) => scene.Map.Contains(at.X, at.Y)
+                && (_city.BuildingAt(at.X, at.Y) is not 0 and var piece ? Causeway.Has(_city.Building(piece).Type) : (scene.Map.TerrainAt(at.X, at.Y) & Terrain.OpenSite) != 0);
+        }
+
         /// <summary>The monument someone works for, or null if it is gone.</summary>
         private Building? DoorFor(int id) => id != 0 && _city.Building(id) is { InUse: true, Type: BuildingCatalog.Monument } part ? DoorOf(part) : null;
 

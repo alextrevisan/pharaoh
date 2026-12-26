@@ -72,7 +72,7 @@ namespace Pharaoh.Core.GameData
         public static CityCell WaterAt(CityMap map, (int X, int Y) at)
         {
             int land    = LandAround(map, at.X, at.Y);
-            var terrain = map.TerrainAt(at.X, at.Y) & ~(Terrain.Building | Terrain.Road);
+            var terrain = map.TerrainAt(at.X, at.Y) & ~(Terrain.Building | Terrain.Road | Terrain.OpenSite);
             var like    = (from y in Enumerable.Range(0, map.Size)
                 from x in Enumerable.Range(0, map.Size)
                 where map.IsInside(x, y) && (map.TerrainAt(x, y) & (Terrain.Water | Terrain.Building | Terrain.Road | Terrain.Floodplain)) == Terrain.Water

@@ -31,8 +31,8 @@ public partial class CityBuilder : Node2D
 	/// <summary>The map was pressed with a tool. This is when the original plays the sound, not on release.</summary>
 	public event Action Pressed;
 
-	/// <summary>The temple complex is about to be demolished. What it is called with does it.</summary>
-	public event Action<Action> AskToClear;
+	/// <summary>Something important is about to be demolished. If the answer is no, the rest of the ground is cleared all the same.</summary>
+	public event Action<Doubt, Action<bool>> AskToClear;
 
 	/// <summary>A building was finished, or an attempt at one.</summary>
 	public event Action<BuildResult> Built;
@@ -102,13 +102,13 @@ public partial class CityBuilder : Node2D
 			var (from, at) = (_from.Value, _at ?? _from.Value);
 			_from = null;
 			GetViewport().SetInputAsHandled();
-			if (_construction.ClearsComplex)
+			if (_construction.Doubt is not Doubt.None and var doubt)
 			{
 				_construction.Cancel();
 				Refresh();
-				AskToClear?.Invoke(() =>
+				AskToClear?.Invoke(doubt, isYes =>
 				{
-					_construction.Preview(BuildTool.Clear, (from.X, from.Y), (at.X, at.Y));
+					_construction.Preview(BuildTool.Clear, (from.X, from.Y), (at.X, at.Y), isYes ? doubt : Doubt.None);
 					Finish();
 				});
 			}

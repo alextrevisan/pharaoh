@@ -136,7 +136,17 @@ public partial class City : Node2D
 			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) != null) _builder.Tool = null;
 			ShowMoney();
 		};
-		_builder.AskToClear += clear => _interface.Ask(GameText.Get(Questions, 106, "Demolishing a Temple Complex"), GameText.Get(Questions, 107, "Shall we really demolish this Temple Complex?"), clear);
+		_builder.AskToClear += (doubt, answer) =>
+		{
+			var (line, title, question) = doubt switch
+			{
+				Doubt.Monument      => (104, "Demolishing a monument", "Are you sure you wish to demolish this monument?"),
+				Doubt.TempleComplex => (106, "Demolishing a Temple Complex", "Shall we really demolish this Temple Complex?"),
+				Doubt.Fort          => (16, "Demolishing a Fort", "Are you sure you wish to decommission this Fort?"),
+				_                   => (20, "Demolishing a bridge", "Are you sure?"),
+			};
+			_interface.Ask(GameText.Get(Questions, line, title), GameText.Get(Questions, line + 1, question), answer);
+		};
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
 			BuildingMenu.Housing   => BuildTool.House,
@@ -204,6 +214,7 @@ public partial class City : Node2D
 		_terrain.ImageOf = _life.ImageAt;
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.IsIndestructible = _life.IsIndestructible;
+		_construction.MonumentAt = _life.MonumentAt;
 		_construction.HasBuilding = _life.HasBuilding;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.WhyNoObelisk = _life.WhyNoObelisk;

@@ -86,7 +86,7 @@ public class TempleComplexTests
     {
         Place(Bast, 21, 21);
         _construction.Preview(BuildTool.Clear, (x, y), (x, y));
-        Assert.True(_construction.ClearsComplex);
+        Assert.Equal(Doubt.TempleComplex, _construction.Doubt);
         _construction.Commit();
         Assert.Empty(Halls);
         Assert.DoesNotContain(Enumerable.Range(19, 9), row => Enumerable.Range(21, 13).Any(column => _city.BuildingAt(column, row) != 0 || FileAt(column, row) == "Temple_bast"));

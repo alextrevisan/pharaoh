@@ -261,7 +261,7 @@ public class ConstructionTests
         Assert.Equal(BuildResult.Blocked, city.Commit());
 
         city.Preview(BuildTool.Clear, (4, 4), (4, 4));
-        Assert.Equal(4 * Costs.Clear, city.Cost);
+        Assert.Equal(Costs.Clear, city.Cost); // once, whatever its size
         city.Commit();
         Assert.Equal(0, (int)map.TerrainAt(3, 5));
     }

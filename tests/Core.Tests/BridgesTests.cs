@@ -130,6 +130,11 @@ public class BridgesTests
         Build(20, 15);
         int before = _city.Funds;
 
+        _construction.Preview(BuildTool.Clear, (22, 15), (22, 15));
+        Assert.Equal(Doubt.Bridge, _construction.Doubt);
+        _construction.Preview(BuildTool.Clear, (22, 15), (22, 15), Doubt.None);
+        Assert.Equal(BuildResult.Blocked, _construction.Commit());
+        Assert.Equal([1, 2, 2, 2, 3], Pieces(Across(15)));
         Assert.Equal(BuildResult.Done, Use(BuildTool.Clear, 22, 15));
 
         Assert.Equal([0, 0, 0, 0, 0], Pieces(Across(15)));

@@ -9,9 +9,9 @@ public partial class ConfirmDialog : Control
 	[Signal] public delegate void ConfirmedEventHandler();
 	[Signal] public delegate void CancelledEventHandler();
 
-	/// <summary>Yes/No question; calls onConfirm if the answer is Yes.</summary>
-	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm) =>
-		Open("res://Ui/confirm_dialog.tscn", parent, title, message, onConfirm);
+	/// <summary>Yes/No question; calls onConfirm if the answer is Yes, and onCancel if it is not.</summary>
+	public static ConfirmDialog Ask(Node parent, string title, string message, Action onConfirm, Action onCancel = null) =>
+		Open("res://Ui/confirm_dialog.tscn", parent, title, message, onConfirm, onCancel);
 
 	/// <summary>Like Ask, in the format the original uses for deleting and for notices.</summary>
 	public static ConfirmDialog AskDelete(Node parent, string title, string message, Action onConfirm) =>
@@ -24,12 +24,13 @@ public partial class ConfirmDialog : Control
 		dialog.GetNode<CanvasItem>("%No").Visible = false;
 	}
 
-	private static ConfirmDialog Open(string scene, Node parent, string title, string message, Action onConfirm)
+	private static ConfirmDialog Open(string scene, Node parent, string title, string message, Action onConfirm, Action onCancel = null)
 	{
 		var dialog = GD.Load<PackedScene>(scene).Instantiate<ConfirmDialog>();
 		dialog.GetNode<Label>("%Title").Text   = title;
 		dialog.GetNode<Label>("%Message").Text = message;
 		dialog.Confirmed += () => onConfirm();
+		if (onCancel != null) dialog.Cancelled += () => onCancel();
 		parent.AddChild(dialog);
 		return dialog;
 	}

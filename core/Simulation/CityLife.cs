@@ -60,6 +60,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Farming _farming;
         private readonly Irrigation _irrigation;
         private readonly Monuments _monuments;
+        private readonly IMonumentWorks[] _works;
         private readonly Obelisks _obelisks;
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
@@ -199,7 +200,7 @@ namespace Pharaoh.Core.Simulation
             _alexandria  = new AlexandrianWorks(_scene, walking, _storage, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
             _complexes   = new TempleComplexes(_scene);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _works = [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
             _robbers     = new TombRobbers(_scene, walking, _monuments, _tombs);
             _robbers.Warned += line => Warned?.Invoke(line);
             _crime.Robbers     = _robbers;
@@ -822,6 +823,22 @@ namespace Pharaoh.Core.Simulation
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
         public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
 
+        /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
+        public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y)
+        {
+            if (_city.BuildingAt(x, y) is not (not 0 and var id)) return null;
+            var part = _city.Building(id);
+            if (part.Type == BuildingCatalog.Monument) return _monuments.CellsOf(part);
+            if (Obelisk.OfType(part.Type) != null) return CityScene.SquareFrom(part);
+            if (part.Type == Sphinx.Type) return CellsOf(_city.Buildings().Where(b => b.Type == Sphinx.Type));
+            if (part.Type != SunTemple.Type && part.Type != AbuSimbel.Type && part.Type != BuildingCatalog.Mausoleum
+                && RoyalTomb.OfType(part.Type) == null && AlexandrianMonument.OfType(part.Type) == null) return null;
+            return CellsOf(_city.Buildings().Where(b => b.Type == part.Type && b.Id - b.Level == part.Id - part.Level));
+
+            (int X, int Y)[] CellsOf(IEnumerable<Building> parts) =>
+                parts.SelectMany(each => CityScene.SquareFrom(each).Where(at => _map.Contains(at.X, at.Y) && _city.BuildingAt(at.X, at.Y) == each.Id)).Distinct().ToArray();
+        }
+
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
@@ -862,12 +879,18 @@ namespace Pharaoh.Core.Simulation
             }
             int before = _city.Population;
             bool changesRiver = false;
+            bool losesMonument = false;
             foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
             {
                 changesRiver |= (_map.TerrainAt(x, y) & Terrain.Water) != 0;
                 bool built = (_map.TerrainAt(x, y) & Terrain.Building) != 0;
                 int id     = _city.BuildingAt(x, y);
-                if (id != 0 && !built) Demolish(_city.Building(id));
+                if (id != 0 && !built)
+                {
+                    losesMonument |= _city.Building(id) is var gone && (gone.Type == BuildingCatalog.Monument || Obelisk.OfType(gone.Type) != null || gone.Type == Sphinx.Type
+                        || _works.Any(kind => kind.All.Any(whole => whole.Type == gone.Type)));
+                    Demolish(_city.Building(id));
+                }
                 if (id != 0 || !built) continue;
 
                 if (_map.ImageAt(x, y) == Construction.Lot) _growth.Create(x, y);
@@ -878,6 +901,7 @@ namespace Pharaoh.Core.Simulation
                     Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
             }
             _complexes.Look();
+            if (losesMonument) _monuments.Rate();
             if (changesRiver) _ferries.Update();
             if (_city.Population != before) StatusChanged?.Invoke();
         }

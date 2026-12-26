@@ -658,7 +658,7 @@ public partial class CityInterface : Control
 		GameText.Get(5, 1, "Leave the Kingdom?"), () => GetTree().Quit());
 
 	/// <summary>A question about the city, that does nothing if the answer is no.</summary>
-	public void Ask(string title, string message, Action onYes) => ConfirmDialog.Ask(_dialogs, title, message, onYes);
+	public void Ask(string title, string message, Action<bool> answer) => ConfirmDialog.Ask(_dialogs, title, message, () => answer(true), () => answer(false));
 
 	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
 

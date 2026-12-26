@@ -26,6 +26,9 @@ namespace Pharaoh.Core.GameData
         public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
     }
 
+    /// <summary>What the player is asked about before clearing it.</summary>
+    public enum Doubt { None, Monument, TempleComplex, Fort, Bridge }
+
     public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
 
     /// <summary>Where the money comes from.</summary>
@@ -104,6 +107,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
         public Func<int, int, bool>? IsOccupied { get; set; }
+        /// <summary>All the cells of the monument that is in a cell, or null.</summary>
+        public Func<int, int, IReadOnlyCollection<(int X, int Y)>?>? MonumentAt { get; set; }
         /// <summary>Tells whether what is in a cell may never be cleared.</summary>
         public Func<int, int, bool>? IsIndestructible { get; set; }
 
@@ -136,8 +141,8 @@ namespace Pharaoh.Core.GameData
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
 
-        /// <summary>What is about to be cleared has a temple complex, or part of it.</summary>
-        public bool ClearsComplex => _tool == BuildTool.Clear && _before.Values.Any(cell => _map.ImageOf(cell) is { } image && GameImage.Complexes.Contains(image.Archive));
+        /// <summary>The first thing to ask about in the ground that is about to be cleared.</summary>
+        public Doubt Doubt { get; private set; }
 
         public bool CanUndo => _undo != null;
 
@@ -362,7 +367,8 @@ namespace Pharaoh.Core.GameData
 
         private bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _before.ContainsKey(at);
 
-        public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to)
+        /// <param name="allowed">After asking: the only thing worth asking about that may be cleared. Null shows everything.</param>
+        public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to, Doubt? allowed = null)
         {
             Revert();
             _tool = tool;
@@ -381,14 +387,26 @@ namespace Pharaoh.Core.GameData
                 }
             else if (tool == BuildTool.Clear)
             {
-                var cells = Rectangle(from, to).ToArray();
-                foreach (var at in cells.Where(at => CanClear(at) && IsIndestructible?.Invoke(at.X, at.Y) != true).SelectMany(Whole).Distinct().ToArray())
+                var cells = Rectangle(from, to).Where(at => _map.Contains(at.X, at.Y)).ToArray();
+                Doubt = cells.Select(DoubtAbout).Where(doubt => doubt != Doubt.None).DefaultIfEmpty().Min();
+                bool isFixed = cells.Any(at => IsIndestructible?.Invoke(at.X, at.Y) == true);
+                if (allowed is { } only) cells = cells.Where(at => DoubtAbout(at) is var doubt && (doubt == Doubt.None || doubt == only)).ToArray();
+                // Each building is paid for once, whatever its size.
+                var seen = new HashSet<(int X, int Y)>();
+                foreach (var whole in cells.Where(at => CanClear(at) && IsIndestructible?.Invoke(at.X, at.Y) != true).Select(at => seen.Contains(at) ? [] : Take(at)).ToArray())
                 {
-                    ClearCell(at);
-                    Cost += _models.ClearCost;
+                    foreach (var at in whole) ClearCell(at);
+                    if (whole.Length > 0) Cost += _models.ClearCost;
                 }
                 foreach (var at in cells.Where(at => _map.BridgeAt(at.X, at.Y) != 0)) ClearBridge(at);
-                if (_before.Count == 0 && cells.Any(at => _map.Contains(at.X, at.Y) && IsIndestructible?.Invoke(at.X, at.Y) == true)) _refusal = BuildResult.Indestructible;
+                if (_before.Count == 0 && isFixed) _refusal = BuildResult.Indestructible;
+
+                (int X, int Y)[] Take((int X, int Y) at)
+                {
+                    var whole = Whole(at).ToArray();
+                    seen.UnionWith(whole);
+                    return whole;
+                }
             }
             else if (tool.Kind is { } ground && BuildingCatalog.IsGround(ground.Type)) PlaceGround(ground, from, to);
             else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
@@ -459,6 +477,8 @@ namespace Pharaoh.Core.GameData
             Cost = 0;
             _refusal = BuildResult.Blocked;
             _isBridgeBusy = false;
+            Doubt = Doubt.None;
+            _monuments.Clear();
             _landing = null;
         }
 
@@ -492,8 +512,27 @@ namespace Pharaoh.Core.GameData
             Cost += _models.ClearCost;
         }
 
+        private readonly Dictionary<(int X, int Y), IReadOnlyCollection<(int X, int Y)>?> _monuments = new(); // seen by this preview
+
+        private IReadOnlyCollection<(int X, int Y)>? MonumentOf((int X, int Y) at)
+        {
+            if (_monuments.TryGetValue(at, out var known) || MonumentAt == null) return known;
+            var cells = MonumentAt(at.X, at.Y);
+            foreach (var each in cells ?? [at]) _monuments[each] = cells;
+            return cells;
+        }
+
+        private Doubt DoubtAbout((int X, int Y) at) =>
+            IsIndestructible?.Invoke(at.X, at.Y) == true ? Doubt.None
+            : MonumentOf(at) != null ? Doubt.Monument
+            : TempleComplex.Find(_map, at.X, at.Y) != null ? Doubt.TempleComplex
+            : Forts.Find(_map, at.X, at.Y) != null ? Doubt.Fort
+            : _map.BridgeAt(at.X, at.Y) != 0 ? Doubt.Bridge
+            : Doubt.None;
+
         private bool CanClear((int X, int Y) at)
         {
+            if (MonumentOf(at) != null) return true;
             var rest = _map.TerrainAt(at.X, at.Y) & ~(Kept | Terrain.Ditch);
             if ((rest & (Terrain.Wall | Terrain.Gate)) != 0) return true;
             if (rest == 0) return Ditches.Has(_map, at);
@@ -1096,7 +1135,7 @@ namespace Pharaoh.Core.GameData
             var original = _original.CellAt(at.X, at.Y);
             if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water)
             {
-                Write(at, (original.Terrain & Terrain.Building) == 0 ? original : Shore.WaterAt(_map, at), remember: true);
+                Write(at, (original.Terrain & (Terrain.Water | Terrain.Building | Terrain.OpenSite)) == Terrain.Water ? original : Shore.WaterAt(_map, at), remember: true);
                 return;
             }
             // Ground that was there when the map opened goes back to what it was.
@@ -1112,7 +1151,8 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>A building is cleared whole, even if only one of its cells is touched.</summary>
         private IEnumerable<(int X, int Y)> Whole((int X, int Y) at) =>
-            Venues.Find(_map, at.X, at.Y) is { } venue ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y))
+            MonumentOf(at) is { } monument ? monument
+            : Venues.Find(_map, at.X, at.Y) is { } venue ? Venues.CellsOf(venue.Type).Select(cell => (venue.X + cell.X, venue.Y + cell.Y))
             : TempleComplex.Find(_map, at.X, at.Y) is { } complex ? TempleComplex.CellsOf(complex.IsStanding).Select(cell => (complex.X + cell.X, complex.Y + cell.Y))
             : Forts.Find(_map, at.X, at.Y) is { } fort ? Forts.Cells.Select(cell => (fort.X + cell.X, fort.Y + cell.Y))
             : TowerOf(at) is { } tower ? Rectangle(tower, (tower.X + YardSize - 1, tower.Y + YardSize - 1))
