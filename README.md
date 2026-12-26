@@ -53,7 +53,8 @@ It loads the saved games of the original and writes them in the same format. Kee
 2. Download this game for your platform from the list above. Alternatively, [build it yourself](doc/BUILDING.md).
 3. Run it. The first time, it asks where the folder of Pharaoh is.
 
-Its saves and settings stay in your own data folder, not in that of the original game.
+Its saves and settings stay in your own data folder, not in that of the original game: `~/.local/share/pharaoh` on Linux,
+`%APPDATA%\pharaoh` on Windows and `~/Library/Application Support/pharaoh` on macOS.
 
 - **Windows**: unpack the whole `.zip` and run `pharaoh.exe`. The program is not signed, so Windows may ask for a
   confirmation.

@@ -274,13 +274,24 @@ public partial class City : Node2D
 		_life.Changed += cells =>
 		{
 			_construction.Forget(cells);
-			Redraw(cells);
-			_interface.AllowUndo(_construction.CanUndo);
-			ShowOverBuildings();
+			_changed.UnionWith(cells);
 		};
 		ShowOverBuildings();
 		ShowFigures();
 		_terrain.ShowCrops(_life.VisibleCrops());
+	}
+
+	// At full speed there are many steps in a frame, and in a flood each one changes the map.
+	private readonly HashSet<(int X, int Y)> _changed = [];
+
+	/// <summary>Draws at once all that changed in the life of the city since the last time.</summary>
+	private void ShowChanges()
+	{
+		if (_changed.Count == 0) return;
+		Redraw(_changed);
+		_changed.Clear();
+		_interface.AllowUndo(_construction.CanUndo);
+		ShowOverBuildings();
 	}
 
 	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
@@ -346,6 +357,7 @@ public partial class City : Node2D
 		if (_audio != null) _audio.IsStill = _interface.HasDialog || _interface.Paused;
 		if (Map == null) return;
 		ApplySettings();
+		ShowChanges();
 		if (!_interface.HasDialog) _builder.Inspect(null);
 		if (_interface.HasDialog || _interface.Paused) return;
 
@@ -364,6 +376,7 @@ public partial class City : Node2D
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
+		ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
 		{
 			_terrain.ShowCrops(_life.VisibleCrops());

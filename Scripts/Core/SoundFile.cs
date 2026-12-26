@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Pharaoh.Core.Vfs;
 
@@ -15,6 +16,15 @@ public static class SoundFile
 	public static AudioStream Load(string path)
 	{
 		if (GameFolder.Resolve(path.TrimPrefix(VfsPath.Scheme)) is not { } file) return null;
-		return IsWav(path) ? AudioStreamWav.LoadFromFile(file) : AudioStreamMP3.LoadFromFile(file);
+		return IsWav(path) ? LoadWav(file) : AudioStreamMP3.LoadFromFile(file);
+	}
+
+	// Without options Godot makes its own, and nothing keeps them from .NET while the file is read: if it releases them then, the game crashes.
+	private static AudioStreamWav LoadWav(string file)
+	{
+		var options = new Godot.Collections.Dictionary();
+		var sound   = AudioStreamWav.LoadFromFile(file, options);
+		GC.KeepAlive(options);
+		return sound;
 	}
 }

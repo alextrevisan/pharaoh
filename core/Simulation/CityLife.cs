@@ -609,13 +609,17 @@ namespace Pharaoh.Core.Simulation
 
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             (from figure in _city.Figures()
-            where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure)
+            where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure) && !IsOnSunkenRoad(figure)
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
             let blocks = _monuments.Under(figure)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
                 blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At)).Concat(OnScaffold());
+
+        // The men of the farms wait for room in the granaries beside them, and with their load, also while the river covers the road.
+        private bool IsOnSunkenRoad(Figure figure) => figure.Type == Carts.Man && _map.Contains(figure.At.X, figure.At.Y)
+            && (_map.TerrainAt(figure.At.X, figure.At.Y) & Terrain.SunkenRoad) != 0;
 
         private const int MiddleOfPart = -15; // the figure is in the first of the four cells
 

@@ -546,6 +546,28 @@ public class FloodplainTests
     }
 
     [Fact]
+    public void WhoeverWaitsWithTheHarvestIsNotSeenWhileTheRoadIsUnderWater()
+    {
+        Settle();
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.FigFarm, 4, 11)); // and no granary
+        while (_city.CurrentMonth != 7) _life.Advance();
+        var farm = Only(BuildingCatalog.FigFarm);
+        farm.Progress = Farming.Ripe;
+        while (farm.Walker == 0) _life.Advance();
+        var man = _city.Figure(farm.Walker);
+        int load = man.Amount;
+        bool IsSunken() => (_city.Map.TerrainAt(man.At.X, man.At.Y) & Terrain.SunkenRoad) != 0;
+        bool IsSeen() => _life.VisibleFigures().Any(figure => figure.Id == man.Id);
+
+        Assert.True(!IsSunken() && IsSeen());
+        while (!IsSunken()) _life.Advance();
+        Assert.False(IsSeen());
+        while (IsSunken()) _life.Advance();
+        Assert.True(man.InUse && IsSeen());
+        Assert.Equal(load, man.Amount);
+    }
+
+    [Fact]
     public void ACampSendsAPeasantEveryFourDaysAndTheOnesOutAreCountedInTheSavedGame()
     {
         Settle();

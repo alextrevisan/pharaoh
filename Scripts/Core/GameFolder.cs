@@ -25,6 +25,7 @@ public static class GameFolder
 			if (!_loaded)
 			{
 				_loaded = true;
+				UserFolder.Prepare();
 				string path = ProjectSettings.GlobalizePath(SettingPath);
 				_root = File.Exists(path) ? GameInstall.FindRoot(File.ReadAllText(path).Trim()) : null;
 			}
