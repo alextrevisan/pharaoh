@@ -21,6 +21,7 @@ public partial class SaveManager : Node
     public override void _Ready()
     {
         Instance = this;
+        UserFolder.Prepare();
         DirAccess.MakeDirRecursiveAbsolute(SaveRoot);
     }
 

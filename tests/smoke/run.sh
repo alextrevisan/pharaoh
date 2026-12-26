@@ -12,7 +12,7 @@ trap 'rm -rf "$tmp"' EXIT
 # Each test has its own data folder, so they can run together.
 for script in tests/smoke/*.gd; do
 	name=$(basename "$script" .gd)
-	user_dir="$tmp/$name/godot/app_userdata/pharaoh"
+	user_dir="$tmp/$name/pharaoh"
 	mkdir -p "$user_dir"
 	case $name in
 	choose_game_folder) ;; # the test itself chooses the folder
