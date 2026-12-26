@@ -63,8 +63,8 @@ public partial class PopulationReport : OverseerReport
 		Titled?.Invoke(Text((int)chosen));
 		var large = GetNode<PopulationGraph>("%Large");
 		large.Show(ValuesOf(chosen, isLarge: true));
-		Write("%Top", large.Top.ToString());
-		Write("%Half", (large.Top / 2).ToString());
+		Write("%Top", Numbers.Of(large.Top));
+		Write("%Half", Numbers.Of(large.Top / 2));
 		Write("%Caption", Text(FirstCaption + (int)chosen));
 
 		GetNode<CanvasItem>("%Ages").Visible = chosen == Graph.Census;
@@ -124,15 +124,15 @@ public partial class PopulationReport : OverseerReport
 
 	private void Describe(PopulationStanding standing)
 	{
-		Write("%Fed", $"{Text(Produced)}  {standing.Fed}  {Text(Produced + 1)}");
+		Write("%Fed", $"{Text(Produced)}  {Numbers.Of(standing.Fed)}  {Text(Produced + 1)}");
 		Write("%Balance", Text(standing.Balance));
 		string holds  = $"{standing.Granaries} {Unit(GranaryHolds, standing.Granaries)}  {Text(standing.Stock)}";
 		Write("%Stock", _city.Scenario.IsFedByCapital ? Text(FedByCapital)
 			: standing.Stock == ForMonths ? $"{holds}  {standing.MonthsOfFood} {Unit(Month, standing.MonthsOfFood)}" : holds);
-		Write("%Housing", $"{Text(Housing)}  {standing.Room}  {Text(Housing + 1)}");
+		Write("%Housing", $"{Text(Housing)}  {Numbers.Of(standing.Room)}  {Text(Housing + 1)}");
 		Write("%Migration", Text(standing.Migration));
 		Write("%Reason", standing.IsAtWar ? GameText.Get(Messages, War, string.Empty).Trim()
-			: standing.Reason is { } reason ? Text(reason) : $"{standing.Arrivals} {Text(standing.Arrivals == 1 ? Newcomer : Newcomers)}");
+			: standing.Reason is { } reason ? Text(reason) : $"{Numbers.Of(standing.Arrivals)} {Text(standing.Arrivals == 1 ? Newcomer : Newcomers)}");
 	}
 
 	/// <summary>The word for one of them is just before the one for many.</summary>

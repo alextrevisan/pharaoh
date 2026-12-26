@@ -81,7 +81,7 @@ public partial class WorkersReport : OverseerReport
 		Write("%Employed", $"{_city.Employed}  {Text(12)}");
 		Write("%Unemployed", $"{_city.Unemployed}  {Text(13)} {_city.Unemployment}%)");
 		Write("%Wages", $"{_city.Wages}  {Text(15)} {Text(18)}  {_life.ExpectedWages} )");
-		Write("%Payroll", $"{Text(19)}  {_life.ExpectedPayroll} {GameText.Get(6, 0, "Db")}");
+		Write("%Payroll", $"{Text(19)}  {Numbers.Of(_life.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
 	}
 
 	private void Write(string path, string text) => GetNode<Label>(path).Text = text;

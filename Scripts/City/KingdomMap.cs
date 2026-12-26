@@ -115,7 +115,7 @@ public partial class KingdomMap : Control
 			for (int resource = 1; resource < Commerce.Resources; resource++)
 				if (trades(resource)) place.AddChild(isOpen ? Traded(partner, resource) : IconOf(partner, resource));
 		}
-		GetNode<Label>("%Cost").Text = $"{partner.Cost}  {GameText.Get(Money, 0, "Debens")}  {Text(partner.IsBySea ? 7 : 6)}";
+		GetNode<Label>("%Cost").Text = $"{Numbers.Of(partner.Cost)}  {GameText.Get(Money, 0, "Debens")}  {Text(partner.IsBySea ? 7 : 6)}";
 
 		Control Traded(TradeCity from, int resource)
 		{
@@ -164,7 +164,7 @@ public partial class KingdomMap : Control
 	{
 		var way   = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
 		var mouse = GetLocalMousePosition();
-		if (GetWindow().HasFocus() && GetRect().Grow(1).HasPoint(mouse))
+		if (!SettingsManager.Instance.StaysAtEdge && GetWindow().HasFocus() && GetRect().Grow(1).HasPoint(mouse))
 			way += new Vector2(Toward(mouse.X, Size.X), Toward(mouse.Y, Size.Y));
 		if (way == Vector2.Zero) return;
 		var step = way * ScrollSpeed * (float)delta;

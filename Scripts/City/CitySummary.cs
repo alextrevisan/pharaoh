@@ -26,6 +26,9 @@ public partial class CitySummary : PanelContainer
 	/// <summary>One step faster, or slower.</summary>
 	public event Action<int> SpeedAsked;
 
+	/// <summary>The bar at the top has the ratings, which are left out here.</summary>
+	public Func<bool> AreRatingsAbove { private get; set; } = () => false;
+
 	[Export] public PackedScene Request { get; set; }
 	[Export] public Texture2D PauseIcon { get; set; }
 	[Export] public Texture2D ResumeIcon { get; set; }
@@ -191,9 +194,15 @@ public partial class CitySummary : PanelContainer
 		float left = GetParent<Control>().Size.Y - OffsetTop - GetThemeStylebox("panel").GetMinimumSize().Y;
 		for (int i = 0; i < rows.Length; i++) rows[i].Visible = i == 0 && _requests.Count > 0;
 
+		var repeated = AreRatingsAbove() ? GetNode<Control>("%Standing").GetParent<Control>() : null;
 		bool fits = true;
 		foreach (var part in parts.GetChildren().Cast<Control>())
 		{
+			if (part == repeated)
+			{
+				part.Visible = false;
+				continue;
+			}
 			float height = part.GetCombinedMinimumSize().Y;
 			fits = fits && height <= left;
 			part.Visible = fits;

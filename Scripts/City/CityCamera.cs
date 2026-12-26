@@ -75,7 +75,9 @@ public partial class CityCamera : Camera2D
 			ChangeScale(wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1, wheel.Position);
 		if (@event is not InputEventMouseMotion motion) return;
 		_mouseInside = true;
-		if ((motion.ButtonMask & (MouseButtonMask.Right | MouseButtonMask.Middle)) != 0) MoveTo(_exact - motion.Relative / Zoom);
+		var settings = SettingsManager.Instance;
+		var draggers = settings.KeepsRightButton ? MouseButtonMask.Middle : MouseButtonMask.Right | MouseButtonMask.Middle;
+		if ((motion.ButtonMask & draggers) != 0) MoveTo(_exact + (settings.DragsBackwards ? motion.Relative : -motion.Relative) / Zoom);
 	}
 
 	/// <summary>Centers the view on the point, or as close to it as the bounds allow.</summary>
@@ -94,7 +96,7 @@ public partial class CityCamera : Camera2D
 
 	private Vector2 EdgeDirection()
 	{
-		if (!_mouseInside || Input.GetMouseButtonMask() != 0) return Vector2.Zero;
+		if (SettingsManager.Instance.StaysAtEdge || !_mouseInside || Input.GetMouseButtonMask() != 0) return Vector2.Zero;
 
 		var mouse = GetViewport().GetMousePosition();
 		var size  = GetViewportRect().Size;

@@ -32,6 +32,13 @@ public partial class GameSettings : Control
 		("%MoreOverlays", settings => settings.ShowsMoreOverlays, (settings, on) => settings.ShowsMoreOverlays = on),
 		("%MoreReports", settings => settings.ShowsMoreReports, (settings, on) => settings.ShowsMoreReports = on),
 		("%KeepAutosaves", settings => settings.KeepsAutosaves, (settings, on) => settings.KeepsAutosaves = on),
+		("%Alerts", settings => settings.AlertsOnly, (settings, on) => settings.AlertsOnly = on),
+		("%Thousands", settings => settings.SeparatesThousands, (settings, on) => settings.SeparatesThousands = on),
+		("%Doomed", settings => settings.MarksCleared, (settings, on) => settings.MarksCleared = on),
+		("%Selected", settings => settings.LightsSelected, (settings, on) => settings.LightsSelected = on),
+		("%Edge", settings => settings.StaysAtEdge, (settings, on) => settings.StaysAtEdge = on),
+		("%Backwards", settings => settings.DragsBackwards, (settings, on) => settings.DragsBackwards = on),
+		("%NoRightDrag", settings => settings.KeepsRightButton, (settings, on) => settings.KeepsRightButton = on),
 	];
 
 	public override void _Ready()

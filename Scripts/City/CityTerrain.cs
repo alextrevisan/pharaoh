@@ -30,6 +30,10 @@ public partial class CityTerrain : TileMapLayer
 	public System.Func<int, int, int> LayersUnder { private get; set; } = (_, _) => 0;
 	/// <summary>What each cell draws, or null if another one draws it. An overlay changes it.</summary>
 	public System.Func<int, int, GameImage?> ImageOf { private get; set; }
+	/// <summary>Those that show what is on the ground, from the lowest.</summary>
+	public IReadOnlyList<TileMapLayer> Layers => [this, _crops, _tops, _bridges];
+
+	private HashSet<(int X, int Y)> _held = [];
 	private TerrainTiles _tiles;
 	private CityMap _map;
 
@@ -124,11 +128,22 @@ public partial class CityTerrain : TileMapLayer
 	private int TurnOf(Vector2I cell, GameImage? image, Vector2I tile, int source) =>
 		_map.IsMirrored(cell.X, cell.Y) && image == _map.ImageAt(cell.X, cell.Y) ? _tiles.MirrorOf(tile, source) : 0;
 
+	/// <summary>These cells go on showing what they show now, whatever changes there, and no others.</summary>
+	public void Hold(IReadOnlyCollection<(int X, int Y)> cells)
+	{
+		if (cells.Count == 0 && _held.Count == 0) return;
+		var before = _held;
+		_held = [.. cells];
+		before.ExceptWith(_held);
+		if (before.Count > 0) Redraw(_map, before);
+	}
+
 	/// <summary>Updates the cells that changed in the displayed map.</summary>
 	public void Redraw(CityMap map, IEnumerable<(int X, int Y)> cells)
 	{
 		foreach (var (x, y) in cells)
 		{
+			if (_held.Contains((x, y))) continue;
 			var image = ImageOf(x, y);
 			var tile  = image is { } known ? _tiles.Find(known) : null;
 			foreach (var layer in new[] { this, _gaps })

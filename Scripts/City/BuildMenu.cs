@@ -50,7 +50,7 @@ public partial class BuildMenu : VBoxContainer
 	}
 
 	// A monument costs nothing but its material.
-	private void AddBuilding(int type) => Add(type, MonumentPlan.OfType(type) != null || Obelisk.OfType(type) != null || Mausoleum.OfType(type) != null || RoyalTomb.OfType(type) != null || AlexandrianMonument.OfType(type) != null || type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type ? "" : $"{_priceOf(type)}{GameText.Get(6, 0, "Db")}", () =>
+	private void AddBuilding(int type) => Add(type, MonumentPlan.OfType(type) != null || Obelisk.OfType(type) != null || Mausoleum.OfType(type) != null || RoyalTomb.OfType(type) != null || AlexandrianMonument.OfType(type) != null || type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type ? "" : $"{Numbers.Of(_priceOf(type))}{GameText.Get(6, 0, "Db")}", () =>
 	{
 		Close();
 		Picked?.Invoke(type);

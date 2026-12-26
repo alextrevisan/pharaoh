@@ -152,6 +152,23 @@ namespace Pharaoh.Core.GameData
         /// <summary>The first thing to ask about in the ground that is about to be cleared.</summary>
         public Doubt Doubt { get; private set; }
 
+        /// <summary>The cells whose buildings, roads or trees the preview clears.</summary>
+        public IReadOnlyCollection<(int X, int Y)> Doomed => _doomed;
+        private readonly HashSet<(int X, int Y)> _doomed = new();
+
+        /// <summary>All the cells that the preview changes, with those around that only look different.</summary>
+        public IReadOnlyCollection<(int X, int Y)> Previewed => _before.Keys;
+
+        /// <summary>All the cells of the building or bridge that is there. None if there is neither.</summary>
+        public IReadOnlyCollection<(int X, int Y)> BuildingAt(int x, int y)
+        {
+            if (!_map.Contains(x, y)) return [];
+            if (_map.BridgeAt(x, y) != 0) return Bridges.Whole(_map, (x, y)).ToArray();
+            if ((_map.TerrainAt(x, y) & (Terrain.Building | Terrain.Gate)) == 0) return [];
+            _monuments.Clear(); // they may have changed since the last preview
+            return Whole((x, y)).ToArray();
+        }
+
         public bool CanUndo => _undo != null;
 
         /// <summary>Cells whose image changed.</summary>
@@ -405,6 +422,7 @@ namespace Pharaoh.Core.GameData
                 foreach (var whole in cells.Where(at => CanClear(at) && IsIndestructible?.Invoke(at.X, at.Y) != true).Select(at => seen.Contains(at) ? [] : Take(at)).ToArray())
                 {
                     foreach (var at in whole) ClearCell(at);
+                    _doomed.UnionWith(whole);
                     if (whole.Length > 0) Cost += _models.ClearCost;
                 }
                 foreach (var at in cells.Where(at => _map.BridgeAt(at.X, at.Y) != 0)) ClearBridge(at);
@@ -449,6 +467,7 @@ namespace Pharaoh.Core.GameData
             var built = _before.Keys.ToArray();
             RedrawGround(built);
             _before = new();
+            _doomed.Clear();
             Cost    = 0;
             Announce();
             Settled?.Invoke(built, _tool.Kind);
@@ -485,6 +504,7 @@ namespace Pharaoh.Core.GameData
         {
             foreach (var (at, cell) in _before) Write(at, cell);
             _before.Clear();
+            _doomed.Clear();
             Cost = 0;
             _refusal = BuildResult.Blocked;
             _isBridgeBusy = false;
@@ -530,6 +550,7 @@ namespace Pharaoh.Core.GameData
             bool isBusy = bridge.Any(cell => IsOccupied?.Invoke(cell.X, cell.Y) == true);
             _isBridgeBusy |= isBusy;
             if (isBusy) return;
+            _doomed.UnionWith(bridge);
             foreach (var cell in bridge)
             {
                 var water = _map.CellAt(cell.X, cell.Y);

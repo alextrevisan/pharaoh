@@ -147,6 +147,15 @@ func run() -> void:
 	summary.Refresh()
 	await settle()
 	check("a large window has them all", parts.all(func(part): return part.visible) and ui.get_node("%Panel").get_global_rect().encloses(summary.get_global_rect()))
+	settings.ShowsCityStatus = true
+	ui.get_node("CityStatus").Refresh()
+	summary.Refresh()
+	var above: bool = ui.get_node("CityStatus/%Ratings").visible
+	check("the ratings are not in both places", above and not parts[-1].visible and parts[-2].visible and ui.get_node("%Population").tooltip_text.contains("Room for"))
+	settings.ShowsCityStatus = false
+	ui.get_node("CityStatus").Refresh()
+	summary.Refresh()
+	check("and come back to the summary", parts[-1].visible and not ui.get_node("%Population").tooltip_text.contains("Room for"))
 	summary.get_node("%Pause").pressed.emit()
 	check("its button stops time", ui.Paused)
 	summary.get_node("%Pause").pressed.emit()

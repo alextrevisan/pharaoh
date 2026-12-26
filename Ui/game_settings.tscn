@@ -143,6 +143,18 @@ layout_mode = 2
 tooltip_text = "The panel of each workplace has a button that sends its workers away until you enable it again. In the original game it opens by itself."
 text = "Disable buildings"
 
+[node name="Doomed" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "What you are about to clear stays in place, in red, until you release the button."
+text = "Show in red what you clear"
+
+[node name="Selected" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "While its panel is open."
+text = "Highlight the building you look at"
+
 [node name="Stores" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
 layout_mode = 2
@@ -180,7 +192,7 @@ theme_override_constants/separation = 4
 [node name="Summary" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and ratings. A small window shows only the first ones."
+tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 text = "City summary in the control panel"
 
 [node name="CityStatus" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
@@ -206,6 +218,47 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "The older ones have a number after their name, from 1 for the most recent of them."
 text = "Keep the last 5 autosaves"
+
+[node name="Alerts" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "What comes by itself tells its title at the top of the city and time goes on. A click opens it, and the right button sends it away. Lessons, and what waits for an answer, still open."
+text = "Messages do not open by themselves"
+
+[node name="Thousands" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "31,665 instead of 31665, for money and people."
+text = "Separate thousands"
+
+[node name="Map" type="ScrollContainer" parent="Screen/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 5
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Map"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Edge" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The mouse at the edge of the window does not move the city, nor the map of the kingdom. The arrow keys and dragging still do."
+text = "Do not scroll at the edge of the window"
+
+[node name="Backwards" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The view goes where the mouse goes, instead of the ground."
+text = "Drag the map the other way"
+
+[node name="NoRightDrag" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The middle button still does."
+text = "Do not drag the map with the right button"
 
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
