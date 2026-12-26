@@ -171,15 +171,15 @@ public class IrrigationTests
     [Fact]
     public void TheRiverFillsTheDitchesOfTheFloodplain()
     {
-        Start(plain: 4);
+        Start(plain: 8);
         Build(BuildingCatalog.Ditch, (River, 10), (River + 6, 10));
         Build(BuildingCatalog.Ditch, (River + 2, 14), (River + 6, 14));
 
         Flow();
 
-        Assert.Equal(1253, Image(River + 5, 10));
+        Assert.Equal(1253 + 21, Image(River + 5, 10));
         Assert.Equal(1253 + 21, Image(River + 2, 10));
-        Assert.Equal(1253 + 48, Image(River + 5, 14)); // it does not get to the river
+        Assert.Equal(1253 + 48 + 21, Image(River + 5, 14)); // it does not get to the river
     }
 
     [Fact]

@@ -41,6 +41,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The ground a cell shows when what was on it goes away.</summary>
         public static GameImage For(CityMap map, (int X, int Y) at)
         {
+            if (PlainEdge.GroundAt(map, at) is { } edge) return edge;
             int random = map.RandomAt(at.X, at.Y), water = map.GroundwaterAt(at.X, at.Y);
             if ((map.TerrainAt(at.X, at.Y) & Terrain.Meadow) != 0 && map.KnowsGroundwater) return MeadowOf(map.FertilityAt(at.X, at.Y), Math.Min(water, 100), random);
             if (water >= ShoulderFlag) return new GameImage(Archive, Shoulder + Math.Min(water - ShoulderFlag, Shoulders - 1));

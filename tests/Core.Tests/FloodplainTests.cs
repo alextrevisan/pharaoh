@@ -1,3 +1,4 @@
+using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using Xunit;
@@ -56,6 +57,47 @@ public class FloodplainTests
     {
         _construction.Preview(BuildTool.For(BuildingCatalog.Find(type)!), (x, y), (x, y));
         return _construction.Commit();
+    }
+
+    private BuildResult Road((int X, int Y) from, (int X, int Y) to)
+    {
+        _construction.Preview(BuildTool.Road, from, to);
+        return _construction.Commit();
+    }
+
+    private int? ImageAt(int x, int y) => _city.Map.ImageAt(x, y)?.Index;
+    private bool HasRoad(int x, int y) => (_city.Map.TerrainAt(x, y) & Terrain.Road) != 0;
+
+    [Fact]
+    public void NothingIsBuiltOnTheEdgeOfTheFloodplain()
+    {
+        foreach (int type in new[] { BuildingCatalog.Granary, BuildingCatalog.WaterSupply, BuildingCatalog.FigFarm, BuildingCatalog.Garden })
+            Assert.NotEqual(BuildResult.Done, Place(type, Dry, 14));
+        Assert.NotEqual(BuildResult.Done, Place(BuildingCatalog.FigFarm, Dry - 1, 14)); // half on each side
+        _construction.Preview(BuildTool.House, (Dry, 11), (Dry + 1, 12));
+        Assert.Equal(BuildResult.Done, _construction.Commit());
+        Assert.Equal((Terrain)0, _city.Map.TerrainAt(Dry, 11) & Terrain.Building);
+        Assert.NotEqual((Terrain)0, _city.Map.TerrainAt(Dry + 1, 11) & Terrain.Building);
+        Assert.Equal(BuildResult.Done, Place(BuildingCatalog.WaterSupply, Dry + 3, 11));
+    }
+
+    [Fact]
+    public void RoadsOnlyCrossTheEdgeStraightAhead()
+    {
+        Road((Dry, 14), (Dry, 18)); // it goes around, through the grass
+        Assert.All(Enumerable.Range(15, 3), y => Assert.False(HasRoad(Dry, y)));
+        _construction.Undo();
+        Assert.Equal(BuildResult.Done, Road((Dry - 2, 14), (Dry + 2, 14)));
+        Assert.All(Enumerable.Range(Dry - 2, 5), x => Assert.True(HasRoad(x, 14)));
+        Assert.Equal(955, ImageAt(Dry, 14)); // the plain is to the west
+        Road((Dry - 2, 15), (Dry + 2, 15)); // beside the other one
+        Assert.False(HasRoad(Dry, 15));
+
+        _construction.Preview(BuildTool.Clear, (Dry, 14), (Dry, 14));
+        Assert.Equal(BuildResult.Done, _construction.Commit());
+        Assert.False(HasRoad(Dry, 14));
+        Assert.Equal(BuildResult.Done, Road((Dry - 1, 14), (Dry + 1, 14)));
+        Assert.Equal(955, ImageAt(Dry, 14));
     }
 
     private void Days(int days)
@@ -452,7 +494,7 @@ public class FloodplainTests
     [InlineData(BuildingCatalog.FlaxFarm, 5, false, null)]
     public void PeopleAreToldBeforeTheFloodThatTheHarvestDoesNotFitInTheGranaries(int type, int farms, bool hasGranary, int? warning)
     {
-        _construction.Preview(BuildTool.Road, (7, 11), (7, 26));
+        _construction.Preview(BuildTool.Road, (River, 11), (River, 26));
         _construction.Commit();
         for (int i = 0; i < farms; i++) Assert.Equal(BuildResult.Done, Place(type, 4, 11 + i * 3));
         if (hasGranary) Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Granary, 14, 6));
