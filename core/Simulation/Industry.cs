@@ -143,9 +143,9 @@ namespace Pharaoh.Core.Simulation
         private void Leave(Figure man)
         {
             int resource = man.Resource;
-            if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && storage.CanStore(b, resource));
+            if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && storage.CanReceive(b, resource));
             else if (!Try(ToWorkshop, b => Needs(b, resource)))
-                Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanStore(b, resource));
+                Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanReceive(b, resource));
 
             bool Try(FigureAction action, Func<Building, bool> fits)
             {
@@ -206,7 +206,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private bool TakeToStore(Building store, int resource, Func<Building, bool> fits) =>
-            scene.Nearest(store.Road, _city.Buildings().Where(b => b.Id != store.Id && fits(b) && storage.CanStore(b, resource))) is { } to
+            scene.Nearest(store.Road, _city.Buildings().Where(b => b.Id != store.Id && fits(b) && storage.CanReceive(b, resource))) is { } to
             && Take(store, resource, Math.Min(MostMoved, storage.RoomFor(to, resource)), to);
 
         private bool Take(Building store, int resource, int amount, Building to)

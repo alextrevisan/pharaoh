@@ -245,6 +245,22 @@ public class CityLifeTests
         Assert.Equal(piles.Select(food => 2286 + food), life.VisiblePiles().SelectMany(shown => shown.Piles).Select(pile => pile.Image));
     }
 
+    [Theory]
+    [InlineData(BuildingCatalog.Granary, 12, 1, 6)]
+    [InlineData(BuildingCatalog.StorageYard, 6, 11, 12)]
+    public void CartMenOnlyGoToStoresWithAllTheirWorkers(int type, int staff, int resource, int y)
+    {
+        var (city, _, construction) = Village();
+        MakeKnown(city, resource);
+        Assert.Equal(BuildResult.Done, Place(construction, type, 21, y));
+        var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
+        var store   = city.Buildings().Single(b => b.Type == type);
+        store.Workers = (short)(staff - 1);
+        Assert.Equal((true, false), (storage.CanStore(store, resource), storage.CanReceive(store, resource)));
+        store.Workers = (short)staff;
+        Assert.True(storage.CanReceive(store, resource));
+    }
+
     /// <summary>What a workplace shows changes with each load that it has, up to the last image.</summary>
     [Theory]
     [InlineData(BuildingCatalog.Potter, 0, 0)]

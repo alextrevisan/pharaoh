@@ -50,6 +50,9 @@ namespace Pharaoh.Core.Simulation
         public bool CanStore(Building store, int resource) =>
             store.Workers > 0 && _city.Accepts(store, resource) && RoomFor(store, resource) > 0;
 
+        /// <summary>Cart men only take goods to stores where nobody is missing. Those with some workers still take gifts and what comes by sea.</summary>
+        public bool CanReceive(Building store, int resource) => scene.HasAllStaff(store) && CanStore(store, resource);
+
         private Building? SpaceFor(Building tower, int resource)
         {
             Building? empty = null;

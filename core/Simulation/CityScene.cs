@@ -72,6 +72,9 @@ namespace Pharaoh.Core.Simulation
             : Venues.Has(building.Type)
             ? VenueOf(building).Where(IsNotRoad).ToArray() : SquareFrom(building);
 
+        /// <summary>Nobody else is needed to work there.</summary>
+        public bool HasAllStaff(Building building) => building.Workers >= Models[building.Type].Employees;
+
         public bool IsOnFloodplain(Building building) => Construction.IsOnFloodplain(Map, (building.X, building.Y), building.Size);
 
         private bool IsNotRoad((int X, int Y) at) => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0;
