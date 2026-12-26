@@ -531,6 +531,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (BuildingCatalog.IsPalace(type)) Level = PalaceLevel;
             if (Shore.Find(map.ImageAt(x, y)) is { } shore && shore.Type == type) Side = shore.Side;
+            if (Statues.Find(map.ImageAt(x, y)) is { } statue && statue.Type == type) Side = statue.Look;
             if (type == BuildingCatalog.WaterLift) Side = Lifts.Find(map.ImageAt(x, y)) ?? 0;
             if (type == BuildingCatalog.Granary)
             {

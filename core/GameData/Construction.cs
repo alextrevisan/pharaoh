@@ -22,8 +22,10 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>A gatehouse or a temple complex goes along the other axis of the map.</summary>
         public bool IsTurned { get; }
-        /// <summary>The same the other way, if it makes a difference.</summary>
-        public BuildTool Turned() => Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
+        /// <summary>The same the other way, if it makes a difference. A statue also goes through all its styles.</summary>
+        public BuildTool Turned() =>
+            Kind is { } statue && Statues.Has(statue.Type) ? new(_action, statue with { Image = Statues.After(statue.Type, statue.Image) })
+            : Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
     }
 
     /// <summary>What the player is asked about before clearing it.</summary>
@@ -78,7 +80,7 @@ namespace Pharaoh.Core.GameData
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
                 .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images).Concat(Rifts.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
-                .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
+                .Concat(Floodplain.Images).Concat(Statues.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
                 .Concat(Venues.Images).Concat(Ditches.Images).Concat(Lifts.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Concat(TempleComplex.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
 
         private readonly CityMap _map;

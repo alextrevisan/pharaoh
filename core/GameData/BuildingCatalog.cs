@@ -169,7 +169,7 @@ namespace Pharaoh.Core.GameData
             General(DanceSchool, 4, 1069, Sector.Entertainment), General(SenetHouse, 4, 1100, Sector.Entertainment),
             new(Zoo, 6, new GameImage("Expansion", 851), Sector.Entertainment),
             General(FestivalSquare, 5, Venues.FirstOfSquare, Sector.None, Site.Crossing),
-            General(SmallStatue, 1, 2301), General(MediumStatue, 2, 2305), General(LargeStatue, 3, 2317),
+            Statue(SmallStatue, 1), Statue(MediumStatue, 2), Statue(LargeStatue, 3),
             General(Garden, 1, Beautification.FirstGarden), General(Plaza, 1, Beautification.FirstPlaza, Sector.None, Site.PavedRoad),
             General(Apothecary, 1, 1260, Sector.Health), General(Mortuary, 2, 1286, Sector.Health),
             General(Dentist, 1, 1273, Sector.Health), General(Physician, 2, 1299, Sector.Health),
@@ -241,8 +241,10 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
-            Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : Lifts.Find(image) != null ? Find(WaterLift) : image is { } known
+            Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : Lifts.Find(image) != null ? Find(WaterLift) : Statues.Find(image) is { } statue ? Find(statue.Type) : image is { } known
                 ? ByImage.GetValueOrDefault(known) ?? Kinds.FirstOrDefault(kind => FineImageOf(kind.Type) == known) : null;
+
+        private static BuildingKind Statue(int type, int size) => new(type, size, Statues.FirstOf(type));
 
         private static BuildingKind OnShore(int type, int size, Sector sector) => new(type, size, Shore.ImageOf(type, 0), sector, Site.Shore);
 
