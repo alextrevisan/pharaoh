@@ -33,6 +33,9 @@ public partial class SettingsManager : Node
     /// <summary>The water carriers go all the way around their block instead of wandering, as they do in the original.</summary>
     public bool ForcedWaterCarriers { get; set; }
 
+    /// <summary>The short banners at the top of the city.</summary>
+    public bool ShowsWarnings { get; set; } = true;
+
     public SoundSettings Sound { get; private set; } = new();
 
     private int _gameSpeed = Core.GameSpeed.Default;
@@ -69,7 +72,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
-            ForcedWaterCarriers = ForcedWaterCarriers,
+            ForcedWaterCarriers = ForcedWaterCarriers, ShowsWarnings = ShowsWarnings,
         };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
@@ -96,6 +99,7 @@ public partial class SettingsManager : Node
                 GameSpeed = data.GameSpeed;
                 ScrollSpeed = data.ScrollSpeed;
                 ForcedWaterCarriers = data.ForcedWaterCarriers;
+                ShowsWarnings = data.ShowsWarnings;
             }
         }
         catch
@@ -114,5 +118,6 @@ public partial class SettingsManager : Node
         public int GameSpeed { get; set; } = Core.GameSpeed.Default;
         public int ScrollSpeed { get; set; } = Core.GameSpeed.Highest;
         public bool ForcedWaterCarriers { get; set; }
+        public bool ShowsWarnings { get; set; } = true;
     }
 }

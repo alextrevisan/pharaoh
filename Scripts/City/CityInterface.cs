@@ -80,6 +80,7 @@ public partial class CityInterface : Control
 	private Plaque _plaque; // of who waits for orders
 	private int _lastOverseer = Overseers.Treasury;
 	private int _nextTrouble; // in the list of trouble spots
+	private Label _unread; // how many messages, over their button
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private Func<int, bool> _isAllowed = _ => false;
@@ -154,6 +155,11 @@ public partial class CityInterface : Control
 
 	/// <summary>Warning at the top of the city, which goes away by itself.</summary>
 	public void Warn(string text)
+	{
+		if (SettingsManager.Instance.ShowsWarnings) ShowWarning(text);
+	}
+
+	private void ShowWarning(string text)
 	{
 		var warning = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
 		GetNode<Control>("%Warnings").AddChild(warning);
@@ -236,8 +242,9 @@ public partial class CityInterface : Control
 			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", NotAvailable), (4, "Pyramid Speedup - OFF", NotAvailable),
 			(NoText, "Game settings", () => Open("game_settings")));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
-			(1, "Help", NotAvailable), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", NotAvailable),
-			(7, "About", NotAvailable));
+			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", NotAvailable), (6, "Warnings - ON", ToggleWarnings),
+			(7, "About", () => OpenHelp(HelpTopics.About)));
+		ShowWarnings();
 		string[] overseers =
 		[
 			"Overseer of the Workers", "Overseer of the Military", "Political Overseer", "Ratings Overseer",
@@ -247,6 +254,24 @@ public partial class CityInterface : Control
 		];
 		SetUpMenu("%Overseers", 4, "Overseers", 54, "Go directly to specific overseer reports",
 			overseers.Select((name, i) => (i + 1, name, (Action)(() => Visit(i)))).ToArray());
+	}
+
+	private void OpenHelp(int topic) => MessageWindow.Open(_dialogs, topic);
+
+	private const int WarningsItem = 2, WarningsOff = 5; // in the help menu and in its texts
+
+	private void ToggleWarnings()
+	{
+		var settings = SettingsManager.Instance;
+		settings.ShowsWarnings = !settings.ShowsWarnings;
+		settings.SaveSettings();
+		ShowWarnings();
+	}
+
+	private void ShowWarnings()
+	{
+		bool isOn = SettingsManager.Instance.ShowsWarnings;
+		GetNode<PopupMenu>("%Help").SetItemText(WarningsItem, GameText.Get(3, isOn ? WarningsOff + 1 : WarningsOff, isOn ? "Warnings - ON" : "Warnings - OFF"));
 	}
 
 	private void SetUpMenu(string path, int section, string title, int tip, string tipFallback,
@@ -287,6 +312,7 @@ public partial class CityInterface : Control
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf);
+		panel.HelpAsked += () => OpenHelp(report.Help);
 		if (report.Orders is not { } text || instructions == null) return;
 		panel.OfferOrders(text, onClosed =>
 		{
@@ -461,13 +487,21 @@ public partial class CityInterface : Control
 		});
 	}
 
-	/// <summary>The button stays lit while there are messages to read.</summary>
+	/// <summary>The button stays lit while there are messages to read, and tells how many.</summary>
 	private void ShowUnread()
 	{
 		if (!IsInsideTree()) return;
 		var button = GetNode<TextureButton>("%Messages");
 		_quietMessages ??= button.TextureNormal;
 		button.TextureNormal = _city.Messages.HasUnread ? button.TextureHover : _quietMessages;
+		if (_unread == null)
+		{
+			_unread = new Label { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+			button.AddChild(_unread);
+			_unread.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			_unread.AddThemeFontOverride("font", GD.Load<Font>("vfs://Pharaoh_Fonts.sg3/SmallShaded.fnt"));
+		}
+		(_unread.Text, _unread.Visible) = (_city.Messages.Unread.ToString(), _city.Messages.HasUnread);
 		GetNode<BaseButton>("%Trouble").Disabled = TroubleSpots.Count == 0;
 	}
 
@@ -519,6 +553,7 @@ public partial class CityInterface : Control
 		_dialogs.AddChild(window);
 		window.Changed += each => _lastOverseer = each;
 		window.Paid    += () => ShowFunds(_city.Funds);
+		window.HelpAsked += each => OpenHelp(HelpTopics.OfOverseer(each));
 		window.Visited += cell =>
 		{
 			window.QueueFree();

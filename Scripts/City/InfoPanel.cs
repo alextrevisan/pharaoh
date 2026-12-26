@@ -12,7 +12,13 @@ public partial class InfoPanel : Control
 {
 	private const int Resources = 23, FirstPortrait = 513;
 
-	public override void _Ready() => GetNode<BaseButton>("%Close").Pressed += QueueFree;
+	public event Action HelpAsked;
+
+	public override void _Ready()
+	{
+		GetNode<BaseButton>("%Close").Pressed += QueueFree;
+		GetNode<BaseButton>("%Help").Pressed  += () => HelpAsked?.Invoke();
+	}
 
 	/// <summary>Whoever is there is shown with a view of the city around them, if there is one.</summary>
 	public void Open(Report report, Func<PersonReport, Texture2D> viewOf = null)

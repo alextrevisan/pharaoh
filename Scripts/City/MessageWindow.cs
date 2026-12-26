@@ -23,8 +23,15 @@ public partial class MessageWindow : Control
 	private const int FirstPicture = 294; // in Pharaoh_Unloaded
 	private const int AnswerTexts = 44;
 	private const int SiteTexts = 12;
+	private const int Help = 0, About = 1, News = 2; // kinds of window
 
-	private string _marked = string.Empty;
+	private const int BackTexts = 12, Block = 16, PictureSpace = 113;
+
+	/// <summary>What the window shows. The links open others over it, and the player can come back.</summary>
+	private record Page(string Title, string Caption, string Marked, CampaignParser.MmLayout Layout);
+	private readonly Stack<Page> _before = new();
+	private Page _page;
+	private bool _hasDate, _hasSite;
 	private bool _mustAnswer;
 
 	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
@@ -32,13 +39,47 @@ public partial class MessageWindow : Control
 
 	public static MessageWindow Open(Node parent, int number)
 	{
-		var window  = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
-		var message = Messages.GetValueOrDefault(number);
-		window.GetNode<Label>("%Title").Text = message?.Title ?? string.Empty;
-		window._marked = message?.Marked ?? string.Empty;
-		window.Write(window._marked);
+		var window = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
 		parent.AddChild(window);
+		window.Show(PageOf(number));
 		return window;
+	}
+
+	private static Page PageOf(int number) => Messages.GetValueOrDefault(number) is { } message
+		? new Page(message.Title, message.Caption, message.Marked, message.Layout)
+		: new Page(string.Empty, string.Empty, string.Empty, new CampaignParser.MmLayout(0, 0, 0, 0, 0));
+
+	private void Show(Page page)
+	{
+		_page = page;
+		var layout = page.Layout;
+		var title  = GetNode<Label>("%Title");
+		title.Text = page.Title;
+		bool hasPicture = layout.Window == Help && layout.Picture > 0;
+		GetNode<TextureRect>("%Picture").Texture = hasPicture ? PictureOf(layout.Picture) : null;
+		title.CustomMinimumSize = new Vector2(0, hasPicture ? PictureSpace : 0);
+		var caption = GetNode<Label>("%Caption");
+		(caption.Text, caption.Visible) = (page.Caption, layout.Window == About);
+		if (layout.Width > 0)
+		{
+			var panel = GetNode<Control>("%Panel");
+			(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) = (0, layout.Top, layout.Width * Block, layout.Top + layout.Height * Block);
+		}
+		Write(page.Marked);
+
+		bool isFirst = _before.Count == 0;
+		GetNode<CanvasItem>("%When").Visible = isFirst && _hasDate;
+		GetNode<CanvasItem>("%Site").Visible = isFirst && _hasSite;
+		GetNode<CanvasItem>("%Back").Visible = !isFirst;
+		GetNode<CanvasItem>("%Help").Visible = isFirst && layout.Window == News;
+	}
+
+	/// <summary>Opens the message of a link in the place of this one.</summary>
+	private void Follow(int number)
+	{
+		if (!Messages.ContainsKey(number)) return;
+		_before.Push(_page);
+		Show(PageOf(number));
 	}
 
 	/// <summary>Opens again a message that came before.</summary>
@@ -71,8 +112,8 @@ public partial class MessageWindow : Control
 	public static MessageWindow OpenNews(Node parent, string title, string date, string text, GiftAnswer answers, Action<GiftAnswer> onAnswer)
 	{
 		var window = GD.Load<PackedScene>("res://Ui/message_window.tscn").Instantiate<MessageWindow>();
-		window.GetNode<Label>("%Title").Text = title;
-		window._marked = text;
+		parent.AddChild(window);
+		window.Show(new Page(title, string.Empty, text, new CampaignParser.MmLayout(0, 0, 0, 0, 0)));
 		window.ShowEvent(date, string.Empty);
 		window._mustAnswer = answers != GiftAnswer.None;
 		window.GetNode<CanvasItem>("%Close").Visible = !window._mustAnswer;
@@ -88,7 +129,6 @@ public partial class MessageWindow : Control
 				onAnswer(answer);
 			};
 		}
-		parent.AddChild(window);
 		return window;
 	}
 
@@ -100,7 +140,7 @@ public partial class MessageWindow : Control
 	{
 		var text = GetNode<Label>("%GoText");
 		text.Text = GameText.Get(SiteTexts, 1, text.Text);
-		GetNode<CanvasItem>("%Site").Visible = true;
+		GetNode<CanvasItem>("%Site").Visible = _hasSite = true;
 		GetNode<BaseButton>("%Go").Pressed += () =>
 		{
 			QueueFree();
@@ -108,12 +148,13 @@ public partial class MessageWindow : Control
 		};
 	}
 
-	/// <summary>Changes to the smaller window, with when and where it happened.</summary>
+	/// <summary>Tells when and where it happened. The news without a window of their own take the smaller one, and lessons and help have no date.</summary>
 	public void ShowEvent(string date, string place)
 	{
 		var when = GetNode<Label>("%When");
-		(when.Text, when.Visible) = ($"{date}          {place}", true);
-		Write(_marked);
+		if (_page.Layout is { Width: > 0, Window: not News }) return;
+		(when.Text, when.Visible, _hasDate) = ($"{date}          {place}", true, true);
+		if (_page.Layout.Width > 0) return;
 		var panel = GetNode<Control>("%Panel");
 		var small = GetNode<Control>("%EventArea");
 		(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) =
@@ -123,6 +164,11 @@ public partial class MessageWindow : Control
 	public override void _Ready()
 	{
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
+		GetNode<BaseButton>("%Help").Pressed  += () => Follow(HelpTopics.Contents);
+		GetNode<BaseButton>("%Back").Pressed  += () => Show(_before.Pop());
+		var back = GetNode<Label>("%BackText");
+		back.Text = GameText.Get(BackTexts, 0, back.Text);
+		GetNode<RichTextLabel>("%Text").MetaClicked += link => Follow(link.AsInt32());
 		GemScrollBar.Cover(GetNode<RichTextLabel>("%Text").GetVScrollBar());
 	}
 
@@ -136,7 +182,7 @@ public partial class MessageWindow : Control
 
 	/// <summary>
 	/// Shows a text with the marks of the file: @L breaks the line, @P starts a paragraph, @G is a picture and @ with
-	/// only a number links to another message, which is not done yet.
+	/// a number links the words that follow, joined by &, to another message.
 	/// </summary>
 	private void Write(string marked)
 	{
@@ -145,20 +191,38 @@ public partial class MessageWindow : Control
 		// Splitting by a pattern with a group also gives what the group caught, in the odd places.
 		string[] parts = Regex.Split(marked.Replace("\n", string.Empty), @"@G(\d+)");
 		for (int i = 0; i < parts.Length; i++)
-			if (i % 2 == 0) label.AddText(WithoutMarks(parts[i]));
+			if (i % 2 == 0) WriteLinks(label, WithoutMarks(parts[i]));
 			else
 			{
 				label.PushParagraph(HorizontalAlignment.Center);
-				label.AddImage(GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPicture + int.Parse(parts[i])}.png"));
+				label.AddImage(PictureOf(int.Parse(parts[i])));
 				label.Pop();
 				label.AddText("\n");
 			}
 	}
 
+	private void WriteLinks(RichTextLabel label, string text)
+	{
+		int from = 0;
+		foreach (Match link in Regex.Matches(text, @"@(\d+)([^\s,.;:]*)"))
+		{
+			label.AddText(text[from..link.Index]);
+			label.PushMeta(int.Parse(link.Groups[1].Value), RichTextLabel.MetaUnderline.Never);
+			label.PushFont(GetThemeFont("font", "BlueLabel"));
+			label.AddText(link.Groups[2].Value.Replace('&', ' '));
+			label.Pop();
+			label.Pop();
+			from = link.Index + link.Length;
+		}
+		label.AddText(text[from..]);
+	}
+
+	private static Texture2D PictureOf(int number) => GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPicture + number}.png");
+
+	/// <summary>The links keep theirs.</summary>
 	private static string WithoutMarks(string marked)
 	{
-		string text = Regex.Replace(marked, @"@\d+([^\s,.;:]*)", match => match.Groups[1].Value.Replace('&', ' '));
-		text = text.Replace("@L", "\n").Replace("@P", "\n        ");
+		string text = marked.Replace("@L", "\n").Replace("@P", "\n        ");
 		// The marks often come together, but the text never has more than one blank line.
 		return Regex.Replace(string.Join("\n", text.Split('\n').Select(line => line.TrimEnd())), "\n{3,}", "\n\n").Trim('\n');
 	}

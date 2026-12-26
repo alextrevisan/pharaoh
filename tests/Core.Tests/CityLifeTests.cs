@@ -715,6 +715,7 @@ public class CityLifeTests
         Days(20);
         Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
         Assert.Equal((70, 16), At(_life.ReportOn(5, 10).Title));
+        Assert.Equal(HelpTopics.Roads, _life.ReportOn(5, 10).Help);
         Assert.Equal((70, 46), Told(_life.ReportOn(5, 5).Below[0]));
         Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
         var firehouse = _life.ReportOn(10, 9);

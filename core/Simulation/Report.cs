@@ -35,6 +35,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
         /// <summary>The text of the button for the special orders, if the building takes any.</summary>
         public GameTextLine? Orders { get; init; }
+        /// <summary>The message that explains it, among the topics of the help.</summary>
+        public int Help { get; init; } = HelpTopics.Contents;
         /// <summary>If there is someone, they take the place of the title and the inset.</summary>
         public IReadOnlyList<PersonReport> People { get; init; } = [];
     }
@@ -81,6 +83,28 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The list has the resources that the city may ever have.</summary>
         public static Report About(CityScene scene, int x, int y, IReadOnlyList<int> known)
+        {
+            var report = Describe(scene, x, y, known);
+            return report with { Help = report.People.Count > 0 ? HelpTopics.People : HelpFor(scene, x, y) };
+        }
+
+        private static int HelpFor(CityScene scene, int x, int y)
+        {
+            int id = scene.City.BuildingAt(x, y);
+            if (id == 0) return (scene.Map.TerrainAt(x, y) & Terrain.Road) != 0 ? HelpTopics.Roads : HelpTopics.Contents;
+            var building = scene.City.Building(id);
+            if (building.IsHouse) return HelpTopics.Houses;
+            if (building.Type is Forts.Fort or Forts.Ground) return HelpTopics.Forts;
+            return BuildingCatalog.IsOfMonument(building.Type) ? HelpTopics.OfMonument(NumberOf(scene, building)) : HelpTopics.OfBuilding(building.Type);
+        }
+
+        private static int NumberOf(CityScene scene, Building part)
+        {
+            var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
+            return monuments.PlanOf(monuments.DoorOf(part)).Number;
+        }
+
+        private static Report Describe(CityScene scene, int x, int y, IReadOnlyList<int> known)
         {
             int id = scene.City.BuildingAt(x, y);
             if (id == 0) return AboutLand(scene, x, y);

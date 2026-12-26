@@ -84,7 +84,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>All of them, from the last one that came.</summary>
         public IReadOnlyList<StoredMessage> All => Slots.Where(each => each.Number != 0).OrderByDescending(each => each.Order).ToArray();
 
-        public bool HasUnread => Slots.Any(each => each.Number != 0 && !each.IsRead);
+        public bool HasUnread => Unread > 0;
+        public int Unread => Slots.Count(each => each.Number != 0 && !each.IsRead);
 
         /// <summary>Keeps a message with the date of today. Null when there is no room for more.</summary>
         public StoredMessage? Add(int number, int building = 0, (int X, int Y)? place = null)

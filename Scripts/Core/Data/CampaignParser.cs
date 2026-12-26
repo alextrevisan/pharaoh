@@ -30,7 +30,13 @@ public static class CampaignParser
     };
 
     /// <summary>Main text without the marks, and as in the file.</summary>
-    public record MmBriefing(string Title, string Caption, string MainText, string Marked, int Kind);
+    public record MmBriefing(string Title, string Caption, string MainText, string Marked, int Kind)
+    {
+        public MmLayout Layout { get; init; } = new(0, 0, 0, 0, 0);
+    }
+
+    /// <summary>What kind of window the message has, its height on the screen and its size, in blocks of 16 pixels, and the picture beside the title.</summary>
+    public record MmLayout(int Window, int Top, int Width, int Height, int Picture);
     public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
     // --- Public API -------------------------------------------------------
@@ -165,11 +171,12 @@ public static class CampaignParser
         var mainBuf       = new StringBuilder();
         bool inMain       = false;
         int  kind         = 0;
+        MmLayout layout   = new(0, 0, 0, 0, 0);
 
         void CommitSection()
         {
             if (section >= 0)
-                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString(), kind);
+                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString(), kind) { Layout = layout };
         }
 
         foreach (var line in lines)
@@ -198,6 +205,7 @@ public static class CampaignParser
                 title    = string.Empty;
                 caption  = string.Empty;
                 kind     = 0;
+                layout   = new MmLayout(0, 0, 0, 0, 0);
                 mainBuf.Clear();
                 continue;
             }
@@ -207,6 +215,15 @@ public static class CampaignParser
             if (line.StartsWith("TYPE=") && Regex.Match(line, @"SUB_TYPE=(\d+)") is { Success: true } match)
             {
                 kind = int.Parse(match.Groups[1].Value);
+                layout = layout with { Window = NumberIn(line, "TYPE") };
+            }
+            else if (line.StartsWith("BOX_X="))
+            {
+                layout = layout with { Top = NumberIn(line, "BOX_Y"), Width = NumberIn(line, "BOX_W"), Height = NumberIn(line, "BOX_H") };
+            }
+            else if (line.StartsWith("PIC1="))
+            {
+                layout = layout with { Picture = NumberIn(line, "PIC1") };
             }
             else if (line.StartsWith("TITLE_TEXT="))
             {
@@ -241,6 +258,8 @@ public static class CampaignParser
     }
 
     // --- Helpers ----------------------------------------------------------
+
+    private static int NumberIn(string line, string name) => Regex.Match(line, $@"\b{name}=(\d+)") is { Success: true } match ? int.Parse(match.Groups[1].Value) : 0;
 
     private static string[] ReadLinesLatin1(string path) =>
         GameFolder.ReadText(path).ReplaceLineEndings("\n").Split('\n');

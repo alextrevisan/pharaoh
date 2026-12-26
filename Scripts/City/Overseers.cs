@@ -39,6 +39,10 @@ public partial class Overseers : Control
 	private SavedCity _city;
 	private CityLife _life;
 	private TextureButton[] _tabs;
+	private int _overseer;
+
+	/// <summary>The player wants to know more about this overseer.</summary>
+	public event Action<int> HelpAsked;
 
 	public static bool IsReady(int overseer) => overseer is Workers or Military or Political or Ratings or Commerce or Temples or Treasury or Monuments;
 
@@ -57,6 +61,7 @@ public partial class Overseers : Control
 			_tabs[i].TooltipText = GameText.Get(Tips, FirstTip + i, string.Empty);
 			_tabs[i].Pressed    += () => Turn(each);
 		}
+		GetNode<BaseButton>("%Help").Pressed += () => HelpAsked?.Invoke(_overseer);
 		var leave = GetNode<BaseButton>("%Leave");
 		leave.TooltipText = GameText.Get(Tips, LeaveTip, "Return to main city view");
 		leave.Pressed    += QueueFree;
@@ -65,6 +70,7 @@ public partial class Overseers : Control
 
 	private void Turn(int overseer)
 	{
+		_overseer = overseer;
 		_tabs[overseer].SetPressedNoSignal(true);
 		GetNode<TextureRect>("%Icon").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstIcon + overseer}.png");
 		GetNode<Label>("%Title").Text = overseer == Political ? $"{GameText.Get(Politics, PoliticalFor, string.Empty).Trim()} {FamilyHome.FamilyName}"

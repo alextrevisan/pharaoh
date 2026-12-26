@@ -54,6 +54,7 @@ func run() -> void:
 	await press(ui.get_node("%Messages"))
 	var list := dialogs.get_child(0)
 	var rows: Control = list.get_node("%Rows")
+	check("the button counts what is left to read", ui.get_node("%Messages").get_child(0).text == "0")
 	check("the first message is kept", rows.get_child_count() == 1 and rows.get_child(0).get_node("Subject").text == "Housing and Roads")
 	await press(rows.get_child(0))
 	check("the left button reads it again", dialogs.get_child_count() == 2 and dialogs.get_child(1).get_node("%Title").text == "Housing and Roads")
@@ -64,5 +65,35 @@ func run() -> void:
 	check("the right button deletes it", rows.get_child_count() == 0 and list.get_node("%None").visible)
 	await press(list.get_node("%Close"))
 	check("the list closes", dialogs.get_child_count() == 0)
+	await help()
 	await create_timer(0.3).timeout
 	quit(1 if failures else 0)
+
+func help() -> void:
+	var dialogs := ui.get_node("%Dialogs")
+	ui.get_node("%Help").index_pressed.emit(0)
+	await process_frame
+	var window := dialogs.get_child(0)
+	var title: Label = window.get_node("%Title")
+	check("the help menu opens the contents", title.text == "Table of Contents" and window.get_node("%Picture").texture != null)
+	check("with nowhere to go back to", not window.get_node("%Back").visible)
+	window.get_node("%Text").meta_clicked.emit(88)
+	check("the links change the topic", title.text == "Recruiter and Academy" and window.get_node("%Back").visible)
+	check("a topic has no picture", window.get_node("%Picture").texture == null)
+	await settle() # the button takes its place
+	await press(window.get_node("%Back"))
+	check("and back returns to the one before", title.text == "Table of Contents" and not window.get_node("%Back").visible)
+	await press(window.get_node("%Close"))
+
+	ui.get_node("%Help").index_pressed.emit(3)
+	await process_frame
+	window = dialogs.get_child(0)
+	check("the last item tells about the game", window.get_node("%Title").text == "About Pharaoh" and window.get_node("%Caption").visible)
+	await press(window.get_node("%Close"))
+
+	var menu: PopupMenu = ui.get_node("%Help")
+	var was := menu.get_item_text(2)
+	menu.index_pressed.emit(2)
+	check("the warnings can be turned off", menu.get_item_text(2) != was)
+	menu.index_pressed.emit(2)
+	check("and on again", menu.get_item_text(2) == was)

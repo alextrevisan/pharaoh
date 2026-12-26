@@ -2,12 +2,18 @@
 
 [ext_resource type="Script" path="res://Scripts/City/MessageWindow.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/445.png" id="go"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/446.png" id="go_hover"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/447.png" id="go_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/698.png" id="close"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/699.png" id="close_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/700.png" id="close_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/696.png" id="help_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/298.png" id="back"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/299.png" id="back_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/300.png" id="back_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/322.png" id="go"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/323.png" id="go_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/324.png" id="go_pressed"]
 
 [node name="MessageWindow" type="Control"]
 layout_mode = 3
@@ -59,6 +65,19 @@ theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
 
+[node name="Picture" type="TextureRect" parent="Screen/Panel/Rows/Title"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 9.0
+
+[node name="Caption" type="Label" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Caption"
+horizontal_alignment = 1
+
 [node name="Inset" type="PanelContainer" parent="Screen/Panel/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -105,6 +124,36 @@ text = "Text"
 [node name="Buttons" type="HBoxContainer" parent="Screen/Panel/Rows"]
 layout_mode = 2
 alignment = 2
+
+[node name="Help" type="TextureButton" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+texture_normal = ExtResource("help")
+texture_pressed = ExtResource("help_pressed")
+texture_hover = ExtResource("help_hover")
+
+[node name="Back" type="TextureButton" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+texture_normal = ExtResource("back")
+texture_pressed = ExtResource("back_pressed")
+texture_hover = ExtResource("back_hover")
+
+[node name="BackText" type="Label" parent="Screen/Panel/Rows/Buttons/Back"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 36.0
+theme_type_variation = &"DarkLabel"
+text = "Back"
+
+[node name="Space" type="Control" parent="Screen/Panel/Rows/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Accept" type="Button" parent="Screen/Panel/Rows/Buttons"]
 unique_name_in_owner = true
