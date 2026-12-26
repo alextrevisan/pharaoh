@@ -276,6 +276,7 @@ namespace Pharaoh.Core.Simulation
             _shoals.Show();
             _mining      = new Mining(_scene, walking);
             _entertainment = new Entertainment(_scene, walking);
+            _entertainment.Locate();
             _mining.Delivered += () =>
             {
                 if (_city.GoldMined < Permissions.GoldToWorship) return;
@@ -922,7 +923,11 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             building.Create(kind.Type, x, y, kind.Size, _map);
-            if (kind.Type == BuildingCatalog.FestivalSquare) _city.Square = (x, y);
+            if (kind.Type == BuildingCatalog.FestivalSquare)
+            {
+                _city.Square = (x, y);
+                _entertainment.Locate(building, x, y);
+            }
             if (Obelisk.OfType(kind.Type) != null) _obelisks.Start(building);
             GiveOrders(building);
             if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, _farming.LookOf(building));

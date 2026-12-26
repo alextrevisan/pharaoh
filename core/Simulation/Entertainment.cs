@@ -59,16 +59,36 @@ namespace Pharaoh.Core.Simulation
                     var last = stages[^1];
                     (stage.Previous, last.Next) = (last.Id, stage.Id);
                 }
-                if (venue.Type != BuildingCatalog.Booth) stage.VenueCell = scene.Map.GridCell(venue.X, venue.Y);
+                stage.VenueCell = scene.Map.GridCell(venue.X, venue.Y);
                 stages.Add(stage);
             }
             if (stages.Count == 0) return;
             var main = stages[0];
-            if (stages.Count > 1) main.IsMainStage = true;
+            main.IsMainStage = true;
             // The floor belongs to the first stage.
             foreach (var at in Venues.CellsOf(venue.Type)) _city.SetBuildingAt(venue.X + at.X, venue.Y + at.Y, main.Id);
             foreach (var stage in stages)
                 for (int i = 0; i < stage.Size * stage.Size; i++) _city.SetBuildingAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
+        }
+
+        /// <summary>
+        /// Notes where the festival square and the booths of a city saved without it are: the original draws them again from that,
+        /// and leaves them black if it is missing.
+        /// </summary>
+        public void Locate()
+        {
+            foreach (var each in _city.Buildings().Where(b => b.InUse && b.VenueCell == 0 && b.Type is BuildingCatalog.Booth or BuildingCatalog.FestivalSquare))
+            {
+                var stage = each;
+                int left  = _city.BuildingAt(stage.X - 1, stage.Y) == stage.Id ? 1 : 0, above = _city.BuildingAt(stage.X, stage.Y - 1) == stage.Id ? 1 : 0;
+                Locate(stage, stage.X - left, stage.Y - above);
+            }
+        }
+
+        public void Locate(Building stage, int x, int y)
+        {
+            stage.VenueCell   = scene.Map.GridCell(x, y);
+            stage.IsMainStage = true;
         }
 
         public static bool HasShow(Building stage, int performer) => DaysOf(stage, performer) > 0;

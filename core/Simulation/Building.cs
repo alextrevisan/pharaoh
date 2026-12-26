@@ -126,8 +126,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The altars built in a temple complex: 0 for none, 1 for the first, 2 for the second and 3 for both.</summary>
         public byte Altars         { get => Record[169]; set => Record[169] = value; }
         /// <summary>Of the stages of a large venue: number of its north cell, and which one has the shows.</summary>
-        public int VenueCell       { set => WriteUInt16LittleEndian(Record[208..], (ushort)value); }
-        public bool IsMainStage    { set => Record[216] = value ? (byte)1 : (byte)0; }
+        public int VenueCell       { get => ReadUInt16LittleEndian(Record[208..]); set => WriteUInt16LittleEndian(Record[208..], (ushort)value); }
+        public bool IsMainStage    { get => Record[216] != 0; set => Record[216] = value ? (byte)1 : (byte)0; }
         /// <summary>The first stage of a venue has the workers and the shows of all of it.</summary>
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
         /// <summary>Of what is on the shore: the side of the water, from 0 for the north. Of a dock: whether ships can get there, and the one that is there.</summary>

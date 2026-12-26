@@ -101,6 +101,23 @@ public class CivicServicesTests
         Assert.Equal([(1, 0, 1097), (2, 0, 1098), (2, 2, 1094)], stages.Select(piece => (piece.X, piece.Y, piece.Image.Index)));
     }
 
+    /// <summary>The original draws them again from this when it loads the city.</summary>
+    [Theory]
+    [InlineData(BuildingCatalog.Booth, 10, 10)]
+    [InlineData(BuildingCatalog.Booth, 9, 9)]
+    [InlineData(BuildingCatalog.FestivalSquare, 8, 8)]
+    public void TheBoothAndTheSquareKnowWhereTheyAre(int type, int x, int y)
+    {
+        Assert.Equal(BuildResult.Done, Build(type, x, y));
+        var stage = Assert.Single(_city.Buildings());
+        Assert.Equal((_city.Map.GridCell(x, y), true), (stage.VenueCell, stage.IsMainStage));
+
+        // Cities saved before they were noted get them on the way in.
+        (stage.VenueCell, stage.IsMainStage) = (0, false);
+        _ = new CityLife(_city, Models, seed: 1);
+        Assert.Equal((_city.Map.GridCell(x, y), true), (stage.VenueCell, stage.IsMainStage));
+    }
+
     [Fact]
     public void ThePavilionIsBuiltAndGoesAwayWhole()
     {
@@ -112,6 +129,8 @@ public class CivicServicesTests
         Assert.Equal((11, 11, 2), (stages[0].X, stages[0].Y, stages[0].Size));
         Assert.Equal(stages[0].Id, _city.BuildingAt(12, 12));
         Assert.Equal(stages[0].Id, _city.BuildingAt(10, 9));
+        Assert.Equal([true, false, false, false], stages.Select(b => b.IsMainStage));
+        Assert.All(stages, stage => Assert.Equal(_city.Map.GridCell(10, 9), stage.VenueCell));
         _construction.Preview(BuildTool.Clear, (12, 12), (12, 12));
         Assert.Equal(BuildResult.Done, _construction.Commit());
         Assert.Empty(_city.Buildings());
