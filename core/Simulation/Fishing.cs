@@ -28,7 +28,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Unload(Building wharf)
         {
-            if (!wharf.HasCatch || wharf.Walker != 0 || !industry.SendLoad(wharf, Carts.Load)) return;
+            if (!wharf.HasCatch || wharf.Walker != 0 || !industry.SendLoad(wharf, TempleComplexes.GivesGame(_city) ? 2 * Carts.Load : Carts.Load)) return;
             (wharf.HasCatch, wharf.Catches) = (false, 0);
         }
 

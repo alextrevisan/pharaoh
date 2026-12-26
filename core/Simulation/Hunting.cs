@@ -140,7 +140,7 @@ namespace Pharaoh.Core.Simulation
             _city.MoveFigure(prey, prey.Source);
             prey.Fine     = (prey.Source.X * Figure.CellLength, prey.Source.Y * Figure.CellLength);
             prey.IsHidden = true;
-            (prey.Action, prey.Wait) = (Reborn, last + RebornTime);
+            (prey.Action, prey.Wait) = (Reborn, last + (TempleComplexes.GivesGame(_city) ? RebornTime / 2 : RebornTime));
         }
 
         /// <summary>The herd eats, looks around, moves a little now and then and runs from the hunters.</summary>

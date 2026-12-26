@@ -46,12 +46,16 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What the year costs if the wages and the workers stay as they are.</summary>
         public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (SavedCity.MonthsPerYear - _city.CurrentMonth) * Payroll;
 
+        /// <summary>Ra lowers it.</summary>
+        private int InterestRate => Math.Max(0, _city.Scenario.InterestRate - (TempleComplexes.IsOf(_city, Gods.Ra) ? InterestSaved : 0));
+        private const int InterestSaved = 5;
+
         public void TurnMonth()
         {
             CollectTaxes();
             Spend(Entry.Wages, Payroll);
             _city[PeopleFact.WagesThisYear] += _city.Wages;
-            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * _city.Scenario.InterestRate / 100 / SavedCity.MonthsPerYear);
+            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / SavedCity.MonthsPerYear);
             _city.Family.TurnMonth();
             CountDebt();
         }

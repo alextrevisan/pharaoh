@@ -56,7 +56,7 @@ namespace Pharaoh.Core.Simulation
                 int other = BuildingCatalog.OtherSupplyOf(maker.Type) == null ? 0 : maker.Type == BuildingCatalog.Brickworks ? StrawPerLoad : Carts.Load;
                 if (isWorkshop && maker.Goods < Carts.Load || maker.OtherGoods < other) continue;
                 int full = ProgressFor(maker.Type);
-                maker.Progress = Math.Min(full, maker.Progress + maker.Workers);
+                maker.Progress = Math.Min(full, maker.Progress + maker.Workers + (TempleComplexes.HelpsMaker(_city, maker.Type) ? maker.Workers / 2 : 0));
                 if (maker.Type is BuildingCatalog.CarpentersGuild or BuildingCatalog.ArtisansGuild) continue; // its people take the work out
                 bool isGathered = maker.Type is BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter; // the loads come from outside, not from the work here
                 if ((isGathered ? maker.Goods < Carts.Load : maker.Progress < full) || maker.Walker != 0 || !SendLoad(maker, Carts.Load)) continue;

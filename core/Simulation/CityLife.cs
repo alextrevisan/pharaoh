@@ -103,6 +103,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What the people eat, how many places they have and whether they come or leave.</summary>
         public PopulationStanding Population => Simulation.Population.Of(_scene);
         /// <summary>How many people live in the houses of each level.</summary>
+        /// <summary>What the people compare the wages to, which is what the kingdom pays unless a god helps.</summary>
+        public int ExpectedWages => TempleComplexes.ExpectedWages(_city);
+
         public IReadOnlyList<int> PeopleByLevel => Simulation.Population.ByLevel(_city);
 
         /// <summary>What the chief overseer says about each matter, and the line with the time of the next flood.</summary>
@@ -417,6 +420,7 @@ namespace Pharaoh.Core.Simulation
                 if (!figure.InUse || figure.At == before) continue;
                 _crime.Meet(figure);
                 _combat.Meet(figure);
+                if (figure.InUse) _health.Meet(figure);
             }
 
             switch (_city.CurrentStep)

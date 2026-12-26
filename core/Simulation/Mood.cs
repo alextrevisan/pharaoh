@@ -43,7 +43,7 @@ namespace Pharaoh.Core.Simulation
             int start    = Starts[_city.Difficulty];
             int ofJobs   = isTown ? OfJobs(_city.Unemployment) : 0;
             int ofTaxes  = isTown ? Taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
-            int ofWages  = isTown ? OfWages(_city[PeopleFact.Wages] - _city[PeopleFact.UsualWages]) : 0;
+            int ofWages  = isTown ? OfWages(_city.Wages - TempleComplexes.ExpectedWages(_city)) : 0;
             int ofSlums  = _city.IsTimeForSlums ? OfSlums(houses) : 0;
             _city.IsTimeForSlums = !_city.IsTimeForSlums;
 

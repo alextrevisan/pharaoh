@@ -175,6 +175,9 @@ namespace Pharaoh.Core.GameData
         private const int HasComplexAt = 0x8E50, ComplexStageAt = 0x8E62, ComplexAt = 0x9104, ComplexOfBastAt = 0x9368;
         private const int FinishedComplex = 2, OfBast = 10;
 
+        /// <summary>The houses do not forget the services today: Bast has them last twice as long.</summary>
+        internal bool KeepsServices { get => Get(CityData, ComplexOfBastAt) != 0; set => Set(CityData, ComplexOfBastAt, value ? OfBast : 0); }
+
         internal void NoteComplex(Building? first)
         {
             BitConverter.TryWriteBytes(File[CityData].AsSpan(HasComplexAt), (short)(first == null ? 0 : 1));

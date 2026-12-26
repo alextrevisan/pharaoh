@@ -219,6 +219,8 @@ namespace Pharaoh.Core.Simulation
             Overlay.Problems     => figure.Type == Carts.Man && figure.Action == FigureAction.Waiting && figure.Resource != 0
                 || figure.Type == Figure.Recruiter && figure.Building > 0 && (ProblemsOf(_city.Building(figure.Building)) & Problem.Looking) != 0,
             Overlay.Bazaars      => Seen[Current].Contains(figure.Type) || figure.Type == Carts.Man && figure.Resource is >= 1 and <= Building.FoodKinds,
+            Overlay.Crime        => Seen[Current].Contains(figure.Type) || figure.Type == Services.Priest
+                && BuildingCatalog.GodOf(_city.Building(figure.Building).Type) is { } god && TempleComplexes.AreGuards(_city, god),
             _                    => Seen[Current].Contains(figure.Type),
         };
 

@@ -21,11 +21,12 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A day of work: each worker counts one. A full mine stops until its man is back.</summary>
         public void Work()
         {
+            bool isHelped = TempleComplexes.HelpsMaker(_city, BuildingCatalog.GoldMine);
             foreach (var building in _city.Buildings())
             {
                 if (!Has(building) || !building.HasRoad) continue;
                 var mine = building;
-                mine.Progress += mine.Workers;
+                mine.Progress += mine.Workers + (isHelped ? mine.Workers / 2 : 0);
                 if (mine.Progress < FullLoad) continue;
                 if (mine.Walker != 0 || walking.Appear(Carts.Man, mine.Road, Waiting) is not { } man)
                 {

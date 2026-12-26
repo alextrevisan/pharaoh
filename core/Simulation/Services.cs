@@ -13,6 +13,7 @@ namespace Pharaoh.Core.Simulation
     {
         private const int Reach = 2, WellReach = 2;
         public const byte Full = 96;
+        public const int Priest = 27, Herbalist = 33;
         private const int FullTaxCoverage = 50;
 
         /// <summary>Someone who patrols from a kind of building. The actions and images are those of the original.</summary>
@@ -42,7 +43,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Pavilion, Entertainment.Dancer, Entertainment.Performing, Entertainment.DancerImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Dancers = Full; }),
             new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, Pace.Healer, house => { if (house.IsHouse) house.Physician = Full; })
                 { Cure = (house, amount, _) => house.DiseaseRisk -= amount },
-            new(BuildingCatalog.Apothecary, 33, FigureAction.Roaming, 9151, 384, Pace.Healer, house => { if (house.IsHouse) house.Apothecary = Full; })
+            new(BuildingCatalog.Apothecary, Herbalist, FigureAction.Roaming, 9151, 384, Pace.Healer, house => { if (house.IsHouse) house.Apothecary = Full; })
                 { Cure = (house, amount, _) => house.MalariaRisk -= amount },
             new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, Pace.Patrol, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
             new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, Pace.Patrol, _ => { }) { Cure = CalmDown, CuresByCell = true },
@@ -54,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
             new(BuildingCatalog.Mortuary, 34, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = Full; }) { Material = 20 },
             new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = Full; }) { Material = 20 },
-            .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, 27,
+            .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, Priest,
                 FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); }))),
         ];
         private static void CalmDown(Building house, int amount, HouseModel model) => house.CrimeRisk = Math.Max(model.LeastCrime, house.CrimeRisk - amount);
@@ -82,7 +83,7 @@ namespace Pharaoh.Core.Simulation
             if (++building.DaysSinceWalker <= days) return;
             foreach (var round in rounds)
             {
-                if (Venues.Has(building.Type) && !Entertainment.HasShow(building, round.Figure) || building.Goods < round.Material) continue;
+                if (Venues.Has(building.Type) && !Entertainment.HasShow(building, round.Figure) || building.Goods < TempleComplexes.MaterialFor(_city, building.Type, round.Material)) continue;
                 Send(building, round);
                 if (building.Type != BuildingCatalog.Pavilion) return;
             }
@@ -102,7 +103,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type == BuildingCatalog.TaxCollector && !_city.Buildings().Any(b => BuildingCatalog.IsPalace(b.Type) && b.Workers > 0)) return;
             if (walking.Appear(round.Figure, building.Road, round.Roaming) is not { } figure) return;
             building.SetWalkerOf(figure.Type, figure.Id);
-            building.Goods -= round.Material;
+            building.Goods -= TempleComplexes.MaterialFor(_city, building.Type, round.Material);
             figure.Image    = round.Image;
             if (ForcesWaterCarriers && building.Type == BuildingCatalog.WaterSupply) walking.StartCircuit(figure, building);
             else walking.StartRoaming(figure, building, round.Length);
@@ -144,19 +145,27 @@ namespace Pharaoh.Core.Simulation
         private void Serve((int X, int Y) at, Round round, Building from)
         {
             int cure = scene.Models[round.Building].Cure;
+            int? god = round.Figure == Priest ? BuildingCatalog.GodOf(from.Type) : null;
+            bool areGuards = god is { } guard && TempleComplexes.AreGuards(_city, guard), areHealers = god is { } healer && TempleComplexes.AreHealers(_city, healer);
             foreach (var (building, cells) in scene.CellsAround(at, Reach))
             {
                 if (!round.CuresByCell && building is { IsHouse: true, Population: > 0 }) from.Find(cells); // constables and magistrates do not count them
                 round.Serve(building);
+                if (areGuards && building.IsHouse) CalmDown(building, scene.Models[BuildingCatalog.FirstComplex + god!.Value].Cure * cells, scene.Models.House(building.Level));
+                if (areHealers && building.IsHouse) End(building);
                 round.Relieve?.Invoke(building, cure * cells);
                 if (building.IsHouse) round.Cure?.Invoke(building, round.CuresByCell ? cure * cells : cure, scene.Models.House(building.Level));
             }
         }
 
-        /// <summary>Every service is forgotten little by little.</summary>
+        private static void End(Building house) => house.Misfortune = Misfortune.None;
+
+        /// <summary>Every service is forgotten little by little, and only every other day in a city with a complex of Bast.</summary>
         public void Decay()
         {
-            foreach (var house in _city.Buildings().Where(b => b.IsHouse)) house.ForgetServices();
+            bool isKept = _city.KeepsServices && TempleComplexes.IsOf(_city, Gods.Bast);
+            _city.KeepsServices = !isKept && TempleComplexes.IsOf(_city, Gods.Bast);
+            foreach (var house in _city.Buildings().Where(b => b.IsHouse)) house.ForgetServices(isKept);
         }
 
         public void ReachWells()

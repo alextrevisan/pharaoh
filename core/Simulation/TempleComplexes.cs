@@ -12,6 +12,46 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The first hall, which stands for the whole. There is never another complex.</summary>
         public Building? Whole => _city.Buildings().Where(b => TempleComplex.Has(b.Type) && b.Previous == 0).Select(b => (Building?)b).FirstOrDefault();
 
+        /// <summary>The city has a complex of the god, with this much added to it.</summary>
+        public static bool IsOf(SavedCity city, int god, int upgrades = 0) => city.Buildings()
+            .Any(b => b.Type == BuildingCatalog.FirstComplex + god && b.Previous == 0 && (b.Altars & upgrades) == upgrades);
+
+        private const int Altar = TempleComplex.HasAltar, Oracle = TempleComplex.HasOracle;
+        private const int UsualShare = 25, SmallShare = 20;
+        private const int LessWages = 2;
+        /// <summary>What teachers and embalmers use of what they usually would, as a percentage.</summary>
+        private const int SavedMaterial = 60;
+
+        /// <summary>What a hundred people eat in a month. Bast feeds them better, and so does the altar of Osiris.</summary>
+        public static int FoodShare(SavedCity city) => IsOf(city, Gods.Bast) || IsOf(city, Gods.Osiris, Altar) ? SmallShare : UsualShare;
+
+        /// <summary>The oracle of Osiris doubles the fish and the game of each load, and the herds come back twice as fast.</summary>
+        public static bool GivesGame(SavedCity city) => IsOf(city, Gods.Osiris, Oracle);
+
+        /// <summary>The oracle of Ra has people content with less than what the kingdom pays.</summary>
+        public static int ExpectedWages(SavedCity city) => city.UsualWages - (IsOf(city, Gods.Ra, Oracle) ? LessWages : 0);
+
+        /// <summary>Ptah helps some of the makers, and his altar those who work with stone, bricks and wood.</summary>
+        public static bool HelpsMaker(SavedCity city, int type) => type switch
+        {
+            BuildingCatalog.ClayPit or BuildingCatalog.Weaver or BuildingCatalog.Jeweler or BuildingCatalog.GoldMine or BuildingCatalog.GemMine or BuildingCatalog.CopperMine
+                => IsOf(city, Gods.Ptah),
+            BuildingCatalog.StoneQuarry or BuildingCatalog.LimestoneQuarry or BuildingCatalog.GraniteQuarry or BuildingCatalog.SandstoneQuarry or BuildingCatalog.Brickworks
+                or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild or BuildingCatalog.ArtisansGuild
+                => IsOf(city, Gods.Ptah, Altar),
+            _ => false,
+        };
+
+        /// <summary>The papyrus or the linen that is used each time, less of it with the oracle of Ptah or the altar of Seth.</summary>
+        public static int MaterialFor(SavedCity city, int type, int usual) =>
+            type is BuildingCatalog.ScribalSchool or BuildingCatalog.Library && IsOf(city, Gods.Ptah, Oracle) || type == BuildingCatalog.Mortuary && IsOf(city, Gods.Seth, Altar)
+                ? usual * SavedMaterial / 100 : usual;
+
+        /// <summary>The priests of the god of the complex, wherever they come from, keep the peace for Ra with an altar and for Seth with an oracle.</summary>
+        public static bool AreGuards(SavedCity city, int god) => god == Gods.Ra && IsOf(city, god, Altar) || god == Gods.Seth && IsOf(city, god, Oracle);
+        /// <summary>With both, those of Bast end the misfortune of the houses.</summary>
+        public static bool AreHealers(SavedCity city, int god) => god == Gods.Bast && IsOf(city, god, Altar | Oracle);
+
         /// <summary>There is no complex yet, or it still has no such upgrade. Other buildings do not matter.</summary>
         public bool Allows(int type) => TempleComplex.Has(type) ? Whole == null
             : !TempleComplex.IsUpgrade(type) || Whole is { } complex && (complex.Altars & TempleComplex.FlagOf(type)) == 0;

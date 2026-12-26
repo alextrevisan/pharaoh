@@ -26,6 +26,7 @@ namespace Pharaoh.Core.Simulation
         private const int ReedTeam = 5, FullHouse = 500;
         private const int ChoosingTime = 10, LongestDelay = 30, CuttingTime = 300;
         private const int ExtraGrowth = 10; // from zero to less than this, at random
+        private const int GrowthWithOsiris = 125; // percent, with an oracle
         // The same eight images, for low and for grown reeds. The shores of the marsh always look the same.
         private const int FirstLow = 720, FirstGrown = 800, Images = 8;
 
@@ -40,9 +41,10 @@ namespace Pharaoh.Core.Simulation
         public void Grow()
         {
             _cells.RemoveAll(at => (scene.Map.TerrainAt(at.X, at.Y) & crop.Ground) == 0); // the land was cleared
+            int share = TempleComplexes.IsOf(_city, Gods.Osiris, TempleComplex.HasOracle) ? GrowthWithOsiris : 100;
             foreach (var at in _cells)
                 if (_city.GrowthAt(at.X, at.Y) is var growth and < Grown)
-                    Set(at, (byte)(growth + crop.Growth + scene.Random.Next(ExtraGrowth)));
+                    Set(at, (byte)(growth + (crop.Growth + scene.Random.Next(ExtraGrowth)) * share / 100));
         }
 
         private void Set((int X, int Y) at, byte growth)

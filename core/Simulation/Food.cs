@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
         private const int LowFood = 50, EnoughFood = 600, MostGrain = 800, EnoughGoods = 100, MostGoods = 400, TimesAsked = 10, DaysBetweenBuyers = 8;
         private const int TraderLength = 384, Reach = 2;
         private const int Grain = 1, Fish = 7;
-        private const int StockPerPerson = 6, BoughtPerPerson = 2, MostKinds = 4, MonthsOfGoods = 2, PlotsOfLarge = 4, PeoplePerMeal = 4;
+        private const int StockPerPerson = 6, BoughtPerPerson = 2, MostKinds = 4, MonthsOfGoods = 2, PlotsOfLarge = 4;
 
         /// <summary>What houses need besides food, and how much of it a level asks for.</summary>
         private static readonly (int Resource, Func<HouseModel, int> Needed)[] Goods =
@@ -44,14 +44,15 @@ namespace Pharaoh.Core.Simulation
 
         private void SendDelivery(Building building)
         {
-            var granary = ClosestGranary(building, granary => storage.CanReceive(granary, building.Output) && storage.RoomFor(granary, building.Output) >= Load);
+            int load    = building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf && TempleComplexes.GivesGame(_city) ? 2 * Load : Load;
+            var granary = ClosestGranary(building, granary => storage.CanReceive(granary, building.Output) && storage.RoomFor(granary, building.Output) >= load);
             if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
-            if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf) _city.CountFoodSent(building.Type, Load);
+            if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf) _city.CountFoodSent(building.Type, load);
             building.Goods -= Load;
             building.Walker = man.Id;
             man.Target      = to.Id;
             man.Resource    = (byte)building.Output;
-            man.Amount      = Load;
+            man.Amount      = load;
         }
 
         /// <summary>The nearest one by road that fits, or null.</summary>
@@ -317,15 +318,16 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>
-        /// A month of meals: four people eat one unit, split between the kinds the house needs.
+        /// A month of meals: four people eat one unit, or five if a god helps, split between the kinds the house needs.
         /// </summary>
         public void Eat()
         {
+            int share = TempleComplexes.FoodShare(_city);
             foreach (var house in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
                 int kinds = scene.Models.House(house.Level).Foods;
                 if (kinds == 0) continue;
-                int each = house.Population / PeoplePerMeal / kinds;
+                int each = house.Population * share / 100 / kinds;
                 byte eaten = 0;
                 for (int food = 1; food <= Building.FoodKinds && eaten < kinds; food++)
                 {

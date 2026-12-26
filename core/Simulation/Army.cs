@@ -18,7 +18,7 @@ namespace Pharaoh.Core.Simulation
         private const int NearbyReach = 6, FarReach = 20, StepsToTryAgain = 10;
         private const int Frightened = 20, MoraleChange = 5, MonthsAway = 3, HealedPerDay = 2;
 
-        private const int AcademyExperience = 25, MostExperience = 100;
+        private const int ExperienceOfSeth = 10, AcademyExperience = 25, MostExperience = 100;
         private const int WeaponsPerSoldier = 100;
         private const int Names = Forts.Most + 2; // two kinds may still wait for their fort, with their names
 
@@ -149,7 +149,7 @@ namespace Pharaoh.Core.Simulation
             bool isTaught = ClosestAcademy(_city.Building(next.Fort)) is { } academy && walking.Head(soldier, academy.Road);
             if (isTaught) soldier.Action = ToAcademy;
             Recount();
-            next.Experience = Share(next.Experience, next.Count, isTaught ? AcademyExperience : 0);
+            next.Experience = Share(next.Experience, next.Count, (isTaught ? AcademyExperience : 0) + (TempleComplexes.IsOf(_city, Gods.Seth) ? ExperienceOfSeth : 0));
             Show(soldier, isMoving: false);
         }
 

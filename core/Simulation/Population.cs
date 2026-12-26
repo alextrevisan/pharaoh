@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>How the population of the city goes.</summary>
     internal static class Population
     {
-        private const int Share = 25, MonthsPerYear = SavedCity.MonthsPerYear, Load = 100; // each person eats a quarter of a unit in a month
+        private const int MonthsPerYear = SavedCity.MonthsPerYear, Load = 100;
         /// <summary>The line about the lack of places in the houses.</summary>
         public const int NoRoom = 20;
         private const int EnemiesToFear = 3, SlowFlow = 80, ManyArrivals = 5;
@@ -71,9 +71,10 @@ namespace Pharaoh.Core.Simulation
         {
             const int war = 26, coming = 25;
             var city = scene.City;
-            int fed  = FoodPerMonth(scene) * 100 / Share, flow = city[PeopleFact.Flow];
+            int share = TempleComplexes.FoodShare(city);
+            int fed   = FoodPerMonth(scene) * 100 / share, flow = city[PeopleFact.Flow];
             var granaries = city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && b.Workers * 2 >= scene.Models[b.Type].Employees).ToArray();
-            int stock = granaries.Sum(b => Enumerable.Range(1, Building.FoodKinds).Sum(b.GranaryStock)), eaten = city.Population * Share / 100;
+            int stock = granaries.Sum(b => Enumerable.Range(1, Building.FoodKinds).Sum(b.GranaryStock)), eaten = city.Population * share / 100;
             int months = eaten > 0 ? stock / eaten : stock > 0 ? 1 : 0;
 
             bool isAtWar = IsAtWar(city), comes = city.ArrivalsThisMonth >= ManyArrivals, hasRoom = city[PeopleFact.Refused] == 0 && city.Room > 0;

@@ -274,11 +274,12 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How pleasant the place is, from -100 to 100.</summary>
         public int Desirability    { get => (sbyte)Record[190]; set => Record[190] = (byte)value; }
 
-        public void ForgetServices()
+        public void ForgetServices(bool areKept = false)
         {
             if (TaxCoverage > 0) TaxCoverage--;
-            foreach (ref byte service in Record[FirstService..(LastService + 1)])
-                if (service > 0) service--;
+            if (!areKept)
+                foreach (ref byte service in Record[FirstService..(LastService + 1)])
+                    if (service > 0) service--;
             byte gods = 0;
             foreach (byte god in Record.Slice(FirstGod, BuildingCatalog.Gods))
                 if (god > 0) gods++;

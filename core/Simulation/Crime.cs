@@ -39,10 +39,12 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The line of a warning about a robbery.</summary>
         public event Action<int>? Warned;
 
+        private const int PeaceOfRa = 2;
+
         /// <summary>Another day of peace or discontent in each house.</summary>
         public void Grow()
         {
-            int change = (CalmMood - _city.Mood) / MoodPerCrime;
+            int change = (CalmMood - _city.Mood) / MoodPerCrime - (TempleComplexes.IsOf(_city, Gods.Ra, TempleComplex.HasAltar) ? PeaceOfRa : 0);
             foreach (var each in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
                 var house = each;

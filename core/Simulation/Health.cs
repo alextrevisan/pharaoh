@@ -221,6 +221,22 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>Herbalists end the plague of those they meet, and so do the priests of Bast if there is an altar to it.</summary>
+        public void Meet(Figure figure)
+        {
+            if (figure.Type is not (Plagued or Services.Herbalist or Services.Priest)) return;
+            foreach (var other in _city.FiguresAt(figure.At.X, figure.At.Y).ToArray())
+            {
+                var (sick, healer) = figure.Type == Plagued ? (figure, other) : (other, figure);
+                if (sick is not { Type: Plagued, Action: Wandering } || !Heals(healer)) continue;
+                _city.DeleteFigure(sick);
+                if (sick.Id == figure.Id) return;
+            }
+        }
+
+        private bool Heals(Figure figure) => figure.Type == Services.Herbalist
+            || figure.Type == Services.Priest && BuildingCatalog.GodOf(_city.Building(figure.Building).Type) == Gods.Bast && TempleComplexes.IsOf(_city, Gods.Bast, TempleComplex.HasAltar);
+
         private bool Has(Terrain terrain)
         {
             for (int y = 0; y < scene.Map.Size; y++)
