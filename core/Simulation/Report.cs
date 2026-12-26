@@ -35,6 +35,8 @@ namespace Pharaoh.Core.Simulation
         public int Output { get; init; }
         /// <summary>Rows of resources and what there is of each.</summary>
         public IReadOnlyList<IReadOnlyList<(int Resource, int Amount)>> Stocks { get; init; } = [];
+        /// <summary>The stocks are those of a bazaar, in columns right above the inset.</summary>
+        public bool IsBazaar { get; init; }
         /// <summary>The stocks come with the name of each resource.</summary>
         public bool NamesStocks { get; init; }
         /// <summary>What the building has, side by side over the texts.</summary>
@@ -129,7 +131,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The building that answers for one: the first stage for the whole venue, and the yard for its spaces.</summary>
-        private static Building WholeOf(CityScene scene, Building building, int x, int y) =>
+        internal static Building WholeOf(CityScene scene, Building building, int x, int y) =>
             Venues.Has(building.Type) ? scene.StagesOf(building)[0]
             : TempleComplex.Has(building.Type) ? new TempleComplexes(scene).FirstOf(building)
             : building.Type == BuildingCatalog.StorageSpace
@@ -425,12 +427,16 @@ namespace Pharaoh.Core.Simulation
                 };
             if (type == BuildingCatalog.Bazaar)
             {
-                bool hasStock = foods.Concat(Goods).Any(resource => building.BazaarStock(resource) > 0);
-                if (staff > 0) inset.Add(Line(section, building.Walker == 0 ? 10 : scene.City.Figure(building.Walker).Action == FigureAction.Returning ? 12 : 11));
+                const int idle = 2, noFood = 4, isIn = 10, isOut = 11, isBack = 12;
+                if (staff == 0) return report with { Text = [Line(section, idle)], IsBazaar = true };
+                var trader  = scene.City.Figure(building.Walker);
+                bool isFed  = foods.Any(food => building.BazaarStock(food) > 0);
+                inset.Add(building.Walker == 0 ? Line(section, isIn) : trader.Action == FigureAction.Returning ? Line(section, isBack) with { Resource = trader.Resource } : Line(section, isOut));
                 return report with
                 {
-                    Text   = [Line(section, staff == 0 ? 2 : hasStock ? 3 : 4)],
-                    Stocks = [Stock(foods, building.BazaarStock), Stock(Goods, building.BazaarStock)],
+                    Text     = isFed ? [] : [Line(section, noFood)],
+                    Stocks   = isFed ? [Stock(foods, building.BazaarStock), Stock(Goods, building.BazaarStock)] : [Stock(Goods, building.BazaarStock)],
+                    IsBazaar = true,
                 };
             }
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
