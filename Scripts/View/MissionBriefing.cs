@@ -47,7 +47,6 @@ public partial class MissionBriefing : Control
 			ShowBox((Control)boxes[i], goals.ElementAtOrDefault(i));
 		ShowBox(GetNode<Control>("%Hint"), Hints.First(number) is { } hint ? GameText.Get(TextSection, hint, string.Empty) : string.Empty);
 
-		GemScrollBar.Cover(GetNode<ScrollContainer>("Screen/DescriptionScroll").GetVScrollBar());
 		if (_city != null)
 		{
 			GetNode<CanvasItem>("%Difficulty").Hide();

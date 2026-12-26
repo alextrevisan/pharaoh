@@ -40,7 +40,6 @@ public partial class MessageList : Control
 			Fill();
 		};
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
-		GemScrollBar.Cover(GetNode<ScrollContainer>("%Scroll").GetVScrollBar());
 		Fill();
 	}
 

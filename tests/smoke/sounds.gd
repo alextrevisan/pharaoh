@@ -70,6 +70,8 @@ func run() -> void:
 	check("the music starts at the opening, looping", music.playing and music.stream.loop and music.stream.get_length() > 60)
 	var stream := music.stream
 	var s := await click(MOUSE_BUTTON_LEFT)
+	check("the theme keeps the size of the gem in every scroll bar", ["VScrollBar", "HScrollBar"].all(func(bar):
+		return s.get_theme_stylebox("grabber", bar).get("Gem") is Texture2D))
 	check("the theme gives sound to every kind of button", [s.get_node("%Play"), TextureButton.new(), CheckBox.new()].all(func(b):
 		if not b.is_inside_tree(): s.add_child(b)
 		var click = b.get_theme_sound("pressed_sound")

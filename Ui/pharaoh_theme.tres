@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="goal_box"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/267-269.png" id="build_item"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/264-266.png" id="build_item_hover"]
+[ext_resource type="Script" path="res://Scripts/View/GemGrabber.cs" id="gem_grabber"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/260.png" id="grabber"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/21.png" id="left"]
@@ -90,12 +91,13 @@ texture_margin_right = 16.0
 texture_margin_bottom = 4.0
 axis_stretch_horizontal = 1
 
-[sub_resource type="StyleBoxTexture" id="grabber"]
+[sub_resource type="StyleBox" id="grabber"]
 content_margin_left = 13.0
 content_margin_top = 13.0
 content_margin_right = 13.0
 content_margin_bottom = 13.0
-texture = ExtResource("grabber")
+script = ExtResource("gem_grabber")
+Gem = ExtResource("grabber")
 
 [sub_resource type="StyleBoxTexture" id="hscroll"]
 content_margin_left = 0.0
@@ -212,14 +214,13 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.353, 0.078, 0, 1)
 
-[sub_resource type="StyleBoxTexture" id="vgrabber"]
+[sub_resource type="StyleBox" id="vgrabber"]
 content_margin_left = 13.0
 content_margin_top = 13.0
 content_margin_right = 13.0
 content_margin_bottom = 13.0
-texture = ExtResource("grabber")
-expand_margin_left = -7.0
-expand_margin_right = -6.0
+script = ExtResource("gem_grabber")
+Gem = ExtResource("grabber")
 
 [sub_resource type="StyleBoxTexture" id="scroll"]
 content_margin_left = 13.0

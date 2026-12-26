@@ -192,7 +192,6 @@ public partial class MessageWindow : Control
 		var back = GetNode<Label>("%BackText");
 		back.Text = GameText.Get(BackTexts, 0, back.Text);
 		GetNode<RichTextLabel>("%Text").MetaClicked += link => Follow(link.AsInt32());
-		GemScrollBar.Cover(GetNode<RichTextLabel>("%Text").GetVScrollBar());
 	}
 
 	public override void _Input(InputEvent @event)
