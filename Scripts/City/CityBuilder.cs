@@ -19,6 +19,7 @@ public partial class CityBuilder : Node2D
 	private Construction _construction;
 	private Node2D _ghost;
 	private (int X, int Y, GameImage Image, int Size)[] _drawn = [];
+	private bool _isMirrored;
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
 	private Label _cost;
@@ -207,14 +208,14 @@ public partial class CityBuilder : Node2D
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
 		if (_at == null) return;
 
-		if (isDrawn && !ghost.SequenceEqual(_drawn)) Draw(ghost);
+		if (isDrawn && (!ghost.SequenceEqual(_drawn) || _isMirrored != _tool.Value.IsMirrored)) Draw(ghost, _tool.Value.IsMirrored);
 		_cost.Text     = _construction?.Cost.ToString();
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;
 	}
 
-	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost)
+	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost, bool isMirrored)
 	{
-		_drawn = ghost;
+		(_drawn, _isMirrored) = (ghost, isMirrored);
 		foreach (var old in _ghost.GetChildren()) old.Free();
 		foreach (var (x, y, image, size) in ghost)
 		{
@@ -230,6 +231,6 @@ public partial class CityBuilder : Node2D
 			if (CityAnimations.RoofOver(image) is { } roof) Add(roof.Texture, center + _terrain.CenterOf(Vector2.Zero) - _terrain.MapToLocal(Vector2I.Zero) + roof.Offset);
 		}
 
-		void Add(Texture2D texture, Vector2 at) => _ghost.AddChild(new Sprite2D { Texture = texture, Centered = false, Position = at });
+		void Add(Texture2D texture, Vector2 at) => _ghost.AddChild(new Sprite2D { Texture = texture, Centered = false, Position = at, FlipH = isMirrored });
 	}
 }

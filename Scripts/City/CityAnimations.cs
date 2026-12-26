@@ -44,24 +44,24 @@ public partial class CityAnimations : Node2D
 		[new GameImage("Pharaoh_General", 1099)] = [(Dancer, new(64, 0))],
 	};
 
-	private readonly Dictionary<Vector2I, (GameImage Image, AnimatedSprite2D[] Sprites)> _shown = new();
+	private readonly Dictionary<Vector2I, (GameImage Image, int MirroredIn, AnimatedSprite2D[] Sprites)> _shown = new();
 	private readonly Dictionary<GameImage, (SpriteFrames Frames, Vector2 Offset)[]> _animations = new();
 
 	/// <summary>Runs the animations of these images, and no others.</summary>
-	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers)> images)
+	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn)> images)
 	{
 		var gone = _shown.Keys.ToHashSet();
-		foreach (var ((x, y), image, hasWorkers) in images)
+		foreach (var ((x, y), image, hasWorkers, mirroredIn) in images)
 		{
 			var cell = new Vector2I(x, y);
 			if (Find(image, hasWorkers) is not { Length: > 0 } animations) continue;
-			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image && shown.Sprites.Length == animations.Length)
+			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image && shown.MirroredIn == mirroredIn && shown.Sprites.Length == animations.Length)
 			{
 				gone.Remove(cell);
 				continue;
 			}
 			if (gone.Remove(cell)) Free(shown.Sprites);
-			_shown[cell] = (image, animations.Select(animation => Play(animation, terrain.CenterOf(cell), x * 7 + y * 3)).ToArray());
+			_shown[cell] = (image, mirroredIn, animations.Select(animation => Play(animation, terrain.CenterOf(cell), x * 7 + y * 3, mirroredIn)).ToArray());
 		}
 		foreach (var cell in gone)
 		{
@@ -70,14 +70,16 @@ public partial class CityAnimations : Node2D
 		}
 	}
 
-	private AnimatedSprite2D Play((SpriteFrames Frames, Vector2 Offset) animation, Vector2 center, int start)
+	private AnimatedSprite2D Play((SpriteFrames Frames, Vector2 Offset) animation, Vector2 center, int start, int mirroredIn)
 	{
+		var offset = mirroredIn > 0 ? Mirror(animation.Offset, animation.Frames.GetFrameTexture("default", 0).GetWidth(), mirroredIn) : animation.Offset;
 		var sprite = new AnimatedSprite2D
 		{
 			SpriteFrames = animation.Frames,
 			Centered     = false,
 			Position     = center + new Vector2(0, OverBuilding),
-			Offset       = animation.Offset - new Vector2(0, OverBuilding),
+			FlipH        = mirroredIn > 0,
+			Offset       = offset - new Vector2(0, OverBuilding),
 		};
 		AddChild(sprite);
 		sprite.Play();
@@ -85,6 +87,10 @@ public partial class CityAnimations : Node2D
 		sprite.Frame = start % animation.Frames.GetFrameCount("default");
 		return sprite;
 	}
+
+	/// <summary>Where the corner of something goes when the building under it, this many cells wide, is seen as in a mirror.</summary>
+	internal static Vector2 Mirror(Vector2 offset, int width, int size) => new(size * CellWidth - Spacing + 2 * SingleCell.X - offset.X - width, offset.Y);
+	private const int CellWidth = 60, Spacing = 2;
 
 	private static void Free(AnimatedSprite2D[] sprites)
 	{

@@ -7,7 +7,8 @@ using static Pharaoh.Core.GameData.BuildingCatalog;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A pile of goods over a building, or the mark of what emptied a house: the image and its place from the corner of the cell that shows the building.</summary>
-    public readonly record struct Pile(int Image, int X, int Y, string Archive = "Pharaoh_General", bool IsFromBottom = false);
+    /// <param name="MirroredIn">The size of the building if it is seen as in a mirror, or zero.</param>
+    public readonly record struct Pile(int Image, int X, int Y, string Archive = "Pharaoh_General", bool IsFromBottom = false, int MirroredIn = 0);
 
     /// <summary>What a building shows of the goods that it holds.</summary>
     internal static class Piles

@@ -103,6 +103,17 @@ func run() -> void:
 	ui.get_node("%Undo").pressed.emit()
 	check("undo takes it back", tile(grass) == ground and funds() == start)
 
+	var turn := InputEventKey.new()
+	turn.keycode = KEY_R
+	turn.pressed = true
+	root.push_input(over, true)
+	root.push_input(turn, true)
+	check("R turns the building under the mouse", city.get_node("%Ghost").visible and city.get_node("%Ghost").get_child(0).flip_h)
+	click(grass)
+	check("and it is built turned", tile(grass) == well and terrain.get_cell_alternative_tile(grass) != 0 and funds() == start - 5)
+	ui.get_node("%Undo").pressed.emit()
+	check("undo takes the turned one back too", tile(grass) == ground and terrain.get_cell_alternative_tile(grass) == 0 and funds() == start)
+
 	ui.get_node("%Categories/Health").pressed.emit()
 	ui.get_node("%Categories/Roads").pressed.emit()
 	check("another category closes the menu", not menu.visible)

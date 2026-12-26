@@ -966,6 +966,7 @@ namespace Pharaoh.Core.GameData
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
             map.Site     = GameImage.SiteOf(scenario.Monuments);
+            foreach (var building in city.Buildings().Where(b => b.IsMirrored)) map.Mirror(CityScene.SquareFrom(building));
             foreach (var building in city.Buildings())
                 if (Obelisk.OfType(building.Type) is { } obelisk) map.ShowSite(building.Level, obelisk.FileAt(building.Stage));
                 else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.PartStage));

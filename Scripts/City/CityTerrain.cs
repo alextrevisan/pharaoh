@@ -31,6 +31,7 @@ public partial class CityTerrain : TileMapLayer
 	/// <summary>What each cell draws, or null if another one draws it. An overlay changes it.</summary>
 	public System.Func<int, int, GameImage?> ImageOf { private get; set; }
 	private TerrainTiles _tiles;
+	private CityMap _map;
 
 	/// <summary>The cell at a point of the window. It may be outside the map.</summary>
 	public Vector2I CellUnder(Vector2 mouse) => LocalToMap(ToLocal(GetCanvasTransform().AffineInverse() * mouse));
@@ -95,11 +96,12 @@ public partial class CityTerrain : TileMapLayer
 		_bridges.Clear();
 		_fronts.Clear();
 		_tiles  = tiles;
+		_map    = map;
 		TileSet = _tops.TileSet = _bridges.TileSet = _fronts.TileSet = _tiles.TileSet;
 		foreach (var (cell, image) in pieces)
 			if (_tiles.Find(image) is { } tile)
 			{
-				SetCell(cell, _tiles.SourceId, tile);
+				SetCell(cell, _tiles.SourceId, tile, TurnOf(cell, image, tile, _tiles.SourceId));
 				ShowTop(cell, image, tile);
 			}
 
@@ -118,6 +120,10 @@ public partial class CityTerrain : TileMapLayer
 		Bounds = new Rect2(corner, FromHalfCells(new Vector2(limits.Right, limits.Bottom)) - corner);
 	}
 
+	// The buildings that the player turned are seen as in a mirror, but not what an overlay shows in their place.
+	private int TurnOf(Vector2I cell, GameImage? image, Vector2I tile, int source) =>
+		_map.IsMirrored(cell.X, cell.Y) && image == _map.ImageAt(cell.X, cell.Y) ? _tiles.MirrorOf(tile, source) : 0;
+
 	/// <summary>Updates the cells that changed in the displayed map.</summary>
 	public void Redraw(CityMap map, IEnumerable<(int X, int Y)> cells)
 	{
@@ -126,7 +132,7 @@ public partial class CityTerrain : TileMapLayer
 			var image = ImageOf(x, y);
 			var tile  = image is { } known ? _tiles.Find(known) : null;
 			foreach (var layer in new[] { this, _gaps })
-				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at);
+				if (tile is { } at) layer.SetCell(new Vector2I(x, y), _tiles.SourceId, at, TurnOf(new Vector2I(x, y), image, at, _tiles.SourceId));
 				else layer.EraseCell(new Vector2I(x, y));
 			ShowTop(new Vector2I(x, y), image, tile);
 			ShowBridge(map, new Vector2I(x, y));
@@ -151,7 +157,7 @@ public partial class CityTerrain : TileMapLayer
 		// The whole image, as its ground is up there too.
 		int layers = image is { } shown && Cliffs.IsTop(shown) ? Cliffs.Layers : LayersUnder(cell.X, cell.Y);
 		if (tile is { } high && layers > 0) _tops.SetCell(cell, _tiles.SourceId, high, layers / TerrainTiles.LayersApart);
-		else if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at);
+		else if (tile is { } at && _tiles.IsTall(at)) _tops.SetCell(cell, _tiles.TopsId, at, TurnOf(cell, image, at, _tiles.TopsId));
 		else _tops.EraseCell(cell);
 	}
 }

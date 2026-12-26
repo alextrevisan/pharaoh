@@ -132,6 +132,9 @@ namespace Pharaoh.Core.Simulation
         public bool IsFirstStage   => Venues.Has(Type) && Previous == 0;
         /// <summary>Of what is on the shore: the side of the water, from 0 for the north. Of a dock: whether ships can get there, and the one that is there.</summary>
         public int Side            { get => Record[170]; set => Record[170] = (byte)value; }
+        /// <summary>The player turned it to its other side. The original keeps nothing there for these buildings, and does not look.</summary>
+        public bool IsMirrored => BuildingCatalog.CanMirror(Type) && (Side & MirrorFlag) != 0;
+        private const int MirrorFlag = 0x80;
         public bool HasRiver       { get => Record[53] != 0; set => Record[53] = value ? (byte)1 : (byte)0; }
         public int Ship            { get => (ushort)Get(180); set => Set(180, value); }
         /// <summary>Of a grain farm: who takes the straw away, or zero.</summary>
@@ -533,6 +536,7 @@ namespace Pharaoh.Core.Simulation
             if (Shore.Find(map.ImageAt(x, y)) is { } shore && shore.Type == type) Side = shore.Side;
             if (Statues.Find(map.ImageAt(x, y)) is { } statue && statue.Type == type) Side = statue.Look;
             if (type == BuildingCatalog.WaterLift) Side = Lifts.Find(map.ImageAt(x, y)) ?? 0;
+            if (BuildingCatalog.CanMirror(type) && map.IsMirrored(x, y)) Side |= MirrorFlag;
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;

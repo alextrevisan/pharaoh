@@ -66,6 +66,7 @@ namespace Pharaoh.Core.GameData
             (Size, Climate, ViewCorner)  = (other.Size, other.Climate, other.ViewCorner);
             (_border, _imageShift, Complex, Monument, Site) = (other._border, other._imageShift, other.Complex, other.Monument, other.Site);
             (Groundwater, Fertility) = (other.Groundwater, other.Fertility);
+            Mirror(other._mirrored);
             (_images, _terrain, _edges, _random, _bridges) = ((uint[])other._images.Clone(), (uint[])other._terrain.Clone(),
                 (byte[])other._edges.Clone(), other._random, (byte[])other._bridges.Clone());
         }
@@ -153,12 +154,22 @@ namespace Pharaoh.Core.GameData
             _bridges.CopyTo(bridges, 0);
         }
 
-        internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y), _bridges[Cell(x, y)]);
+        internal CityCell CellAt(int x, int y) => new(_images[Cell(x, y)], _edges[Cell(x, y)], TerrainAt(x, y), _bridges[Cell(x, y)], IsMirrored(x, y));
+
+        // The files do not have it. The buildings do.
+        private readonly HashSet<(int X, int Y)> _mirrored = new();
+
+        /// <summary>The image of the building here is seen as in a mirror.</summary>
+        public bool IsMirrored(int x, int y) => _mirrored.Contains((x, y));
+        internal void Mirror(IEnumerable<(int X, int Y)> cells) => _mirrored.UnionWith(cells);
 
         internal void SetCell(int x, int y, CityCell cell)
         {
             int at = Cell(x, y);
             (_images[at], _edges[at], _terrain[at], _bridges[at]) = (cell.Image, cell.Edge, (uint)cell.Terrain, cell.Bridge);
+            // A building goes on as it is whatever its image, until it leaves the ground.
+            if (cell.IsMirrored) _mirrored.Add((x, y));
+            else if ((cell.Terrain & Terrain.Building) == 0) _mirrored.Remove((x, y));
         }
 
         internal GameImage? ImageOf(CityCell cell) => Find(cell.Image);
@@ -239,7 +250,7 @@ namespace Pharaoh.Core.GameData
     }
 
     /// <summary>What the map stores for a cell. The corner also tells its position in the piece it belongs to.</summary>
-    internal readonly record struct CityCell(uint Image, byte Edge, Terrain Terrain, byte Bridge = 0)
+    internal readonly record struct CityCell(uint Image, byte Edge, Terrain Terrain, byte Bridge = 0, bool IsMirrored = false)
     {
         public int PieceX => Edge & 7;
         public int PieceY => (Edge >> 3) & 7;

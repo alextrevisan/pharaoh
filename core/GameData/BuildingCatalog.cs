@@ -239,6 +239,15 @@ namespace Pharaoh.Core.GameData
         /// <summary>Null if the type is not one of the square buildings.</summary>
         public static BuildingKind? Find(int type) => ByType.GetValueOrDefault(type);
 
+        // A square building, with nothing in it that depends on the side it faces.
+        private static readonly HashSet<int> Turnable = Kinds.Where(kind => !kind.IsMonument && !IsGround(kind.Type) && !Statues.Has(kind.Type) && !Forts.Has(kind.Type)
+                && !TempleComplex.Has(kind.Type) && !TempleComplex.IsUpgrade(kind.Type) && !IsFarm(kind.Type)
+                && kind.Site is Site.Anywhere or Site.Groundwater or Site.NearTrees or Site.NearWater or Site.NearMarsh or Site.NearOre or Site.NearRock or Site.NearAnyRock
+                && kind.Type is not (StorageYard or CattleRanch or Zoo or Gatehouse or Wall or Ditch or Garden or Plaza)).Select(kind => kind.Type).ToHashSet();
+
+        /// <summary>The player may turn it to its other side, which the original does not have: its picture as in a mirror.</summary>
+        public static bool CanMirror(int type) => Turnable.Contains(type);
+
         /// <summary>The building drawn with this image, or null. All the farms have the same images, and all the forts: any of them will do.</summary>
         public static BuildingKind? DrawnWith(GameImage? image) =>
             Floodplain.IsSoil(image) || Floodplain.IsFarmyard(image) ? Find(FigFarm) : Shore.Find(image) is { } onShore ? Find(onShore.Type) : Lifts.Find(image) != null ? Find(WaterLift) : Statues.Find(image) is { } statue ? Find(statue.Type) : image is { } known

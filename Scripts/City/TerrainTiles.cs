@@ -15,7 +15,7 @@ public class TerrainTiles
 	/// <summary>One cell: 58 px of image and 2 of spacing.</summary>
 	private static readonly Vector2I Cell = new(60, 30);
 
-	private const int Columns = 32;
+	private const int Columns = 32, Spacing = 2;
 
 	/// <summary>The image of a part of a monument has only its last step, and stands this much higher for each one under it.</summary>
 	public const int LayerHeight = 15;
@@ -101,6 +101,22 @@ public class TerrainTiles
 		}
 		return source;
 	}
+
+	/// <summary>The alternative of a tile that is seen as in a mirror, for the few buildings that need it.</summary>
+	public int MirrorOf(Vector2I at, int sourceId)
+	{
+		var source = (TileSetAtlasSource)TileSet.GetSource(sourceId);
+		if (source.HasAlternativeTile(at, Mirrored)) return Mirrored;
+
+		source.CreateAlternativeTile(at, Mirrored);
+		var tile = source.GetTileData(at, Mirrored);
+		tile.FlipH = true;
+		// The flags of SetCell would turn the way to the image too, and move the large ones.
+		// The space at the right of the image comes to the left.
+		tile.TextureOrigin = Origin(source.GetTileSizeInAtlas(at)) + new Vector2I(Spacing, 0);
+		return Mirrored;
+	}
+	private const int Mirrored = 1000; // far from those of the layers
 
 	/// <summary>Whether what is at this position of the source stands over the ground, and may hide who is behind it.</summary>
 	public bool IsTall(Vector2I at) => _tall.Contains(at);

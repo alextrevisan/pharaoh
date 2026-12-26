@@ -41,11 +41,13 @@ public partial class CityPiles : Node2D
 		foreach (var pile in piles)
 		{
 			var texture = SGImageLoader.LoadImage($"Data/{pile.Archive}.sg3", pile.Image);
+			var offset  = CityAnimations.SingleCell + new Vector2(pile.X, pile.Y - (pile.IsFromBottom ? texture.GetHeight() : 0) - OverBuilding);
 			node.AddChild(new Sprite2D
 			{
 				Texture  = texture,
 				Centered = false,
-				Offset   = CityAnimations.SingleCell + new Vector2(pile.X, pile.Y - (pile.IsFromBottom ? texture.GetHeight() : 0) - OverBuilding),
+				FlipH    = pile.MirroredIn > 0,
+				Offset   = pile.MirroredIn > 0 ? CityAnimations.Mirror(offset, texture.GetWidth(), pile.MirroredIn) : offset,
 			});
 		}
 		AddChild(node);

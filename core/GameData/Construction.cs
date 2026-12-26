@@ -20,12 +20,13 @@ namespace Pharaoh.Core.GameData
         /// <summary>Null for houses, roads and clearing.</summary>
         public BuildingKind? Kind { get; }
 
-        /// <summary>A gatehouse or a temple complex goes along the other axis of the map.</summary>
+        /// <summary>A gatehouse or a temple complex goes along the other axis of the map. Other buildings are seen as in a mirror.</summary>
         public bool IsTurned { get; }
+        public bool IsMirrored => IsTurned && BuildingCatalog.CanMirror(Kind?.Type ?? 0);
         /// <summary>The same the other way, if it makes a difference. A statue also goes through all its styles.</summary>
         public BuildTool Turned() =>
             Kind is { } statue && Statues.Has(statue.Type) ? new(_action, statue with { Image = Statues.After(statue.Type, statue.Image) })
-            : Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
+            : Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) || BuildingCatalog.CanMirror(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
     }
 
     /// <summary>What the player is asked about before clearing it.</summary>
@@ -736,6 +737,7 @@ namespace Pharaoh.Core.GameData
             foreach (var at in cells)
                 if (kind.Type == BuildingCatalog.StorageYard) Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
                 else Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+            if (_tool.IsMirrored) _map.Mirror(cells);
             Cost = _models[kind.Type].Cost;
         }
 
