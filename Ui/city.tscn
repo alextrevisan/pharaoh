@@ -100,6 +100,10 @@ script = ExtResource("builder")
 unique_name_in_owner = true
 script = ExtResource("marks")
 
+[node name="Rounds" type="Node2D" parent="Builder"]
+unique_name_in_owner = true
+script = ExtResource("marks")
+
 [node name="Ghost" type="Node2D" parent="Builder"]
 unique_name_in_owner = true
 visible = false

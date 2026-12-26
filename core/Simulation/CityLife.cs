@@ -678,6 +678,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The cells that a building would change if it were built there.</summary>
         public IReadOnlyList<ReachedCell> ReachOf(BuildTool tool, int x, int y) => Reach.Of(_scene, tool, x, y);
 
+        /// <summary>The roads where those who leave a building would pass if it were built there.</summary>
+        public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) => (_rounds ??= new Rounds(_city, _scene.Models)).Of(tool, x, y, ForcesWaterCarriers);
+        private Rounds? _rounds;
+
         /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
             (from building in _city.Buildings()

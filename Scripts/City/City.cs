@@ -98,6 +98,7 @@ public partial class City : Node2D
 		_builder = GetNode<CityBuilder>("%Builder");
 		_builder.Start(_terrain, _construction);
 		_builder.ReachOf = (tool, x, y) => _life.ReachOf(tool, x, y);
+		_builder.RoundsOf = (tool, x, y) => _life.RoundsOf(tool, x, y);
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{

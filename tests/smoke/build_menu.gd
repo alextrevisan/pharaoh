@@ -121,6 +121,8 @@ func run() -> void:
 	root.push_input(over, true)
 	check("the reach of the well shows around it", reach.Count == 24)
 	root.get_node("SettingsManager").ShowsReach = false
+	var rounds: Node2D = city.get_node("%Rounds")
+	check("nobody leaves a well", rounds.Count == 0)
 
 	ui.get_node("%Categories/Health").pressed.emit()
 	ui.get_node("%Categories/Roads").pressed.emit()

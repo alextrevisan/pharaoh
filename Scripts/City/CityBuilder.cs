@@ -20,6 +20,8 @@ public partial class CityBuilder : Node2D
 	[Export] public Color Pleasant { get; set; } = new(0.2f, 0.9f, 0.3f);
 	[Export] public Color Unpleasant { get; set; } = new(1, 0.25f, 0.1f);
 	[Export] public Color Water { get; set; } = new(0.15f, 0.5f, 1);
+	[Export] public Color Round { get; set; } = new(1, 0.85f, 0.1f);
+	private const float FaintestRound = 0.25f, StrongestRound = 0.6f, MostRounds = 4;
 	private const float FaintestReach = 0.12f, StrongestReach = 0.5f, ReachPerPoint = 0.03f;
 
 	private CityTerrain _terrain;
@@ -30,7 +32,7 @@ public partial class CityBuilder : Node2D
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
 	private Label _cost;
-	private CellMarks _reach;
+	private CellMarks _reach, _rounds;
 	private (BuildTool, Vector2I)? _marked; // what the marks are of
 
 	private BuildTool? _tool;
@@ -49,6 +51,8 @@ public partial class CityBuilder : Node2D
 
 	/// <summary>Tells what the building would change around it.</summary>
 	public Func<BuildTool, int, int, IReadOnlyList<ReachedCell>> ReachOf { private get; set; }
+	/// <summary>Tells where those who leave the building would pass.</summary>
+	public Func<BuildTool, int, int, IReadOnlyList<PatrolledCell>> RoundsOf { private get; set; }
 
 	/// <summary>Tool in use, or null.</summary>
 	public BuildTool? Tool
@@ -74,6 +78,7 @@ public partial class CityBuilder : Node2D
 		_cells   = GetNode<Node2D>("%Cells");
 		_cost    = GetNode<Label>("%Cost");
 		_reach   = GetNode<CellMarks>("%Reach");
+		_rounds  = GetNode<CellMarks>("%Rounds");
 	}
 
 	public override void _ExitTree() => GameCursor.Instance.Use(GameCursor.Pointer);
@@ -87,6 +92,7 @@ public partial class CityBuilder : Node2D
 	private void Finish()
 	{
 		var result = _construction.Commit();
+		_marked = null; // the roads may be others
 		Refresh();
 		Built?.Invoke(result);
 	}
@@ -196,8 +202,12 @@ public partial class CityBuilder : Node2D
 		_marked = place;
 		var settings = SettingsManager.Instance;
 		var reach    = settings.ShowsReach && place is var (kind, cell) ? ReachOf(kind, cell.X, cell.Y) : [];
-		_reach.Show(reach.Select(each => (_terrain.MapToLocal(new Vector2I(each.X, each.Y)) - Position, ColorOf(each))));
+		var rounds   = settings.ShowsRounds && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y) : [];
+		_reach.Show(reach.Select(each => (MiddleOf(each.X, each.Y), ColorOf(each))));
+		_rounds.Show(rounds.Select(each => (MiddleOf(each.X, each.Y), Round with { A = Mathf.Lerp(FaintestRound, StrongestRound, each.Times / MostRounds) })));
 	}
+
+	private Vector2 MiddleOf(int x, int y) => _terrain.MapToLocal(new Vector2I(x, y)) - Position;
 
 	private Color ColorOf(ReachedCell cell) => cell.Kind == ReachKind.Water ? Water with { A = StrongestReach }
 		: (cell.Kind == ReachKind.Pleasant ? Pleasant : Unpleasant) with { A = Math.Min(StrongestReach, FaintestReach + ReachPerPoint * cell.Strength) };

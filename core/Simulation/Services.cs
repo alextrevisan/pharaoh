@@ -74,6 +74,10 @@ namespace Pharaoh.Core.Simulation
 
         public static bool Has(int figure) => Figures.Contains(figure);
 
+        /// <summary>Who leaves a building of this type to wander, for how long and with which action, or null if nobody does.</summary>
+        public static (int Figure, int Length, FigureAction Roaming)? RoundFrom(int type) =>
+            ByBuilding[type].FirstOrDefault() is { } round ? (round.Figure, round.Length, round.Roaming) : null;
+
         /// <summary>Whoever it has is out, and until then it does not look for workers either. The large stages do.</summary>
         public static bool IsWaiting(Building building) => building.Type is not (BuildingCatalog.Bandstand or BuildingCatalog.Pavilion)
             && ByBuilding.Contains(building.Type) && building.Walker != 0;

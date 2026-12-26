@@ -22,7 +22,8 @@ namespace Pharaoh.Core.Simulation
         private const int MostItems = 4, MostFoodLoads = 8, MostGoodsLoads = 4, MostStores = 3, FarthestStore = 40;
         // What a bazaar has when it goes for more, and what it wants to have. The food there is less of comes first.
         private const int LowFood = 50, EnoughFood = 600, MostGrain = 800, EnoughGoods = 100, MostGoods = 400, TimesAsked = 10, DaysBetweenBuyers = 8;
-        private const int TraderLength = 384, Reach = 2;
+        private const int Reach = 2;
+        internal const int TraderLength = 384;
         private const int Grain = 1, Fish = 7;
         private const int StockPerPerson = 6, BoughtPerPerson = 2, MostKinds = 4, MonthsOfGoods = 2, PlotsOfLarge = 4;
 

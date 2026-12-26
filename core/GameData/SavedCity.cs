@@ -140,6 +140,9 @@ namespace Pharaoh.Core.GameData
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
         }
 
+        /// <summary>A city on the same map with nothing and nobody of this one. Whoever walks there leaves no trace here.</summary>
+        internal SavedCity Deserted() => new(SaveFile.Create(), Map, Scenario);
+
         /// <summary>What the player's city makes and what the others sell, or null if it is not in the list of cities.</summary>
         private CityResources? ResourcesOf(byte[] cities)
         {
