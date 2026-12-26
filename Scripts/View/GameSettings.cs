@@ -7,13 +7,13 @@ namespace pharaoh.Scripts.View;
 
 /// <summary>
 /// Choices about how the game is played, which the original does not have. With none of them the game is like the original.
-/// Nothing changes until OK.
+/// Nothing changes until OK or Apply.
 /// </summary>
 public partial class GameSettings : Control
 {
 	private const int TextSection = 45;
 
-	// The box of each choice. A new choice needs a box in the scene, under the title of its subject, and a line here.
+	// The box of each choice. A new choice needs a box in the scene, in the tab of its subject, and a line here.
 	private static readonly (string Box, Func<SettingsManager, bool> Get, Action<SettingsManager, bool> Set)[] Choices =
 	[
 		("%GlobalLabor", settings => settings.GlobalLaborPool, (settings, on) => settings.GlobalLaborPool = on),
@@ -28,21 +28,35 @@ public partial class GameSettings : Control
 	{
 		var settings = SettingsManager.Instance;
 		var boxes    = Choices.Select(choice => GetNode<CheckBox>(choice.Box)).ToArray();
-		for (int i = 0; i < boxes.Length; i++) boxes[i].ButtonPressed = Choices[i].Get(settings);
+		var apply    = GetNode<Button>("%Apply");
+		for (int i = 0; i < boxes.Length; i++)
+		{
+			boxes[i].ButtonPressed = Choices[i].Get(settings);
+			boxes[i].Toggled += _ => ShowIfChanged();
+		}
 
 		GetNode<Button>("%Ok").Text     = GameText.Get(TextSection, 4, "OK");
 		GetNode<Button>("%Cancel").Text = GameText.Get(TextSection, 1, "Cancel");
 		GetNode<Button>("%Ok").Pressed += () =>
 		{
-			for (int i = 0; i < boxes.Length; i++) Choices[i].Set(settings, boxes[i].ButtonPressed);
-			settings.SaveSettings();
+			Apply();
 			QueueFree();
 		};
+		apply.Pressed += Apply;
 		GetNode<Button>("%Defaults").Pressed += () =>
 		{
 			foreach (var box in boxes) box.ButtonPressed = false;
 		};
 		GetNode<Button>("%Cancel").Pressed += QueueFree;
+
+		void Apply()
+		{
+			for (int i = 0; i < boxes.Length; i++) Choices[i].Set(settings, boxes[i].ButtonPressed);
+			settings.SaveSettings();
+			ShowIfChanged();
+		}
+
+		void ShowIfChanged() => apply.Disabled = !boxes.Where((box, i) => box.ButtonPressed != Choices[i].Get(settings)).Any();
 	}
 
 	public override void _Input(InputEvent @event)

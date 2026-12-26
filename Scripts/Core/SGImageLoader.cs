@@ -158,10 +158,17 @@ namespace Pharaoh.Scripts.Core
 			var heights = tiles.Select(row => row.Max(t => t?.GetHeight() ?? 0)).ToArray();
 
 			var image = Image.CreateEmpty(widths.Sum(), heights.Sum(), false, Image.Format.Rgba8);
+			if (atlas.Ground != 0)
+			{
+				if (LoadPixels(sgPath, atlas.Ground) is not { } ground) return null;
+				for (int y = 0; y < image.GetHeight(); y += ground.GetHeight())
+					for (int x = 0; x < image.GetWidth(); x += ground.GetWidth())
+						image.BlitRect(ground, new Rect2I(Vector2I.Zero, ground.GetSize()), new Vector2I(x, y));
+			}
 			for (int r = 0, y = 0; r < tiles.Length; y += heights[r++])
 				for (int c = 0, x = 0; c < columns; x += widths[c++])
 					if (tiles[r][c] is { } tile)
-						image.BlitRect(tile, new Rect2I(Vector2I.Zero, tile.GetSize()), new Vector2I(x, y));
+						image.BlendRect(tile, new Rect2I(Vector2I.Zero, tile.GetSize()), new Vector2I(x, y));
 			return ImageTexture.CreateFromImage(image);
 		}
 

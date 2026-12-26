@@ -12,7 +12,18 @@ public class VfsAtlasTests
         Assert.Equal([[714, 0, 716], [501, 502, 503]], atlas.Rows);
     }
 
+    [Fact]
+    public void Parse_ReadsWhatIsBehind()
+    {
+        var atlas = VfsAtlas.Parse("vfs://Pharaoh_General.sg3/526+714-716;721,0,717.png");
+        Assert.NotNull(atlas);
+        Assert.Equal(526, atlas.Ground);
+        Assert.Equal([[714, 715, 716], [721, 0, 717]], atlas.Rows);
+    }
+
     [Theory]
+    [InlineData("vfs://A.sg3/+1,2.png")]
+    [InlineData("vfs://A.sg3/1+2+3,4.png")]
     [InlineData("vfs://A.sg3/5.png")]
     [InlineData("vfs://A.sg3/grupo-1/5.png")]
     [InlineData("vfs://A.sg3/1,2;3.png")]

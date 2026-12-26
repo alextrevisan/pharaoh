@@ -2,8 +2,8 @@
 
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/714-716;721,0,717;720,719,718.png" id="button"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/722-724;729,0,725;728,727,726.png" id="button_pressed"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/390.png" id="check_off"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="check_on"]
+[ext_resource type="Texture2D" path="res://Ui/check_box_off.svg" id="check_off"]
+[ext_resource type="Texture2D" path="res://Ui/check_box_on.svg" id="check_on"]
 [ext_resource type="AudioStream" path="vfs://Audio/Wavs/Button.wav" id="click"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/398.png" id="down"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/399.png" id="down_hover"]
@@ -29,6 +29,7 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/501-512;513-524;525-536;537-548;549-560;633-644.png" id="panel"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/19.png" id="right"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/18.png" id="right_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/526+714-716;721,0,717;720,719,718.png" id="tab_open"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/394.png" id="up"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/395.png" id="up_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/396.png" id="up_pressed"]
@@ -311,6 +312,46 @@ texture_margin_right = 16.0
 texture_margin_bottom = 16.0
 axis_stretch_horizontal = 1
 
+[sub_resource type="StyleBoxTexture" id="page"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 8.0
+content_margin_bottom = 10.0
+texture = ExtResource("button")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="tab"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+texture = ExtResource("button")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+region_rect = Rect2(0, 0, 48, 32)
+
+[sub_resource type="StyleBoxTexture" id="tab_open"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+texture = ExtResource("tab_open")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+expand_margin_bottom = 2.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+region_rect = Rect2(0, 0, 48, 32)
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
@@ -450,6 +491,17 @@ PopupMenu/constants/item_start_padding = 0
 PopupMenu/constants/v_separation = -1
 PopupMenu/styles/hover = SubResource("empty")
 PopupMenu/styles/panel = SubResource("popup")
+TabContainer/colors/font_disabled_color = Color(1, 1, 1, 0.5)
+TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_selected_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_unselected_color = Color(1, 1, 1, 1)
+TabContainer/constants/side_margin = 16
+TabContainer/fonts/font = ExtResource("font_normal")
+TabContainer/styles/panel = SubResource("page")
+TabContainer/styles/tab_focus = SubResource("empty")
+TabContainer/styles/tab_hovered = SubResource("tab")
+TabContainer/styles/tab_selected = SubResource("tab_open")
+TabContainer/styles/tab_unselected = SubResource("tab")
 TitleLabel/base_type = &"Label"
 TitleLabel/fonts/font = ExtResource("font_title")
 TooltipLabel/colors/font_color = Color(1, 0.906, 0.839, 1)

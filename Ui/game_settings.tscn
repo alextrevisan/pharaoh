@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://Scripts/View/GameSettings.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
-[ext_resource type="FontFile" path="vfs://Pharaoh_Fonts.sg3/NormalWhiteOnDark.fnt" id="font"]
 
 [node name="GameSettings" type="Control"]
 layout_mode = 3
@@ -31,178 +30,143 @@ mouse_filter = 2
 
 [node name="Panel" type="Panel" parent="Screen"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 32.0
-offset_top = 48.0
-offset_right = 448.0
-offset_bottom = 432.0
-
-[node name="Title" type="Label" parent="Screen"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 48.0
-offset_top = 61.0
-offset_right = 432.0
-offset_bottom = 99.0
-theme_type_variation = &"TitleLabel"
-text = "Game settings"
-horizontal_alignment = 1
-
-[node name="Note" type="Label" parent="Screen"]
-layout_mode = 0
-offset_left = 48.0
-offset_top = 99.0
-offset_right = 432.0
-offset_bottom = 119.0
-theme_type_variation = &"DarkLabel"
-text = "With none of these the game is like the original"
-horizontal_alignment = 1
-
-[node name="Inset" type="Panel" parent="Screen"]
-layout_mode = 0
-offset_left = 48.0
-offset_top = 124.0
-offset_right = 432.0
-offset_bottom = 380.0
-theme_type_variation = &"InsetPanel"
-
-[node name="Scroll" type="ScrollContainer" parent="Screen/Inset"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = 10.0
-offset_right = -8.0
-offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
-horizontal_scroll_mode = 0
 
-[node name="Choices" type="VBoxContainer" parent="Screen/Inset/Scroll"]
+[node name="Title" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 624.0
+offset_bottom = 52.0
+theme_type_variation = &"TitleLabel"
+text = "Game settings"
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 54.0
+offset_right = 624.0
+offset_bottom = 424.0
+current_tab = 0
+
+[node name="Workers" type="ScrollContainer" parent="Screen/Tabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Workers"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="WorkersTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
-layout_mode = 2
-theme_type_variation = &"YellowLabel"
-text = "Workers"
-
-[node name="GlobalLabor" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="GlobalLabor" type="CheckBox" parent="Screen/Tabs/Workers/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "Every building with a road gets workers, with no houses nearby and nobody out recruiting."
 text = "Global labor pool"
 
-[node name="GlobalLaborNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
+[node name="Walkers" type="ScrollContainer" parent="Screen/Tabs"]
+visible = false
 layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "Every building with a road gets workers, with no houses nearby and nobody out recruiting."
-autowrap_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
 
-[node name="WalkersTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Walkers"]
 layout_mode = 2
-theme_type_variation = &"YellowLabel"
-text = "Walkers"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="ForcedWalkers" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="ForcedWalkers" type="CheckBox" parent="Screen/Tabs/Walkers/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "Those who leave a building to serve the streets go all the way around its block instead of wandering. Recruiters still wander."
 text = "Forced walkers"
 
-[node name="ForcedWalkersNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
+[node name="Building" type="ScrollContainer" parent="Screen/Tabs"]
+visible = false
 layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "Those who leave a building to serve the streets go all the way around its block instead of wandering. Recruiters still wander."
-autowrap_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
 
-[node name="BuildingTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Building"]
 layout_mode = 2
-theme_type_variation = &"YellowLabel"
-text = "Building"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="Reach" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="Reach" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "While you choose its place: green is more pleasant, red is less, and blue is where water gets."
 text = "Show the reach of a building"
 
-[node name="ReachNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "While you choose its place: green is more pleasant, red is less, and blue is where water gets."
-autowrap_mode = 2
-
-[node name="Rounds" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="Rounds" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "While you choose its place: the roads where those who leave the building will pass, stronger where they pass more often."
 text = "Show the paths of walkers"
 
-[node name="RoundsNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "While you choose its place: the roads where those who leave the building will pass, stronger where they pass more often."
-autowrap_mode = 2
-
-[node name="Trees" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="Trees" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
 text = "Clear trees when building"
 
-[node name="TreesNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
+[node name="Stores" type="ScrollContainer" parent="Screen/Tabs"]
+visible = false
 layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
-autowrap_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 3
 
-[node name="StoresTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Stores"]
 layout_mode = 2
-theme_type_variation = &"YellowLabel"
-text = "Stores"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="ClosedStores" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+[node name="ClosedStores" type="CheckBox" parent="Screen/Tabs/Stores/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("font")
+tooltip_text = "New granaries and storage yards refuse everything until you say in their special orders what to take."
 text = "New stores accept nothing"
-
-[node name="ClosedStoresNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "New granaries and storage yards refuse everything until you say in their special orders what to take."
-autowrap_mode = 2
 
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
-offset_left = 48.0
-offset_top = 392.0
-offset_right = 432.0
-offset_bottom = 417.0
+offset_left = 16.0
+offset_top = 436.0
+offset_right = 624.0
+offset_bottom = 461.0
 theme_override_constants/separation = 12
+alignment = 2
 
 [node name="Defaults" type="Button" parent="Screen/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-size_flags_horizontal = 3
+tooltip_text = "With none of these the game is like the original."
 text = "Reset defaults"
 
 [node name="Cancel" type="Button" parent="Screen/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
-size_flags_horizontal = 3
 text = "Cancel"
 
 [node name="Ok" type="Button" parent="Screen/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
-size_flags_horizontal = 3
 text = "OK"
+
+[node name="Apply" type="Button" parent="Screen/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+disabled = true
+text = "Apply"

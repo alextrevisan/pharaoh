@@ -232,6 +232,9 @@ func run() -> void:
 	check("nothing is on that was not chosen", not pool.get_node("%GlobalLabor").button_pressed and pool.get_node("%ForcedWalkers").button_pressed)
 	pool.get_node("%Defaults").pressed.emit()
 	check("the defaults are those of the original", not pool.get_node("%ForcedWalkers").button_pressed and settings.ForcedWalkers)
+	check("there is something to apply", not pool.get_node("%Apply").disabled)
+	pool.get_node("%Apply").pressed.emit()
+	check("applying keeps the window open", not settings.ForcedWalkers and pool.get_node("%Apply").disabled and ui.HasDialog)
 	pool.get_node("%GlobalLabor").button_pressed = true
 	pool.get_node("%Ok").pressed.emit()
 	await settle()

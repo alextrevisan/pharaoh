@@ -8,8 +8,9 @@ namespace Pharaoh.Core.Vfs
     /// <summary>
     /// Image composed of pieces from an .sg3: vfs://File.sg3/714,715,716;721,0,717;720,719,718.png
     /// A semicolon separates rows, a comma separates pieces, 0 is an empty space and 501-512 is a sequence.
+    /// With 526+ before them, that piece fills what is behind all the others.
     /// </summary>
-    public record VfsAtlas(string Archive, int[][] Rows)
+    public record VfsAtlas(string Archive, int[][] Rows, int Ground = 0)
     {
         private const int MaxTiles = 1024;
 
@@ -30,6 +31,13 @@ namespace Pharaoh.Core.Vfs
             string tiles = address[(split + archiveSuffix.Length)..];
             if (archive.Contains('/') || tiles.IndexOfAny([',', ';', '-']) < 0) return null;
 
+            int ground = 0;
+            if (tiles.IndexOf('+') is >= 0 and var plus)
+            {
+                if (!TryIndex(tiles[..plus], out ground)) return null;
+                tiles = tiles[(plus + 1)..];
+            }
+
             var rows = new List<int[]>();
             foreach (string text in tiles.Split(';'))
             {
@@ -38,7 +46,7 @@ namespace Pharaoh.Core.Vfs
             }
 
             // Rows of different lengths are a typo.
-            return rows.All(r => r.Length == rows[0].Length) ? new VfsAtlas(archive, rows.ToArray()) : null;
+            return rows.All(r => r.Length == rows[0].Length) ? new VfsAtlas(archive, rows.ToArray(), ground) : null;
         }
 
         private static int[]? ParseRow(string text)
