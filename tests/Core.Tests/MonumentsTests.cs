@@ -44,6 +44,7 @@ public class MonumentsTests
         Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
 
         int brought = 0;
+        bool wasStill = false, wasMoving = false, wasAbove = false;
         var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
         var yard    = city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
         for (int day = 0; day < 12 * 12 * 16 && Door().BlocksLeft > 0; day++)
@@ -55,9 +56,21 @@ public class MonumentsTests
                 (space.Stored, space.Goods) = (bricks, 400);
             }
             SafeDay();
+            foreach (var each in city.Figures().Where(f => f.Type == Monuments.Bricklayer))
+            {
+                Assert.InRange(each.Image, 6099, 6458); // what comes next are the horses of the chariots
+                wasStill |= each.Image is >= 6387 and < 6395;
+                wasMoving |= each.Image >= 6403;
+            }
+            if (life.VisibleFigures().FirstOrDefault(f => f.Layers > 1) is { Layers: > 1 } above)
+            {
+                wasAbove = true;
+                Assert.Contains(city.Buildings(), b => b.Type == BuildingCatalog.Monument && (b.X, b.Y + 1) == above.Blocks);
+            }
             if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Monument);
         }
         Assert.Equal((0, finished), (Door().BlocksLeft, city.Monument));
+        Assert.True(wasStill && wasMoving && wasAbove);
         Assert.True(Door().IsAnnounced);
         Assert.Equal(["mastaba_congratulations"], news);
         Assert.InRange(brought, blocks * 200, (blocks + 5) * 200 + 400);
@@ -78,6 +91,27 @@ public class MonumentsTests
             }
             for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
         }
+    }
+
+    [Fact]
+    public void WhoeverWaitsOnAPartInASaveOfTheOriginalStaysThere()
+    {
+        const int west = 22, north = 14;
+        var plan = Mastaba.Small;
+        var (city, _, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)plan.Number);
+        city.Map.Monument = "mastaba";
+        Assert.Equal(BuildResult.Done, Place(construction, plan.Type, west + plan.Handle.X, north + plan.Handle.Y));
+        var part = city.Buildings().First(b => b.Type == BuildingCatalog.Monument && b.Level == 0);
+        part.Stage = (byte)GroundStage.Laying;
+        var life   = new CityLife(city, CityModels, seed: 1);
+        var layer  = city.NewFigure()!.Value;
+        layer.Type = Monuments.Bricklayer;
+        city.MoveFigure(layer, (part.X, part.Y));
+        layer.Action = (FigureAction)11;
+        layer.Fine = (147, 2);
+        for (int step = 0; step < 100; step++) life.Advance();
+        Assert.Equal((true, part.Id, (part.X * Figure.CellLength, part.Y * Figure.CellLength)), (layer.InUse, layer.Target, layer.Fine));
     }
 
     [Fact]

@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in its archive.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null);
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null, (int X, int Y)? Blocks = null);
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
@@ -611,10 +611,13 @@ namespace Pharaoh.Core.Simulation
             (from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure)
             let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
+            let blocks = _monuments.Under(figure)
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
-                _monuments.LayersUnder(figure), figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : figure.Height)).Concat(OnScaffold());
+                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At)).Concat(OnScaffold());
+
+        private const int MiddleOfPart = -15; // the figure is in the first of the four cells
 
         // Whoever works on an obelisk, a sphinx or a scaffold is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()

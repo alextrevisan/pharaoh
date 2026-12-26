@@ -37,6 +37,13 @@ public partial class CityFigures : Node2D
 			sprite.Texture  = image.Texture;
 			sprite.Offset   = Foot - image.Foot;
 			sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Up * (figure.Layers * LayerHeight + figure.Height);
+			if (figure.Blocks is { } blocks) // drawn up there, but after the blocks
+			{
+				var ground = terrain.CenterOf(new Vector2(figure.X, figure.Y));
+				float front = Mathf.Max(ground.Y, terrain.CenterOf(new Vector2(blocks.X, blocks.Y)).Y + 1);
+				sprite.Offset  += Vector2.Up * (figure.Layers * LayerHeight + figure.Height + front - ground.Y);
+				sprite.Position = new Vector2(ground.X, front);
+			}
 			if (figure.Perch is { } perch) // after what it stands on
 			{
 				sprite.Position = terrain.CenterOf(new Vector2(figure.X, figure.Y)) + Vector2.Down;

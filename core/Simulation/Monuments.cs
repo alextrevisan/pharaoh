@@ -47,12 +47,12 @@ namespace Pharaoh.Core.Simulation
 
         private static readonly Crew[] Crews =
         [
-            new(Bricklayer, BuildingCatalog.BricklayersGuild, 6099, 6203, 23, 6387, 10)
+            new(Bricklayer, BuildingCatalog.BricklayersGuild, 6099, 6203, 23, 6387, 9)
             {
                 ToWork = (FigureAction)8, Choosing = (FigureAction)10, Climbing = (FigureAction)7, Expecting = (FigureAction)11, Laying = (FigureAction)12,
                 Leaving = (FigureAction)9, GoingHome = (FigureAction)14,
             },
-            new(Stonemason, BuildingCatalog.StonemasonsGuild, StonemasonImage, CarvingImage, CarvingFrames, WaitingMasonImage, 1)
+            new(Stonemason, BuildingCatalog.StonemasonsGuild, StonemasonImage, CarvingImage, CarvingFrames, WaitingMasonImage, 12)
             {
                 ToWork = (FigureAction)9, Choosing = (FigureAction)14, Climbing = (FigureAction)7, Expecting = (FigureAction)10, Laying = (FigureAction)11,
                 Leaving = (FigureAction)15, GoingHome = (FigureAction)12, Lifting = (WaitingMasonImage, 12, 41),
@@ -175,15 +175,28 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The work that the ground needs now.</summary>
         public GroundStage GroundOf(Building door) => (GroundStage)PartsOf(door).Min(part => part.Stage);
 
-        /// <summary>Where people come into the site.</summary>
+        // The last way in that was found for each door, as everybody at work asks for it all the time.
+        private readonly Dictionary<(int Door, int X, int Y), (int Id, int X, int Y)> _entries = [];
+
         /// <summary>Its way in. That of another monument may be beside it too.</summary>
         private (int X, int Y)? EntryOf(Building door)
+        {
+            var key = (door.Id, door.X, door.Y);
+            if (_entries.TryGetValue(key, out var known) && _city.Building(known.Id) is { InUse: true, Type: BuildingCatalog.MonumentEntry } same
+                && (same.X, same.Y) == (known.X, known.Y)) return (known.X, known.Y);
+            _entries.Remove(key);
+            if (FindEntryOf(door) is not { } entry) return null;
+            _entries[key] = (entry.Id, entry.X, entry.Y);
+            return (entry.X, entry.Y);
+        }
+
+        private Building? FindEntryOf(Building door)
         {
             var plan = PlanOf(door);
             var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
             var near = _city.Buildings().Where(b => b.Type == BuildingCatalog.MonumentEntry
                 && b.X >= west - 1 && b.X <= west + plan.Columns && b.Y >= north - 1 && b.Y <= north + plan.Rows).ToArray();
-            return near.Length == 0 ? null : near.OrderByDescending(b => b.Site == door.Id).Select(b => ((int X, int Y)?)(b.X, b.Y)).First();
+            return near.Length == 0 ? null : near.OrderByDescending(b => b.Site == door.Id).First();
         }
 
         /// <summary>The closest way to each monument from where the distances are measured. The finished ones have no entry, but whoever wants can get close.</summary>
@@ -410,6 +423,19 @@ namespace Pharaoh.Core.Simulation
                 if (!site.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
                 return;
             }
+            // In the saves of the original, whoever is on a monument does not tell on which part, and has something else for the exact place.
+            if (layer.Target == 0 && layer.Action != crew.ToWork && _city.BuildingAt(layer.At.X, layer.At.Y) is not 0 and var under)
+            {
+                layer.Target = under;
+                if (layer.Type == Bricklayer && !crew.HasPart(layer) && layer.Action != crew.Leaving) layer.Action = crew.Choosing; // was going to another part
+                layer.Fine   = (layer.At.X * Figure.CellLength, layer.At.Y * Figure.CellLength);
+            }
+            bool isResting = layer.Action == crew.Expecting || layer.Action == crew.Choosing && layer.Wait % StepsBetweenLooks != 0;
+            if (isResting && _city.Building(layer.Target) is { InUse: true, Type: BuildingCatalog.Monument })
+            {
+                Rest(layer, crew);
+                return;
+            }
             if (DoorFor(layer.Target) is not { } door || EntryOf(door) is not { } entry)
             {
                 _city.DeleteFigure(layer);
@@ -428,16 +454,15 @@ namespace Pharaoh.Core.Simulation
                     layer.Target = part.Id;
                     Sleds.GoAcross(layer, (part.X, part.Y), crew.Climbing);
                 }
-                else if (!GoToCauseway(layer, door)) Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
+                else if (!GoToCauseway(layer, door)) Rest(layer, crew);
             }
             else if (layer.Action == crew.Climbing)
             {
                 if (walking.Approach(layer)) Walking.Animate(layer, crew.Image);
                 else if (IsOnCauseway(layer)) (layer.Action, layer.Wait, layer.Frame) = (crew.Laying, StepsToBuildCauseway, 0);
-                else if (!IsLaid(_city.Building(layer.Target))) layer.Action = crew.Expecting;
+                else if (!IsLaid(_city.Building(layer.Target))) (layer.Action, layer.Wait) = (crew.Expecting, 0);
                 else (layer.Action, layer.Wait, layer.Frame) = (crew.Laying, StepsToSmooth, 0);
             }
-            else if (layer.Action == crew.Expecting) Walking.Animate(layer, crew.ExpectingImage, crew.ExpectingFrames);
             else if (layer.Action == crew.Laying)
             {
                 bool isOnCauseway = IsOnCauseway(layer);
@@ -454,6 +479,20 @@ namespace Pharaoh.Core.Simulation
                 else _sleds.GoHome(layer, crew.GoingHome);
             }
             else _city.DeleteFigure(layer);
+        }
+
+        private const int StepsBetweenLooks = 8; // whoever is idle does not look for something to do all the time
+
+        /// <summary>Whoever has nothing to do stands still for a while, moves, looks around and stands still again. Each one at a different time.</summary>
+        private void Rest(Figure layer, Crew crew)
+        {
+            const int apart = 13, lookingAround = 2;
+            layer.Wait = layer.Wait is < 0 or short.MaxValue ? 0 : layer.Wait + 1;
+            int time = layer.Wait / 2 + layer.Id * apart, part = time / crew.ExpectingFrames % 4;
+            if (part == lookingAround && time % 8 == 4)
+                layer.Direction = (byte)((layer.Facing + scene.Random.Next(4) switch { 0 => 1, 1 => Paths.Directions.Length - 1, _ => 0 }) % Paths.Directions.Length);
+            layer.Frame = (byte)(part switch { 0 => time / 4 % 2, 1 => time % crew.ExpectingFrames, _ => 0 });
+            layer.Image = crew.ExpectingImage + layer.Facing + Paths.Directions.Length * layer.Frame;
         }
 
         /// <summary>
@@ -803,10 +842,10 @@ namespace Pharaoh.Core.Simulation
             _city.Monument = Math.Clamp((int)value, 0, 100);
         }
 
-        /// <summary>Layers of blocks under someone's feet.</summary>
-        public int LayersUnder(Figure figure) =>
+        /// <summary>The blocks under someone's feet: how many layers, and the cell where the map has them.</summary>
+        public (int Layers, (int X, int Y) At)? Under(Figure figure) =>
             figure.Type is Bricklayer or Stonemason or Carpenter or Farming.Peasant or Puller or Sled && _city.BuildingAt(figure.At.X, figure.At.Y) is not 0 and var id
             && _city.Building(id) is { Type: BuildingCatalog.Monument } part
-                ? LayersUnder(_city, part) + (IsLaid(part) ? PlanOf(part).LayersOf(part.Step) : part.Layer) : 0;
+                ? (LayersUnder(_city, part) + (IsLaid(part) ? PlanOf(part).LayersOf(part.Step) : part.Layer), (part.X, part.Y + part.Size - 1)) : null;
     }
 }
