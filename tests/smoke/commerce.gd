@@ -55,6 +55,101 @@ func place(ui: Control) -> Vector2:
 			if ui.get_node("%Funds").text != before: return Vector2(x, y)
 	return Vector2.ZERO
 
+# The list of cities beside the map, which only an option shows.
+func kingdom() -> void:
+	var settings := root.get_node("SettingsManager")
+	settings.ListsPartners = true
+	settings.AnimatesRoutes = true
+	var ui := await open(4)
+	var dialogs: Node = ui.get_node("%Dialogs")
+	ui.OpenKingdom()
+	await settle()
+	var map: Control = dialogs.get_child(0)
+	var list: Control = map.get_node("%List")
+	var cards := func(): return list.get_node("%Cities").get_children()
+	var names := func(): return cards.call().map(func(card): return card.get_node("%Name").text)
+	var all: Array = names.call()
+	var sorted := all.duplicate()
+	sorted.sort()
+	check("the cities to trade with are listed by name", list.visible and all.size() > 1 and all == sorted)
+	check("with the funds", list.get_node("%Funds").text.length() > 3)
+	list.get_node("%Reversed").button_pressed = true
+	sorted.reverse()
+	check("or the other way", names.call() == sorted)
+	list.get_node("%Reversed").button_pressed = false
+
+	var choose := func(name: String, item: int) -> void:
+		list.get_node("%" + name).select(item)
+		list.get_node("%" + name).item_selected.emit(item)
+	choose.call("State", 1)
+	check("no route is open yet", cards.call().is_empty() and list.get_node("%Nobody").visible)
+	choose.call("State", 0)
+	choose.call("Good", 1)
+	choose.call("Side", 1)
+	check("only those that sell something", cards.call().all(func(card): return card.get_node("%Sells").get_child_count() > 0) and cards.call().size() <= all.size())
+	choose.call("Good", 0)
+	choose.call("Side", 0)
+	check("and all again", names.call() == all)
+
+	var nekhen := func(): return cards.call()[all.find("Nekhen")]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	nekhen.call().gui_input.emit(click)
+	check("a click chooses a city", map.get_node("%Name").text == "Nekhen" and nekhen.call().get_node("%Name").theme_type_variation == "YellowLabel")
+	check("nothing goes along a closed route", map.get_node("%Routes").get_child_count() == 0)
+	nekhen.call().get_node("%Open").pressed.emit()
+	await settle()
+	map.get_child(-1).get_node("%Yes").pressed.emit()
+	await settle()
+	map.get_child(-1).get_node("%Yes").pressed.emit()
+	await settle()
+	check("its route opens from the list", not nekhen.call().get_node("%Open").visible and nekhen.call().get_node("%Profit").visible)
+	check("and something goes along it", map.get_node("%Routes").get_child_count() == 1)
+	var ours: Control
+	for mark in map.get_node("%Marks").get_children():
+		if mark is TextureButton and mark.get_child(0).text == "Men-nefer": ours = mark
+	var way: Curve2D = map.get_node("%Routes").get_child(0).curve
+	check("towards our city", way.get_point_position(way.point_count - 1).distance_to(ours.position) < way.get_point_position(0).distance_to(ours.position))
+
+	nekhen.call().get_node("%Sells").get_child(0).gui_input.emit(click)
+	await settle()
+	check("a click on a product tells what to do with it", map.get_child(-1).name == "TradeDialog")
+	press(Vector2(200, 200), MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("which the right button closes, and not the map", dialogs.get_child_count() == 1 and map.get_child(-1).name != "TradeDialog")
+	list.get_node("%Prices").button_pressed = true
+	check("the prices take the place of the list", list.get_node("%PriceList").visible and not list.get_node("%List").visible)
+	map.get_node("%Fold").button_pressed = false
+	check("the list may be hidden", not list.visible)
+	map.get_node("%Fold").button_pressed = true
+
+	var view: ScrollContainer = map.get_node("%View")
+	view.scroll_vertical = 100
+	var before := view.scroll_vertical
+	settings.StaysAtEdge = true # the mouse of a test is in a corner
+	drag(Vector2(200, 200), Vector2(200, 160))
+	await settle()
+	check("the right button drags the map", view.scroll_vertical == before + 40 and dialogs.get_child_count() == 1)
+	drag(Vector2(200, 200), Vector2(200, 200))
+	await settle()
+	check("and closes it if it stays", dialogs.get_child_count() == 0)
+	settings.ListsPartners = false
+	settings.AnimatesRoutes = false
+	settings.StaysAtEdge = false
+
+func drag(from: Vector2, to: Vector2) -> void:
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_RIGHT
+		button.pressed = pressed
+		button.position = from if pressed else to
+		root.push_input(button, true)
+		if not pressed or from == to: continue
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		motion.position = to
+		root.push_input(motion, true)
+
 func run() -> void:
 	change_scene_to_file("res://Ui/enter_family_name.tscn")
 	var s := await settle()
@@ -171,6 +266,7 @@ func run() -> void:
 	check("one of them takes its place", dialogs.get_child_count() == 1 and dialogs.get_child(0).name == "Overseers")
 	dialogs.get_child(0).free()
 
+	await kingdom()
 	ui = await open(0)
 	ui.get_node("%WorldMap").pressed.emit()
 	await settle()

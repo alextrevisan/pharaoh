@@ -57,6 +57,8 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **What you clear in red**, and the building that you look at highlighted
 - **Messages as alerts** that open with a click, instead of stopping the game
 - **How the map moves**: with or without the edge of the window and the right button, and dragging either way
+- **List of cities beside the map of the kingdom**: what they trade, how much of it was traded, profit, funds and prices. It can be sorted and filtered, and opens routes
+- **Animated trade routes**
 - **Separators** in large numbers
 - **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 

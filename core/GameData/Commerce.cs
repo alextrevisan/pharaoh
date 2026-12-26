@@ -76,6 +76,18 @@ namespace Pharaoh.Core.GameData
         /// <summary>Loads of it already traded in this year.</summary>
         public int TradedWith(TradeCity city, int resource) => ReadUInt16LittleEndian(_file[Traded].AsSpan(OnRoute(city, resource)));
 
+        /// <summary>What the city earned in this year with another, at the prices of today. It is negative if it bought more than it sold.</summary>
+        public int ProfitWith(TradeCity city) => Enumerable.Range(1, Resources - 1).Sum(resource =>
+            TradedWith(city, resource) * (city.Sells(resource) ? -PriceOf(resource).Buyer : city.Buys(resource) ? PriceOf(resource).Seller : 0));
+
+        /// <summary>How much of all that may be exported to a city in a year already was, or imported from it, from 0 to 1.</summary>
+        public double ShareTraded(TradeCity city, bool isExport)
+        {
+            var goods = Enumerable.Range(1, Resources - 1).Where(resource => isExport ? city.Buys(resource) : city.Sells(resource)).ToArray();
+            int most  = goods.Sum(resource => QuotaOf(city, resource));
+            return most == 0 ? 0 : (double)goods.Sum(resource => TradedWith(city, resource)) / most;
+        }
+
         internal void SetPrice(int resource, (int Buyer, int Seller) price)
         {
             WriteInt32LittleEndian(_file[PriceList].AsSpan(resource * 8), price.Buyer);

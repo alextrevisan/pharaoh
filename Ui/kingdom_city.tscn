@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="KingdomCity" type="PanelContainer"]
+theme = ExtResource("theme")
+theme_type_variation = &"InsetContainer"
+mouse_default_cursor_shape = 2
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Rows/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+text = "Nekhen"
+text_overrun_behavior = 3
+
+[node name="Way" type="Label" parent="Rows/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "By land"
+
+[node name="SellsTitle" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Sells"
+
+[node name="Sells" type="HFlowContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/v_separation = 0
+
+[node name="BuysTitle" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Buys"
+
+[node name="Buys" type="HFlowContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/v_separation = 0
+
+[node name="Profit" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Profit this year: 0"
+
+[node name="Open" type="Button" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Open route: 550 Debens"
