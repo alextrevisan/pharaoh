@@ -46,6 +46,7 @@ namespace Pharaoh.Core.Simulation
         {
             var granary = ClosestGranary(building, granary => storage.CanStore(granary, building.Output) && storage.RoomFor(granary, building.Output) >= Load);
             if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
+            if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf) _city.CountFoodSent(building.Type, Load);
             building.Goods -= Load;
             building.Walker = man.Id;
             man.Target      = to.Id;

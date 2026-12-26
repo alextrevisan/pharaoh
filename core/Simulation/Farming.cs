@@ -66,7 +66,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How much it grows in a day.</summary>
         internal static int GrowthOf(CityScene scene, Building farm) => GrowthOf(scene, farm, farm.Workers);
-        private static int GrowthOf(CityScene scene, Building farm, int workers) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * workers / (MostFertile * Employees));
+        internal static int GrowthOf(CityScene scene, Building farm, int workers) => Math.Max(1, FertilityOf(scene, farm) * GrowthOfFertility * workers / (MostFertile * Employees));
 
         /// <summary>How fertile the whole land of the farm is, from 1 to 99.</summary>
         public static int FertilityOf(CityScene scene, Building farm)

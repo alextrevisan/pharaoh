@@ -29,6 +29,8 @@ namespace Pharaoh.Core.GameData
         public int Funds { get; private init; }
         /// <summary>Debens that Pharaoh sends when the city first falls into debt, on normal difficulty.</summary>
         public int Help { get; private init; }
+        /// <summary>The capital sends all the food that the city needs.</summary>
+        public bool IsFedByCapital { get; private init; }
         public string Subtitle { get; private init; } = "";
         /// <summary>Side of the map, in cells.</summary>
         public int MapSize { get; private init; }
@@ -95,6 +97,7 @@ namespace Pharaoh.Core.GameData
                 Help           = Int(956),
                 Subtitle       = Encoding.Latin1.GetString(scenario, 60, SubtitleSize).Split('\0')[0].Trim(),
                 MapSize        = Int(44),
+                IsFedByCapital = Int(740) != 0,
                 Climate        = scenario[984],
                 InterestRate   = scenario[1284],
                 Picture        = Short(646),

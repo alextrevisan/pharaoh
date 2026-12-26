@@ -99,6 +99,11 @@ namespace Pharaoh.Core.Simulation
         internal Crime Crime => _crime;
         public Festivals Festivals { get; }
 
+        /// <summary>What the people eat, how many places they have and whether they come or leave.</summary>
+        public PopulationStanding Population => Simulation.Population.Of(_scene);
+        /// <summary>How many people live in the houses of each level.</summary>
+        public IReadOnlyList<int> PeopleByLevel => Simulation.Population.ByLevel(_city);
+
         public HealthStanding PublicHealth => PublicServices.Health(_city, _scene.Models, _ratings);
         /// <summary>The schools and the libraries, and the line of the section of texts about learning with the advice.</summary>
         public (IReadOnlyList<ServiceStanding> Services, int Advice) Learning => PublicServices.Learning(_city, _scene.Models, _ratings);
@@ -324,6 +329,7 @@ namespace Pharaoh.Core.Simulation
                 _army.TurnMonth();
                 _events.TurnMonth();
                 _monthsWithoutComplaint--;
+                Simulation.Population.TurnMonth(_city);
             }
 
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();

@@ -78,6 +78,11 @@ namespace Pharaoh.Core.Simulation
         private void Migrate(Building[] houses)
         {
             int before = _city[PeopleFact.Flow], flow = FlowFor(_city.Mood);
+            if (flow > 0 && Simulation.Population.IsAtWar(_city))
+            {
+                (_city[PeopleFact.Flow], _city[PeopleFact.Refused]) = (0, 0);
+                return;
+            }
             _city[PeopleFact.Flow] = flow;
             // Arrivals and departures wait for some days after one another.
             var (wait, next) = flow > 0 ? (PeopleFact.DaysToCome, PeopleFact.DaysToLeave) : (PeopleFact.DaysToLeave, PeopleFact.DaysToCome);

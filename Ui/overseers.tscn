@@ -66,6 +66,7 @@
 [ext_resource type="PackedScene" path="res://Ui/workers_report.tscn" id="workers"]
 [ext_resource type="PackedScene" path="res://Ui/political_report.tscn" id="political"]
 [ext_resource type="PackedScene" path="res://Ui/temples_report.tscn" id="temples"]
+[ext_resource type="PackedScene" path="res://Ui/population_report.tscn" id="population"]
 [ext_resource type="PackedScene" path="res://Ui/health_report.tscn" id="health"]
 [ext_resource type="PackedScene" path="res://Ui/learning_report.tscn" id="learning"]
 [ext_resource type="PackedScene" path="res://Ui/diversions_report.tscn" id="diversions"]
@@ -86,7 +87,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), null, ExtResource("health"), ExtResource("learning"), ExtResource("diversions"), ExtResource("temples"), ExtResource("treasury"), null, ExtResource("monuments")])
+Reports = Array[PackedScene]([ExtResource("workers"), ExtResource("military"), ExtResource("political"), ExtResource("ratings"), ExtResource("commerce"), ExtResource("population"), ExtResource("health"), ExtResource("learning"), ExtResource("diversions"), ExtResource("temples"), ExtResource("treasury"), null, ExtResource("monuments")])
 
 [node name="Screen" type="Control" parent="."]
 layout_mode = 1

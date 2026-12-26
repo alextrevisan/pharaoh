@@ -54,6 +54,16 @@ func run() -> void:
 	check("but not below zero", find.call("Expected").text.begins_with("0%"))
 	check("overseers with no report have no tab", window.get_node("%Tabs/Chief").disabled)
 
+	window.get_node("%Tabs/Granaries").pressed.emit()
+	await settle()
+	var people: Control = window.get_node("%Report").get_child(-1)
+	check("the history of the population comes first", window.get_node("%Title").text == "Population - History" and people.get_node("%Ends").visible)
+	check("a new city has no granaries", people.get_node("%Stock").text.begins_with("0 Granaries hold"))
+	people.get_node("%First").pressed.emit()
+	await settle()
+	check("a click on a small graph makes it large", window.get_node("%Title").text == "Population - Census" and people.get_node("%Ages").get_child_count() == 11)
+	check("the other one takes its place", people.get_node("%First/Name").text == "History")
+
 	window.get_node("%Tabs/Workers").pressed.emit()
 	await settle()
 	var workers: Control = window.get_node("%Report").get_child(-1)

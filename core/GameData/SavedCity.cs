@@ -89,7 +89,12 @@ namespace Pharaoh.Core.GameData
         private const int HighestWages = 100;
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // How many people there are of each age.
-        private const int AgesAt = 28572, Ages = 100, OldestArrival = 50;
+        public const int Ages = 100;
+        private const int AgesAt = 28572, OldestArrival = 50;
+        // The population at the end of each month. When the list is full it starts again.
+        private const int HistoryAt = 18964, NextMonthAt = 28564, MonthsRecordedAt = 28568, MonthsOfHistory = 2400;
+        // Of the lodges and of the wharves: how many worked last month, the food that they sent then and what they sent in this one.
+        private const int LodgesAt = 37188, WharvesAt = 37200;
 
         // Which saved game chunk receives each chunk of a standalone map.
         private static readonly (int Map, int Save)[] MapChunks =
@@ -817,7 +822,37 @@ namespace Pharaoh.Core.GameData
         public int Unemployment  => Get(CityData, EmployedAt + 8);
         public int WorkersNeeded => Get(CityData, EmployedAt + 16);
 
-        private int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
+        internal void RecordPopulation()
+        {
+            int month = Get(CityData, NextMonthAt);
+            Set(CityData, HistoryAt + month * 4, Population);
+            Set(CityData, NextMonthAt, (month + 1) % MonthsOfHistory);
+            Set(CityData, MonthsRecordedAt, MonthsRecorded + 1);
+        }
+
+        public int MonthsRecorded => Get(CityData, MonthsRecordedAt);
+
+        /// <summary>The population in the last months, from the oldest one. Those that have not come yet are zero, at the end.</summary>
+        public int[] PopulationOf(int months)
+        {
+            int first = MonthsRecorded > months ? Get(CityData, NextMonthAt) - months + MonthsOfHistory : 0;
+            return Enumerable.Range(first, months).Select(month => Get(CityData, HistoryAt + month % MonthsOfHistory * 4)).ToArray();
+        }
+
+        private static int FoodSentAt(int type) => type == BuildingCatalog.HuntingLodge ? LodgesAt : WharvesAt;
+
+        internal void CountFoodSent(int type, int amount) => Set(CityData, FoodSentAt(type) + 8, Get(CityData, FoodSentAt(type) + 8) + amount);
+
+        internal (int Places, int Food) SentLastMonth(int type) => (Get(CityData, FoodSentAt(type)), Get(CityData, FoodSentAt(type) + 4));
+
+        internal void TurnMonthOfFood(int type, int places)
+        {
+            Set(CityData, FoodSentAt(type), places);
+            Set(CityData, FoodSentAt(type) + 4, Get(CityData, FoodSentAt(type) + 8));
+            Set(CityData, FoodSentAt(type) + 8, 0);
+        }
+
+        public int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
 
         private void ChangeAge(int age, int change) => BinaryPrimitives.WriteUInt16LittleEndian(
             File[CityData].AsSpan(AgesAt + age * 2), (ushort)(PeopleAged(age) + change));
