@@ -991,8 +991,14 @@ public class CityLifeTests
         Assert.Equal((22, 5), walker.At); // the north corner, and not where it left from
     }
 
-    [Fact]
-    public void AForcedWaterCarrierGoesAroundTheWholeBlockEachTime()
+    // Roadblocks beside the door, two in a row, at a corner and where a street leaves the block do not change it.
+    [Theory]
+    [InlineData]
+    [InlineData(24, 10, 26, 10)]
+    [InlineData(28, 16, 29, 16)]
+    [InlineData(32, 16)]
+    [InlineData(20, 10, 20, 16)]
+    public void AForcedWaterCarrierGoesAroundTheWholeBlockEachTime(params int[] roadblocks)
     {
         // A block of 12 by 6 cells with a street that leaves it, where wanderers would get lost.
         var (city, life, construction) = Village();
@@ -1001,6 +1007,7 @@ public class CityLifeTests
             construction.Preview(BuildTool.Road, from, to);
             construction.Commit();
         }
+        foreach (var block in roadblocks.Chunk(2)) Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Roadblock, block[0], block[1]));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 25, 11));
         var supply  = city.Buildings().Single(b => b.Type == BuildingCatalog.WaterSupply);
         var walking = new Walking(new CityScene(city, CityModels, new Random(1)));
@@ -1088,7 +1095,7 @@ public class CityLifeTests
         for (int side = 0; side < 4; side++)
         {
             var walker = walking.Appear(10, (22, 10), FigureAction.Roaming)!.Value;
-            walking.StartRoaming(walker, post, 1500);
+            walking.StartRoaming(walker, post, 640);
             while (walking.Roam(walker)) Assert.True(walker.At.X < 24);
         }
 

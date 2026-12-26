@@ -107,7 +107,8 @@ public partial class CommerceReport : OverseerReport
 		dialog.Open(resource, _city.Commerce, _life);
 	}
 
-	public static Texture2D IconOf(int resource) => GD.Load<Texture2D>(resource is >= BuildingCatalog.Oil and <= BuildingCatalog.Marble
+	/// <summary>Money has no icon of its own. Gold stands for it, as in the windows of the original that pay something.</summary>
+	public static Texture2D IconOf(int resource) => resource == EventItems.Deben ? IconOf(BuildingCatalog.Gold) : GD.Load<Texture2D>(resource is >= BuildingCatalog.Oil and <= BuildingCatalog.Marble
 		? $"vfs://Expansion.sg3/{FirstOfExpansion + resource}.png" : $"vfs://Pharaoh_General.sg3/{FirstIcon + resource}.png");
 	public static string NameOf(int resource) => GameText.Get(Names, resource, string.Empty);
 	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();

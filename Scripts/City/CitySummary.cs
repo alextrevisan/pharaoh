@@ -172,7 +172,8 @@ public partial class CitySummary : PanelContainer
 	private string StockText(ScenarioEvent request)
 	{
 		int asked = EventTexts.AmountOf(request.Item, request.Amount), stock = _life.StockFor(request);
-		return $"{(request.Item != EventItems.Deben && asked == request.Amount ? stock / Commerce.Load : stock)}/{asked}";
+		if (request.Item == EventItems.Deben) return $"{stock}/{asked} {GameText.Get(6, 0, "Db")}"; // it has the icon of gold
+		return $"{(asked == request.Amount ? stock / Commerce.Load : stock)}/{asked}";
 	}
 
 	private void Answer(int index)
