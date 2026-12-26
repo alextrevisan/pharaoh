@@ -99,7 +99,8 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Nobody works in a shrine, but there must be a road in a straight line of up to 2 cells.</summary>
-        internal static bool IsReached(CityMap map, Building shrine)
+        internal static bool IsReached(CityMap map, Building shrine) => IsReached(map, (shrine.X, shrine.Y));
+        internal static bool IsReached(CityMap map, (int X, int Y) shrine)
         {
             return Enumerable.Range(1, 2).Any(far => IsRoad(0, -far) || IsRoad(far, 0) || IsRoad(0, far) || IsRoad(-far, 0));
 

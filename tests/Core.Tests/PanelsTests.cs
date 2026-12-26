@@ -62,12 +62,25 @@ public class PanelsTests
     {
         _city.Population = 1000;
         const int shrine = BuildingCatalog.FirstShrine + 2;
-        Assert.Equal(BuildResult.Done, Place(_construction, shrine, 24, 14));
+        Assert.Equal(BuildResult.NoRoad, Place(_construction, shrine, 24, 14));
         Assert.Equal(0, Gods.CoverageOf(_city, 2));
         Assert.Null(_life.ReportOn(24, 14).God);
         Assert.Equal(BuildResult.Done, Place(_construction, shrine, 22, 14));
         Assert.True(Gods.CoverageOf(_city, 2) > 0);
         Assert.Equal(2, _life.ReportOn(22, 14).God);
+    }
+
+    /// <summary>Each place that keeps money tells its own part of the treasury.</summary>
+    [Fact]
+    public void VaultsTellWhatTheyHold()
+    {
+        Of(BuildingCatalog.TaxCollector);
+        var office = _city.Buildings().Single(b => b.Type == BuildingCatalog.TaxCollector);
+        foreach (var (amount, word) in new[] { (146, 1), (1, 0) })
+        {
+            office.Money = amount;
+            Assert.Equal([new GameTextLine(106, 2), amount, new GameTextLine(8, word)], _life.ReportOn(21, 12).Vault!.Parts);
+        }
     }
 
     [Fact]

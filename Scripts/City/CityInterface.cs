@@ -340,6 +340,7 @@ public partial class CityInterface : Control
 		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));
 		panel.AvoidRow(GetViewport().GetMousePosition().Y);
 		panel.HelpAsked += () => OpenHelp(report.Help);
+		if (_city != null && report.Vault != null) panel.OfferTaxes(_city.Accounts);
 		if (_city != null && report.People.Count == 0) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
 		panel.OverseerAsked += overseer =>
 		{

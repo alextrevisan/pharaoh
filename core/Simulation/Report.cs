@@ -39,6 +39,8 @@ namespace Pharaoh.Core.Simulation
         public bool NamesStocks { get; init; }
         /// <summary>What the building has, side by side over the texts.</summary>
         public IReadOnlyList<ReportLine> Supplies { get; init; } = [];
+        /// <summary>The money of the treasury that is kept there. The tax rate is by its side, and can be changed.</summary>
+        public ReportLine? Vault { get; init; }
         /// <summary>How far the works are, one line under the other.</summary>
         public IReadOnlyList<ReportLine> Progress { get; init; } = [];
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
@@ -47,6 +49,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The first line below is apart from the others, as a name.</summary>
         public bool HasNameBelow { get; init; }
         public int BelowFrom { get; init; } = 105;
+        /// <summary>The texts are apart from each other, as those of a courthouse.</summary>
+        public bool IsSpaced { get; init; }
         /// <summary>Who knows more about it.</summary>
         public IReadOnlyList<Overseer> Overseers { get; init; } = [];
         /// <summary>The text of the button for the special orders, if the building takes any.</summary>
@@ -84,9 +88,9 @@ namespace Pharaoh.Core.Simulation
             [BuildingCatalog.Roadblock] = 155, [BuildingCatalog.HennaFarm] = 306, [BuildingCatalog.ArtisansGuild] = 312, [BuildingCatalog.PaintMaker] = 313, [BuildingCatalog.LampMaker] = 314, [BuildingCatalog.Zoo] = 308,
         };
         private const int Mansion = 103, Guild = 172, Foreman = 178;
-        private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106, Treasury = 60;
+        private const int GoldMines = 162, Potters = 126, GrainFarms = 112, TaxOffice = 106;
         private const int ProductionIs = 2, Complete = 3, LandIs = 12, Fertile = 13, StoredMaterial = 12, EmptyYard = 22, StoredReeds = 2, StoredMeat = 13,
-            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, NoOther = 12, StoredFirst = 13, StoredOther = 14, VaultsHold = 2, TaxRateOf = 1;
+            FirstStaffLine = 6, NoStaff = 5, NoMaterial = 11, NoOther = 12, StoredFirst = 13, StoredOther = 14, VaultsHold = 2;
         // The button for the special orders.
         private static readonly Dictionary<int, int> OrderLines = new() { [BuildingCatalog.StorageYard] = 2, [BuildingCatalog.Granary] = 5, [BuildingCatalog.Bazaar] = 6 };
         private static readonly int[] Rounds = [BuildingCatalog.Firehouse, BuildingCatalog.Police, BuildingCatalog.Architect];
@@ -167,6 +171,9 @@ namespace Pharaoh.Core.Simulation
         private static ReportLine Line(int section, int line) => new(new GameTextLine(section, line));
 
         /// <summary>The others have the name that is in the menu.</summary>
+        /// <summary>The texts have the word for one before that for any other number.</summary>
+        private static GameTextLine Deben(int amount) => new(Units, Math.Abs(amount) == 1 ? 0 : 1);
+
         private static bool HasOwnTitle(int type) => BuildingCatalog.IsFarm(type) || type is BuildingCatalog.ChariotMaker or BuildingCatalog.Academy or BuildingCatalog.TaxCollector
             or >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstComplex + BuildingCatalog.Gods;
 
@@ -344,7 +351,7 @@ namespace Pharaoh.Core.Simulation
             [
                 new ReportLine([.. people]),
                 house.TaxCoverage == 0 ? Line(House, untaxed) : new ReportLine(new GameTextLine(House, generated),
-                    Finance.DueFrom(scene, house) * scene.City.CurrentMonth, new GameTextLine(Units, 0), new GameTextLine(House, inTax)),
+                    Finance.DueFrom(scene, house) * scene.City.CurrentMonth, Deben(Finance.DueFrom(scene, house) * scene.City.CurrentMonth), new GameTextLine(House, inTax)),
                 Line(House, noCrime + CrimeSeenBy(house)),
             ])
             {
@@ -396,18 +403,17 @@ namespace Pharaoh.Core.Simulation
             if (Offices.Contains(type)) return report with { Text = [Line(section, staff == 0 ? 2 : 3)] };
             if (type == BuildingCatalog.TaxCollector || BuildingCatalog.IsPalace(type))
             {
-                var money = new ReportLine(new GameTextLine(section, VaultsHold), scene.City.Funds, new GameTextLine(Units, 0), "     ",
-                    new GameTextLine(Treasury, TaxRateOf), $"{scene.City.Accounts.TaxRate}%") { Resource = Building.Gold };
-                return report with { Text = type == BuildingCatalog.TaxCollector ? [money, Line(section, CollectorsLine(scene.City, staff))] : [money] };
+                var vault = new ReportLine(new GameTextLine(section, VaultsHold), building.Money, Deben(building.Money));
+                return report with { Vault = vault, Text = type == BuildingCatalog.TaxCollector ? [Line(section, CollectorsLine(scene.City, staff))] : [] };
             }
             if (type == BuildingCatalog.Courthouse)
             {
                 const int vaultHolds = 9, isOut = 7, isIn = 8, nobody = 2, full = 6;
-                var money = new ReportLine(new GameTextLine(section, vaultHolds), building.Money, new GameTextLine(Units, 0)) { Resource = Building.Gold };
+                var money = new ReportLine(new GameTextLine(section, vaultHolds), building.Money, Deben(building.Money));
                 return report with
                 {
                     Text  = staff == 0 ? [money, Line(section, nobody)] : [money, Line(section, building.Walker != 0 ? isOut : isIn), Line(section, full + RoundsLine(100) - RoundsLine(staff))],
-                    Below = [Line(section, 1)],
+                    Below = [Line(section, 1)], BelowFrom = 113, IsSpaced = true,
                 };
             }
             if (type == BuildingCatalog.Granary)

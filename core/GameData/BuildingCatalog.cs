@@ -21,8 +21,9 @@ namespace Pharaoh.Core.GameData
         public int Rows { get; init; } = Size;
 
         public bool IsMonument => MonumentPlan.OfType(Type) != null || Mausoleum.OfType(Type) != null || RoyalTomb.OfType(Type) != null || Type is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || AlexandrianMonument.OfType(Type) != null;
-        /// <summary>The player is told if there is no road. Nothing is said about a temple complex.</summary>
-        public bool NeedsRoad => !TempleComplex.Has(Type) && (Sector != Sector.None || Site == Site.Farmland);
+        /// <summary>The player is told if there is no road, which may be two cells away for a shrine. Nothing is said about a temple complex.</summary>
+        public bool NeedsRoad => !TempleComplex.Has(Type) && (Sector != Sector.None || Site == Site.Farmland || IsShrine || BuildingCatalog.IsMansion(Type));
+        public bool IsShrine => Type is >= BuildingCatalog.FirstShrine and < BuildingCatalog.FirstShrine + BuildingCatalog.Gods;
     }
 
     /// <summary>The square buildings, measured in saved games of the original. Houses are not here.</summary>

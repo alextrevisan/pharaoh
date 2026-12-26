@@ -416,7 +416,7 @@ namespace Pharaoh.Core.GameData
             _treasury.Pay(Cost);
             // The original does not allow undoing a clearing.
             _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
-            bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(HasRoadBeside);
+            bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Simulation.Gods.IsReached(_map, at));
             bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
             var built = _before.Keys.ToArray();
             _before = new();

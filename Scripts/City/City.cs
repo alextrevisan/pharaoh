@@ -105,7 +105,8 @@ public partial class City : Node2D
 				foreach (int line in _life.WarningsAboutHouses()) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
-			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));
+			if (result == BuildResult.NoRoad) _interface.Warn(_builder.Tool?.Kind is { IsShrine: true }
+				? GameText.Get(Warnings, 205, "Shrines must be within two spaces of a road to affect the city") : GameText.Get(Warnings, 9, "This building needs road access"));
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.NoWall) _interface.Warn(GameText.Get(Warnings, 39, "Must be next to a Wall to send out a patrol"));
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));

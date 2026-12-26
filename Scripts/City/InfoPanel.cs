@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 
@@ -45,6 +46,9 @@ public partial class InfoPanel : Control
 		}
 		GetNode<Control>("%SupplyRow").Visible = report.Supplies.Count > 0;
 		if (report.Supplies.Count > 0) GetNode<BoxContainer>("%Lines").Alignment = BoxContainer.AlignmentMode.Begin;
+		bool hasVault = report.Vault != null;
+		GetNode<Control>("%Vault").Visible = GetNode<Control>("%VaultSpace").Visible = hasVault;
+		if (hasVault) GetNode<Label>("%Money").Text = Words(report.Vault);
 		Fill("%Text", report.Text);
 		Fill("%Progress", report.Progress);
 		Fill("%Below", report.Below);
@@ -76,6 +80,12 @@ public partial class InfoPanel : Control
 		var below = GetNode<Control>("%Below");
 		below.CustomMinimumSize = new Vector2(below.CustomMinimumSize.X, report.BelowFrom - UnderTexts);
 		if (report.HasNameBelow) below.AddThemeConstantOverride("separation", 9);
+		if (report.Vault != null) GetNode<Control>("%Above").AddThemeConstantOverride("separation", 0);
+		if (report.IsSpaced)
+		{
+			GetNode<Control>("%Above").AddThemeConstantOverride("separation", 0);
+			GetNode<Control>("%Text").AddThemeConstantOverride("separation", -1);
+		}
 		// How much is ready comes first, a little apart.
 		if (report.Output > 0)
 		{
@@ -119,6 +129,22 @@ public partial class InfoPanel : Control
 			button.Pressed += () => OverseerAsked?.Invoke(overseer);
 			list.AddChild(button);
 		}
+	}
+
+	/// <summary>The places that keep the money tell the tax rate, and the player may change it there.</summary>
+	public void OfferTaxes(Accounts accounts)
+	{
+		ShowRate();
+		GetNode<BaseButton>("%Lower").Pressed += () => Change(-1);
+		GetNode<BaseButton>("%Raise").Pressed += () => Change(1);
+
+		void Change(int by)
+		{
+			accounts.TaxRate += by;
+			ShowRate();
+		}
+
+		void ShowRate() => GetNode<Label>("%Rate").Text = $"{GameText.Get(60, 1, "Tax rate of")}  {accounts.TaxRate}%";
 	}
 
 	/// <summary>Offers the special orders of the building. This panel waits while the player gives them.</summary>
