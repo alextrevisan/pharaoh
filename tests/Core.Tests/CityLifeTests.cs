@@ -66,6 +66,29 @@ public class CityLifeTests
     }
 
     [Fact]
+    public void TellsBeforehandWhereAClickBuilds()
+    {
+        var (_, _, construction) = Village();
+        Assert.False(construction.MayBuild(Tool(BuildingCatalog.GoldMine), 12, 8));
+        Assert.True(construction.MayBuild(Tool(BuildingCatalog.GoldMine), 5, 8));
+        int right = 0;
+        var wrong = new List<string>();
+        // The pictures of obelisks and sun temples are only in the maps that ask for them.
+        foreach (int type in Enumerable.Range(0, 256).Where(type => BuildingCatalog.Find(type) != null && !BuildingCatalog.IsGround(type) && Obelisk.OfType(type) == null && type != SunTemple.Type))
+            for (int y = 1; y < 38; y += 3)
+                for (int x = 1; x < 38; x += 3)
+                {
+                    bool may = construction.MayBuild(Tool(type), x, y);
+                    construction.Preview(Tool(type), (x, y), (x, y));
+                    if (may != construction.Previewed.Count > 0) wrong.Add($"{type}: {may}");
+                    construction.Cancel();
+                    if (may) right++;
+                }
+        Assert.True(wrong.Count == 0, string.Join("; ", wrong.Distinct()));
+        Assert.True(right > 100);
+    }
+
+    [Fact]
     public void GoldMineFeedsTheTreasury()
     {
         var (city, life, construction) = Village();

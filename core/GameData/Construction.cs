@@ -351,6 +351,28 @@ namespace Pharaoh.Core.GameData
             return cells.Select(at => crosses && (HasRoad(at) ? IsRoadOrPreview(at) && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 && !PlainEdge.Has(_map, at) : IsFree(tool, at.X, at.Y))).ToArray();
         }
 
+        /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
+        public bool MayBuild(BuildTool tool, int x, int y)
+        {
+            if (tool == _tool && _before.Count > 0) return true;
+            if (tool != BuildTool.Clear && _treasury.Funds <= CreditLimit) return false;
+            if (!FreeCells(tool, x, y).All(free => free)) return false;
+            if (tool.Kind is not { } kind) return true;
+            return WhyNot(kind) == null && Suits(kind.Site, CellsOf(tool, x, y).ToArray())
+                && (kind.Type != SunTemple.Type || WhyNoSunTemple?.Invoke() == null)
+                && (Mausoleum.OfType(kind.Type) == null || HasSandstoneForMausoleum?.Invoke() != false)
+                && (kind.Site != Site.Shore || kind.Type is BuildingCatalog.FishingWharf or BuildingCatalog.Ferry || CanReach(Shore.BerthOf(_map, x, y, kind.Size)));
+        }
+
+        /// <summary>What prevents the building anywhere in the city, or null.</summary>
+        private BuildResult? WhyNot(BuildingKind kind) =>
+            Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
+            : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
+            : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
+            : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
+            : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+            : null;
+
         // The cells come part by part.
         private static bool IsOnTerrace(int cell)
         {
@@ -652,12 +674,7 @@ namespace Pharaoh.Core.GameData
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
-            _refusal = Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
-                : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
-                : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
-                : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
-                : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
-                : BuildResult.Blocked;
+            _refusal = WhyNot(kind) ?? BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
             if (TempleComplex.IsUpgrade(kind.Type))
             {
