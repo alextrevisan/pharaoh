@@ -17,22 +17,26 @@ public sealed record KeyAction(string Id, string Group, string Name, params Key[
 public static class Shortcuts
 {
 	public const string Pause = "pause", Faster = "faster", Slower = "slower", Undo = "undo", QuickSave = "quick_save", QuickLoad = "quick_load", Save = "save", Load = "load",
-		Picture = "picture", Grid = "grid", Turn = "turn", Clone = "clone", Close = "close", LastOverlay = "last_overlay", Kingdom = "kingdom";
+		Picture = "picture", Screen = "screen", MinimapPicture = "minimap_picture", FullScreen = "full_screen", Grid = "grid", Turn = "turn", Clone = "clone", Close = "close", LastOverlay = "last_overlay", Kingdom = "kingdom";
 	// These are followed by a number.
 	public const string GoTo = "go_to:", Mark = "mark:", Overlay = "overlay:", Overseer = "overseer:", Category = "category:", Build = "build:";
 
 	private const int BuildingNames = 28, Overseers = 4; // text sections
-	private const Key Control = (Key)KeyModifierMask.MaskCtrl, Shift = (Key)KeyModifierMask.MaskShift, Pad = (Key)KeyModifierMask.MaskKpad;
+	private const Key Control = (Key)KeyModifierMask.MaskCtrl, Shift = (Key)KeyModifierMask.MaskShift, Alt = (Key)KeyModifierMask.MaskAlt, Pad = (Key)KeyModifierMask.MaskKpad;
 
 	private static readonly Dictionary<Overlay, Key> OverlayKeys = new()
 	{
 		[Pharaoh.Core.Simulation.Overlay.Crime] = Key.C, [Pharaoh.Core.Simulation.Overlay.Damage] = Key.D, [Pharaoh.Core.Simulation.Overlay.Fire] = Key.F,
 		[Pharaoh.Core.Simulation.Overlay.HiddenCliffs] = Key.H, [Pharaoh.Core.Simulation.Overlay.Problems] = Key.T, [Pharaoh.Core.Simulation.Overlay.Water] = Key.W,
-		[Pharaoh.Core.Simulation.Overlay.Taxes] = Key.X, [Pharaoh.Core.Simulation.Overlay.Malaria] = Key.Y, [Pharaoh.Core.Simulation.Overlay.Disease] = Key.Z,
+		[Pharaoh.Core.Simulation.Overlay.Taxes] = Shift | Key.X, [Pharaoh.Core.Simulation.Overlay.Malaria] = Key.Y, [Pharaoh.Core.Simulation.Overlay.Disease] = Key.Z,
 	};
 
-	// In the order of the menu. The original also has - and = for the last two, which here change the speed.
-	private static readonly Key[] OverseerKeys = [Key.Quoteleft, Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9, Key.Key0];
+	// In the order of the menu, as in Augustus. It also has - and = for the next two, which here change the speed.
+	private static readonly Key[][] OverseerKeys =
+	[
+		[Key.Key1, Key.Kp1], [Key.Key2, Key.Kp2], [Key.Key3, Key.Kp3], [Key.Key4, Key.Kp4], [Key.Key5, Key.Kp5],
+		[Key.Key6, Key.Kp6], [Key.Key7, Key.Kp7], [Key.Key8, Key.Kp8], [Key.Key9, Key.Kp9], [Key.Key0, Key.Kp0],
+	];
 	private static readonly Key[] MarkKeys = [Key.F1, Key.F2, Key.F3, Key.F4];
 
 	private static KeyAction[] _all;
@@ -42,19 +46,20 @@ public static class Shortcuts
 
 	private static IEnumerable<KeyAction> OfGame() =>
 	[
-		new(Pause, "Game", "Pause", Key.P), new(Faster, "Game", "Faster", Key.Equal, Key.Plus, Key.KpAdd, Key.Bracketright), new(Slower, "Game", "Slower", Key.Minus, Key.KpSubtract, Key.Bracketleft),
+		new(Pause, "Game", "Pause", Key.P), new(Faster, "Game", "Faster", Key.Equal, Key.Plus, Key.KpAdd, Key.Bracketright, Key.Pageup), new(Slower, "Game", "Slower", Key.Minus, Key.KpSubtract, Key.Bracketleft, Key.Pagedown),
 		new(QuickSave, "Game", "Quick save", Key.F5), new(QuickLoad, "Game", "Quick load", Key.F9), new(Save, "Game", "Save game", Control | Key.S), new(Load, "Game", "Load game", Control | Key.O),
-		new(Picture, "Game", "Picture of the whole city", Key.F12),
+		new(FullScreen, "Game", "Full screen or window", Key.F6, Alt | Key.Enter),
+		new(Screen, "Game", "Picture of the screen", Key.F12), new(Picture, "Game", "Picture of the whole city", Control | Key.F12), new(MinimapPicture, "Game", "Picture of the map of the city", Shift | Key.F12),
 	];
 
 	private static IEnumerable<KeyAction> OfMap() =>
 		MarkKeys.Select((key, i) => new KeyAction($"{GoTo}{i}", "Map", $"Go to bookmark {i + 1}", key))
-			.Concat(MarkKeys.Select((key, i) => new KeyAction($"{Mark}{i}", "Map", $"Set bookmark {i + 1}", Control | key)))
+			.Concat(MarkKeys.Select((key, i) => new KeyAction($"{Mark}{i}", "Map", $"Set bookmark {i + 1}", Control | key, Alt | key)))
 			.Append(new KeyAction(Kingdom, "Map", "Map of the kingdom")).Append(new KeyAction(Grid, "Map", "Show or hide the grid"));
 
 	private static IEnumerable<KeyAction> OfBuilding() =>
 	[
-		new(Turn, "Building", "Turn", Key.R), new(Clone, "Building", "Build another of what is under the mouse", Key.Q), new(Close, "Building", "Disable or enable the building under the mouse"),
+		new(Turn, "Building", "Turn", Key.R), new(Clone, "Building", "Build another of what is under the mouse", Key.Q), new(Close, "Building", "Disable or enable the building under the mouse", Key.X),
 		new(Undo, "Building", "Undo", Control | Key.Z),
 	];
 
@@ -64,7 +69,7 @@ public static class Shortcuts
 			.Prepend(new KeyAction(LastOverlay, "Overlays", "Last overlay, or the whole city", Key.Space));
 
 	private static IEnumerable<KeyAction> OfOverseers() => Enumerable.Range(0, City.Overseers.Monuments + 1)
-		.Select(i => new KeyAction($"{Overseer}{i}", "Overseers", GameText.Get(Overseers, i + 1, $"Overseer {i + 1}"), i < OverseerKeys.Length ? [OverseerKeys[i]] : []));
+		.Select(i => new KeyAction($"{Overseer}{i}", "Overseers", GameText.Get(Overseers, i + 1, $"Overseer {i + 1}"), i < OverseerKeys.Length ? OverseerKeys[i] : []));
 
 	private static IEnumerable<KeyAction> OfBuildings()
 	{
@@ -84,8 +89,14 @@ public static class Shortcuts
 		var chosen = SettingsManager.Instance.Keys;
 		return Doing(key) ?? ((key & Shift) != 0 ? Doing(key & ~Shift) : null);
 
-		string Doing(Key wanted) => All.FirstOrDefault(shortcut => KeysOf(shortcut, chosen).Contains(wanted))?.Id;
+		string Doing(Key wanted) => All.FirstOrDefault(shortcut => MayDo(shortcut) && KeysOf(shortcut, chosen).Contains(wanted))?.Id
+			?? (wanted == Key.X && !chosen.ContainsKey(Taxes) ? Taxes : null); // as in the original, while X does nothing else
 	}
+
+	private static readonly string Taxes = $"{Overlay}{(int)Pharaoh.Core.Simulation.Overlay.Taxes}";
+
+	/// <summary>Buildings are only disabled if the player wants to have that in the game.</summary>
+	private static bool MayDo(KeyAction shortcut) => shortcut.Id != Close || SettingsManager.Instance.ClosesBuildings;
 
 	/// <summary>The key with Control, Shift and the others that were held with it.</summary>
 	public static Key KeyOf(InputEventKey pressed) => pressed.GetKeycodeWithModifiers() & ~Pad;

@@ -456,6 +456,12 @@ public partial class City : Node2D
 			case Shortcuts.QuickSave: QuickSave(); return;
 			case Shortcuts.QuickLoad: QuickLoad(); return;
 			case Shortcuts.Picture:   TakePicture(); return;
+			case Shortcuts.Screen:    Keep(GetViewport().GetTexture()?.GetImage(), "screen"); return;
+			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
+			case Shortcuts.FullScreen:
+				var window = GetWindow();
+				window.Mode = window.Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
+				return;
 			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
 			case Shortcuts.Turn:      _builder.Turn(); return;
 			case Shortcuts.Clone:     Clone(); return;
@@ -512,6 +518,17 @@ public partial class City : Node2D
 		string path = await CityPicture.Take(this, _terrain.Bounds);
 		if (!IsInstanceValid(this) || !IsInsideTree()) return;
 		_isStill = false;
+		TellPicture(path);
+	}
+
+	private async void Keep(Image picture, string name)
+	{
+		string path = picture == null ? null : await CityPicture.Save(picture, name);
+		if (IsInstanceValid(this) && IsInsideTree()) TellPicture(path);
+	}
+
+	private void TellPicture(string path)
+	{
 		_interface.Warn(path == null ? "The picture could not be taken" : $"Picture saved in {path}");
 	}
 

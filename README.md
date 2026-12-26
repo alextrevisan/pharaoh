@@ -33,7 +33,8 @@ Always there:
 - Every key can be changed in *Hotkeys*, also for buildings and overseers that have none
 - Quick save (`F5`) and quick load (`F9`)
 - Four bookmarks: `Ctrl+F1` to `Ctrl+F4` set them, `F1` to `F4` go back to them
-- `F12` takes a picture of the whole city
+- `F12` takes a picture of the screen, `Ctrl+F12` of the whole city and `Shift+F12` of its map
+- The usual keys are those of Augustus, except `-` and `=`, which change the speed
 
 Each of these can be turned on in *Game settings*. With none of them, the game is meant to play like the original:
 
@@ -44,7 +45,7 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **Clear trees when building**
 - **New stores accept nothing** until you say what to take
 - **Grid**, over the map or only around what you build, and the **size of the area** that you drag
-- **Disable buildings** without demolishing them
+- **Disable buildings** without demolishing them, also with `X`
 - **Copy special orders** from a granary, storage yard or bazaar to others
 - **More information in the top bar**: ratings with their goals, health of the city and family savings. A click leads to the overseer
 - **More overlays**: efficiency, employment, mood, food stocks and disabled buildings

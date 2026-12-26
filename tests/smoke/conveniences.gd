@@ -79,7 +79,7 @@ func run() -> void:
 	status.Refresh()
 	await settle()
 	check("the bar tells more", status.visible and status.get_node("%Health").text.length() > 0)
-	press(KEY_5)
+	press(KEY_6)
 	await settle()
 	check("a key opens the overseer of the granaries", ui.get_node("%Dialogs").get_child_count() == 1)
 	await close_windows()

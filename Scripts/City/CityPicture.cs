@@ -40,8 +40,14 @@ public static class CityPicture
 		{
 			view.QueueFree();
 		}
-		string folder = Path.Combine(OS.GetUserDataDir(), "pictures"), path = Path.Combine(folder, $"city {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png");
-		return await Errands.Run(() =>
+		return await Save(picture, "city");
+	}
+
+	/// <summary>Writes it behind the scenes. Returns the file, or null if it could not.</summary>
+	public static Task<string> Save(Image picture, string name)
+	{
+		string folder = Path.Combine(OS.GetUserDataDir(), "pictures"), path = Path.Combine(folder, $"{name} {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png");
+		return Errands.Run(() =>
 		{
 			try
 			{
