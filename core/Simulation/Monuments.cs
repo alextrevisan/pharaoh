@@ -143,8 +143,12 @@ namespace Pharaoh.Core.Simulation
         public Building DoorOf(Building part)
         {
             if (part.Type == BuildingCatalog.MonumentEntry)
+            {
+                foreach (var door in Doors())
+                    if (door.Id == part.Site) return door;
                 foreach (var door in Doors())
                     if (EntryOf(door) == (part.X, part.Y)) return door;
+            }
             if (Causeway.Has(part.Type))
                 return Doors().Where(door => CausewayFrom(door) is var (x, y) && y == part.Y && x <= part.X).OrderByDescending(door => door.X).FirstOrDefault(part);
             for (int i = PlanOf(part).Parts.Count; i > 0 && part.Level != 0 && part.Previous != 0; i--) part = _city.Building(part.Previous);
@@ -174,14 +178,14 @@ namespace Pharaoh.Core.Simulation
         public GroundStage GroundOf(Building door) => (GroundStage)PartsOf(door).Min(part => part.Stage);
 
         /// <summary>Where people come into the site.</summary>
+        /// <summary>Its way in. That of another monument may be beside it too.</summary>
         private (int X, int Y)? EntryOf(Building door)
         {
             var plan = PlanOf(door);
             var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
-            foreach (var b in _city.Buildings())
-                if (b.Type == BuildingCatalog.MonumentEntry && b.X >= west - 1 && b.X <= west + plan.Columns && b.Y >= north - 1 && b.Y <= north + plan.Rows)
-                    return (b.X, b.Y);
-            return null;
+            var near = _city.Buildings().Where(b => b.Type == BuildingCatalog.MonumentEntry
+                && b.X >= west - 1 && b.X <= west + plan.Columns && b.Y >= north - 1 && b.Y <= north + plan.Rows).ToArray();
+            return near.Length == 0 ? null : near.OrderByDescending(b => b.Site == door.Id).Select(b => ((int X, int Y)?)(b.X, b.Y)).First();
         }
 
         /// <summary>The closest way to each monument from where the distances are measured. The finished ones have no entry, but whoever wants can get close.</summary>

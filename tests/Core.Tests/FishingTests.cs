@@ -126,6 +126,16 @@ public class FishingTests
     }
 
     [Fact]
+    public void AWharfThatCameWithTheMissionBringsFishToo()
+    {
+        BuildPort();
+        var wharf = Wharf;
+        wharf.Output = 0; // as in the file of the mission
+        Pass(120, until: () => _city.Figures().Any(f => f.Type == Carts.Man));
+        Assert.Equal(Fish, _city.Figures().Single(f => f.Type == Carts.Man).Resource);
+    }
+
+    [Fact]
     public void TheBoatStaysWhileTheFishIsStillInTheWharf()
     {
         BuildPort(); // with no granary, the man never comes back

@@ -38,20 +38,20 @@ namespace Pharaoh.Core.Simulation
 
         public void Send(Building building)
         {
-            if (building.Goods >= Load && building.Output is >= 1 and <= Building.FoodKinds && BuildingCatalog.MaterialOf(building.Type) == null && building.Walker == 0) SendDelivery(building);
+            if (building.Goods >= Load && BuildingCatalog.ResourceOf(building.Type) is >= 1 and <= Building.FoodKinds && BuildingCatalog.MaterialOf(building.Type) == null && building.Walker == 0) SendDelivery(building);
             if (building.Type == BuildingCatalog.Bazaar && building.Workers > 0) SendFrom(building);
         }
 
         private void SendDelivery(Building building)
         {
             int load    = building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf && TempleComplexes.GivesGame(_city) ? 2 * Load : Load;
-            var granary = ClosestGranary(building, granary => storage.CanReceive(granary, building.Output) && storage.RoomFor(granary, building.Output) >= load);
+            var granary = ClosestGranary(building, granary => storage.CanReceive(granary, BuildingCatalog.ResourceOf(building.Type)) && storage.RoomFor(granary, BuildingCatalog.ResourceOf(building.Type)) >= load);
             if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
             if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf) _city.CountFoodSent(building.Type, load);
             building.Goods -= Load;
             building.Walker = man.Id;
             man.Target      = to.Id;
-            man.Resource    = (byte)building.Output;
+            man.Resource    = (byte)BuildingCatalog.ResourceOf(building.Type);
             man.Amount      = load;
         }
 

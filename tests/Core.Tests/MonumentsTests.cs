@@ -187,6 +187,29 @@ public class MonumentsTests
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
     }
 
+    [Fact]
+    public void MonumentsCloseTogetherKeepTheirOwnWaysIn()
+    {
+        var plan = MonumentPlan.Numbered(18)!;
+        var (city, life, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)plan.Number);
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1290), (short)plan.Number);
+        city.Map.Monument = "mastaba";
+        foreach (int north in new[] { 13, 14 + plan.Rows }) // the way into the first one is beside the second too
+            Assert.Equal(BuildResult.Done, Place(construction, plan.Type, 22 + plan.Handle.X, north + plan.Handle.Y));
+
+        var monuments = Monuments.Of(new CityScene(city, CityModels, new Random(1)), null!, null!);
+        var doors     = city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 }).ToArray();
+        var entries   = city.Buildings().Where(b => b.Type == BuildingCatalog.MonumentEntry).ToArray();
+        Assert.Equal((2, 2), (doors.Length, entries.Length));
+        foreach (var entry in entries)
+        {
+            Assert.Equal(entry.Site, monuments.DoorOf(entry).Id);
+            Assert.Contains((entry.X, entry.Y), monuments.CellsOf(monuments.DoorOf(entry)));
+            Assert.NotEmpty(life.ReportOn(entry.X, entry.Y).Text);
+        }
+    }
+
     /// <summary>The higher steps of a bent pyramid have half the layers, and blocks and ramps of their own.</summary>
     [Fact]
     public void BentPyramidsGetFlatter()

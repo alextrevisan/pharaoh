@@ -71,9 +71,10 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
+        /// <summary>What it makes comes from its type: some missions start with wharves that do not say it.</summary>
         public bool SendLoad(Building from, int amount)
         {
-            if (Send(from, from.Output, amount) is not { } man) return false;
+            if (Send(from, BuildingCatalog.ResourceOf(from.Type), amount) is not { } man) return false;
             from.Walker = man.Id;
             return true;
         }

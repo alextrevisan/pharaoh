@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A load got to the palace.</summary>
         public event Action? Delivered;
 
-        public static bool Has(Building building) => building.Output == Building.Gold;
+        public static bool Has(Building building) => building.Type == BuildingCatalog.GoldMine;
 
         /// <summary>A day of work: each worker counts one. A full mine stops until its man is back.</summary>
         public void Work()

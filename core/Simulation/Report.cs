@@ -487,7 +487,7 @@ namespace Pharaoh.Core.Simulation
                 return report with
                 {
                     Text = [new ReportLine(new GameTextLine(section, type != BuildingCatalog.HuntingLodge ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
-                            { Resource = building.Output }, Line(section, staffLine)],
+                            { Resource = BuildingCatalog.ResourceOf(building.Type) }, Line(section, staffLine)],
                 };
             if (!BuildingCatalog.IsMine(type) && type != BuildingCatalog.ClayPit && BuildingCatalog.MaterialOf(type) == null)
                 return report with { Text = [Line(section, 1)] };
