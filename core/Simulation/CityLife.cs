@@ -754,6 +754,7 @@ namespace Pharaoh.Core.Simulation
         public bool HasSandstoneForMausoleum => _mausoleums.HasSandstone;
         /// <summary>Lines of the section of warnings about what a building that was just placed will not get.</summary>
         public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, CanMake).WarningsAbout(type);
+        public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, CanMake).WarningsAboutHouses();
 
         /// <summary>There is some of it in the storage yards.</summary>
         public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;

@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
             var homes   = city.Buildings().Where(b => b.IsHouse).ToArray();
             int shows   = homes.Length > 0 ? homes.Sum(b => b.Entertainment) / homes.Length : 0;
             int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.DivineOf(Divine.Mood, god));
-            bool isUndefended = IsArmyComing(city) && !city.OwnCompanies().Any() && city.Figures().All(f => f.Type != Navy.Warship);
+            bool isUndefended = IsUndefended(city);
             // Whoever saw the army of the Pharaoh does not talk about it.
             bool wasPunished  = city.Events.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger.HasFlag(EventTrigger.KingdomFavor | EventTrigger.Spent));
 
@@ -90,6 +90,9 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>An army has been announced and has not come yet, and not because of the Pharaoh or of something else.</summary>
+        /// <summary>An army comes, and the city has no troops of its own nor warships.</summary>
+        internal static bool IsUndefended(SavedCity city) => IsArmyComing(city) && !city.OwnCompanies().Any() && city.Figures().All(f => f.Type != Navy.Warship);
+
         private static bool IsArmyComing(SavedCity city)
         {
             int now = (city.CurrentYear - city.Scenario.StartYear) * SavedCity.MonthsPerYear + city.CurrentMonth;

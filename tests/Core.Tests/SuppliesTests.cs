@@ -140,4 +140,38 @@ public class SuppliesTests
         Assert.Equal([40], About(Forts.Archers));
         Assert.Empty(About(BuildingCatalog.Physician));
     }
+
+    [Fact]
+    public void HousesNeedReasonsToFill()
+    {
+        const int flowOfFew = 50, tooFewJobs = 90, lowFood = 91, eatMore = 92, noJobs = 123;
+        (_city[PeopleFact.Flow], _city[PeopleFact.Refused]) = (flowOfFew, 0);
+        _city[PeopleFact.Complaint] = (int)Complaint.Jobs;
+        BitConverter.TryWriteBytes(_city.File[28].AsSpan(CityPopulation), 100);
+        Assert.Equal(Immigration.WhyNot(_city, flowOfFew) == noJobs ? [noJobs] : [], _supplies.WarningsAboutHouses());
+
+        BitConverter.TryWriteBytes(_city.File[28].AsSpan(CityPopulation), 400); // a town with no food
+        BitConverter.TryWriteBytes(_city.File[28].AsSpan(Unemployed), 11);
+        Assert.Equal([eatMore, tooFewJobs, lowFood], _supplies.WarningsAboutHouses().Take(3));
+        _city.File.Mission = 0;
+        Assert.Equal([eatMore, lowFood], _supplies.WarningsAboutHouses());
+    }
+
+    private const int CityPopulation = 0xea1894 - 0xe9ce98, Unemployed = 0xea446c - 0xe9ce98;
+
+    [Fact]
+    public void TemplesDoNotStopArmies()
+    {
+        const int noTroops = 102;
+        int temple = BuildingCatalog.FirstTemple;
+        Assert.DoesNotContain(noTroops, About(temple));
+        var record = _city.File[136].AsSpan(4 + _city.Events.Add(-1)!.Value.Number * 124, 124);
+        record.Clear();
+        record[2] = (byte)EventKind.Invasion;
+        BitConverter.TryWriteBytes(record[44..], (short)24); // months from the warning to the army
+        var army = _city.Events.All.Single();
+        (army.Year, army.Month) = (_city.CurrentYear - _city.Scenario.StartYear, _city.CurrentMonth);
+        Assert.Contains(noTroops, About(temple));
+        Assert.DoesNotContain(noTroops, About(BuildingCatalog.Granary));
+    }
 }

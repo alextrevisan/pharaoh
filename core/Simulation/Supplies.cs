@@ -11,7 +11,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>No more than these fit on the screen at once.</summary>
         private const int Most = 5;
         private const int FewWorkers = 10;
-        private const int NeedsWorkers = 15, NoBazaar = 17, OpenRoute = 29, Order = 30, NoRecruiter = 40, NoWeapons = 41;
+        private const int NeedsWorkers = 15, NoBazaar = 17, OpenRoute = 29, Order = 30, NoRecruiter = 40, NoWeapons = 41, NoTroops = 102;
         private const int NoJugglers = 42, NoMusicians = 43, NoDancers = 44, BuildJugglerSchool = 206, BuildConservatory = 207, BuildDanceSchool = 208;
 
         /// <summary>What to do to have a resource: build what makes it, import it, or first open a route to whoever sells it.</summary>
@@ -70,8 +70,33 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<int> WarningsAbout(int type)
         {
             int first = FirstAbout(type);
-            return [.. new[] { first }.Where(line => line != 0).Concat(AboutSupplies(type)).Concat(AboutPerformers(type)).Take(Most)];
+            int troops = IsNoDefence(type) && Speech.IsUndefended(_city) ? NoTroops : 0;
+            return [.. new[] { first, troops }.Where(line => line != 0).Concat(AboutSupplies(type)).Concat(AboutPerformers(type)).Take(Most)];
         }
+
+        /// <summary>What whoever plans more houses should know first.</summary>
+        public IReadOnlyList<int> WarningsAboutHouses()
+        {
+            const int tooFewJobs = 90, lowFood = 91, eatMore = 92, town = 300, manyIdle = 10;
+            const int enough = 3; // the step of a city that makes nearly all that it eats
+            const int noFood = 14, littleFood = 15; // lines of the overseer of the granaries
+            var lines = new List<int>();
+            if (_city.Population >= town)
+            {
+                var people = Population.Of(scene);
+                if (!_city.Scenario.IsFedByCapital && Population.StepOf(people.Fed * 100 / _city.Population) < enough) lines.Add(eatMore);
+                if (_city.File.Mission != 0 && _city.Unemployment > manyIdle) lines.Add(tooFewJobs);
+                if (people.Stock is noFood or littleFood) lines.Add(lowFood);
+            }
+            if (Immigration.WhyNot(_city, _city[PeopleFact.Flow], onlyProblems: true) is { } why) lines.Add(why);
+            return lines;
+        }
+
+        /// <summary>The city could do without it while an army comes.</summary>
+        private static bool IsNoDefence(int type) => BuildingCatalog.GodOf(type) != null || BuildingCatalog.IsMansion(type) || BuildingCatalog.IsPalace(type)
+            || type is BuildingCatalog.Bandstand or BuildingCatalog.Booth or BuildingCatalog.SenetHouse or BuildingCatalog.Pavilion or BuildingCatalog.Conservatory or BuildingCatalog.DanceSchool
+                or BuildingCatalog.JugglerSchool or BuildingCatalog.Police or BuildingCatalog.Architect or BuildingCatalog.TaxCollector or BuildingCatalog.Roadblock or BuildingCatalog.Firehouse
+                or BuildingCatalog.Courthouse or BuildingCatalog.Zoo;
 
         /// <summary>Only one of these at a time, or zero.</summary>
         private int FirstAbout(int type) =>

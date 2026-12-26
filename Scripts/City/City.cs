@@ -101,6 +101,8 @@ public partial class City : Node2D
 		{
 			if (result is BuildResult.Done or BuildResult.NoRoad && _builder.Tool?.Kind?.Type is { } built)
 				foreach (int line in _life.WarningsAbout(built)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
+			if (result is BuildResult.Done or BuildResult.PlotsTooFar && _builder.Tool == BuildTool.House)
+				foreach (int line in _life.WarningsAboutHouses()) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
 			if (result == BuildResult.NoRoad) _interface.Warn(GameText.Get(Warnings, 9, "This building needs road access"));

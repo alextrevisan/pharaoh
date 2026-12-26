@@ -114,19 +114,30 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Tells that people started to come or to leave, or what keeps them from it.</summary>
         private void TellWhy(int flow)
         {
-            const int coming = 120, noHousing = 121, leaving = 128, slowFlow = 80, manyArrivals = 5, fewPeople = 20;
+            if (WhyNot(_city, flow) is { } line) Warned?.Invoke(line);
+        }
+
+        /// <summary>
+        /// The line of the section of warnings about those who come or leave, if there is something to say. Whoever only asks for
+        /// problems does not hear that people are coming, nor about the lack of houses.
+        /// </summary>
+        internal static int? WhyNot(SavedCity city, int flow, bool onlyProblems = false)
+        {
+            const int coming = 120, noHousing = 121, leaving = 128, enemies = 214, slowFlow = 80, manyArrivals = 5, fewPeople = 20;
             // From the wages on, the lines that say why people do not come, and then those that say why they leave.
             const int whyNotCome = 122, whyLeave = 129;
-            int reason = (Complaint)_city[PeopleFact.Complaint] switch
+            int reason = (Complaint)city[PeopleFact.Complaint] switch
             {
                 Complaint.Wages => 0, Complaint.Jobs => 1, Complaint.Food => 2, Complaint.Taxes => 3, Complaint.Slums => 4, _ => 5,
             };
-            if (_city.Population < fewPeople || _city.File.Mission is 0 or 1 && reason is not (2 or 4)) return;
-            bool hasRoom = _city[PeopleFact.Refused] == 0 && _city.Room > 0;
-            Warned?.Invoke(flow < 0 ? hasRoom ? whyLeave + reason : leaving
-                : _city.ArrivalsThisMonth >= manyArrivals ? coming
+            if (city.Population < fewPeople || city.File.Mission is 0 or 1 && reason is not (2 or 4)) return null;
+            bool hasRoom = city[PeopleFact.Refused] == 0 && city.Room > 0;
+            int line = flow < 0 ? hasRoom ? whyLeave + reason : leaving
+                : Simulation.Population.IsAtWar(city) ? enemies
+                : city.ArrivalsThisMonth >= manyArrivals ? coming
                 : !hasRoom ? noHousing
-                : flow >= slowFlow ? coming : whyNotCome + reason);
+                : flow >= slowFlow ? coming : whyNotCome + reason;
+            return onlyProblems && line is coming or noHousing or leaving ? null : line;
         }
 
         private bool IsComing(Building house) =>
