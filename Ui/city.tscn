@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dvwhrgtg35v3k" path="res://Scripts/City/CityTerrain.cs" id="terrain"]
 
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
+[ext_resource type="Script" path="res://Scripts/City/CellMarks.cs" id="marks"]
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
 [ext_resource type="Script" path="res://Scripts/City/CityFarmhands.cs" id="farmhands"]
@@ -94,6 +95,10 @@ y_sort_origin = 7
 [node name="Builder" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("builder")
+
+[node name="Reach" type="Node2D" parent="Builder"]
+unique_name_in_owner = true
+script = ExtResource("marks")
 
 [node name="Ghost" type="Node2D" parent="Builder"]
 unique_name_in_owner = true

@@ -11,7 +11,8 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Services(CityScene scene, Walking walking, Fires fires)
     {
-        private const int Reach = 2, WellReach = 2;
+        private const int Reach = 2;
+        internal const int WellReach = 2;
         public const byte Full = 96;
         public const int Priest = 27, Herbalist = 33;
         private const int FullTaxCoverage = 50;

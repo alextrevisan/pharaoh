@@ -119,6 +119,24 @@ theme_type_variation = &"WhiteLabel"
 text = "Water carriers go all the way around their block instead of wandering."
 autowrap_mode = 2
 
+[node name="BuildingTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+layout_mode = 2
+theme_type_variation = &"YellowLabel"
+text = "Building"
+
+[node name="Reach" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("font")
+text = "Show the reach of a building"
+
+[node name="ReachNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "While you choose its place: green is more pleasant, red is less, and blue is where water gets."
+autowrap_mode = 2
+
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
 offset_left = 48.0

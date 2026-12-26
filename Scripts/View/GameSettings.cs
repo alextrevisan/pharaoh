@@ -18,6 +18,7 @@ public partial class GameSettings : Control
 	[
 		("%GlobalLabor", settings => settings.GlobalLaborPool, (settings, on) => settings.GlobalLaborPool = on),
 		("%WaterCarriers", settings => settings.ForcedWaterCarriers, (settings, on) => settings.ForcedWaterCarriers = on),
+		("%Reach", settings => settings.ShowsReach, (settings, on) => settings.ShowsReach = on),
 	];
 
 	public override void _Ready()

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
@@ -56,15 +57,28 @@ namespace Pharaoh.Core.Simulation
 
         private void Spread(int x, int y, int size, DesirabilityModel model)
         {
+            foreach (var ((column, row), value) in Rings(x, y, size, model))
+                if (_map.Contains(column, row)) _values[column, row] = Math.Clamp(_values[column, row] + value, -Limit, Limit);
+        }
+
+        /// <summary>What something of this type changes, with the gardens and the plazas, which are not in the table.</summary>
+        public static DesirabilityModel ModelOf(BuildingModels models, int type) => type switch
+        {
+            BuildingCatalog.Garden => Garden,
+            BuildingCatalog.Plaza  => Plaza,
+            _                      => models[type].Desirability,
+        };
+
+        /// <summary>By how much a square changes each cell around it. Some may be out of the map.</summary>
+        public static IEnumerable<((int X, int Y) At, int Value)> Rings(int x, int y, int size, DesirabilityModel model)
+        {
             int value = model.Value;
             for (int ring = 1; ring <= Math.Min(model.Range, FarthestRing); ring++)
             {
                 for (int row = y - ring; row < y + size + ring; row++)
                 {
                     bool edge = row == y - ring || row == y + size + ring - 1;
-                    for (int column = x - ring; column < x + size + ring; column += edge ? 1 : size + 2 * ring - 1)
-                        if (_map.Contains(column, row))
-                            _values[column, row] = Math.Clamp(_values[column, row] + value, -Limit, Limit);
+                    for (int column = x - ring; column < x + size + ring; column += edge ? 1 : size + 2 * ring - 1) yield return ((column, row), value);
                 }
                 if (ring % Math.Max(1, model.Step) == 0) value += model.Change;
             }

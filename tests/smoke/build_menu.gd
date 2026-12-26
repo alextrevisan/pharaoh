@@ -114,6 +114,14 @@ func run() -> void:
 	ui.get_node("%Undo").pressed.emit()
 	check("undo takes the turned one back too", tile(grass) == ground and terrain.get_cell_alternative_tile(grass) == 0 and funds() == start)
 
+	var reach: Node2D = city.get_node("%Reach")
+	check("the reach does not show unless asked for", reach.Count == 0)
+	root.get_node("SettingsManager").ShowsReach = true
+	over.position = root.canvas_transform * terrain.map_to_local(grass + Vector2i(1, 0))
+	root.push_input(over, true)
+	check("the reach of the well shows around it", reach.Count == 24)
+	root.get_node("SettingsManager").ShowsReach = false
+
 	ui.get_node("%Categories/Health").pressed.emit()
 	ui.get_node("%Categories/Roads").pressed.emit()
 	check("another category closes the menu", not menu.visible)

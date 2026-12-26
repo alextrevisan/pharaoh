@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
@@ -15,6 +17,11 @@ public partial class CityBuilder : Node2D
 	private const float CellHeight = 30;
 	private static readonly Vector2 CostOffset = new(32, -18); // from the middle of the cell, measured in the original
 
+	[Export] public Color Pleasant { get; set; } = new(0.2f, 0.9f, 0.3f);
+	[Export] public Color Unpleasant { get; set; } = new(1, 0.25f, 0.1f);
+	[Export] public Color Water { get; set; } = new(0.15f, 0.5f, 1);
+	private const float FaintestReach = 0.12f, StrongestReach = 0.5f, ReachPerPoint = 0.03f;
+
 	private CityTerrain _terrain;
 	private Construction _construction;
 	private Node2D _ghost;
@@ -23,6 +30,8 @@ public partial class CityBuilder : Node2D
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
 	private Label _cost;
+	private CellMarks _reach;
+	private (BuildTool, Vector2I)? _marked; // what the marks are of
 
 	private BuildTool? _tool;
 	private Vector2I? _from; // where the drag started
@@ -37,6 +46,9 @@ public partial class CityBuilder : Node2D
 
 	/// <summary>A building was finished, or an attempt at one.</summary>
 	public event Action<BuildResult> Built;
+
+	/// <summary>Tells what the building would change around it.</summary>
+	public Func<BuildTool, int, int, IReadOnlyList<ReachedCell>> ReachOf { private get; set; }
 
 	/// <summary>Tool in use, or null.</summary>
 	public BuildTool? Tool
@@ -61,6 +73,7 @@ public partial class CityBuilder : Node2D
 		_free    = GetNode<Polygon2D>("%Free");
 		_cells   = GetNode<Node2D>("%Cells");
 		_cost    = GetNode<Label>("%Cost");
+		_reach   = GetNode<CellMarks>("%Reach");
 	}
 
 	public override void _ExitTree() => GameCursor.Instance.Use(GameCursor.Pointer);
@@ -176,6 +189,19 @@ public partial class CityBuilder : Node2D
 		Refresh();
 	}
 
+	private void ShowMarks()
+	{
+		(BuildTool, Vector2I)? place = _tool is { } tool && _at is { } at ? (tool, at) : null;
+		if (place == _marked) return;
+		_marked = place;
+		var settings = SettingsManager.Instance;
+		var reach    = settings.ShowsReach && place is var (kind, cell) ? ReachOf(kind, cell.X, cell.Y) : [];
+		_reach.Show(reach.Select(each => (_terrain.MapToLocal(new Vector2I(each.X, each.Y)) - Position, ColorOf(each))));
+	}
+
+	private Color ColorOf(ReachedCell cell) => cell.Kind == ReachKind.Water ? Water with { A = StrongestReach }
+		: (cell.Kind == ReachKind.Pleasant ? Pleasant : Unpleasant) with { A = Math.Min(StrongestReach, FaintestReach + ReachPerPoint * cell.Strength) };
+
 	/// <summary>Where the building does not fit, or if it has no picture, shows which of its cells are free.</summary>
 	private void ShowCells((int X, int Y)[] cells, bool[] free)
 	{
@@ -205,6 +231,7 @@ public partial class CityBuilder : Node2D
 		// Where the second ferry landing may go.
 		var others = _construction?.OtherBanks.SelectMany(at => Construction.CellsOf(_tool.Value, at.X, at.Y)).Distinct().Except(cells).ToArray() ?? [];
 		ShowCells([.. cells, .. others], [.. free, .. others.Select(_ => true)]);
+		ShowMarks();
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
 		if (_at == null) return;
 

@@ -675,6 +675,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What the mouse tells over a cell because of the overlay, or null.</summary>
         public OverlayTip? TipAt(int x, int y) => _map.Contains(x, y) ? _overlays.TipAt(x, y) : null;
 
+        /// <summary>The cells that a building would change if it were built there.</summary>
+        public IReadOnlyList<ReachedCell> ReachOf(BuildTool tool, int x, int y) => Reach.Of(_scene, tool, x, y);
+
         /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
             (from building in _city.Buildings()
