@@ -163,6 +163,24 @@ theme_type_variation = &"WhiteLabel"
 text = "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
 autowrap_mode = 2
 
+[node name="StoresTitle" type="Label" parent="Screen/Inset/Scroll/Choices"]
+layout_mode = 2
+theme_type_variation = &"YellowLabel"
+text = "Stores"
+
+[node name="ClosedStores" type="CheckBox" parent="Screen/Inset/Scroll/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("font")
+text = "New stores accept nothing"
+
+[node name="ClosedStoresNote" type="Label" parent="Screen/Inset/Scroll/Choices"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "New granaries and storage yards refuse everything until you say in their special orders what to take."
+autowrap_mode = 2
+
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
 offset_left = 48.0

@@ -1129,7 +1129,7 @@ public class CityLifeTests
         return (city, life, new Storage(new CityScene(city, CityModels, new Random(1))), yards[0], yards[1]);
     }
 
-    private static void MakeKnown(SavedCity city, int resource)
+    internal static void MakeKnown(SavedCity city, int resource)
     {
         (city.File[50][0], city.File[50][2], city.File[50][42 + resource]) = (1, (byte)CityKind.EgyptianTrading, 1);
         city.File[114][resource * 4] = 25; // what it sells in a year

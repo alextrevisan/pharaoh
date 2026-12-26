@@ -62,4 +62,23 @@ public class ConveniencesTests
         construction.Preview(BuildTool.Clear, (26, 11), (26, 11));
         Assert.Equal(models.ClearCost, construction.Cost); // once
     }
+
+    [Theory]
+    [InlineData(BuildingCatalog.Granary)]
+    [InlineData(BuildingCatalog.StorageYard)]
+    public void NewStoresMayStartClosed(int type)
+    {
+        var (city, life, construction) = CityLifeTests.Village();
+        CityLifeTests.MakeKnown(city, Building.Pottery);
+        CityLifeTests.Place(construction, type, 22, 11);
+        life.StoresStartClosed = true;
+        CityLifeTests.Place(construction, type, 27, 11);
+        CityLifeTests.Place(construction, BuildingCatalog.Bazaar, 22, 6);
+        var stores = city.Buildings().Where(b => b.Type == type).OrderBy(b => b.X).ToArray();
+        Assert.True(Accepted(stores[0]) > 0);
+        Assert.Equal(0, Accepted(stores[1]));
+        Assert.True(Accepted(city.Buildings().Single(b => b.Type == BuildingCatalog.Bazaar)) > 0); // or the houses would have nothing
+
+        int Accepted(Building building) => Enumerable.Range(1, StorageOrders.Resources - 1).Count(resource => city.OrdersOf(building)![resource] != StorageOrder.Refuse);
+    }
 }

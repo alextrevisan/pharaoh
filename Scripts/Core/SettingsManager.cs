@@ -47,6 +47,9 @@ public partial class SettingsManager : Node
     /// <summary>Trees do not get in the way of what is built. See <see cref="Pharaoh.Core.GameData.Construction.ClearsTrees"/>.</summary>
     public bool ClearsTrees { get; set; }
 
+    /// <summary>New granaries and storage yards take nothing until told to.</summary>
+    public bool StoresStartClosed { get; set; }
+
     /// <summary>The short banners at the top of the city.</summary>
     public bool ShowsWarnings { get; set; } = true;
 
@@ -108,7 +111,7 @@ public partial class SettingsManager : Node
         var data = new SettingsData
         {
             UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
-            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, ShowsWarnings = ShowsWarnings,
+            ForcedWaterCarriers = ForcedWaterCarriers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
         };
         string json = JsonSerializer.Serialize(data);
@@ -140,6 +143,7 @@ public partial class SettingsManager : Node
                 ShowsReach = data.ShowsReach;
                 ShowsRounds = data.ShowsRounds;
                 ClearsTrees = data.ClearsTrees;
+                StoresStartClosed = data.StoresStartClosed;
                 ShowsWarnings = data.ShowsWarnings;
                 OnlyAtTop = data.OnlyAtTop;
                 UsesClassicalNames = data.UsesClassicalNames;
@@ -168,6 +172,7 @@ public partial class SettingsManager : Node
         public bool ShowsReach { get; set; }
         public bool ShowsRounds { get; set; }
         public bool ClearsTrees { get; set; }
+        public bool StoresStartClosed { get; set; }
         public bool ShowsWarnings { get; set; } = true;
         public PopupKind OnlyAtTop { get; set; }
         public bool UsesClassicalNames { get; set; }

@@ -144,6 +144,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>A choice of the player, which the original does not have. See <see cref="Services.ForcesWaterCarriers"/>.</summary>
         public bool ForcesWaterCarriers { get => _services.ForcesWaterCarriers; set => _services.ForcesWaterCarriers = value; }
+        /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
+        public bool StoresStartClosed { get; set; }
 
         /// <summary>The same. See <see cref="Labor.IsShared"/>.</summary>
         public bool SharesLabor { get => _labor.IsShared; set => _labor.IsShared = value; }
@@ -1039,6 +1041,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
             _city.AddOrders(building, Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource) || CanMake(resource))
                 .Where(resource => resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
+            if (StoresStartClosed) _city.OrdersOf(building)?.RefuseAll();
         }
 
         private void FindRoads()
