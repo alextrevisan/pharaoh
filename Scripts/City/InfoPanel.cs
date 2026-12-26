@@ -101,17 +101,7 @@ public partial class InfoPanel : Control
 		}
 		var panel = GetNode<Control>("%Panel");
 		panel.CustomMinimumSize = new Vector2(panel.CustomMinimumSize.X, report.Height);
-		panel.OffsetBottom      = panel.OffsetTop + report.Height;
-	}
-
-	private const int Edge = 8, LeastRoom = 480;
-
-	/// <summary>In tall windows, the panel goes away from the cell that it tells about.</summary>
-	public void AvoidRow(float y)
-	{
-		var panel = GetNode<Control>("%Panel");
-		if (Size.Y <= LeastRoom || y > Size.Y / 2 + Edge + 4) return;
-		(panel.OffsetTop, panel.OffsetBottom) = (Size.Y - Edge - (panel.OffsetBottom - panel.OffsetTop), Size.Y - Edge);
+		(panel.OffsetTop, panel.OffsetBottom) = (-report.Height / 2f, report.Height / 2f);
 	}
 
 	/// <summary>A button for each overseer who knows more about it.</summary>

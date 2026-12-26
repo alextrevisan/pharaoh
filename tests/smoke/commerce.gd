@@ -149,6 +149,8 @@ func run() -> void:
 	var orders: Control = dialogs.get_child(1)
 	var row: Control = orders.get_node("%List/Row12")
 	var text := func(): return row.get_node("Order/Text").text
+	var middle: Rect2 = orders.get_node("Panel").get_global_rect()
+	check("they are in the middle and fit", absf(middle.get_center().y - orders.size.y / 2) < 2 and middle.end.y <= orders.size.y)
 	check("they replace the panel, with all accepted", not panel.visible and text.call() == "Accept all")
 	row.get_node("Lower").pressed.emit()
 	check("the arrows change how much", text.call() == "Fill up to 3/4 of Yard")
@@ -160,6 +162,8 @@ func run() -> void:
 	check("or nothing is accepted", text.call() == "Don't Accept")
 	orders.get_node("%Close").pressed.emit()
 	await settle()
+	middle = panel.get_node("%Panel").get_global_rect()
+	check("the panel is in the middle too", absf(middle.get_center().y - panel.size.y / 2) < 2 and middle.end.y <= panel.size.y)
 	check("the panel comes back", dialogs.get_child_count() == 1 and panel.visible)
 	check("and offers the overseers who know more", panel.get_node("%Overseers").get_child_count() >= 2)
 	panel.get_node("%Overseers").get_child(1).pressed.emit()
