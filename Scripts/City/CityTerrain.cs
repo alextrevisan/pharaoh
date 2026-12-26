@@ -13,12 +13,12 @@ public partial class CityTerrain : TileMapLayer
 	public Rect2 Bounds { get; private set; }
 
 	/// <summary>
-	/// Zoomed out, the map uses smooth filtering, and a shifted copy of it underneath covers the gaps that
-	/// shrinking opens between the cells.
+	/// Zoomed out, the map uses smooth filtering. A shifted copy of it underneath covers the gaps that
+	/// any scale but the whole ones opens between the cells.
 	/// </summary>
 	public void SetMapScale(float scale)
 	{
-		_gaps.Visible = scale < 1;
+		_gaps.Visible = scale != Mathf.Round(scale);
 		TextureFilter = _crops.TextureFilter = _tops.TextureFilter = _fronts.TextureFilter = scale < 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
 	}
 
