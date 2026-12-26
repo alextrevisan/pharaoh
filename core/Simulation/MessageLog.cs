@@ -79,7 +79,7 @@ namespace Pharaoh.Core.Simulation
         private static readonly (string Title, int Number)[] Templates =
         [
             ("eg_city_saved", 262), ("battle_won", 263), ("sandstorm", 264), ("landslide", 264), ("stormy_seas", 265), ("egyptian_city_attacked", 266),
-            ("wage_change_title_I", 267), ("wage_change_title_D", 268), ("bad_water", 269), ("goldmine_cavein", 270), ("distant_battle", 272),
+            ("wage_change_title_I", 267), ("wage_change_title_D", 268), ("bad_water", 269), ("goldmine_cavein", 270), ("earthquake", 261), ("distant_battle", 272),
             ("demand_change_title_I", 273), ("demand_change_title_D", 274), ("great_festival", 275), ("project", 276),
             ("price_change_title_I", 277), ("price_change_title_D", 278), ("famine", 330), ("eg_city_falls", 338), ("foreign_city_conquered", 339),
         ];

@@ -88,6 +88,7 @@ namespace Pharaoh.Core.Simulation
         private readonly TombRobbers _robbers;
         private readonly Army _army;
         private readonly Combat _combat;
+        private readonly Earthquakes _quakes;
         private readonly Invasions _invasions;
         private readonly Sentries _sentries;
         private readonly Fleets _fleets;
@@ -228,6 +229,9 @@ namespace Pharaoh.Core.Simulation
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, _navy, reasons);
             _fleets.Landed += _events.Disembark;
+            _quakes      = new Earthquakes(_scene, _fires) { IsOfMonument = (x, y) => MonumentAt(x, y) != null };
+            _quakes.Began  += _events.TellQuake;
+            _quakes.Opened += place => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _events.Announced += message => Announced?.Invoke(message);
             _events.AnnouncedAt += (message, place) => AnnouncedAt?.Invoke(message, place);
             Festivals    = new Festivals(city, _storage);
@@ -467,6 +471,7 @@ namespace Pharaoh.Core.Simulation
                 if (figure.InUse) _health.Meet(figure);
             }
 
+            _quakes.Advance();
             switch (_city.CurrentStep)
             {
                 case GodsStep:

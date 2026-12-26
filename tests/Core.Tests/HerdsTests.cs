@@ -81,6 +81,30 @@ public class HerdsTests
     }
 
     [Fact]
+    public void BirdsFlyFromOnePlaceToAnotherOfTheirMarsh()
+    {
+        for (int y = 20; y < 32; y++)
+            for (int x = 20; x < 32; x++) _city.Map.SetCell(x, y, _city.Map.CellAt(x, y) with { Terrain = Terrain.Marsh });
+        var birds  = Put(Hunting.Birds, (25, 25), Herd(Hunting.Birds, (25, 25), 7, isOfBeasts: false).Id);
+        var life   = Life();
+        var places = new HashSet<(int, int)>();
+        var images = new HashSet<int>();
+        for (int step = 0; step < 4000; step++)
+        {
+            life.Advance();
+            places.Add(birds.At);
+            images.Add(birds.Image);
+        }
+        Assert.True(places.Count > 5);
+        Assert.All(places, at => Assert.True(Combat.Distance(at, (25, 25)) <= 4));
+        Assert.Equal(Enumerable.Range(6555, 25), images.Order());
+
+        (birds.Action, birds.Frame) = ((FigureAction)12, 0); // shot
+        life.Advance();
+        Assert.Equal(6580, birds.Image);
+    }
+
+    [Fact]
     public void ALionAndItsPreyAreHeard()
     {
         Put(Beasts.Lion, (25, 25), Herd(Beasts.Lion, (25, 25), 1).Id);

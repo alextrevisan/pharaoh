@@ -172,7 +172,12 @@ namespace Pharaoh.Core.Simulation
                 animal.IsHidden = false;
                 Rest(animal);
             }
-            if (!Looks.TryGetValue(animal.Type, out var look)) return; // birds stand still
+            if (animal.Type == Birds)
+            {
+                Fly(animal);
+                return;
+            }
+            var look = Looks[animal.Type];
             bool isWatching = false;
             switch (animal.Action)
             {
@@ -193,6 +198,32 @@ namespace Pharaoh.Core.Simulation
             animal.Frame = (byte)((animal.Frame + 1) % poses);
             Show(animal);
         }
+
+        private const int FlightImage = 6555, FallImage = 6580, FlightFrames = 25, StepsPerFrame = 2;
+
+        /// <summary>Each figure is a whole flock, always on the wing. It goes from one place to another near its nest, and nobody scares it.</summary>
+        private void Fly(Figure birds)
+        {
+            switch (birds.Action)
+            {
+                case Dying:
+                    birds.Image = birds.Frame < FlightFrames ? FallImage + birds.Frame++ : 0;
+                    return;
+                case Chasing or Strolling:
+                    if (!walking.Walk(birds)) Start(birds, Idle, scene.Random.Next(ShortestRest, LongestRest));
+                    break;
+                default:
+                    if (--birds.Wait > 0) break;
+                    _city.ClearRoute(birds);
+                    if (herds.SendNearHerd(birds)) birds.Action = Strolling;
+                    else birds.Wait = RestAfterLosingWay;
+                    break;
+            }
+            birds.Frame = (byte)((birds.Frame + 1) % (FlightFrames * StepsPerFrame));
+            ShowFlight(birds);
+        }
+
+        private static void ShowFlight(Figure birds) => birds.Image = FlightImage + birds.Frame % (FlightFrames * StepsPerFrame) / StepsPerFrame;
 
         /// <summary>Waits, and then does what comes next. True once in each turn of its images.</summary>
         private bool Wait(Figure animal, Func<FigureAction?> next)
@@ -264,7 +295,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The files of the missions were made with other image numbers, so those in them are of no use.</summary>
         public void ShowAnimals()
         {
-            foreach (var animal in _city.Figures().Where(f => Looks.ContainsKey(f.Type) && f.Action is not (Dying or Reborn))) Show(animal);
+            foreach (var animal in _city.Figures().Where(f => IsAnimal(f.Type) && f.Action is not (Dying or Reborn)))
+                if (animal.Type == Birds) ShowFlight(animal);
+                else Show(animal);
         }
 
         private static void Show(Figure animal)

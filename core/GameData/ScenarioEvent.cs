@@ -100,6 +100,18 @@ namespace Pharaoh.Core.GameData
         /// <summary>How the news of what comes after each outcome tell the reason: because, by the way, although, or 6 to follow the table.</summary>
         internal int ReasonFor(int outcome) => Record[ReasonsAt + outcome];
 
+        // Of an earthquake: how long it has lasted, the steps from one crack to the next, and the end of each of the four.
+        private const int QuakeStepsAt = 58, QuakePaceAt = 60, QuakeWaitAt = 62, CracksAt = 64;
+        internal int QuakeSteps { get => Get(QuakeStepsAt); set => Set(QuakeStepsAt, value); }
+        internal int QuakePace  => Get(QuakePaceAt);
+        internal int QuakeWait  { get => Get(QuakeWaitAt);  set => Set(QuakeWaitAt, value); }
+        internal (int X, int Y) CrackAt(int crack) => (Get(CracksAt + crack * 4), Get(CracksAt + crack * 4 + 2));
+        internal void SetCrack(int crack, (int X, int Y) end)
+        {
+            Set(CracksAt + crack * 4, end.X);
+            Set(CracksAt + crack * 4 + 2, end.Y);
+        }
+
         /// <summary>Copies everything from another event.</summary>
         internal void CopyFrom(ScenarioEvent other)
         {

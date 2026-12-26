@@ -109,7 +109,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Happen(ScenarioEvent each)
         {
-            // Armies come on their own.
+            // Armies and earthquakes come on their own.
             if (each.Kind is EventKind.None or EventKind.Invasion or EventKind.Earthquake) return;
 
             bool isOver = true;
@@ -669,6 +669,7 @@ namespace Pharaoh.Core.Simulation
             EventKind.WagesRise        => new Phrase("wage_change", "_I", 41, 25),
             EventKind.WagesFall        => new Phrase("wage_change", "_D", 42, 26),
             EventKind.BadWater         => new Phrase("bad_water", "", 46, 31),
+            EventKind.Earthquake       => new Phrase("earthquake", "", 43, 27),
             EventKind.MineCollapse     => new Phrase("goldmine_cavein", "", 47, 32),
             EventKind.FailedFlood      => new Phrase("flood_fails", "", 48, 33),
             EventKind.PerfectFlood     => new Phrase("perfect_flood", "", 49, 34),
@@ -696,6 +697,7 @@ namespace Pharaoh.Core.Simulation
             return new Phrase(RequestNames[(int)RequestOrder[order]], SideOf(each), FirstRequestCause + order * 3, FirstRequestEffect + order);
         }
 
+        public void TellQuake(ScenarioEvent quake, (int X, int Y) place) => Tell(quake, "initial_announcement", GiftAnswer.None, place: place);
         private void Tell(ScenarioEvent each, string text = "initial_announcement") => Tell(each, text, GiftAnswer.None);
         private void TellGift(ScenarioEvent gift, string text, GiftAnswer answers) => Tell(gift, text, answers);
 

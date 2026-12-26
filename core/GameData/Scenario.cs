@@ -70,6 +70,8 @@ namespace Pharaoh.Core.GameData
         public IReadOnlyList<(int X, int Y)> FishingPlaces { get; private init; } = [];
 
         /// <summary>Where the herds of beasts and of game live. The climate tells what they are.</summary>
+        /// <summary>Where earthquakes begin.</summary>
+        public (int X, int Y)? Epicenter { get; private init; }
         public IReadOnlyList<(int X, int Y)> PredatorPlaces { get; private init; } = [];
         public IReadOnlyList<(int X, int Y)> PreyPlaces { get; private init; } = [];
         /// <summary>Each climate has two kinds of beasts: 0 hippopotamuses, crocodiles or hyenas, 1 asps, lions or scorpions.</summary>
@@ -118,6 +120,7 @@ namespace Pharaoh.Core.GameData
                 FishingPlaces  = Enumerable.Range(0, MostFishingPlaces).Select(i => (X: Short(FishingPlacesAt + 2 * i), Y: Short(FishingPlacesAt + 2 * (MostFishingPlaces + i)))).Where(place => place.X > 0).ToArray(),
                 PredatorPlaces = Enumerable.Range(0, HerdPlaces).Select(i => (X: Short(652 + i * 2), Y: Short(660 + i * 2))).Where(place => place.X > 0).ToArray(),
                 PreyPlaces     = Enumerable.Range(0, HerdPlaces).Select(i => (X: Int(1000 + i * 4), Y: Int(1016 + i * 4))).Where(place => place.X > 0).ToArray(),
+                Epicenter      = Short(904) >= 0 && Short(906) >= 0 ? (Short(904), Short(906)) : null,
                 PredatorKind   = Short(700),
                 Culture        = Goal(844, scenario[868] != 0),
                 Prosperity     = Goal(848, scenario[869] != 0),

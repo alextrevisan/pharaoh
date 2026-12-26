@@ -76,7 +76,7 @@ namespace Pharaoh.Core.GameData
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstRoad, LastRoad - FirstRoad + 1).SelectMany(index => new[] { index, index + ToFloodplainRoad, index + ToPavedRoad })
                 .Select(index => new GameImage("Pharaoh_Terrain", index))
-                .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images)
+                .Concat(Ground.Images).Concat(HouseImages.All).Concat(Ruins.Images).Concat(Rifts.Images)
                 .Concat(BuildingCatalog.All.Select(kind => kind.Image))
                 .Concat(Floodplain.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
                 .Concat(Venues.Images).Concat(Ditches.Images).Concat(Lifts.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Concat(TempleComplex.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
