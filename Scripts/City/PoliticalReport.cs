@@ -50,8 +50,8 @@ public partial class PoliticalReport : OverseerReport
 
 		var family = _city.Family;
 		GetNode<Label>("%Rank").Text    = GameText.Get(Ranks, family.Rank, string.Empty);
-		GetNode<Label>("%Savings").Text = $"{Text(1)} {family.Savings} {GameText.Get(6, 0, "Db")}";
-		GetNode<Label>("%Stolen").Text  = $"{family.StolenThisYear} {Text(79)}";
+		GetNode<Label>("%Savings").Text = $"{Text(1)} {Numbers.Of(family.Savings)} {GameText.Get(6, 0, "Db")}";
+		GetNode<Label>("%Stolen").Text  = $"{Numbers.Of(family.StolenThisYear)} {Text(79)}";
 		GetNode<CanvasItem>("%Stolen").Visible = family.StolenThisYear > 0;
 		GetNode<Button>("%Salary").Text     = $"{Text(FirstSalary + family.SalaryRank)} {family.Salary} {Text(3)}";
 		GetNode<Button>("%Salary").Visible  = family.HasMansion;

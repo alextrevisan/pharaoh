@@ -28,6 +28,9 @@ It is still in development. Missions of the campaign are being tested one by one
 Always there:
 
 - Any resolution, with the map and the interface at their original size
+- Window, full screen or exclusive full screen, and the window opens as you left it
+- The city of a mission loads while you read its briefing
+- The game asks before replacing a saved game
 - Zoom with the mouse wheel or the `+` and `-` keys, only on the map
 - `R` rotates what can be rotated before it is built, and `Q` builds another of what is under the mouse
 - Every key can be changed in *Hotkeys*, also for buildings and overseers that have none
@@ -51,6 +54,10 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **More overlays**: efficiency, employment, mood, food stocks and disabled buildings
 - **More details from the overseers**: the houses of each level, and how far prosperity can go with them
 - **The last 5 autosaves** instead of one
+- **What you clear in red**, and the building that you look at highlighted
+- **Messages as alerts** that open with a click, instead of stopping the game
+- **How the map moves**: with or without the edge of the window and the right button, and dragging either way
+- **Separators** in large numbers
 - **City summary** in the control panel: employment, threats, gods, requests and ratings
 
 And in the display options, smoother gradients and the look of an old CRT monitor.

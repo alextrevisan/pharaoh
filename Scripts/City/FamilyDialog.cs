@@ -36,7 +36,7 @@ public abstract partial class FamilyDialog : Control
 	protected void Write(string path, string text) => GetNode<Label>(path).Text = text;
 	protected static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 	protected static string Tip(int line) => GameText.Get(68, line, string.Empty);
-	protected static string Deben(int amount) => $"{amount} {GameText.Get(6, 0, "Db")}";
+	protected static string Deben(int amount) => $"{Numbers.Of(amount)} {GameText.Get(6, 0, "Db")}";
 
 	public override void _Input(InputEvent @event)
 	{

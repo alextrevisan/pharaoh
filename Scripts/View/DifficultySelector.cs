@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using pharaoh.Scripts.Core;
 
@@ -6,6 +7,9 @@ namespace pharaoh.Scripts.View;
 /// <summary>Arrows that change the difficulty level, which applies to the whole game.</summary>
 public partial class DifficultySelector : Control
 {
+	/// <summary>The player chose another level.</summary>
+	public event Action Changed;
+
 	public override void _Ready()
 	{
 		GetNode<BaseButton>("%Up").Pressed   += () => Change(1);
@@ -18,6 +22,7 @@ public partial class DifficultySelector : Control
 		SettingsManager.Instance.Difficulty += step;
 		SettingsManager.Instance.SaveSettings();
 		ShowLevel();
+		Changed?.Invoke();
 	}
 
 	private void ShowLevel() =>

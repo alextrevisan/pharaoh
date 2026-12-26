@@ -45,7 +45,7 @@ public partial class FestivalDialog : Control
 		{
 			var button = GetNode<Button>($"%{size}");
 			string beer = size == FestivalSize.Grand ? $"    {_festivals.Beer}  {GameText.Get(23, 15, "Beer")}" : string.Empty;
-			button.Text     = $"{NameOf(size)}  {_festivals.CostOf(size)} {GameText.Get(8, 1, "Deben")}{beer}";
+			button.Text     = $"{NameOf(size)}  {Numbers.Of(_festivals.CostOf(size))} {GameText.Get(8, 1, "Deben")}{beer}";
 			button.Disabled = size == FestivalSize.Grand && !_festivals.HasBeer;
 			button.Pressed += () =>
 			{

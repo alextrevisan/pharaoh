@@ -49,9 +49,21 @@ public partial class SaveGameDialog : Control
 	private void Save()
 	{
 		if (_proceed.Disabled) return;
+		string path = SaveManager.SavePath(FamilyHome.FamilyName, _name.Text.Trim());
+		if (!File.Exists(path))
+		{
+			Write(path);
+			return;
+		}
+		_name.ReleaseFocus(); // or Enter would ask again
+		ConfirmDialog.Ask(this, "Replace saved game", "There is a game with this name. Replace it?", () => Write(path));
+	}
+
+	private void Write(string path)
+	{
 		try
 		{
-			City.City.Game.Save(SaveManager.SavePath(FamilyHome.FamilyName, _name.Text.Trim()));
+			City.City.Game.Save(path);
 			QueueFree();
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)

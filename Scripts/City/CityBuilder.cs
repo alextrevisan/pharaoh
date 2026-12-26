@@ -41,6 +41,7 @@ public partial class CityBuilder : Node2D
 	private (BuildTool? Tool, Vector2I? At, Vector2I? Inspected, bool Fits, Overlay, bool ShowsReach, bool ShowsRounds, bool IsForced)? _marked; // what the marks are of
 	private Vector2I? _inspected;
 	private bool _fits;
+	private CellTint _doomed;
 
 	private BuildTool? _tool;
 	private Vector2I? _from; // where the drag started
@@ -126,8 +127,10 @@ public partial class CityBuilder : Node2D
 
 	public override void _ExitTree() => GameCursor.Instance.Use(GameCursor.Pointer);
 
-	public void Start(CityTerrain terrain, Construction construction)
+	/// <param name="doomed">Paints what is about to be cleared.</param>
+	public void Start(CityTerrain terrain, Construction construction, CellTint doomed)
 	{
+		_doomed       = doomed;
 		_terrain      = terrain;
 		_construction = construction;
 	}
@@ -230,6 +233,15 @@ public partial class CityBuilder : Node2D
 		Refresh();
 	}
 
+	/// <summary>If the player wants to, what is being cleared stays on the map, in red. It must run before the map is drawn again.</summary>
+	public void ShowDoomed()
+	{
+		if (_construction == null) return;
+		bool isMarked = IsDragging && _tool == BuildTool.Clear && SettingsManager.Instance.MarksCleared;
+		_terrain.Hold(isMarked ? _construction.Previewed : []);
+		_doomed.Show(_terrain, isMarked ? _construction.Doomed : []);
+	}
+
 	private void ShowMarks()
 	{
 		(BuildTool, Vector2I)? place = _tool is { } tool && _at is { } at ? (tool, at) : null;
@@ -269,6 +281,7 @@ public partial class CityBuilder : Node2D
 
 	private void Refresh()
 	{
+		ShowDoomed();
 		if (_at is { } mouse) Position = _terrain.MapToLocal(mouse);
 		var ghost  = _tool is { } tool && _at is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
 		bool shown = ghost.Length > 0;
@@ -289,7 +302,7 @@ public partial class CityBuilder : Node2D
 		if (_at == null) return;
 
 		if (isDrawn && (!ghost.SequenceEqual(_drawn) || _isMirrored != _tool.Value.IsMirrored)) Draw(ghost, _tool.Value.IsMirrored);
-		_cost.Text     = _construction?.Cost.ToString();
+		_cost.Text     = _construction == null ? string.Empty : Numbers.Of(_construction.Cost);
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;
 		if (!_size.Visible) return;
 		var sides = (_at.Value - _from.Value).Abs() + Vector2I.One;

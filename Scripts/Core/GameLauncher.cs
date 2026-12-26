@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
@@ -13,7 +14,7 @@ public record LoadSave(string Path)       : StartRequest;
 public record StartMission(int MissionId, int Savings = 0) : StartRequest;
 public record StartMap(string Path)       : StartRequest;
 
-/// <summary>Single point through which the menus start a game. The city loads behind the scenes, under a screen that says so.</summary>
+/// <summary>Single point through which the menus start a game. The city loads behind the scenes, under a screen that says so, or before that if the menus know which one it will be.</summary>
 public static class GameLauncher
 {
 	private const string CityScene = "res://Ui/city.tscn";
@@ -35,37 +36,69 @@ public static class GameLauncher
 		_heirlooms.Take(city, leavesMonuments: Keeps(city.File.Mission, Left) == '1');
 	}
 
+	/// <summary>A city that loads, or has loaded, for a request.</summary>
+	private sealed record Loading(StartRequest Request, int Difficulty, Task<(SavedCity City, TerrainTiles Tiles)> Work);
+
+	private static Loading _prepared;
+	private static bool _isSceneAsked;
+
+	/// <summary>Loads what the player is about to start while they do something else, so that <see cref="Start"/> does not have to.</summary>
+	public static void Prepare(StartRequest request)
+	{
+		if (_isLoading || _prepared?.Request == request && _prepared.Difficulty == SettingsManager.Instance.Difficulty) return;
+		_prepared = Begin(request, _prepared?.Request == request ? _prepared : null);
+	}
+
+	/// <summary>What was asked for has loaded, and starts at once.</summary>
+	public static bool IsReady => _prepared is { Work.IsCompletedSuccessfully: true } && !IsSceneLoading;
+
+	/// <summary>The player went elsewhere.</summary>
+	public static void Forget() => _prepared = null;
+
+	/// <param name="other">The same at another level of difficulty, which has the same pictures.</param>
+	private static Loading Begin(StartRequest request, Loading other = null)
+	{
+		if (other == null) CleanExit.Release();
+		if (!_isSceneAsked) ResourceLoader.LoadThreadedRequest(CityScene);
+		_isSceneAsked = true;
+		var reader = ReaderOf(request);
+		return new Loading(request, SettingsManager.Instance.Difficulty, Errands.Run(() =>
+		{
+			var tiles = other?.Work.Result.Tiles;
+			EventTexts.Prepare();
+			if (reader() is not { } city) return default;
+			city.Map.LaySand();
+			return (city, tiles ?? CityTerrain.TilesOf(city.Map, city.MonumentsInView));
+		}));
+	}
+
+	private static bool IsSceneLoading => ResourceLoader.LoadThreadedGetStatus(CityScene) == ResourceLoader.ThreadLoadStatus.InProgress;
+
 	public static async void Start(Node from, StartRequest request)
 	{
 		if (_isLoading) return;
 		_isLoading = true;
-		var tree   = from.GetTree();
-		var screen = LoadingScreen.Open(from, request is LoadSave);
+		var tree    = from.GetTree();
+		var loading = _prepared?.Request == request && _prepared.Difficulty == SettingsManager.Instance.Difficulty ? _prepared : null;
+		_prepared = null;
+		LoadingScreen screen = null;
 		try
 		{
-			var reader = ReaderOf(request);
-			var read = () =>
+			if (loading is not { Work.IsCompletedSuccessfully: true } || IsSceneLoading)
 			{
-				var city = reader();
-				city?.Map.LaySand();
-				return city;
-			};
-			// The screen has to be drawn before anything else.
-			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			CleanExit.Release();
-			ResourceLoader.LoadThreadedRequest(CityScene);
-			var (game, tiles) = await Errands.Run(() =>
-			{
-				EventTexts.Prepare();
-				return read() is { } city ? (city, CityTerrain.TilesOf(city.Map, city.MonumentsInView)) : default;
-			});
-			while (ResourceLoader.LoadThreadedGetStatus(CityScene) == ResourceLoader.ThreadLoadStatus.InProgress)
-				await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+				screen = LoadingScreen.Open(from, request is LoadSave);
+				// The screen has to be drawn before anything else.
+				for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			}
+			loading ??= Begin(request);
+			var (game, tiles) = await loading.Work;
+			while (IsSceneLoading) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			var scene = (PackedScene)ResourceLoader.LoadThreadedGet(CityScene);
+			_isSceneAsked = false;
 
 			if (game == null)
 			{
-				screen.Close();
+				screen?.Close();
 				ConfirmDialog.ShowNotice(from, "Map not available", request is LoadSave ? "This saved game could not be read." : "The map of this mission could not be read.");
 				return;
 			}
@@ -74,7 +107,7 @@ public static class GameLauncher
 			tree.ChangeSceneToPacked(scene);
 			// The new scene comes at the end of the frame, and shows up in the next one.
 			for (int i = 0; i < 2; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			screen.Close();
+			screen?.Close();
 		}
 		catch (Exception e)
 		{

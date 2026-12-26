@@ -106,7 +106,7 @@ public partial class CityStatus : Control
 		var family = _city.Family;
 		var (color, gift) = family.CanSend(GiftSize.Lavish) ? (Good, "Enough for a lavish gift") : family.CanSend(GiftSize.Generous) ? (Usual, "Enough for a generous gift")
 			: family.CanSend(GiftSize.Modest) ? (Low, "Enough for a modest gift") : (Bad, "Not enough for a gift");
-		Fill("%Savings", "Savings", $"{family.Savings}", color, 0, $"\n{gift}");
+		Fill("%Savings", "Savings", Numbers.Of(family.Savings), color, 0, $"\n{gift}");
 
 		void Rate(string path, int line, string fallback, int value, int? goal)
 		{

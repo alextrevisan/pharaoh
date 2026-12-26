@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/CellTint.cs" id="tint"]
+
+[sub_resource type="CanvasItemMaterial" id="light"]
+blend_mode = 1
+
+[node name="Tints" type="Node2D"]
+
+[node name="Doomed" type="Node2D" parent="."]
+modulate = Color(1, 0.12, 0.08, 0.65)
+script = ExtResource("tint")
+
+[node name="Selected" type="Node2D" parent="."]
+modulate = Color(1, 1, 1, 0.7)
+material = SubResource("light")
+script = ExtResource("tint")

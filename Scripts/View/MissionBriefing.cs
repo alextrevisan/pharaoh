@@ -20,6 +20,9 @@ public partial class MissionBriefing : Control
 	/// <summary>What the family has from the mission before.</summary>
 	public static int Savings { get; set; }
 
+	/// <summary>The city of the mission has loaded.</summary>
+	public bool IsReady => GameLauncher.IsReady;
+
 	private SavedCity _city; // only when it is reviewed from there
 
 	/// <summary>Shows the goals again, over the city.</summary>
@@ -60,12 +63,18 @@ public partial class MissionBriefing : Control
 		var intro = CreateTween();
 		intro.TweenProperty(screen, "visible", true, 0).SetDelay(IntroSeconds);
 
-		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, new StartMission(MissionId, Savings));
+		// The city loads while the player reads.
+		var request = new StartMission(MissionId, Savings);
+		GetNode<BaseButton>("%Continue").Pressed += () => GameLauncher.Start(this, request);
+		GetNode<DifficultySelector>("%Difficulty").Changed += () => GameLauncher.Prepare(request);
+		Callable.From(() => GameLauncher.Prepare(request)).CallDeferred();
 	}
 
 	public override void _ExitTree()
 	{
-		if (_city == null) SoundManager.Instance.StopSpeech();
+		if (_city != null) return;
+		SoundManager.Instance.StopSpeech();
+		GameLauncher.Forget();
 	}
 
 	public override void _Input(InputEvent @event)

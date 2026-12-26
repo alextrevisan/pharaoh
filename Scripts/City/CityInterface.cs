@@ -19,7 +19,8 @@ public partial class CityInterface : Control
 
 	private const int BarHeight = 30;
 
-	private const float WarningSeconds = 8;
+	private const float WarningSeconds = 8, AlertSeconds = 20;
+	private const int MostAlerts = 5;
 	private const float MenuGap = 3;
 	private const float PausedHeight = 70;
 
@@ -153,7 +154,7 @@ public partial class CityInterface : Control
 	public void ShowStatus(int funds, int population, int month, int year)
 	{
 		ShowFunds(funds);
-		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{population}";
+		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{Numbers.Of(population)}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
 		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : "  ");
 		_status.Refresh();
@@ -185,7 +186,7 @@ public partial class CityInterface : Control
 	public void ShowFunds(int funds)
 	{
 		var label = GetNode<Label>("%Funds");
-		label.Text               = $"{GameText.Get(6, 0, "Db")}{Gap}{funds}";
+		label.Text               = $"{GameText.Get(6, 0, "Db")}{Gap}{Numbers.Of(funds)}";
 		label.ThemeTypeVariation = funds < 0 ? "YellowLabel" : string.Empty;
 		_status.ShowDebt();
 	}
@@ -199,13 +200,43 @@ public partial class CityInterface : Control
 		if (SettingsManager.Instance.ShowsWarnings) ShowWarning(text);
 	}
 
-	private Plaque ShowWarning(string text)
+	private Plaque ShowWarning(string text, float seconds = WarningSeconds)
 	{
 		var warning = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
 		GetNode<Control>("%Warnings").AddChild(warning);
 		warning.Text = text;
-		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(WarningSeconds);
+		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(seconds);
 		return warning;
+	}
+
+	private readonly List<Plaque> _alerts = [];
+
+	/// <summary>Opens a message when nothing else is open or, if the player prefers, only says its title until they click on it.</summary>
+	private void Offer(StoredMessage? message, Action open)
+	{
+		if (!SettingsManager.Instance.AlertsOnly || message is not { } kept || MessageWindow.TitleOf(kept, _city) is not { Length: > 0 } title)
+		{
+			_news.Enqueue(open);
+			return;
+		}
+		_alerts.RemoveAll(each => !IsInstanceValid(each) || each.IsQueuedForDeletion());
+		if (_alerts.Count == MostAlerts)
+		{
+			_alerts[0].QueueFree(); // it is still in the list of messages
+			_alerts.RemoveAt(0);
+		}
+		var alert = ShowWarning(title.Trim(), AlertSeconds);
+		_alerts.Add(alert);
+		alert.MouseFilter             = MouseFilterEnum.Stop;
+		alert.MouseDefaultCursorShape = CursorShape.PointingHand;
+		alert.GuiInput += @event =>
+		{
+			if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: true } click) return;
+			alert.AcceptEvent();
+			if (alert.IsQueuedForDeletion()) return;
+			alert.QueueFree();
+			if (click.ButtonIndex == MouseButton.Left) _news.Enqueue(open);
+		};
 	}
 
 	/// <summary>Makes time faster, or slower if there are fewer steps than none.</summary>
@@ -506,9 +537,10 @@ public partial class CityInterface : Control
 		string date = DateOf(city), place = GameText.Get(28, type, string.Empty);
 		if (disaster is Disaster.Fire or Disaster.Collapse)
 		{
-			if (!HasDialog) Open(); // one at a time, and the others are in the list
+			if (SettingsManager.Instance.AlertsOnly) Offer(kept, Open);
+			else if (!HasDialog) Open(); // one at a time, and the others are in the list
 		}
-		else _news.Enqueue(Open);
+		else Offer(kept, Open);
 
 		void Open()
 		{
@@ -525,7 +557,7 @@ public partial class CityInterface : Control
 		string date = DateOf(_city);
 		var kept = Keep(_city.Messages.Add(news, EventTexts.Phrases));
 		if (news.Answers == GiftAnswer.None && IsOnlyAtTop(Banner.For(news))) return;
-		_news.Enqueue(() =>
+		Offer(news.Answers == GiftAnswer.None ? kept : null, () =>
 		{
 			MarkRead(kept);
 			AddLinks(MessageWindow.OpenNews(_dialogs, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer)), kept);
@@ -541,7 +573,7 @@ public partial class CityInterface : Control
 		string date = DateOf(_city);
 		var kept = Keep(_city.Messages.Add(message, place: at));
 		if (IsOnlyAtTop(Banner.For(message))) return;
-		_news.Enqueue(() =>
+		Offer(kept, () =>
 		{
 			MarkRead(kept);
 			var window = MessageWindow.Open(_dialogs, message);

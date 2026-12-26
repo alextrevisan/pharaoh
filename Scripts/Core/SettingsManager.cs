@@ -82,6 +82,27 @@ public partial class SettingsManager : Node
     /// <summary>The last few automatic saves are kept, instead of only one.</summary>
     public bool KeepsAutosaves { get; set; }
 
+    /// <summary>What happens is told at the top of the city, and only opens with a click.</summary>
+    public bool AlertsOnly { get; set; }
+
+    /// <summary>See <see cref="Numbers"/>.</summary>
+    public bool SeparatesThousands { get; set; }
+
+    /// <summary>What is about to be cleared stays on the map in red, instead of going away before the button is released.</summary>
+    public bool MarksCleared { get; set; }
+
+    /// <summary>The building whose panel is open is brighter.</summary>
+    public bool LightsSelected { get; set; }
+
+    /// <summary>The mouse at the edge of the window does not scroll the map.</summary>
+    public bool StaysAtEdge { get; set; }
+
+    /// <summary>Dragging moves the view with the mouse, instead of the ground.</summary>
+    public bool DragsBackwards { get; set; }
+
+    /// <summary>Only the middle button drags the map.</summary>
+    public bool KeepsRightButton { get; set; }
+
     /// <summary>The keys that the player chose, by what they do. Those with no key are empty, and the others have the usual one.</summary>
     public IReadOnlyDictionary<string, string> Keys { get; set; } = new Dictionary<string, string>();
 
@@ -99,6 +120,9 @@ public partial class SettingsManager : Node
 
     /// <summary>See <see cref="CityLife.GodsMayBuild"/>.</summary>
     public bool GodsMayBuild { get; set; }
+
+    /// <summary>See <see cref="GameWindow"/>.</summary>
+    public WindowState Window { get; set; } = new();
 
     private MouseHelp _mouseHelp = MouseHelp.Full;
 
@@ -139,9 +163,17 @@ public partial class SettingsManager : Node
         // The interface does not shrink with the window; this is the size of the original screens.
         GetWindow().MinSize = new Vector2I(640, 480);
         GameIcon.Show();
+        AddChild(new GameWindow());
     }
 
     public void SaveSettings()
+    {
+        WriteFile();
+        EmitSignal(SignalName.SettingsChanged);
+    }
+
+    /// <summary>Only keeps them, when nothing that the others care about has changed.</summary>
+    public void WriteFile()
     {
         var data = new SettingsData
         {
@@ -149,12 +181,13 @@ public partial class SettingsManager : Node
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
-            CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves, Keys = new Dictionary<string, string>(Keys),
+            CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
+            AlertsOnly = AlertsOnly, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
+            Window = Window, Keys = new Dictionary<string, string>(Keys),
         };
         string json = JsonSerializer.Serialize(data);
         using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
         file.StoreString(json);
-        EmitSignal(SignalName.SettingsChanged);
     }
 
     private void LoadSettings()
@@ -197,6 +230,14 @@ public partial class SettingsManager : Node
                 ShowsMoreOverlays = data.ShowsMoreOverlays;
                 ShowsMoreReports = data.ShowsMoreReports;
                 KeepsAutosaves = data.KeepsAutosaves;
+                AlertsOnly = data.AlertsOnly;
+                SeparatesThousands = data.SeparatesThousands;
+                MarksCleared = data.MarksCleared;
+                LightsSelected = data.LightsSelected;
+                StaysAtEdge = data.StaysAtEdge;
+                DragsBackwards = data.DragsBackwards;
+                KeepsRightButton = data.KeepsRightButton;
+                Window = data.Window ?? new WindowState();
                 Keys = data.Keys ?? [];
             }
         }
@@ -238,6 +279,14 @@ public partial class SettingsManager : Node
         public bool ShowsMoreOverlays { get; set; }
         public bool ShowsMoreReports { get; set; }
         public bool KeepsAutosaves { get; set; }
+        public bool AlertsOnly { get; set; }
+        public bool SeparatesThousands { get; set; }
+        public bool MarksCleared { get; set; }
+        public bool LightsSelected { get; set; }
+        public bool StaysAtEdge { get; set; }
+        public bool DragsBackwards { get; set; }
+        public bool KeepsRightButton { get; set; }
+        public WindowState Window { get; set; } = new();
         public Dictionary<string, string> Keys { get; set; } = [];
     }
 }

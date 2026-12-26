@@ -49,27 +49,27 @@ public partial class TreasuryReport : OverseerReport
 		{
 			Write("%Assets", $"{Text(city.Funds < 0 ? 3 : 2)}   {Deben(Math.Abs(city.Funds))}");
 			Write("%Expected", $"{accounts.TaxRate}%  {Text(4)}   {Deben(life.ExpectedTaxes)}");
-			Write("%Registered", $"{accounts.Registered}%  {Text(5)}     {accounts.Uncollected}{GameText.Get(6, 0, "Db").ToLower()} {Text(23)}");
+			Write("%Registered", $"{accounts.Registered}%  {Text(5)}     {Numbers.Of(accounts.Uncollected)}{GameText.Get(6, 0, "Db").ToLower()} {Text(23)}");
 		}
 
 		void WriteBlock(string block, (string Name, Entry? Entry)[] lines, int tribute = -1)
 		{
 			Write($"%Names{block}", string.Join("\n", lines.Select(line => line.Name)));
-			Write($"%Last{block}", string.Join("\n", lines.Select((line, i) => i == tribute ? accounts.TributeLastYear : line.Entry is { } entry ? accounts.LastYear(entry) : 0)));
-			Write($"%This{block}", string.Join("\n", lines.Select(line => line.Entry is { } entry ? accounts.ThisYear(entry) : 0)));
+			Write($"%Last{block}", string.Join("\n", lines.Select((line, i) => Numbers.Of(i == tribute ? accounts.TributeLastYear : line.Entry is { } entry ? accounts.LastYear(entry) : 0))));
+			Write($"%This{block}", string.Join("\n", lines.Select(line => Numbers.Of(line.Entry is { } entry ? accounts.ThisYear(entry) : 0))));
 		}
 	}
 
 	private void WriteLine(string line, string name, int lastYear, int thisYear)
 	{
 		Write($"%Names{line}", name);
-		Write($"%Last{line}", lastYear.ToString());
-		Write($"%This{line}", thisYear.ToString());
+		Write($"%Last{line}", Numbers.Of(lastYear));
+		Write($"%This{line}", Numbers.Of(thisYear));
 	}
 
 	private void Write(string path, string text) => GetNode<Label>(path).Text = text;
 
 	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 
-	private static string Deben(int amount) => $"{amount} {GameText.Get(Money, 1, "Deben")}";
+	private static string Deben(int amount) => $"{Numbers.Of(amount)} {GameText.Get(Money, 1, "Deben")}";
 }

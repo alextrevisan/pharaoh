@@ -45,6 +45,8 @@ public partial class City : Node2D
 	private CityRamps _ramps;
 	private CityPiles _piles;
 	private CityGrid _grid;
+	private CellTint _selected; // the building whose panel is open
+	private bool _separatesThousands;
 
 	public override void _Ready()
 	{
@@ -91,10 +93,14 @@ public partial class City : Node2D
 	{
 		_models = ReadModels();
 		_construction = new Construction(Map, _models, Game) { FertilityAt = Game.FertilityAt };
-		_construction.Changed += Redraw;
-
 		_builder = GetNode<CityBuilder>("%Builder");
-		_builder.Start(_terrain, _construction);
+		var tints = GD.Load<PackedScene>("res://Ui/city_tints.tscn").Instantiate();
+		AddChild(tints);
+		MoveChild(tints, _builder.GetIndex());
+		_selected = tints.GetNode<CellTint>("Selected");
+		_construction.Changed += _ => _builder.ShowDoomed();
+		_construction.Changed += Redraw;
+		_builder.Start(_terrain, _construction, tints.GetNode<CellTint>("Doomed"));
 		_builder.ReachOf = (tool, x, y) => _life.ReachOf(tool, x, y);
 		_builder.RoundsOf = (tool, x, y) => _life.RoundsOf(tool, x, y);
 		_builder.RoundsFrom = (x, y) => _life.RoundsOf(x, y);
@@ -348,6 +354,9 @@ public partial class City : Node2D
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;
 		_construction.ClearsTrees = settings.ClearsTrees;
+		if (_separatesThousands == settings.SeparatesThousands) return;
+		_separatesThousands = settings.SeparatesThousands;
+		ShowStatus();
 	}
 
 	public override void _Process(double delta)
@@ -357,7 +366,11 @@ public partial class City : Node2D
 		if (Map == null) return;
 		ApplySettings();
 		ShowChanges();
-		if (!_interface.HasDialog) _builder.Inspect(null);
+		if (!_interface.HasDialog)
+		{
+			_builder.Inspect(null);
+			_selected.Show(_terrain, []);
+		}
 		_grid.Refresh(_builder.Target, delta);
 		if (_interface.HasDialog || _interface.Paused || _isStill) return;
 
@@ -458,10 +471,7 @@ public partial class City : Node2D
 			case Shortcuts.Picture:   TakePicture(); return;
 			case Shortcuts.Screen:    Keep(GetViewport().GetTexture()?.GetImage(), "screen"); return;
 			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
-			case Shortcuts.FullScreen:
-				var window = GetWindow();
-				window.Mode = window.Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
-				return;
+			case Shortcuts.FullScreen: GameWindow.Toggle(); return;
 			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
 			case Shortcuts.Turn:      _builder.Turn(); return;
 			case Shortcuts.Clone:     Clone(); return;
@@ -598,10 +608,12 @@ public partial class City : Node2D
 	/// <summary>Forts show their company, ships the orders they may take, and everything else has a report.</summary>
 	private void Inform(Vector2I cell)
 	{
+		bool isLit = SettingsManager.Instance.LightsSelected;
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
 			_interface.Inform(company, () => Choose(company));
+			Light();
 		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
 		else
@@ -611,7 +623,10 @@ public partial class City : Node2D
 			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)),
 				SettingsManager.Instance.ClosesBuildings && _life.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);
 			_builder.Inspect(cell);
+			if (report.People.Count == 0) Light();
 		}
+
+		void Light() => _selected.Show(_terrain, isLit ? _construction.BuildingAt(cell.X, cell.Y) : []);
 	}
 
 	private void Win()

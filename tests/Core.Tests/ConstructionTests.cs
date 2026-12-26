@@ -262,7 +262,14 @@ public class ConstructionTests
 
         city.Preview(BuildTool.Clear, (4, 4), (4, 4));
         Assert.Equal(Costs.Clear, city.Cost); // once, whatever its size
+        Assert.Equal(4, city.Doomed.Count);   // and all of it goes
+        city.Cancel();
+        Assert.Empty(city.Doomed);
+        Assert.Equal(4, city.BuildingAt(4, 4).Count);
+        Assert.Empty(city.BuildingAt(8, 8));
+        city.Preview(BuildTool.Clear, (4, 4), (4, 4));
         city.Commit();
+        Assert.Empty(city.Doomed);
         Assert.Equal(0, (int)map.TerrainAt(3, 5));
     }
 
