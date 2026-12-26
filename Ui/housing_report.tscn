@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/HousingReport.cs" id="script"]
+[ext_resource type="PackedScene" path="res://Ui/housing_row.tscn" id="row"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="HousingReport" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 60.0
+offset_right = 613.0
+offset_bottom = 300.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+Row = ExtResource("row")
+
+[node name="Back" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"InsetPanel"
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = -8.0
+theme_override_constants/separation = 24
+
+[node name="Humble" type="VBoxContainer" parent="Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Wealthy" type="VBoxContainer" parent="Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2

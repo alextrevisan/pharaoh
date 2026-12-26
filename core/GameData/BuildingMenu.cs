@@ -40,6 +40,12 @@ namespace Pharaoh.Core.GameData
                 .Where(entry => entry.Items.Count > 0 || BuildingCatalog.Find(entry.Type) != null && isAllowed(entry.Type))
                 .ToArray();
 
+        /// <summary>Every building of the menus, once.</summary>
+        public static IEnumerable<int> All => Menus.SelectMany(menu => menu).SelectMany(entry => entry.Items.Count == 0 ? [entry.Type] : entry.Items).Distinct();
+
+        /// <summary>The category that has the building, or -1.</summary>
+        public static int CategoryOf(int type) => Array.FindIndex(Menus, menu => menu.Any(entry => entry.Type == type && entry.Items.Count == 0 || entry.Items.Contains(type)));
+
         /// <summary>Whether the category has anything to offer. Houses, roads and clearing always do.</summary>
         public static bool IsOpen(int category, Func<int, bool> isAllowed) =>
             category <= ClearLand || For(category, isAllowed).Count > 0;

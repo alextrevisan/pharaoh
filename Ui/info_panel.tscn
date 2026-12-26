@@ -380,6 +380,16 @@ layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 
+[node name="Closing" type="Button" parent="Panel/Foot/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(76, 20)
+layout_mode = 2
+size_flags_vertical = 8
+tooltip_text = "Nobody works in a disabled building"
+focus_mode = 0
+text = "Disable"
+
 [node name="Gap" type="Control" parent="Panel/Foot/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3

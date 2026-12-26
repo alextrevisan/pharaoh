@@ -36,7 +36,7 @@ public partial class CityBuilder : Node2D
 	private bool _isMirrored;
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
-	private Label _cost;
+	private Label _cost, _size;
 	private CellMarks _reach, _rounds;
 	private (BuildTool? Tool, Vector2I? At, Vector2I? Inspected, bool Fits, Overlay, bool ShowsReach, bool ShowsRounds, bool IsForced)? _marked; // what the marks are of
 	private Vector2I? _inspected;
@@ -96,6 +96,22 @@ public partial class CityBuilder : Node2D
 
 	public bool IsDragging => _from != null;
 
+	/// <summary>Where the tool would be used, or null without a tool or outside the map.</summary>
+	public Vector2I? Target => _tool == null ? null : _at;
+
+	/// <summary>Turns what is about to be built. False if there is nothing that turns.</summary>
+	public bool Turn()
+	{
+		if (_tool?.Turned() is not { } turned || turned == _tool) return false;
+		_tool = turned;
+		Preview();
+		Refresh();
+		return true;
+	}
+
+	/// <summary>Those that fill all the ground that the mouse goes through.</summary>
+	private bool TakesArea => _tool is { Kind: null or { Type: BuildingCatalog.Garden or BuildingCatalog.Plaza or BuildingCatalog.Wall or BuildingCatalog.Ditch } };
+
 	public override void _Ready()
 	{
 		_ghost   = GetNode<Node2D>("%Ghost");
@@ -103,6 +119,7 @@ public partial class CityBuilder : Node2D
 		_free    = GetNode<Polygon2D>("%Free");
 		_cells   = GetNode<Node2D>("%Cells");
 		_cost    = GetNode<Label>("%Cost");
+		_size    = GetNode<Label>("%AreaSize");
 		_reach   = GetNode<CellMarks>("%Reach");
 		_rounds  = GetNode<CellMarks>("%Rounds");
 	}
@@ -180,14 +197,6 @@ public partial class CityBuilder : Node2D
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		if (_tool == null || _construction == null) return;
-
-		if (@event is InputEventKey { Keycode: Key.R, Pressed: true, Echo: false } && _tool.Value.Turned() is var turned && turned != _tool)
-		{
-			_tool = turned;
-			Preview();
-			Refresh();
-			GetViewport().SetInputAsHandled();
-		}
 
 		if (@event is InputEventMouseMotion motion) Point(motion.Position);
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
@@ -276,11 +285,16 @@ public partial class CityBuilder : Node2D
 		ShowCells([.. cells, .. others], [.. free, .. others.Select(_ => true)]);
 		ShowMarks();
 		_cost.Visible    = IsDragging && _at != null && _construction.Cost > 0;
+		_size.Visible    = IsDragging && _at != null && TakesArea && SettingsManager.Instance.ShowsAreaSize;
 		if (_at == null) return;
 
 		if (isDrawn && (!ghost.SequenceEqual(_drawn) || _isMirrored != _tool.Value.IsMirrored)) Draw(ghost, _tool.Value.IsMirrored);
 		_cost.Text     = _construction?.Cost.ToString();
 		_cost.Position = GetCanvasTransform() * Position + CostOffset;
+		if (!_size.Visible) return;
+		var sides = (_at.Value - _from.Value).Abs() + Vector2I.One;
+		_size.Text     = $"{sides.X} x {sides.Y}";
+		_size.Position = _cost.Position + new Vector2(0, _cost.Visible ? _size.Size.Y : 0);
 	}
 
 	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost, bool isMirrored)

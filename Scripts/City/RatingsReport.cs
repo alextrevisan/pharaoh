@@ -39,8 +39,16 @@ public partial class RatingsReport : OverseerReport
 			button.GetNode<Label>("Value").Text = value.ToString();
 			button.GetNode<Label>("Goal").Text  = goal is { } least ? $"{least} {needed}" : string.Empty;
 			button.TooltipText = GameText.Get(Tips, FirstTip + (int)rating, string.Empty);
-			button.Pressed    += () => Explain(name, life.AdviceOn(rating).Select(Text).ToArray(), rating == Rating.Prosperity);
+			button.Pressed    += () => Explain(name, AdviceOn(rating, life), rating == Rating.Prosperity);
 		}
+	}
+
+	/// <summary>The original does not tell how far prosperity can go.</summary>
+	private static string[] AdviceOn(Rating rating, CityLife life)
+	{
+		var advice = life.AdviceOn(rating).Select(Text).ToArray();
+		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += $" Today's houses allow {life.HighestProsperity}.";
+		return advice;
 	}
 
 	/// <summary>The advice about prosperity starts with where it is going, in the same line as its name.</summary>

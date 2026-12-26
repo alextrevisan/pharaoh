@@ -85,6 +85,7 @@ public partial class CityInterface : Control
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private CitySummary _summary;
+	private CityStatus _status;
 	private Plaque _speed; // tells the speed that was just chosen
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
@@ -111,6 +112,16 @@ public partial class CityInterface : Control
 		_summary.SendAsked     += Send;
 		_summary.PauseAsked    += () => Paused = !Paused;
 		_summary.SpeedAsked    += ChangeSpeed;
+
+		_status = GD.Load<PackedScene>("res://Ui/city_status.tscn").Instantiate<CityStatus>();
+		GetNode("When").AddSibling(_status);
+		_status.OverseerAsked += Visit;
+		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
+		foreach (var (path, overseer) in new[] { ("%Funds", Overseers.Treasury), ("%Population", Overseers.Population) })
+			CityStatus.LeadTo(GetNode<Control>(path), () =>
+			{
+				if (SettingsManager.Instance.ShowsCityStatus) Visit(overseer);
+			});
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
@@ -143,6 +154,7 @@ public partial class CityInterface : Control
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{population}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
 		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : "  ");
+		_status.Refresh();
 	}
 
 	private bool IsNarrow => Size.X < WideStatus;
@@ -236,6 +248,32 @@ public partial class CityInterface : Control
 		CategoryChanged?.Invoke();
 	}
 
+	/// <summary>Chooses a building without the menu, which stays closed.</summary>
+	public void Pick(int type)
+	{
+		Hold(BuildingMenu.CategoryOf(type));
+		BuildingPicked?.Invoke(type);
+	}
+
+	/// <summary>Chooses the category with its menu closed, as after picking something there.</summary>
+	public void Hold(int category)
+	{
+		Select(category);
+		_buildMenu.Close();
+	}
+
+	/// <summary>Opens the category, if the city may have anything of it now.</summary>
+	public void SelectIfOpen(int category)
+	{
+		if (BuildingMenu.IsOpen(category, _isAllowed)) Select(category);
+	}
+
+	/// <summary>Undoes the last thing that was built, if it is still possible.</summary>
+	public void AskUndo()
+	{
+		if (!GetNode<BaseButton>("%Undo").Disabled) Undo?.Invoke();
+	}
+
 	/// <summary>Closes the menu that is open and puts the tool away. False if there was nothing to close.</summary>
 	public bool CloseMenu()
 	{
@@ -285,7 +323,7 @@ public partial class CityInterface : Control
 			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
 			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", () => Open("popup_messages")), (7, "Cities - Egyptian", ToggleNames),
 			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", ToggleAutosave), (4, "Pyramid Speedup - OFF", ToggleHelpOfGods),
-			(NoText, "Game settings", () => Open("game_settings")));
+			(NoText, "Hotkeys", () => Open("shortcuts_dialog")), (NoText, "Game settings", () => Open("game_settings")));
 		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
 			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", ChangeMouseHelp), (6, "Warnings - ON", ToggleWarnings),
 			(7, "About", () => OpenHelp(HelpTopics.About)));
@@ -367,7 +405,8 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>Opens the information panel over the city. Time stops until it closes.</summary>
-	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null, Instructions instructions = null, Action<PersonReport> onMet = null)
+	/// <param name="closing">For a workplace that the player may close: whether it is, and what does it.</param>
+	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null, Instructions instructions = null, Action<PersonReport> onMet = null, (bool IsClosed, Action<bool> Change)? closing = null)
 	{
 		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
 		if (onMet != null) panel.Met += onMet;
@@ -382,6 +421,7 @@ public partial class CityInterface : Control
 			panel.QueueFree();
 			Visit(overseer);
 		};
+		if (closing is { } offer && report.People.Count == 0) panel.OfferClosing(offer.IsClosed, offer.Change);
 		if (report.Orders is not { } text || instructions == null) return;
 		panel.OfferOrders(text, onClosed =>
 		{
@@ -632,10 +672,11 @@ public partial class CityInterface : Control
 		(_city, _life) = (city, life);
 		ShowUnread();
 		_summary.Show(city, life);
+		_status.Show(city);
 	}
 
 	/// <summary>Opens the report of an overseer, by its place in the menu.</summary>
-	private void Visit(int overseer)
+	public void Visit(int overseer)
 	{
 		if (_city == null)
 		{
@@ -666,7 +707,7 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>The map of the kingdom. The missions with nobody to trade with do not have it.</summary>
-	private void OpenKingdom()
+	public void OpenKingdom()
 	{
 		if (_city == null || !_city.Permissions.CanTrade || !_city.Commerce.Partners.Any())
 		{
@@ -700,7 +741,8 @@ public partial class CityInterface : Control
 
 	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
 
-	private void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());
+	/// <summary>Opens a window over the city, by the name of its scene.</summary>
+	public void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());
 
 	private void ChooseDifficulty()
 	{

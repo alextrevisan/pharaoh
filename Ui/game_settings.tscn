@@ -119,6 +119,30 @@ layout_mode = 2
 tooltip_text = "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
 text = "Clear trees when building"
 
+[node name="AreaSize" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How many cells houses, roads, gardens and clearing take, by the mouse."
+text = "Show the size of what you drag"
+
+[node name="Grid" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The lines between the cells, on all the ground that has nothing on it."
+text = "Grid over the map"
+
+[node name="GridAround" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The lines between the cells, only near the mouse and while you choose the place of something."
+text = "Grid around what you build"
+
+[node name="Closing" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The panel of each workplace has a button that sends its workers away until you enable it again. In the original game it opens by itself."
+text = "Disable buildings"
+
 [node name="Stores" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
 layout_mode = 2
@@ -136,6 +160,12 @@ layout_mode = 2
 tooltip_text = "New granaries and storage yards refuse everything until you say in their special orders what to take."
 text = "New stores accept nothing"
 
+[node name="CopyOrders" type="CheckBox" parent="Screen/Tabs/Stores/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The special orders have buttons to copy them to other granaries, storage yards or bazaars."
+text = "Copy special orders"
+
 [node name="Interface" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
 layout_mode = 2
@@ -152,6 +182,30 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and ratings. A small window shows only the first ones."
 text = "City summary in the control panel"
+
+[node name="CityStatus" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The ratings with their goals, the health of the city and the savings of your family, if they fit in the window. A click on any of them, or on the funds and the population, goes to its overseer."
+text = "More information in the top bar"
+
+[node name="MoreOverlays" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Efficiency, employment, mood, food stocks and disabled buildings."
+text = "More overlays"
+
+[node name="MoreReports" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How many houses there are of each kind, with the overseer of the granaries, and how far prosperity can go with them, with that of the ratings."
+text = "More details from the overseers"
+
+[node name="KeepAutosaves" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The older ones have a number after their name, from 1 for the most recent of them."
+text = "Keep the last 5 autosaves"
 
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0

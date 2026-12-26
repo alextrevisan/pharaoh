@@ -175,6 +175,22 @@ public partial class InfoPanel : Control
 		};
 	}
 
+	/// <summary>Lets the player close the building without demolishing it, and open it again.</summary>
+	public void OfferClosing(bool isClosed, Action<bool> onChanged)
+	{
+		var button = GetNode<Button>("%Closing");
+		button.Visible = true;
+		Name();
+		button.Pressed += () =>
+		{
+			isClosed = !isClosed;
+			Name();
+			onChanged(isClosed);
+		};
+
+		void Name() => button.Text = isClosed ? "Enable" : "Disable";
+	}
+
 	private void Wait(bool isWaiting)
 	{
 		if (!IsInstanceValid(this)) return;

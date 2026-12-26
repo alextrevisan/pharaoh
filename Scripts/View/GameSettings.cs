@@ -23,6 +23,15 @@ public partial class GameSettings : Control
 		("%Trees", settings => settings.ClearsTrees, (settings, on) => settings.ClearsTrees = on),
 		("%ClosedStores", settings => settings.StoresStartClosed, (settings, on) => settings.StoresStartClosed = on),
 		("%Summary", settings => settings.ShowsSummary, (settings, on) => settings.ShowsSummary = on),
+		("%CityStatus", settings => settings.ShowsCityStatus, (settings, on) => settings.ShowsCityStatus = on),
+		("%AreaSize", settings => settings.ShowsAreaSize, (settings, on) => settings.ShowsAreaSize = on),
+		("%Grid", settings => settings.ShowsGrid, (settings, on) => settings.ShowsGrid = on),
+		("%GridAround", settings => settings.ShowsGridAround, (settings, on) => settings.ShowsGridAround = on),
+		("%Closing", settings => settings.ClosesBuildings, (settings, on) => settings.ClosesBuildings = on),
+		("%CopyOrders", settings => settings.CopiesOrders, (settings, on) => settings.CopiesOrders = on),
+		("%MoreOverlays", settings => settings.ShowsMoreOverlays, (settings, on) => settings.ShowsMoreOverlays = on),
+		("%MoreReports", settings => settings.ShowsMoreReports, (settings, on) => settings.ShowsMoreReports = on),
+		("%KeepAutosaves", settings => settings.KeepsAutosaves, (settings, on) => settings.KeepsAutosaves = on),
 	];
 
 	public override void _Ready()

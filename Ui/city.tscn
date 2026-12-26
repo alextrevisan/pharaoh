@@ -7,6 +7,7 @@
 
 [ext_resource type="Script" path="res://Scripts/City/CityBuilder.cs" id="builder"]
 [ext_resource type="Script" path="res://Scripts/City/CellMarks.cs" id="marks"]
+[ext_resource type="Script" path="res://Scripts/City/CityGrid.cs" id="grid"]
 [ext_resource type="Script" path="res://Scripts/City/CityFigures.cs" id="figures"]
 [ext_resource type="Script" path="res://Scripts/City/CityAnimations.cs" id="animations"]
 [ext_resource type="Script" path="res://Scripts/City/CityFarmhands.cs" id="farmhands"]
@@ -52,6 +53,10 @@ script = ExtResource("terrain")
 unique_name_in_owner = true
 y_sort_enabled = true
 texture_filter = 1
+
+[node name="Grid" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("grid")
 
 [node name="Rounds" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -163,6 +168,13 @@ visible = false
 mouse_filter = 2
 theme = ExtResource("theme")
 theme_type_variation = &"BuildCost"
+
+[node name="AreaSize" type="Label" parent="Foreground"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_type_variation = &"TooltipLabel"
 
 [node name="Interface" parent="Foreground" unique_id=1703252817 instance=ExtResource("interface")]
 unique_name_in_owner = true

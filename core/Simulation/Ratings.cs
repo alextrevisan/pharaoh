@@ -199,7 +199,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>No more than the average of the houses, by the people in them.</summary>
-        private int HighestProsperity()
+        public int HighestProsperity()
         {
             var houses = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
             int people = houses.Sum(house => house.Population);

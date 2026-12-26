@@ -149,6 +149,26 @@ layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
 
+[node name="Copy" type="Button" parent="Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 20)
+layout_mode = 2
+size_flags_vertical = 8
+tooltip_text = "Remember these orders for other buildings of this kind"
+focus_mode = 0
+text = "Copy"
+
+[node name="Paste" type="Button" parent="Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 20)
+layout_mode = 2
+size_flags_vertical = 8
+tooltip_text = "Give the orders that you copied"
+focus_mode = 0
+text = "Paste"
+
 [node name="Gap" type="Control" parent="Panel/Rows/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3

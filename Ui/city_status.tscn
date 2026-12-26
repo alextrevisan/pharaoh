@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/CityStatus.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+
+[node name="CityStatus" type="Control"]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 2.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+Good = Color(0, 0.36, 0.05, 1)
+Usual = Color(0, 0, 0, 1)
+Low = Color(0.62, 0.27, 0, 1)
+Bad = Color(0.7, 0, 0, 1)
+
+[node name="Clock" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.5
+autostart = true
+
+[node name="Ratings" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 290.0
+offset_right = 600.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Culture" type="Label" parent="Ratings"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Culture 50"
+
+[node name="Prosperity" type="Label" parent="Ratings"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Prosperity 50"
+
+[node name="Monument" type="Label" parent="Ratings"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Monument 50"
+
+[node name="Kingdom" type="Label" parent="Ratings"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Kingdom 50"
+
+[node name="Others" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1000.0
+offset_right = 1200.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Health" type="Label" parent="Others"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Health 50"
+
+[node name="Savings" type="Label" parent="Others"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SmallLabel"
+text = "Savings 50"

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
@@ -25,7 +26,7 @@ public partial class OverlayList : Control
 		_leaving = GetNode<Timer>("%Leaving");
 		_leaving.Timeout += _nested.Hide;
 
-		foreach (var (name, overlays) in OverlayMenu.Entries)
+		foreach (var (name, overlays) in OverlayMenu.Entries.Append(OverlayMenu.Others))
 		{
 			var line = Add(GetNode<Control>("%Main"), name);
 			if (overlays.Count == 0)
@@ -39,7 +40,13 @@ public partial class OverlayList : Control
 				line.Pressed      += () => Open(line, overlays);
 			}
 		}
-		VisibilityChanged += _nested.Hide;
+		var others = GetNode<Control>("%Main").GetChild<Control>(-1);
+		others.Hide();
+		VisibilityChanged += () =>
+		{
+			_nested.Hide();
+			others.Visible = SettingsManager.Instance.ShowsMoreOverlays;
+		};
 	}
 
 	private void Open(Control line, IReadOnlyList<Overlay> overlays)
@@ -74,5 +81,5 @@ public partial class OverlayList : Control
 		Picked?.Invoke(overlay);
 	}
 
-	public static string NameOf(Overlay overlay) => GameText.Get(OverlayMenu.Names, (int)overlay, $"{overlay}");
+	public static string NameOf(Overlay overlay) => OverlayMenu.NameOf((int)overlay) ?? GameText.Get(OverlayMenu.Names, (int)overlay, $"{overlay}");
 }

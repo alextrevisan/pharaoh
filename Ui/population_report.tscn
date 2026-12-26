@@ -224,6 +224,18 @@ theme_type_variation = &"DarkLabel"
 text = "Census"
 horizontal_alignment = 1
 
+[node name="Houses" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 501.0
+offset_top = 30.0
+offset_right = 607.0
+offset_bottom = 52.0
+tooltip_text = "How many houses there are of each kind, and how many more people they can hold"
+focus_mode = 0
+text = "Houses"
+
 [node name="Inset" type="Panel" parent="."]
 layout_mode = 0
 offset_left = 48.0

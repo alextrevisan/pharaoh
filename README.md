@@ -27,7 +27,11 @@ Always there:
 
 - Any resolution, with the map and the interface at their original size
 - Zoom with the mouse wheel or the `+` and `-` keys, only on the map
-- `R` rotates what can be rotated before it is built
+- `R` rotates what can be rotated before it is built, and `Q` builds another of what is under the mouse
+- Every key can be changed in *Hotkeys*, also for buildings and overseers that have none
+- Quick save (`F5`) and quick load (`F9`)
+- Four bookmarks: `Ctrl+F1` to `Ctrl+F4` set them, `F1` to `F4` go back to them
+- `F12` takes a picture of the whole city
 
 Each of these can be turned on in *Game settings*. With none of them, the game is meant to play like the original:
 
@@ -37,6 +41,13 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **Paths of walkers**: the roads that they serve, darker where they pass more often
 - **Clear trees when building**
 - **New stores accept nothing** until you say what to take
+- **Grid**, over the map or only around what you build, and the **size of the area** that you drag
+- **Disable buildings** without demolishing them
+- **Copy special orders** from a granary, storage yard or bazaar to others
+- **More information in the top bar**: ratings with their goals, health of the city and family savings. A click leads to the overseer
+- **More overlays**: efficiency, employment, mood, food stocks and disabled buildings
+- **More details from the overseers**: the houses of each level, and how far prosperity can go with them
+- **The last 5 autosaves** instead of one
 - **City summary** in the control panel: employment, threats, gods, requests and ratings
 
 And in the display options, smoother gradients and the look of an old CRT monitor.
