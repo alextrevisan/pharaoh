@@ -34,7 +34,8 @@ mkdir -p build/linux && godot --headless --path . --export-release Linux build/l
 packaging/appimage.sh build/linux build/pharaoh-linux-x86_64.AppImage
 ```
 
-The other presets are `Windows` and `macOS`. [The workflow](../.github/workflows/build.yml) does the same for each push.
+The other presets are `Windows` and `macOS`. [The workflow](../.github/workflows/build.yml) does the same for each
+pull request, and publishes a new version when it is merged.
 
 ## Where things are
 

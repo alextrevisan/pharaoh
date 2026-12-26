@@ -3,7 +3,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths-ignore: ['**.md']
   pull_request:
     paths-ignore: ['**.md']
@@ -24,6 +23,22 @@ env:
   APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 
 jobs:
+  # The last version plus one. To start another series, change SERIES.
+  version:
+    runs-on: ubuntu-24.04
+    env:
+      SERIES: '0.1'
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: next
+        run: |
+          last=$(git tag -l "v$SERIES.*" | sed "s/^v$SERIES\.//" | grep -xE '[0-9]+' | sort -n | tail -1 || true)
+          echo "version=$SERIES.$(( ${last:--1} + 1 ))" | tee -a "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -35,6 +50,7 @@ jobs:
 
   export:
     name: ${{ matrix.preset }}
+    needs: version
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -80,6 +96,7 @@ jobs:
       - name: Export
         run: |
           mkdir -p build/game dist
+          sed -i -E 's|^(application/(short_)?version)=.*|\1="${{ needs.version.outputs.version }}"|' export_presets.cfg
           dotnet build pharaoh.csproj
           godot=~/godot/Godot_v${GODOT}_mono_linux.x86_64
           "$godot" --headless --path . --import || true
@@ -111,10 +128,10 @@ jobs:
           path: dist/${{ matrix.package }}
           if-no-files-found: error
 
-  # Tags starting with v become releases. The last push to main is always in the "development" one.
+  # Each pull request that is merged becomes a version.
   publish:
-    needs: [test, export]
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [version, test, export]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -126,12 +143,4 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
-      - name: Unstable build
-        if: github.ref == 'refs/heads/main'
-        run: |
-          gh release delete development --yes --cleanup-tag || true
-          gh release create development dist/* --prerelease --target "$GITHUB_SHA" --title "Unstable build" \
-            --notes "Made from the last changes. It needs the files of the original game."
+      - run: gh release create "v${{ needs.version.outputs.version }}" dist/* --target "$GITHUB_SHA" --latest --generate-notes
