@@ -60,7 +60,6 @@ namespace Pharaoh.Core.Simulation
         ];
         private static Crew CrewOf(int guild) => Crews.First(crew => crew.Guild == guild);
 
-        private const byte AllCells = 15;
         private const int UnitsPerBlock = 200, BlocksPerSled = Sleds.Units / UnitsPerBlock;
         private const int MostPerGuild = 4;
         private const int CellsInARow = 4; // that a peasant levels
@@ -90,8 +89,7 @@ namespace Pharaoh.Core.Simulation
                 var part = parts[i];
                 var (x0, y0) = plan.Parts[i];
                 part.Create(BuildingCatalog.Monument, west + x0, north + y0, MonumentPlan.PartSize, scene.Map);
-                part.StartPart(plan, i, plan is Mastaba ? GroundStage.Cleared
-                    : CityScene.SquareFrom(part).Any(at => plan.IsCorner(at.X - west, at.Y - north)) ? GroundStage.Staked : GroundStage.Marked);
+                part.StartPart(plan, i, CityScene.SquareFrom(part).Any(at => plan.IsCorner(at.X - west, at.Y - north)) ? GroundStage.Staked : GroundStage.Marked);
                 if (last is { } previous)
                 {
                     part.Previous = previous.Id;
@@ -227,7 +225,7 @@ namespace Pharaoh.Core.Simulation
                 var others = PeasantsOf(door).ToArray();
                 if (IsBeingLeveled(door))
                 {
-                    if (PlacesToWorkOn(door) <= others.Length) continue;
+                    if (GroundworkOf(door).PartsToWorkOn <= others.Length) continue;
                     if (Start(ToSite, entry) is { } peasant) peasant.Target = door.Id;
                     return;
                 }
@@ -255,10 +253,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What a peasant goes for or brings. Older saved games do not tell.</summary>
         private int MaterialOf(Figure leader, Building door) => leader.Resource != 0 ? leader.Resource : PlanOf(door).Materials[0];
 
-        private Groundwork? GroundworkOf(Building door) => PlanOf(door) is Pyramid plan ? new Groundwork(scene, plan, PartsOf(door)) : null;
-
-        private int PlacesToWorkOn(Building door) => GroundworkOf(door)?.PartsToWorkOn
-            ?? PartsOf(door).Sum(part => CityScene.SquareFrom(part).Length - System.Numerics.BitOperations.PopCount(part.ReadyCells));
+        private Groundwork GroundworkOf(Building door) => new(scene, PlanOf(door), PartsOf(door));
 
         /// <summary>The peasant works for a monument, and not for a farm.</summary>
         public bool Employs(Figure peasant) => !BuildingCatalog.IsFarm(_city.Building(peasant.Target).Type);
@@ -300,7 +295,7 @@ namespace Pharaoh.Core.Simulation
                 case Leveling:
                     Walking.Animate(peasant, LevelingImage, LevelingFrames);
                     if (--peasant.Wait > 0) break;
-                    WorkOn(door, peasant.Destination);
+                    GroundworkOf(door).Work(peasant.Destination);
                     if (++peasant.CellsLeveled < CellsInARow && !isNeededInFarms() && CellToLevel(door) is { } next) Sleds.GoAcross(peasant, next, Crossing);
                     else Sleds.GoAcross(peasant, entry, Leaving);
                     break;
@@ -329,41 +324,8 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y)? CellToLevel(Building door)
         {
             var taken = PeasantsOf(door).Where(f => f.Action is Crossing or Leveling).Select(f => f.Destination).ToHashSet();
-            if (GroundworkOf(door) is { } work) return IsBeingLeveled(door) ? work.NextCell(taken) : null;
-            foreach (var part in PartsOf(door))
-            {
-                var cells = CityScene.SquareFrom(part);
-                for (int i = 0; i < cells.Length; i++)
-                    if ((part.ReadyCells & 1 << i) == 0 && !taken.Contains(cells[i])) return cells[i];
-            }
-            return null;
+            return IsBeingLeveled(door) ? GroundworkOf(door).NextCell(taken) : null;
         }
-
-        /// <summary>The ground of a mastaba is only cleared, and paved all at once.</summary>
-        private void Level(Building door, (int X, int Y) at)
-        {
-            var parts = PartsOf(door);
-            foreach (var each in parts)
-            {
-                var part = each;
-                int cell = Array.IndexOf(CityScene.SquareFrom(part), at);
-                if (cell < 0) continue;
-                part.ReadyCells |= (byte)(1 << cell);
-                Draw(at, MonumentPlan.Dirt(scene.Map.RandomAt(at.X, at.Y)), Terrain.OpenSite);
-            }
-            if (parts.Any(part => part.ReadyCells != AllCells) || PlanOf(door) is not Mastaba plan) return;
-
-            var (west, north) = (door.X - plan.Handle.X, door.Y - plan.Handle.Y);
-            foreach (var each in parts)
-            {
-                var part = each;
-                part.Stage = 0;
-                foreach (var (x, y) in CityScene.SquareFrom(part)) Draw((x, y), plan.Base(x - west, y - north, scene.Map.RandomAt(x, y)));
-            }
-        }
-
-        private void Draw((int X, int Y) at, GameImage image, Terrain stage = 0) =>
-            scene.SetCell(at, new CityCell(scene.Map.NumberOf(image), CityMap.SingleCell, Terrain.Building | stage));
 
         /// <summary>There are blocks of this material to lay yet.</summary>
         public bool Needs(Building door, int material) => PartsOf(door).Any(part => !IsLaid(part) && PlanOf(part).Needs(part.Level, part.Height, material));
@@ -742,14 +704,12 @@ namespace Pharaoh.Core.Simulation
             {
                 foreach (var figure in PeasantsOf(door).Concat(LayersOf(door)).Concat(CarpentersOf(door)).ToArray()) _city.DeleteFigure(figure);
                 int share = PlanOf(door).Parts.Count * strength;
-                steps = Math.Min(steps, IsBeingLeveled(door) ? Math.Min(PlacesLeftIn(door) + 1, share * 2) : share);
+                steps = Math.Min(steps, IsBeingLeveled(door) ? Math.Min(GroundworkOf(door).PlacesLeft + 1, share * 2) : share);
             }
             if (steps != int.MaxValue) _city.StepsOfHelp = steps;
         }
 
         private IEnumerable<Figure> CarpentersOf(Building door) => _city.Figures().Where(f => f.Type == Carpenter && DoorFor(f.Target)?.Id == door.Id);
-
-        private int PlacesLeftIn(Building door) => GroundworkOf(door)?.PlacesLeft ?? PlacesToWorkOn(door);
 
         private bool IsHelped => _city.StepsOfHelp > 0;
 
@@ -761,19 +721,13 @@ namespace Pharaoh.Core.Simulation
             {
                 if (IsBeingLeveled(door))
                 {
-                    if (CellToLevel(door) is { } cell) WorkOn(door, cell);
+                    if (CellToLevel(door) is { } cell) GroundworkOf(door).Work(cell);
                     continue;
                 }
                 while (RampToBuild(door) is { } next) AddRamp(door, next.Part);
                 if (PartToBuild(door, null) is { } part) Lay(part, door);
                 else BuildPiece(door);
             }
-        }
-
-        private void WorkOn(Building door, (int X, int Y) cell)
-        {
-            if (GroundworkOf(door) is { } work) work.Work(cell);
-            else Level(door, cell);
         }
 
         /// <summary>The layers of blocks under the step that the image of a part shows, or zero for any other building.</summary>

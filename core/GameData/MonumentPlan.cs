@@ -18,6 +18,7 @@ namespace Pharaoh.Core.GameData
         protected const int StakeImage = 379;
         private const int EntryImage = 2438, FirstDirt = 201;
         protected const int FirstBase = 359, InnerBase = 371, BlankImages = 8, ImagesPerLayer = 8;
+        private const int FirstInnerCorner = 8; // of the paving, after the eight of the border
 
         internal static IEnumerable<MonumentPlan> All => [.. Mastaba.All, .. Pyramid.All];
 
@@ -82,6 +83,35 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The ground a peasant has cleared.</summary>
         public static GameImage Dirt(int random) => new("Pharaoh_Terrain", FirstDirt + random % BlankImages);
+
+        /// <summary>The first stage that the peasants do not take the whole ground through: then it is ready for the blocks, or for the tomb.</summary>
+        internal virtual GroundStage GroundIsReady => GroundStage.Trenched;
+        /// <summary>The part that the trenches are dug from.</summary>
+        internal virtual int Pivot => 0;
+        /// <summary>How far the images of its ground are from those of the others.</summary>
+        protected virtual int GroundShift => 0;
+
+        /// <summary>The ground of a cell after a stage, or null if that stage leaves it as it was.</summary>
+        internal virtual GameImage? Ground(GroundStage stage, int x, int y, int random, Func<int, int, bool> isPaved) => stage switch
+        {
+            GroundStage.Cleared => Dirt(random),
+            GroundStage.Paved   => new(Archive, FirstBase + GroundShift + Paving(x, y, random, isPaved)),
+            _                   => null,
+        };
+
+        private static int Paving(int x, int y, int random, Func<int, int, bool> isPaved)
+        {
+            bool north = isPaved(x, y - 1), east = isPaved(x + 1, y), south = isPaved(x, y + 1), west = isPaved(x - 1, y);
+            if (!north) return !west ? 7 : !east ? 1 : 0;
+            if (!south) return !west ? 5 : !east ? 3 : 4;
+            if (!east) return 2;
+            if (!west) return 6;
+            return !isPaved(x + 1, y - 1) ? FirstInnerCorner
+                : !isPaved(x + 1, y + 1) ? FirstInnerCorner + 1
+                : !isPaved(x - 1, y + 1) ? FirstInnerCorner + 2
+                : !isPaved(x - 1, y - 1) ? FirstInnerCorner + 3
+                : InnerBase - FirstBase + random % BlankImages;
+        }
 
         public bool IsCorner(int x, int y) => (x == 0 || x == Columns - 1) && (y == 0 || y == Rows - 1);
 

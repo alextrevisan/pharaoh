@@ -34,18 +34,6 @@ namespace Pharaoh.Core.GameData
 
         public override int HeightOf(int part) => part == 0 ? 1 : Layers;
 
-        /// <summary>The paved ground before the first bricks. The images of the border go clockwise from the north side.</summary>
-        public GameImage Base(int x, int y, int random)
-        {
-            int last = Columns - 1, bottom = Rows - 1;
-            bool isWest = x == 0, isEast = x == last, isNorth = y == 0, isSouth = y == bottom;
-            int index = isNorth ? isWest ? 7 : isEast ? 1 : 0
-                : isSouth ? isWest ? 5 : isEast ? 3 : 4
-                : isEast ? 2 : isWest ? 6
-                : InnerBase - FirstBase + random % BlankImages;
-            return new GameImage(Archive, FirstBase + index);
-        }
-
         /// <summary>The parts in the middle have two kinds of walls.</summary>
         public override GameImage BlocksOf(int part, int height, int random)
         {
@@ -57,7 +45,7 @@ namespace Pharaoh.Core.GameData
         }
 
         protected override IEnumerable<GameImage> OwnImages =>
-            (from y in Enumerable.Range(0, Rows) from x in Enumerable.Range(0, Columns) from random in Enumerable.Range(0, BlankImages) select Base(x, y, random))
+            Enumerable.Range(FirstBase, InnerBase + BlankImages - FirstBase).Select(index => new GameImage(Archive, index))
                 .Concat(from part in Enumerable.Range(0, Parts.Count) from height in Enumerable.Range(1, HeightOf(part)) from random in Enumerable.Range(0, 2) select BlocksOf(part, height, random));
     }
 }

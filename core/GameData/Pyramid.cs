@@ -31,7 +31,6 @@ namespace Pharaoh.Core.GameData
         private const int OuterBlocks = 192, InnerBlocks = 295, FirstTomb = 416, FlatBlocks = 303, FlatLayers = Layers / 2;
         private const int WithoutFlatBlocks = -32; // where the ground is in the only file that leaves no place for them
         private const int FirstTrench = 380, FirstWater = 389, FirstFilled = 398, FirstSmooth = 407, FirstTemple = 420;
-        private const int FirstInnerCorner = 8; // of the paving, after the eight of the border
 
         // The direction of a part, which orders its images and those of the ramps.
         internal const int NorthWest = 0, SouthWest = 1, SouthEast = 2, NorthEast = 3, West = 4, South = 5, East = 6, North = 7;
@@ -125,7 +124,7 @@ namespace Pharaoh.Core.GameData
         internal GameImage ImageOfCauseway(int type) => new(Archive, FirstTemple + _ground + (type - GameData.Causeway.Temple) * 2);
 
         /// <summary>The corner to the northeast. The trenches are dug from it, and drained toward it.</summary>
-        internal int Pivot => Parts.ToList().IndexOf((Columns - PartSize, 0));
+        internal override int Pivot => Parts.ToList().IndexOf((Columns - PartSize, 0));
 
         public override GameImage BlocksOf(int part, int height, int random)
         {
@@ -151,31 +150,17 @@ namespace Pharaoh.Core.GameData
         internal static bool IsOverTomb(int part) => part < CenterParts;
         internal GameImage TombUnder(int part) => new(Archive, FirstTomb + _ground + TombImages[part]);
 
-        /// <summary>The ground of a cell after a stage, or null if that stage leaves it as it was.</summary>
-        internal GameImage? Ground(GroundStage stage, int x, int y, int random, Func<int, int, bool> isPaved) => stage switch
+        internal override GroundStage GroundIsReady => GroundStage.Tomb;
+        protected override int GroundShift => _ground;
+
+        internal override GameImage? Ground(GroundStage stage, int x, int y, int random, Func<int, int, bool> isPaved) => stage switch
         {
-            GroundStage.Cleared => Dirt(random),
-            GroundStage.Paved   => new(Archive, FirstBase + _ground + Paving(x, y, random, isPaved)),
             GroundStage.Trenched or GroundStage.Drained => new(Archive, FirstTrench + _ground + PlaceOf(x, y)),
             GroundStage.Flooded => new(Archive, FirstWater + _ground + PlaceOf(x, y)),
             GroundStage.Filled  => new(Archive, FirstFilled + _ground + PlaceOf(x, y)),
             GroundStage.Smooth  => new(Archive, FirstSmooth + _ground + PlaceOf(x, y)),
-            _                   => null,
+            _                   => base.Ground(stage, x, y, random, isPaved),
         };
-
-        private static int Paving(int x, int y, int random, Func<int, int, bool> isPaved)
-        {
-            bool north = isPaved(x, y - 1), east = isPaved(x + 1, y), south = isPaved(x, y + 1), west = isPaved(x - 1, y);
-            if (!north) return !west ? 7 : !east ? 1 : 0;
-            if (!south) return !west ? 5 : !east ? 3 : 4;
-            if (!east) return 2;
-            if (!west) return 6;
-            return !isPaved(x + 1, y - 1) ? FirstInnerCorner
-                : !isPaved(x + 1, y + 1) ? FirstInnerCorner + 1
-                : !isPaved(x - 1, y + 1) ? FirstInnerCorner + 2
-                : !isPaved(x - 1, y - 1) ? FirstInnerCorner + 3
-                : InnerBase - FirstBase + random % BlankImages;
-        }
 
         // The order of the images of the later stages: the corners, the sides and the rest.
         private int PlaceOf(int x, int y)

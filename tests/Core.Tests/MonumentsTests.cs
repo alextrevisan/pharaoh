@@ -81,6 +81,58 @@ public class MonumentsTests
     }
 
     [Fact]
+    public void TheGroundOfAMastabaIsClearedCellByCellAndPavedPartByPart()
+    {
+        const int west = 22, north = 14;
+        var plan = Mastaba.Small;
+        var (city, _, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)plan.Number);
+        city.Map.Monument = "mastaba";
+        var before = Images();
+        Assert.Equal(BuildResult.Done, Place(construction, plan.Type, west + plan.Handle.X, north + plan.Handle.Y));
+
+        // The ground stays as it was, between four stakes.
+        var stakes = new[] { (0, 0), (3, 0), (0, 9), (3, 9) };
+        Assert.All(stakes, at => Assert.Equal(plan.Stake, Images()[at]));
+        Assert.All(before.Keys.Except(stakes), at => Assert.Equal(before[at], Images()[at]));
+
+        var parts = city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).OrderBy(b => b.Id).ToArray();
+        var work  = new Groundwork(new CityScene(city, CityModels, new Random(1)), plan, parts);
+        // From the door on, never two people in the same part.
+        var taken = new HashSet<(int X, int Y)>();
+        foreach (var expected in new[] { (2, 4), (2, 3), (1, 4), (1, 3), (2, 6), (1, 6) })
+        {
+            var next = work.NextCell(taken)!.Value;
+            Assert.Equal(expected, (next.X - west, next.Y - north));
+            taken.Add(next);
+        }
+        Work(2, 4);
+        Assert.Equal([(2, 4)], Bare());
+        Work(3, 0); // with its stake goes the grass around it
+        Assert.Equal([(2, 0), (2, 1), (2, 4), (3, 0), (3, 1)], Bare());
+        while (parts.Any(part => part.Stage < (byte)GroundStage.Cleared || part.ReadyCells != 15)) WorkOnNext();
+        Assert.Equal(plan.Columns * plan.Rows, Bare().Count());
+
+        Work(2, 4);
+        Assert.Equal([366, 360, 364, 362], Paving((2, 4), (3, 4), (2, 5), (3, 5)));
+        Work(2, 3);
+        Work(1, 4);
+        Assert.Equal([366, 360, 370], Paving((2, 2), (3, 2), (2, 4)));
+        Assert.True(Groundwork.IsUnderWay(parts));
+        for (int i = 3; i < plan.Parts.Count; i++) WorkOnNext();
+        Assert.False(Groundwork.IsUnderWay(parts));
+        Assert.Equal([366, 360, 364, 362, 361, 365], Paving((0, 0), (3, 0), (0, 9), (3, 9), (3, 5), (0, 5)));
+        Assert.Equal((Terrain)0, city.Map.TerrainAt(west, north) & Terrain.OpenSite);
+
+        Dictionary<(int X, int Y), GameImage> Images() => (from x in Enumerable.Range(0, plan.Columns) from y in Enumerable.Range(0, plan.Rows) select (X: x, Y: y))
+            .ToDictionary(at => at, at => city.Map.ImageAt(west + at.X, north + at.Y)!.Value);
+        IEnumerable<(int X, int Y)> Bare() => Images().Where(cell => Enumerable.Range(0, 8).Select(MonumentPlan.Dirt).Contains(cell.Value)).Select(cell => cell.Key).Order();
+        IEnumerable<int> Paving(params (int X, int Y)[] cells) => cells.Select(at => Images()[at].Index);
+        void Work(int x, int y) => work.Work((west + x, north + y));
+        void WorkOnNext() => work.Work(work.NextCell(new HashSet<(int X, int Y)>())!.Value);
+    }
+
+    [Fact]
     public void TheMediumSteppedPyramidIsLaidOutAsInTheOriginal()
     {
         var plan = (Pyramid)MonumentPlan.Numbered(9)!;
