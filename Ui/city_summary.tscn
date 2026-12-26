@@ -1,0 +1,305 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/CitySummary.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/View/RepeatButton.cs" id="repeat"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://Ui/summary_request.tscn" id="request"]
+[ext_resource type="Texture2D" path="res://Ui/pause.svg" id="pause"]
+[ext_resource type="Texture2D" path="res://Ui/resume.svg" id="resume"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/17.png" id="down"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/16.png" id="down_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/15.png" id="up"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/14.png" id="up_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/500.png" id="kindness"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/499.png" id="anger"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+content_margin_left = 9.0
+content_margin_top = 10.0
+content_margin_right = 9.0
+content_margin_bottom = 10.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[node name="CitySummary" type="PanelContainer"]
+custom_minimum_size = Vector2(162, 0)
+offset_top = 450.0
+offset_right = 162.0
+offset_bottom = 900.0
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("panel")
+script = ExtResource("script")
+Request = ExtResource("request")
+PauseIcon = ExtResource("pause")
+ResumeIcon = ExtResource("resume")
+
+[node name="Clock" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.5
+autostart = true
+
+[node name="Parts" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Time" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Speed" type="Label" parent="Parts/Time"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Game speed"
+
+[node name="Controls" type="HBoxContainer" parent="Parts/Time"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Slower" type="TextureButton" parent="Parts/Time/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "-"
+texture_normal = ExtResource("down")
+texture_pressed = ExtResource("down_pressed")
+script = ExtResource("repeat")
+
+[node name="Faster" type="TextureButton" parent="Parts/Time/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "+"
+texture_normal = ExtResource("up")
+texture_pressed = ExtResource("up_pressed")
+script = ExtResource("repeat")
+
+[node name="SpeedValue" type="Label" parent="Parts/Time/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+text = "70%"
+horizontal_alignment = 1
+
+[node name="Pause" type="TextureButton" parent="Parts/Time/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+texture_normal = ExtResource("pause")
+
+[node name="Work" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Employment" type="Button" parent="Parts/Work"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+text = "Employment"
+alignment = 0
+clip_text = true
+
+[node name="EmploymentValue" type="Label" parent="Parts/Work"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+theme_type_variation = &"WhiteLabel"
+text = "5% (25)"
+
+[node name="Army" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Threats" type="Button" parent="Parts/Army"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+text = "Military"
+alignment = 0
+clip_text = true
+
+[node name="ThreatsValue" type="Label" parent="Parts/Army"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "We have no reported threats"
+autowrap_mode = 2
+custom_minimum_size = Vector2(140, 0)
+
+[node name="Temples" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Gods" type="Button" parent="Parts/Temples"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+text = "Religion"
+alignment = 0
+clip_text = true
+
+[node name="Feelings" type="HBoxContainer" parent="Parts/Temples"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Angry" type="Label" parent="Parts/Temples/Feelings"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="AngryIcon" type="TextureRect" parent="Parts/Temples/Feelings"]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("anger")
+stretch_mode = 2
+size_flags_horizontal = 3
+
+[node name="Kind" type="Label" parent="Parts/Temples/Feelings"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="KindIcon" type="TextureRect" parent="Parts/Temples/Feelings"]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("kindness")
+stretch_mode = 2
+size_flags_horizontal = 3
+
+[node name="Politics" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Asked" type="Button" parent="Parts/Politics"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+text = "Current requests"
+alignment = 0
+clip_text = true
+
+[node name="None" type="Label" parent="Parts/Politics"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "No requests"
+
+[node name="Requests" type="VBoxContainer" parent="Parts/Politics"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Goals" type="VBoxContainer" parent="Parts"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Standing" type="Button" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"RowButton"
+text = "Ratings Overseer"
+alignment = 0
+clip_text = true
+
+[node name="Culture" type="HBoxContainer" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Parts/Goals/Culture"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+text = "Culture"
+
+[node name="Value" type="Label" parent="Parts/Goals/Culture"]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="Prosperity" type="HBoxContainer" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Parts/Goals/Prosperity"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+text = "Prosperity"
+
+[node name="Value" type="Label" parent="Parts/Goals/Prosperity"]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="Monument" type="HBoxContainer" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Parts/Goals/Monument"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+text = "Monument"
+
+[node name="Value" type="Label" parent="Parts/Goals/Monument"]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="Kingdom" type="HBoxContainer" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Parts/Goals/Kingdom"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+text = "Kingdom"
+
+[node name="Value" type="Label" parent="Parts/Goals/Kingdom"]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="People" type="HBoxContainer" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Parts/Goals/People"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+text = "People"
+
+[node name="Value" type="Label" parent="Parts/Goals/People"]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "0"
+
+[node name="Room" type="Label" parent="Parts/Goals"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "Room for 0"
+tooltip_text = "More people that fit in the houses"
+mouse_filter = 0

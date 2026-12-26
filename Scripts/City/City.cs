@@ -461,6 +461,8 @@ public partial class City : Node2D
 		if (Map == null || _interface.HasDialog) return;
 
 		if (@event is InputEventKey { Keycode: Key.P, Pressed: true, Echo: false }) _interface.Paused = !_interface.Paused;
+		else if (@event is InputEventKey { Keycode: Key.Equal or Key.Plus or Key.KpAdd, Pressed: true, CtrlPressed: false, AltPressed: false }) _interface.ChangeSpeed(1);
+		else if (@event is InputEventKey { Keycode: Key.Minus or Key.KpSubtract, Pressed: true, CtrlPressed: false, AltPressed: false }) _interface.ChangeSpeed(-1);
 		else if (@event is InputEventKey { Pressed: true, Echo: false, CtrlPressed: false, AltPressed: false } key && (key.Keycode == Key.Space || OverlayKeys.ContainsKey(key.Keycode))) PressOverlayKey(key.Keycode);
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{

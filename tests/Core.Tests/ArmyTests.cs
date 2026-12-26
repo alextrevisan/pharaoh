@@ -312,6 +312,7 @@ public class ArmyTests
         Pass(StepsPerMonth);
         Assert.Contains("egyptian_city_attacked_initial_announcement_C", news);
         Assert.Equal(request.Number, Assert.Single(_life.Battles).Number);
+        Assert.Equal(3, _life.MonthsToLeave(request)); // of the four, one is of the way
         Assert.False(_life.SendTroops()); // nobody was chosen
 
         var company = Assert.Single(_life.Companies);

@@ -361,6 +361,9 @@ namespace Pharaoh.Core.Simulation
 
         private int MonthsToDeadline(ScenarioEvent request) => request.Year * SavedCity.MonthsPerYear + request.Month + request.Months - Now;
 
+        /// <summary>Months in which troops may still leave and arrive in time.</summary>
+        public int MonthsToLeave(ScenarioEvent battle) => Math.Max(0, MonthsToDeadline(battle) - _city.Commerce.MonthsTo(battle.Route));
+
         /// <summary>What the player is told: there is some time to spare.</summary>
         private int MonthsToSend(ScenarioEvent request) =>
             Math.Max(1, MonthsToDeadline(request) - _city.Commerce.MonthsTo(request.Route) - request.FirstReminder + UsualReminder);

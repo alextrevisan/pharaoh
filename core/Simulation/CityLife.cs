@@ -885,6 +885,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A battle that needs troops of the city, and still waits for them, is by sea or by land.</summary>
         public bool AreTroopsNeeded(bool isBySea) => _events.Battles.Any(each => each.Troops == TroopState.Waiting && _events.IsBySea(each) == isBySea);
         public bool IsBySea(ScenarioEvent battle) => _events.IsBySea(battle);
+        /// <summary>Months in which troops may still leave and arrive in time.</summary>
+        public int MonthsToLeave(ScenarioEvent battle) => _events.MonthsToLeave(battle);
         /// <summary>The warships of the city, for the military overseer.</summary>
         public IReadOnlyList<ShipOrders> Warships => ShipsOf(Navy.Warship);
         public int TransportCount => ShipsOf(Navy.Transport).Length;

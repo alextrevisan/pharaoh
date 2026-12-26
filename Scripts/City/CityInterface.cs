@@ -53,6 +53,7 @@ public partial class CityInterface : Control
 		{
 			if (value == Paused) return;
 			GetNode<Control>("%Paused").Visible = value;
+			_summary.IsPaused = value;
 			// The notice pushes what is at the top of the city down.
 			foreach (string path in new[] { "%Hint", "%Warnings" }) GetNode<Control>(path).Position += new Vector2(0, value ? PausedHeight : -PausedHeight);
 		}
@@ -83,6 +84,8 @@ public partial class CityInterface : Control
 	private Label _count; // how many messages, over their button
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
+	private CitySummary _summary;
+	private Plaque _speed; // tells the speed that was just chosen
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
 	private TextureButton[][] _categories;
@@ -99,6 +102,13 @@ public partial class CityInterface : Control
 		_overlays = GD.Load<PackedScene>("res://Ui/overlay_menu.tscn").Instantiate<OverlayList>();
 		_buildMenu.AddSibling(_overlays);
 		_overlays.Picked += overlay => OverlayPicked?.Invoke(overlay);
+
+		_summary = GD.Load<PackedScene>("res://Ui/city_summary.tscn").Instantiate<CitySummary>();
+		_panel.AddChild(_summary);
+		_summary.OverseerAsked += Visit;
+		_summary.SendAsked     += Send;
+		_summary.PauseAsked    += () => Paused = !Paused;
+		_summary.SpeedAsked    += ChangeSpeed;
 
 		GetNode<Label>("%Overlays").Text = GameText.Get(6, 4, "Overlays");
 		GetNode<Label>("%PausedText").Text = GameText.Get(13, 2, "Game paused ('P' key continues)");
@@ -171,13 +181,33 @@ public partial class CityInterface : Control
 		if (SettingsManager.Instance.ShowsWarnings) ShowWarning(text);
 	}
 
-	private void ShowWarning(string text)
+	private Plaque ShowWarning(string text)
 	{
 		var warning = GD.Load<PackedScene>("res://Ui/plaque.tscn").Instantiate<Plaque>();
 		GetNode<Control>("%Warnings").AddChild(warning);
 		warning.Text = text;
 		warning.CreateTween().TweenCallback(Callable.From(warning.QueueFree)).SetDelay(WarningSeconds);
+		return warning;
 	}
+
+	/// <summary>Makes time faster, or slower if there are fewer steps than none.</summary>
+	public void ChangeSpeed(int steps)
+	{
+		var settings = SettingsManager.Instance;
+		settings.GameSpeed += steps * GameSpeed.Interval;
+		settings.SaveSettings();
+		_summary.Refresh();
+		if (_summary.IsVisibleInTree()) return;
+		if (IsInstanceValid(_speed)) _speed.QueueFree();
+		_speed = ShowWarning($"{GameText.Get(45, 2, "Game speed")} {settings.GameSpeed}%");
+	}
+
+	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () =>
+	{
+		// What was kept for this request may be used again, unless another one asks for it.
+		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
+		_summary.Refresh();
+	});
 
 	private void ToggleOverlays()
 	{
@@ -599,6 +629,7 @@ public partial class CityInterface : Control
 	{
 		(_city, _life) = (city, life);
 		ShowUnread();
+		_summary.Show(city, life);
 	}
 
 	/// <summary>Opens the report of an overseer, by its place in the menu.</summary>

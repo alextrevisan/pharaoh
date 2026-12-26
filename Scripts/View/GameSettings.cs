@@ -22,6 +22,7 @@ public partial class GameSettings : Control
 		("%Rounds", settings => settings.ShowsRounds, (settings, on) => settings.ShowsRounds = on),
 		("%Trees", settings => settings.ClearsTrees, (settings, on) => settings.ClearsTrees = on),
 		("%ClosedStores", settings => settings.StoresStartClosed, (settings, on) => settings.StoresStartClosed = on),
+		("%Summary", settings => settings.ShowsSummary, (settings, on) => settings.ShowsSummary = on),
 	];
 
 	public override void _Ready()

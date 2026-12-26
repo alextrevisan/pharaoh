@@ -136,6 +136,23 @@ layout_mode = 2
 tooltip_text = "New granaries and storage yards refuse everything until you say in their special orders what to take."
 text = "New stores accept nothing"
 
+[node name="Interface" type="ScrollContainer" parent="Screen/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 4
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Tabs/Interface"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Summary" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Under the buttons of the control panel: speed, employment, threats, gods, requests and ratings. A small window shows only the first ones."
+text = "City summary in the control panel"
+
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0
 offset_left = 16.0

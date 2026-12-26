@@ -791,8 +791,8 @@ namespace Pharaoh.Core.GameData
         private const int RepairQueues = 140;
         internal RepairQueue RepairQueue(int id) => new(File[RepairQueues], id);
 
-        /// <summary>Places for people in all the houses that can be reached.</summary>
-        internal int Room => Get(CityData, RoomAt);
+        /// <summary>Places for more people in all the houses that can be reached.</summary>
+        public int Room => Get(CityData, RoomAt);
 
         internal void SetHousing(int capacity, int room)
         {

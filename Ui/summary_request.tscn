@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/477.png" id="icon"]
+
+[node name="SummaryRequest" type="VBoxContainer"]
+theme = ExtResource("theme")
+theme_override_constants/separation = 0
+
+[node name="What" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="What"]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("icon")
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="What"]
+layout_mode = 2
+mouse_filter = 0
+theme_type_variation = &"WhiteLabel"
+text = "200/500"
+
+[node name="Time" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "12 Months"
+
+[node name="Answer" type="Button" parent="."]
+layout_mode = 2
+focus_mode = 0
+text = "Stockpile"
