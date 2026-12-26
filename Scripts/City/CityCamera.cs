@@ -70,7 +70,8 @@ public partial class CityCamera : Camera2D
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
+			&& GetViewport().GuiGetHoveredControl() is null or CityHover) // the interface lets the wheel through, even where it stops the clicks
 			ChangeScale(wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1, wheel.Position);
 		if (@event is not InputEventMouseMotion motion) return;
 		_mouseInside = true;

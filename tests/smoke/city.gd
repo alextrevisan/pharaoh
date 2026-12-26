@@ -35,6 +35,11 @@ func open_mission(id: int) -> Node:
 	return await settle()
 
 func wheel(button: MouseButton, at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	current_scene.get_node("%Camera").notification(Node.NOTIFICATION_WM_MOUSE_EXIT) # or it goes to the edge
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = button
@@ -115,6 +120,10 @@ func run() -> void:
 	check("the scale has a limit", camera.zoom.x == 0.5 and city.get_node("%Gaps").visible)
 	camera.ChangeScale(2, at)
 	check("back to normal, without filtering", camera.zoom.x == 1 and not city.get_node("%Gaps").visible)
+	for place in ["%Picture", "%Categories/Housing", "%Minimap", "Bar"]:
+		var over: Vector2 = city.get_node("%Interface").get_node(place).get_global_rect().get_center()
+		wheel(MOUSE_BUTTON_WHEEL_UP, over)
+		check("the wheel over %s leaves the map alone" % place, camera.zoom.x == 1)
 
 	check("shows the scenario's funds, population and date", ui.get_node("%Funds").text.ends_with(" 7500")
 		and ui.get_node("%Population").text.ends_with(" 0") and ui.get_node("%Year").text.begins_with("500"))
