@@ -9,11 +9,12 @@ namespace Pharaoh.Core.Simulation
     {
         public const int Hunter = 73;
 
+        internal const FigureAction Carrying = (FigureAction)12;
         private const FigureAction Choosing = (FigureAction)8, Chasing = (FigureAction)9, PickingUp = (FigureAction)10,
-            Fetching = (FigureAction)11, Carrying = (FigureAction)12, Resting = (FigureAction)14, Shooting = (FigureAction)15;
+            Fetching = (FigureAction)11, Resting = (FigureAction)14, Shooting = (FigureAction)15;
         private const FigureAction Dying = (FigureAction)12, Reborn = (FigureAction)24, Idle = (FigureAction)18;
 
-        private const int Birds = 68, Ostrich = 69, Antelope = 70;
+        internal const int Birds = 68, Ostrich = 69, Antelope = 70;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
         private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50, LongestDelay = 32;
@@ -123,6 +124,9 @@ namespace Pharaoh.Core.Simulation
             if (walking.Head(hunter, prey.At)) hunter.Action = Fetching;
             else Start(hunter, PickingUp, PickUpTime);
         }
+
+        /// <summary>The animal that lives there, or birds if there is none.</summary>
+        internal static int QuarryOf(SavedCity city) => city.Figures().Select(f => f.Type).FirstOrDefault(type => type is Birds or Ostrich or Antelope, Birds);
 
         private bool IsAlive(int id) => id > 0 && _city.Figure(id) is { InUse: true, Type: Birds or Ostrich or Antelope } prey
             && prey.Action != Dying && prey.Action != Reborn;

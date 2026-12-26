@@ -10,12 +10,26 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/696.png" id="help_pressed"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/708.png" id="worker"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/707.png" id="occupant"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
+
+[sub_resource type="StyleBoxTexture" id="people"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 7.0
+content_margin_bottom = 8.0
+texture = ExtResource("inset")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
 [sub_resource type="StyleBoxFlat" id="person"]
 content_margin_left = 4.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -189,7 +203,7 @@ stretch_mode = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"InsetContainer"
+theme_override_styles/panel = SubResource("people")
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Rows/People"]
 layout_mode = 2
@@ -209,15 +223,15 @@ theme_override_constants/separation = 8
 
 [node name="Portrait" type="TextureRect" parent="Panel/Rows/People/Rows/Person/Columns"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(55, 79)
+custom_minimum_size = Vector2(55, 85)
 layout_mode = 2
 size_flags_vertical = 0
-stretch_mode = 2
+stretch_mode = 3
 
 [node name="Words" type="VBoxContainer" parent="Panel/Rows/People/Rows/Person/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = -6
 
 [node name="Name" type="Label" parent="Panel/Rows/People/Rows/Person/Columns/Words"]
 unique_name_in_owner = true
@@ -229,6 +243,15 @@ text = "Name"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
+
+[node name="More" type="Button" parent="Panel/Rows/People/Rows/Person"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 25)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
+focus_mode = 0
+theme_type_variation = &"FrameButton"
 
 [node name="Below" type="VBoxContainer" parent="Panel"]
 unique_name_in_owner = true

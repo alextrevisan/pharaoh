@@ -333,10 +333,10 @@ public partial class CityInterface : Control
 		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
-		panel.Open(report, viewOf);
+		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));
 		panel.AvoidRow(GetViewport().GetMousePosition().Y);
 		panel.HelpAsked += () => OpenHelp(report.Help);
-		if (_city != null) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
+		if (_city != null && report.People.Count == 0) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
 		panel.OverseerAsked += overseer =>
 		{
 			panel.QueueFree();

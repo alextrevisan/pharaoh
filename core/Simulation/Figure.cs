@@ -31,6 +31,8 @@ namespace Pharaoh.Core.Simulation
         public byte Trader    { get => Record[127]; set => Record[127] = value; }
         /// <summary>Of a ship: what it took, in loads, how many docks it has been to and for how long the dockers are idle.</summary>
         public byte LoadsTaken { set => Record[111] = value; }
+        /// <summary>Counts what the player asked it, to say something else each time.</summary>
+        public byte TimesAsked { get => Record[124]; set => Record[124] = value; }
         public byte Tries     { get => Record[122]; set => Record[122] = value; }
         public byte IdleSteps { get => Record[123]; set => Record[123] = value; }
         /// <summary>It goes by water.</summary>

@@ -16,16 +16,6 @@ namespace Pharaoh.Core.Simulation
         private static readonly (int Section, int Count) People = (254, 128), Women = (259, 32), Entertainers = (264, 32), Healers = (272, 32), Boys = (260, 16);
         private const int FirstGodNames = 266, GodNames = 16;
 
-        // Sections of what each type says about the city.
-        private const int FirstGodPhrases = 230, FishermenPhrases = 211;
-        private static readonly Dictionary<int, int> Phrases = new()
-        {
-            [1] = 202, [2] = 203, [3] = 204, [4] = 222, [5] = 213, [7] = 245, [8] = 243, [9] = 223, [10] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229,
-            [19] = 225, [21] = 225, [Fishing.Boat] = FishermenPhrases, [26] = 219, [29] = 235, [30] = 236, [31] = 238, [32] = 239, [33] = 241, [34] = 240, [39] = 219, [Food.Boy] = 221, [73] = 209, [87] = 237, [88] = 244, [90] = 215,
-        };
-        // Those that only talk about what they do, and not about the city.
-        private static readonly int[] WithOwnPhrases = [1, 2, 3, 4, 9, 19, 21, Fishing.Boat, Food.Boy, 73, 90];
-
         /// <summary>Whoever is in the cell or next to it, the nearest first.</summary>
         public static IReadOnlyList<PersonReport> Around(CityScene scene, int x, int y) =>
             (from dy in Enumerable.Range(-1, 3)
@@ -51,7 +41,7 @@ namespace Pharaoh.Core.Simulation
                     lines.Add(new ReportLine(figure.Amount, new GameTextLine(Trade, UnitsOf), new GameTextLine(Resources, figure.Resource)) { Resource = figure.Resource });
             }
             else lines.Add(new ReportLine(type));
-            return report with { Name = NameOf(scene, figure), Lines = lines, Phrase = PhraseOf(scene, figure) };
+            return report with { Name = NameOf(scene, figure), Lines = lines, Sayings = Speech.Of(scene, figure, System.Random.Shared.Next) };
         }
 
         private static PersonReport AboutTrader(CityScene scene, Figure figure, PersonReport report, GameTextLine type)
@@ -63,6 +53,7 @@ namespace Pharaoh.Core.Simulation
             const int hasBought = 4, hasSold = 5;
             return report with
             {
+                Sayings = Speech.Of(scene, figure, System.Random.Shared.Next),
                 Lines = [city is { } home ? new ReportLine(type, new GameTextLine(CityNames, home.Name)) : new ReportLine(type),
                          new ReportLine(new GameTextLine(Trade, leader.Type == Ships.Ship ? DoingOf(leader) : leader.Action switch { Caravans.Trading => 10, Caravans.Leaving => 11, _ => 12 })),
                          new ReportLine(new GameTextLine(Trade, hasBought), bought * Commerce.Load), new ReportLine(new GameTextLine(Trade, hasSold), sold * Commerce.Load)],
@@ -97,38 +88,6 @@ namespace Pharaoh.Core.Simulation
                 _                         => People,
             };
             return new GameTextLine(section, figure.Id % count);
-        }
-
-        private static GameTextLine? PhraseOf(CityScene scene, Figure figure)
-        {
-            int section = GodOf(scene, figure) is { } god ? FirstGodPhrases + god : Phrases.GetValueOrDefault(figure.Type);
-            if (section == 0) return null;
-            if (!WithOwnPhrases.Contains(figure.Type)) return new GameTextLine(section, Mood(scene.City));
-            const int farAway = 25;
-            var (at, from) = (figure.At, figure.Source);
-            return figure.Type switch
-            {
-                Carts.Man or Industry.YardMan => figure.Amount == 0 ? null
-                    : System.Math.Max(System.Math.Abs(at.X - from.X), System.Math.Abs(at.Y - from.Y)) >= farAway ? new GameTextLine(section, 2)
-                    : figure.Target == 0 ? new GameTextLine(section, 1) : null,
-                Figure.Immigrant => new GameTextLine(section, figure.Id % 3),
-                Fishing.Boat     => new GameTextLine(section, figure.Action switch { Fishing.Returning => 1, Fishing.Moored => 2, _ => 0 }),
-                _                => new GameTextLine(section, figure.Id % 2),
-            };
-        }
-
-        // The order of the phrases in each section: what is worst in the city, or how good it is.
-        private static int Mood(SavedCity city)
-        {
-            const int hunger = 1, vacancies = 3, noJobs = 6, noShows = 7, fair = 8, good = 9;
-            const int manyIdle = 15, manyVacancies = 10, goodCulture = 30, townSize = 1000;
-            var houses = city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }).ToArray();
-            int people = houses.Sum(b => b.Population), hungry = houses.Where(b => b.Foods == 0).Sum(b => b.Population);
-            if (people > 0 && hungry * 2 > people) return hunger;
-            if (city.Unemployment >= manyIdle) return noJobs;
-            if (city.Workforce > 0 && city.WorkersNeeded * 100 / city.Workforce >= manyVacancies) return vacancies;
-            if (people >= townSize && houses.Average(b => b.Entertainment) < 10) return noShows;
-            return city.Culture >= goodCulture ? good : fair;
         }
     }
 }

@@ -12,6 +12,11 @@ public partial class InfoPanel : Control
 {
 	private const int Resources = 23, FirstPortrait = 513, FirstGod = 222;
 
+	// Whether the city has that overseer.
+	private Func<int, bool> _isThere;
+	private PersonReport _person;
+	private IReadOnlyList<Saying> _sayings = [];
+
 	public event Action HelpAsked;
 	/// <summary>The player wants to see the overseer who knows more.</summary>
 	public event Action<int> OverseerAsked;
@@ -19,13 +24,16 @@ public partial class InfoPanel : Control
 	public override void _Ready()
 	{
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
+		GetNode<Button>("%More").Text     = Text(new GameTextLine(18, 7));
+		GetNode<Button>("%More").Pressed += () => Say(_sayings.Skip(1).ToArray());
 		GetNode<BaseButton>("%Help").Pressed  += () => HelpAsked?.Invoke();
 	}
 
 	/// <summary>Whoever is there is shown with a view of the city around them, if there is one.</summary>
-	public void Open(Report report, Func<PersonReport, Texture2D> viewOf = null)
+	public void Open(Report report, Func<PersonReport, Texture2D> viewOf = null, Func<int, bool> isThere = null)
 	{
 		bool hasPeople = report.People.Count > 0;
+		_isThere = isThere;
 		GetNode<Label>("%Title").Text = hasPeople ? string.Empty : Text(report.Title);
 		GetNode<TextureRect>("%Output").Texture = report.Output > 0 ? CommerceReport.IconOf(report.Output) : null;
 		Fill("%Text", report.Text);
@@ -89,6 +97,8 @@ public partial class InfoPanel : Control
 	/// <summary>A button for each overseer who knows more about it.</summary>
 	public void OfferOverseers(IEnumerable<int> overseers)
 	{
+		var list = GetNode("%Overseers");
+		foreach (var old in list.GetChildren()) old.QueueFree();
 		foreach (int overseer in overseers)
 		{
 			var button = new TextureButton
@@ -97,7 +107,7 @@ public partial class InfoPanel : Control
 				FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter,
 			};
 			button.Pressed += () => OverseerAsked?.Invoke(overseer);
-			GetNode("%Overseers").AddChild(button);
+			list.AddChild(button);
 		}
 	}
 
@@ -185,7 +195,17 @@ public partial class InfoPanel : Control
 		var name = GetNode<Label>("%Name");
 		name.Text    = person.Name is { } line ? Text(line) : string.Empty;
 		name.Visible = person.Name != null;
-		Fill("%About", person.Phrase is { } phrase ? person.Lines.Append(new ReportLine(phrase)) : person.Lines);
+		_person = person;
+		Say(person.Sayings);
+	}
+
+	/// <summary>The first thing that they say. The others wait until the player wants to know more.</summary>
+	private void Say(IReadOnlyList<Saying> sayings)
+	{
+		_sayings = sayings;
+		Fill("%About", _person.Lines.Concat(sayings.Take(1).Select(saying => new ReportLine(saying.Text))));
+		GetNode<Button>("%More").Visible = sayings.Count > 1;
+		OfferOverseers(sayings.Take(1).Where(saying => saying.Expert is { } expert && _isThere?.Invoke((int)expert) == true).Select(saying => (int)saying.Expert));
 	}
 
 	public override void _Input(InputEvent @event)

@@ -22,7 +22,8 @@ namespace Pharaoh.Core.Simulation
         public GameTextLine? Name { get; init; }
         /// <summary>What it is, and what it carries or trades.</summary>
         public IReadOnlyList<ReportLine> Lines { get; init; } = [];
-        public GameTextLine? Phrase { get; init; }
+        /// <summary>What it says, and what comes next when the player wants to know more.</summary>
+        public IReadOnlyList<Saying> Sayings { get; init; } = [];
     }
 
     /// <summary>What the information panel says about a cell, from top to bottom: the texts, the stocks, the inset and the rest.</summary>
