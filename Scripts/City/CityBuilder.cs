@@ -20,8 +20,8 @@ public partial class CityBuilder : Node2D
 	[Export] public Color Pleasant { get; set; } = new(0.2f, 0.9f, 0.3f);
 	[Export] public Color Unpleasant { get; set; } = new(1, 0.25f, 0.1f);
 	[Export] public Color Water { get; set; } = new(0.15f, 0.5f, 1);
-	[Export] public Color Round { get; set; } = new(1, 0.85f, 0.1f);
-	private const float FaintestRound = 0.25f, StrongestRound = 0.6f, MostRounds = 4;
+	[Export] public Color Round { get; set; } = new(0.6f, 0.1f, 0.9f); // seen on sand, on grass and on the reach of water
+	private const float OtherRound = 0.22f, NextRound = 0.6f;
 	private const float FaintestReach = 0.12f, StrongestReach = 0.5f, ReachPerPoint = 0.03f;
 
 	private CityTerrain _terrain;
@@ -33,7 +33,9 @@ public partial class CityBuilder : Node2D
 	private Node2D _cells;
 	private Label _cost;
 	private CellMarks _reach, _rounds;
-	private (BuildTool, Vector2I)? _marked; // what the marks are of
+	private (BuildTool? Tool, Vector2I? At, Vector2I? Inspected, bool Fits) _marked; // what the marks are of
+	private Vector2I? _inspected;
+	private bool _fits;
 
 	private BuildTool? _tool;
 	private Vector2I? _from; // where the drag started
@@ -53,6 +55,17 @@ public partial class CityBuilder : Node2D
 	public Func<BuildTool, int, int, IReadOnlyList<ReachedCell>> ReachOf { private get; set; }
 	/// <summary>Tells where those who leave the building would pass.</summary>
 	public Func<BuildTool, int, int, IReadOnlyList<PatrolledCell>> RoundsOf { private get; set; }
+
+	/// <summary>The same for a building that is there.</summary>
+	public Func<int, int, IReadOnlyList<PatrolledCell>> RoundsFrom { private get; set; }
+
+	/// <summary>The building that the player looks at shows where those who leave it pass. Null for none.</summary>
+	public void Inspect(Vector2I? cell)
+	{
+		if (_inspected == cell) return;
+		_inspected = cell;
+		ShowMarks();
+	}
 
 	/// <summary>Tool in use, or null.</summary>
 	public BuildTool? Tool
@@ -92,7 +105,7 @@ public partial class CityBuilder : Node2D
 	private void Finish()
 	{
 		var result = _construction.Commit();
-		_marked = null; // the roads may be others
+		_marked = default; // the roads may be others
 		Refresh();
 		Built?.Invoke(result);
 	}
@@ -198,13 +211,14 @@ public partial class CityBuilder : Node2D
 	private void ShowMarks()
 	{
 		(BuildTool, Vector2I)? place = _tool is { } tool && _at is { } at ? (tool, at) : null;
-		if (place == _marked) return;
-		_marked = place;
+		if (_marked == (_tool, _at, _inspected, _fits)) return;
+		_marked = (_tool, _at, _inspected, _fits);
 		var settings = SettingsManager.Instance;
 		var reach    = settings.ShowsReach && place is var (kind, cell) ? ReachOf(kind, cell.X, cell.Y) : [];
-		var rounds   = settings.ShowsRounds && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y) : [];
+		var rounds   = settings.ShowsRounds && _fits && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y)
+			: settings.ShowsRounds && _inspected is { } looked ? RoundsFrom(looked.X, looked.Y) : [];
 		_reach.Show(reach.Select(each => (MiddleOf(each.X, each.Y), ColorOf(each))));
-		_rounds.Show(rounds.Select(each => (MiddleOf(each.X, each.Y), Round with { A = Mathf.Lerp(FaintestRound, StrongestRound, each.Times / MostRounds) })));
+		_rounds.Show(rounds.Select(each => (MiddleOf(each.X, each.Y), Round with { A = each.IsNext ? NextRound : OtherRound })));
 	}
 
 	private Vector2 MiddleOf(int x, int y) => _terrain.MapToLocal(new Vector2I(x, y)) - Position;
@@ -234,6 +248,7 @@ public partial class CityBuilder : Node2D
 		var cells  = shown ? _construction.SiteOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
 		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
 		bool fits  = shown && free.All(cell => cell);
+		_fits = fits;
 		bool isDrawn = fits && _tool.Value.Kind is not { IsMonument: true };
 		_ghost.Visible   = isDrawn;
 		_blocked.Visible = shown && !fits && cells.Length == 1;

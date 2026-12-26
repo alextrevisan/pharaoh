@@ -17,15 +17,19 @@ func settle() -> Node:
 		for i in 4: await process_frame
 	return current_scene
 
-func click(cell: Vector2i) -> void:
+func hover(cell: Vector2i) -> Vector2:
 	var at := root.canvas_transform * terrain.map_to_local(cell)
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	motion.global_position = at
 	root.push_input(motion, true)
+	return at
+
+func click(cell: Vector2i, button := MOUSE_BUTTON_LEFT) -> void:
+	var at := hover(cell)
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_index = button
 		event.pressed = pressed
 		event.position = at
 		event.global_position = at
@@ -86,6 +90,31 @@ func run() -> void:
 	check("whoever arrived leaves the map", figures.get_child_count() == animals)
 
 	root.get_node("SettingsManager").GameSpeed = 10
+	root.get_node("SettingsManager").ShowsRounds = true
+	var marks: Node2D = city.get_node("%Rounds")
+	ui.get_node("%Categories/Municipal").pressed.emit()
+	for item in ui.get_node("%BuildMenu").get_children():
+		if item.get_node("Name").text == "Firehouse": item.pressed.emit()
+	hover(near)
+	check("where a firehouse does not fit, nobody would leave it", marks.Count == 0)
+	var station := near
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			if marks.Count > 0: continue
+			station = near + Vector2i(x, y)
+			hover(station)
+	check("where it fits, it shows where the marshal would go", marks.Count > 0)
+	click(station)
+	check("once it is there, no other fits", marks.Count == 0)
+	ui.Select(-1)
+	for news in ui.get_node("%Dialogs").get_children(): news.free()
+	click(station, MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("whoever looks at it sees the same", ui.has_node("%Dialogs/InfoPanel") and marks.Count > 0)
+	ui.get_node("%Dialogs/InfoPanel/%Close").pressed.emit()
+	await settle()
+	check("until the panel closes", marks.Count == 0 and not ui.HasDialog)
+	root.get_node("SettingsManager").ShowsRounds = false
 	city.get_node("%Click").stop()
 	await create_timer(0.3).timeout
 	quit(1 if failures else 0)

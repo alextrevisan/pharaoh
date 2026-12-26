@@ -33,18 +33,33 @@ public class RoundsTests
         int id = city.Buildings().Single(b => b.Type == type).Id;
 
         var passed = new HashSet<(int, int)>();
+        var trip   = new HashSet<(int, int)>();
+        var next   = Next(life.RoundsOf(Tool(type), 25, 11));
         int rounds = 0;
         bool wasOut = false;
         for (int step = 0; step < 400 * SavedCity.StepsPerDay && (rounds < 4 || wasOut); step++)
         {
             life.Advance();
             var walkers = city.Figures().Where(f => f.Building == id && Services.Has(f.Type)).ToArray();
-            if (walkers.Length > 0 && !wasOut) rounds++;
+            if (walkers.Length > 0 && !wasOut)
+            {
+                rounds++;
+                Assert.Equal(next, Next(life.RoundsOf(25, 11))); // whoever is out does the round that was next
+            }
+            if (walkers.Length == 0 && wasOut)
+            {
+                Assert.Equal(next, trip.Order());
+                trip.Clear();
+                next = Next(life.RoundsOf(25, 11));
+            }
+            trip.UnionWith(walkers.Select(f => f.At));
             wasOut = walkers.Length > 0;
             passed.UnionWith(walkers.Select(f => f.At));
         }
         Assert.Equal(4, rounds);
         Assert.Equal(passed.Order(), shown.Order());
+
+        static (int, int)[] Next(IEnumerable<PatrolledCell> cells) => cells.Where(cell => cell.IsNext).Select(cell => (cell.X, cell.Y)).Order().ToArray();
     }
 
     [Fact]
@@ -54,7 +69,7 @@ public class RoundsTests
         int people = city.Figures().Count();
         var cells  = life.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11);
         Assert.NotEmpty(cells);
-        Assert.All(cells, cell => Assert.InRange(cell.Times, 1, 4));
+        Assert.Contains(cells, cell => cell.IsNext);
         Assert.Equal(cells, life.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11));
         Assert.Equal(people, city.Figures().Count());
     }

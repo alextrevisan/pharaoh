@@ -684,6 +684,9 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The roads where those who leave a building would pass if it were built there.</summary>
         public IReadOnlyList<PatrolledCell> RoundsOf(BuildTool tool, int x, int y) => (_rounds ??= new Rounds(_city, _scene.Models)).Of(tool, x, y, ForcesWalkers);
+        /// <summary>The same for the building that is in a cell.</summary>
+        public IReadOnlyList<PatrolledCell> RoundsOf(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is not 0 and var id
+            ? (_rounds ??= new Rounds(_city, _scene.Models)).Of(_city.Building(id), ForcesWalkers) : [];
         private Rounds? _rounds;
 
         /// <summary>The piles of goods of each building that shows them, at the cell that has its image, and what an overlay puts over the buildings.</summary>

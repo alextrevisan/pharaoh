@@ -99,6 +99,7 @@ public partial class City : Node2D
 		_builder.Start(_terrain, _construction);
 		_builder.ReachOf = (tool, x, y) => _life.ReachOf(tool, x, y);
 		_builder.RoundsOf = (tool, x, y) => _life.RoundsOf(tool, x, y);
+		_builder.RoundsFrom = (x, y) => _life.RoundsOf(x, y);
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{
@@ -341,6 +342,7 @@ public partial class City : Node2D
 		if (_audio != null) _audio.IsStill = _interface.HasDialog || _interface.Paused;
 		if (Map == null) return;
 		ApplySettings();
+		if (!_interface.HasDialog) _builder.Inspect(null);
 		if (_interface.HasDialog || _interface.Paused) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
@@ -490,6 +492,7 @@ public partial class City : Node2D
 			var report = _life.ReportOn(cell.X, cell.Y);
 			if (report.People.Count == 0) _audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
 			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)));
+			_builder.Inspect(cell);
 		}
 	}
 

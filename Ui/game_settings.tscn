@@ -110,7 +110,7 @@ text = "Show the reach of a building"
 [node name="Rounds" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "While you choose its place: the roads where those who leave the building will pass, stronger where they pass more often."
+tooltip_text = "The roads where those who leave a building pass, while you choose its place or look at it. The strong ones are of the next to leave, or of who is out, and the others of those after."
 text = "Show the paths of walkers"
 
 [node name="Trees" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
