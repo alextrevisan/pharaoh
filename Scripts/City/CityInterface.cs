@@ -133,7 +133,7 @@ public partial class CityInterface : Control
 		_status = GD.Load<PackedScene>("res://Ui/city_status.tscn").Instantiate<CityStatus>();
 		AddChild(_status);
 		MoveChild(_status, GetNode("%Funds").GetIndex()); // its boxes go under them
-		_status.Originals = [.. new[] { "%Funds", "%Population", "%Date", "%Year" }.Select(path => GetNode<Label>(path))];
+		_status.Originals = [.. new[] { "%Funds", "%Population" }.Select(path => GetNode<Label>(path))];
 		_status.OverseerAsked += Visit;
 		_summary.AreRatingsAbove = () => _status.HasRatings;
 		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
@@ -190,7 +190,7 @@ public partial class CityInterface : Control
 	{
 		Place("%Funds", IsNarrow ? -70 : -17);
 		Place("%Population", IsNarrow ? 46 : 133);
-		foreach (string box in new[] { "%FundsBox", "%PopulationBox", "%DateBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
+		foreach (string box in new[] { "%FundsBox", "%PopulationBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
 		var when = GetNode<HBoxContainer>("When");
 		when.OffsetLeft = IsNarrow ? -144 : -140;
 		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);

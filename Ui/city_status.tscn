@@ -2,18 +2,19 @@
 
 [ext_resource type="Script" path="res://Scripts/City/CityStatus.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
+[ext_resource type="Texture2D" path="res://Ui/status_box.svg" id="box"]
 
 [sub_resource type="StyleBoxTexture" id="box"]
-content_margin_left = 10.0
+content_margin_left = 12.0
 content_margin_top = 0.0
-content_margin_right = 10.0
+content_margin_right = 12.0
 content_margin_bottom = 0.0
-texture = ExtResource("inset")
-texture_margin_left = 4.0
-texture_margin_top = 4.0
-texture_margin_right = 4.0
-texture_margin_bottom = 4.0
+texture = ExtResource("box")
+texture_margin_left = 10.0
+texture_margin_top = 9.0
+texture_margin_right = 10.0
+texture_margin_bottom = 9.0
+expand_margin_bottom = -1.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
@@ -44,7 +45,7 @@ anchor_right = 0.5
 offset_left = -17.0
 offset_top = 1.0
 offset_right = 123.0
-offset_bottom = 24.0
+offset_bottom = 22.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("box")
 
@@ -57,20 +58,7 @@ anchor_right = 0.5
 offset_left = 133.0
 offset_top = 1.0
 offset_right = 253.0
-offset_bottom = 24.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("box")
-
-[node name="DateBox" type="Panel" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -148.0
-offset_top = 1.0
-offset_right = -12.0
-offset_bottom = 24.0
+offset_bottom = 22.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("box")
 
@@ -80,7 +68,7 @@ layout_mode = 0
 offset_left = 290.0
 offset_top = 1.0
 offset_right = 600.0
-offset_bottom = 24.0
+offset_bottom = 22.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("box")
 
@@ -195,7 +183,7 @@ layout_mode = 0
 offset_left = 290.0
 offset_top = 1.0
 offset_right = 600.0
-offset_bottom = 24.0
+offset_bottom = 22.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("box")
 
