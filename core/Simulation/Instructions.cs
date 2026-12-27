@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
@@ -7,6 +8,8 @@ namespace Pharaoh.Core.Simulation
     /// <summary>The special orders the player may give to a storage yard, a granary or a bazaar.</summary>
     public sealed class Instructions
     {
+        private static readonly StoreUsers[] OfYard = Enum.GetValues<StoreUsers>().Where(user => user != StoreUsers.None).ToArray(), OfGranary = [StoreUsers.Bazaars, StoreUsers.Stores];
+
         private Instructions(int type, StorageOrders orders, IReadOnlyList<int> resources) => (Type, Orders, Resources) = (type, orders, resources);
 
         /// <summary>The type of the building.</summary>
@@ -14,6 +17,9 @@ namespace Pharaoh.Core.Simulation
         public StorageOrders Orders { get; }
         /// <summary>What the building may have, of all that is known in the city.</summary>
         public IReadOnlyList<int> Resources { get; }
+
+        /// <summary>Those whom the player may keep out.</summary>
+        public IReadOnlyList<StoreUsers> Users => Type switch { BuildingCatalog.StorageYard => OfYard, BuildingCatalog.Granary => OfGranary, _ => [] };
 
         public bool IsBazaar => Type == BuildingCatalog.Bazaar;
 

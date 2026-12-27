@@ -149,6 +149,8 @@ namespace Pharaoh.Core.Simulation
         public bool ForcesWalkers { get => _walking.ForcesWalkers; set => _walking.ForcesWalkers = value; }
         /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
         public bool StoresStartClosed { get; set; }
+        /// <summary>Storage yards and granaries only serve those whom the player lets in.</summary>
+        public bool StoresChooseUsers { get => _scene.StoresChooseUsers; set => _scene.StoresChooseUsers = value; }
 
         /// <summary>It is told on the same day that there is enough to answer a request, and not only when the month turns.</summary>
         public bool TellsReadyAtOnce { get; set; }
@@ -868,14 +870,14 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<MonumentStanding> MonumentsAsked => _monuments.Standing();
 
         /// <summary>The most loads of a burial provision that can be sent now.</summary>
-        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockOf(resource) / Carts.Load);
+        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockFor(StoreUsers.Tombs, resource) / Carts.Load);
 
         /// <summary>Sends loads of a burial provision from the storage yards to the tombs. False if there is nothing to send.</summary>
         public bool Bury(int resource, int loads) => Changing(() =>
         {
             loads = Math.Min(loads, MostToBury(resource));
             if (loads <= 0) return false;
-            _storage.TakeFromYards(resource, loads * Carts.Load);
+            _storage.TakeFromYards(StoreUsers.Tombs, resource, loads * Carts.Load);
             _city.Provisions.Add(resource, loads);
             _tombs.FinishAll();
             _monuments.Rate();
@@ -899,8 +901,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, CanMake).WarningsAbout(type);
         public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, CanMake).WarningsAboutHouses();
 
-        /// <summary>There is some of it in the storage yards.</summary>
-        public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;
+        /// <summary>There is some of it in the storage yards for the monuments.</summary>
+        public bool HasForMonuments(int resource) => _storage.StockFor(StoreUsers.Monuments, resource) > 0;
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);

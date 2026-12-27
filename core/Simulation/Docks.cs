@@ -206,7 +206,7 @@ namespace Pharaoh.Core.Simulation
 
         private Building? Best(Figure docker, Building dock, Func<Building, int> worth) =>
             (from yard in _city.Buildings()
-             where yard is { Type: BuildingCatalog.StorageYard, HasRoad: true }
+             where yard is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.Lets(yard, StoreUsers.Ships)
              let gain = worth(yard)
              where gain > 0
              orderby Math.Max(Math.Abs(yard.X - docker.At.X), Math.Abs(yard.Y - docker.At.Y)) + Math.Abs(yard.EntryDistance - dock.EntryDistance) - gain
@@ -216,7 +216,7 @@ namespace Pharaoh.Core.Simulation
         private int Store(Figure docker, Building dock)
         {
             var yard = _city.Building(docker.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return 0;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || !storage.Lets(yard, StoreUsers.Ships) || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return 0;
             int resource = docker.Resource;
             int carried  = LoadsPerTrip + Math.Min(0, ship.Amount); // the last trip may have less
             int loads    = Math.Min(carried, Math.Min(storage.RoomFor(yard, resource) / Commerce.Load, trade.LoadsToSell(city, resource))); // others may have come first
@@ -228,7 +228,7 @@ namespace Pharaoh.Core.Simulation
         private bool Fetch(Figure docker, Building dock)
         {
             var yard = _city.Building(docker.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return false;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || !storage.Lets(yard, StoreUsers.Ships) || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return false;
             int resource = docker.Resource;
             int loads    = Math.Min(Math.Min(LoadsPerTrip, Ships.Capacity - _city.TraderLoads(ship.Trader).Bought),
                 Math.Min(storage.StockOf(yard, resource) / Commerce.Load, trade.LoadsToBuy(city, resource)));

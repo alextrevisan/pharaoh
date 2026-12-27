@@ -649,7 +649,7 @@ namespace Pharaoh.Core.Simulation
                 : stage switch { 0 => 123, < 6 => 124, < 9 => 125, < 12 => 126, < 14 => 127, < 17 => 128, 17 => 129, 18 => 130, _ => 131 };
             int line = AlexandrianWorks.IsDone(whole) ? progress
                 : AlexandrianWorks.RoadTo(whole) == null ? noWay
-                : works.MissingFor(whole) is { } material && (scene.City.Commerce.IsStockpiled(material) || storage.StockOf(material) < Sleds.Units) ? (material, scene.City.Commerce.IsStockpiled(material)) switch
+                : works.MissingFor(whole) is { } material && (scene.City.Commerce.IsStockpiled(material) || storage.StockFor(StoreUsers.Monuments, material) < Sleds.Units) ? (material, scene.City.Commerce.IsStockpiled(material)) switch
                 {
                     (BuildingCatalog.Granite, var isKept) => isKept ? graniteIsKept : noGranite,
                     (BuildingCatalog.Copper, var isKept)  => isKept ? copperIsKept : noCopper,
@@ -684,7 +684,7 @@ namespace Pharaoh.Core.Simulation
                 : !Works(BuildingCatalog.WorkCamp) ? noPeasants
                 : isRaising && !Works(BuildingCatalog.CarpentersGuild) ? noCarpenters
                 : !isRaising && !Works(BuildingCatalog.StonemasonsGuild) ? noMasons
-                : temples.WaitsForSandstone(temple) && storage.StockOf(BuildingCatalog.Sandstone) == 0 ? noSandstone
+                : temples.WaitsForSandstone(temple) && storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Sandstone) == 0 ? noSandstone
                 : isCarved ? building
                 : (temple.TempleWorks & TempleWorks.ClearedYard) == 0 ? clearing
                 : isRaising ? raising : carving;
@@ -734,7 +734,7 @@ namespace Pharaoh.Core.Simulation
                 : !Works(BuildingCatalog.WorkCamp) ? noPeasants
                 : needsMasons && !Works(BuildingCatalog.StonemasonsGuild) ? noMasons
                 : needsCarpenters && !Works(BuildingCatalog.CarpentersGuild) ? noCarpenters
-                : mausoleums.WaitsForSandstone(whole) && storage.StockOf(BuildingCatalog.Sandstone) == 0 ? noSandstone
+                : mausoleums.WaitsForSandstone(whole) && storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Sandstone) == 0 ? noSandstone
                 : building;
             return ForemanSays(line, mausoleums.AccountOf(whole));
 

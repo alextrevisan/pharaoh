@@ -645,6 +645,14 @@ msgid "Copy special orders"
 msgstr "Copiar ordens especiais"
 
 #: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr "Os painéis dos celeiros e pátios de armazenagem têm botões para barrar bazares, caravanas, navios, construtores de monumentos e outros."
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr "Escolher quem pode usar cada depósito"
+
+#: Ui/game_settings.tscn
 msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 msgstr "Sob os botões do painel de controle: velocidade, emprego, ameaças, deuses, pedidos e, se a barra superior não as tiver, avaliações. Uma janela pequena mostra só os primeiros."
 
@@ -827,6 +835,50 @@ msgstr "Armazéns"
 #: Ui/game_settings.tscn
 msgid "Interface"
 msgstr "Interface"
+
+#: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr "Bazares, que compram para as casas"
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr "Caravanas, que comerciam por terra"
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr "Navios, que comerciam pelas docas"
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr "Recrutadores, que precisam de armas e carros de guerra"
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr "Oficinas e outros que precisam de materiais, e celeiros que precisam de comida"
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr "Monumentos, com seus trenós, obeliscos e arenito"
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr "Outros pátios e celeiros que buscam mercadorias"
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr "Grandes festivais, que precisam de cerveja"
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr "Provisões funerárias para as tumbas"
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr "Pedidos de outras cidades e do Faraó"
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
+msgstr "Liberar todos ou ninguém"
 
 #: Ui/info_panel.tscn
 msgid "Nobody works in a disabled building"

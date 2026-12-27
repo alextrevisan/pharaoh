@@ -515,6 +515,7 @@ public partial class CityInterface : Control
 		};
 		if (closing is { } offer && report.People.Count == 0) panel.OfferClosing(offer.IsClosed, offer.Change);
 		if (report.Orders is not { } text || instructions == null) return;
+		if (instructions.Users.Count > 0 && SettingsManager.Instance.StoresChooseUsers) panel.OfferUsers(instructions);
 		panel.OfferOrders(text, onClosed =>
 		{
 			var orders = GD.Load<PackedScene>("res://Ui/orders_panel.tscn").Instantiate<OrdersPanel>();

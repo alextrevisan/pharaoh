@@ -175,7 +175,7 @@ public partial class City : Node2D
 		_interface.BuildingPicked += type =>
 		{
 			_builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
-			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasInYards(BuildingCatalog.Sandstone)) return;
+			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasForMonuments(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));
 			if (!_life.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
 		};
@@ -389,6 +389,7 @@ public partial class City : Node2D
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;
+		_life.StoresChooseUsers   = settings.StoresChooseUsers;
 		_life.TellsReadyAtOnce    = settings.SendsFromMessages;
 		_construction.ClearsTrees = settings.ClearsTrees;
 		if (_separatesThousands == settings.SeparatesThousands) return;

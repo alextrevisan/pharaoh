@@ -76,6 +76,9 @@ public partial class SettingsManager : Node
     /// <summary>The special orders of a store may be given to others of its kind.</summary>
     public bool CopiesOrders { get; set; }
 
+    /// <summary>The panels of storage yards and granaries have buttons to choose who may use them. See <see cref="CityLife.StoresChooseUsers"/>.</summary>
+    public bool StoresChooseUsers { get; set; }
+
     /// <summary>The menu of overlays also has those of <see cref="OverlayMenu.Others"/>.</summary>
     public bool ShowsMoreOverlays { get; set; }
 
@@ -221,7 +224,7 @@ public partial class SettingsManager : Node
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
-            CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
+            CopiesOrders = CopiesOrders, StoresChooseUsers = StoresChooseUsers, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
             AlertsOnly = AlertsOnly, SendsFromMessages = SendsFromMessages, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
             ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
             MovesGame = MovesGame, ShowsTroops = ShowsTroops, SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
@@ -270,6 +273,7 @@ public partial class SettingsManager : Node
                 ShowsGridAround = data.ShowsGridAround;
                 ClosesBuildings = data.ClosesBuildings;
                 CopiesOrders = data.CopiesOrders;
+                StoresChooseUsers = data.StoresChooseUsers;
                 ShowsMoreOverlays = data.ShowsMoreOverlays;
                 ShowsMoreReports = data.ShowsMoreReports;
                 KeepsAutosaves = data.KeepsAutosaves;
@@ -332,6 +336,7 @@ public partial class SettingsManager : Node
         public bool ShowsGridAround { get; set; }
         public bool ClosesBuildings { get; set; }
         public bool CopiesOrders { get; set; }
+        public bool StoresChooseUsers { get; set; }
         public bool ShowsMoreOverlays { get; set; }
         public bool ShowsMoreReports { get; set; }
         public bool KeepsAutosaves { get; set; }

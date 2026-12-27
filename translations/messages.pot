@@ -658,6 +658,14 @@ msgid "Copy special orders"
 msgstr ""
 
 #: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr ""
+
+#: Ui/game_settings.tscn
 msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 msgstr ""
 
@@ -840,6 +848,50 @@ msgstr ""
 
 #: Ui/game_settings.tscn
 msgid "Interface"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
 msgstr ""
 
 #: Ui/info_panel.tscn

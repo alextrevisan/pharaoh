@@ -53,6 +53,7 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **Grid**, over the map or only around what you build, and the **size of the area** that you drag
 - **Disable buildings** without demolishing them, also with `X`
 - **Copy special orders** from a granary, storage yard or bazaar to others
+- **Choose who may use each store**: bazaars, caravans, ships, recruiters, workshops, monuments, festivals, tombs, requests and other stores, each with a button in the panel of the storage yard or granary
 - **More information in the top bar**: ratings with their goals, health of the city and family savings. A click leads to the overseer
 - **More overlays**: efficiency, employment, mood, food stocks and disabled buildings
 - **More details from the overseers**: the houses of each level, and how far prosperity can go with them

@@ -218,6 +218,49 @@ public partial class InfoPanel : Control
 		};
 	}
 
+	private const int UsersHeight = 44;
+
+	/// <summary>A button for each of those who use the store, with a cross on those whom the player keeps out.</summary>
+	public void OfferUsers(Instructions instructions)
+	{
+		var orders  = instructions.Orders;
+		var all     = instructions.Users.Aggregate((some, user) => some | user);
+		var buttons = GetNode("%Users/List").GetChildren().OfType<Button>().Where(button => button.ToggleMode).ToDictionary(button => Enum.Parse<StoreUsers>(button.Name));
+		var everyone = GetNode<Button>("%Users/List/Everyone");
+		foreach (var (user, button) in buttons)
+		{
+			button.Visible  = instructions.Users.Contains(user);
+			button.Pressed += () => Change(orders.Barred ^ user);
+		}
+		everyone.Pressed += () => Change(IsClosed() ? orders.Barred & ~all : orders.Barred | all);
+		Refresh();
+		GetNode<Control>("%Users").Visible = true;
+
+		var panel = GetNode<Control>("%Panel");
+		panel.CustomMinimumSize += new Vector2(0, UsersHeight);
+		(panel.OffsetTop, panel.OffsetBottom) = (panel.OffsetTop - UsersHeight / 2f, panel.OffsetBottom + UsersHeight / 2f);
+
+		bool IsClosed() => (orders.Barred & all) == all;
+
+		void Change(StoreUsers barred)
+		{
+			orders.Barred = barred;
+			Refresh();
+		}
+
+		void Refresh()
+		{
+			foreach (var (user, button) in buttons)
+			{
+				bool isBarred = (orders.Barred & user) != 0;
+				button.SetPressedNoSignal(isBarred);
+				button.GetNode<Control>("Barred").Visible = isBarred;
+			}
+			everyone.GetNode<Control>("Close").Visible = !IsClosed();
+			everyone.GetNode<Control>("Open").Visible  = IsClosed();
+		}
+	}
+
 	/// <summary>Lets the player close the building without demolishing it, and open it again.</summary>
 	public void OfferClosing(bool isClosed, Action<bool> onChanged)
 	{

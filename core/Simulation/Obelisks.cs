@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The scenario asks for one more like it than there are.</summary>
         public bool CanBuild(Obelisk obelisk) => All.Count(b => b.Type == obelisk.Type) < _city.Scenario.Monuments.Count(monument => monument == obelisk.Number);
-        public bool HasGraniteFor(Obelisk obelisk) => storage.StockOf(BuildingCatalog.Granite) >= obelisk.Granite;
+        public bool HasGraniteFor(Obelisk obelisk) => storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Granite) >= obelisk.Granite;
 
         /// <summary>The granite for one that was just put on the map leaves the storage yards.</summary>
         public void Start(Building building)
@@ -32,7 +32,7 @@ namespace Pharaoh.Core.Simulation
             var obelisk = Obelisk.OfType(building.Type)!;
             building.Level = scene.Map.SiteOf(obelisk);
             building.Stage = Obelisk.Unbuilt;
-            storage.TakeFromYards(BuildingCatalog.Granite, obelisk.Granite);
+            storage.TakeFromYards(StoreUsers.Monuments, BuildingCatalog.Granite, obelisk.Granite);
         }
 
         /// <summary>One that nobody has worked on yet gives the granite back when it goes.</summary>

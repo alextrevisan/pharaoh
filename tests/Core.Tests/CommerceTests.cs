@@ -122,6 +122,24 @@ public class CommerceTests
         Assert.Equal(0, _city.Commerce.ShareTraded(City(Partner), isExport: false));
     }
 
+    [Theory]
+    [InlineData(StoreUsers.Caravans, 1200, 0)]
+    [InlineData(StoreUsers.Ships, 300, 1000)]
+    public void CaravansOnlyTradeWithTheYardsThatLetThemIn(StoreUsers barred, int papyrus, int bricks)
+    {
+        _life.StoresChooseUsers = true;
+        _city.AddOrders(_yard, Enumerable.Range(0, StorageOrders.Resources).ToArray());
+        _city.OrdersOf(_yard)!.Barred = barred;
+        _storage.Add(_yard, Papyrus, 1200);
+        _city.Commerce.SetOrder(Papyrus, TradeOrder.Export);
+        _city.Commerce.SetLevel(Papyrus, 3);
+        _city.Commerce.SetOrder(Bricks, TradeOrder.Import);
+        _city.Commerce.SetLevel(Bricks, 10);
+        Open(Partner);
+        Pass(90);
+        Assert.Equal((papyrus, bricks), (_storage.StockOf(Papyrus), _storage.StockOf(Bricks)));
+    }
+
     [Fact]
     public void CaravansSellUpToTheLevel()
     {

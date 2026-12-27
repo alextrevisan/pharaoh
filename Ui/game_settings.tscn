@@ -190,6 +190,12 @@ layout_mode = 2
 tooltip_text = "The special orders have buttons to copy them to other granaries, storage yards or bazaars."
 text = "Copy special orders"
 
+[node name="StoreUsers" type="CheckBox" parent="Screen/Tabs/Stores/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+text = "Choose who may use each store"
+
 [node name="Interface" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
 layout_mode = 2

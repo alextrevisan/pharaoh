@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The beer for a grand festival.</summary>
         public int Beer => (_city.Population / PeoplePerJar + 1) * JarOfBeer;
-        public bool HasBeer => _storage.StockOf(Building.Beer) >= Beer;
+        public bool HasBeer => _storage.StockFor(StoreUsers.Festivals, Building.Beer) >= Beer;
 
         /// <summary>The longest that the festival being prepared may take when no other one delays it.</summary>
         public int UsualMonths => Preparing == FestivalSize.None ? 0 : Prices[(int)Preparing - 1].Months;
@@ -83,7 +83,7 @@ namespace Pharaoh.Core.Simulation
             _city.Funds -= cost;
             _city.Accounts.Add(Entry.Requests, cost);
             if (size == FestivalSize.Grand)
-                _storage.TakeFromYards(Building.Beer, beer);
+                _storage.TakeFromYards(StoreUsers.Festivals, Building.Beer, beer);
             return true;
         }
 

@@ -71,6 +71,14 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What all the yards have of it.</summary>
         public int StockOf(int resource) => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace && b.Stored == resource).Sum(b => b.Goods);
 
+        /// <summary>The player lets them use this store.</summary>
+        public bool Lets(Building store, StoreUsers user) => !scene.StoresChooseUsers || _city.OrdersOf(store) is not { } orders || (orders.Barred & user) == 0;
+
+        /// <summary>What the yards that let them in have of it.</summary>
+        public int StockFor(StoreUsers user, int resource) => !scene.StoresChooseUsers ? StockOf(resource) : YardsFor(user).Sum(yard => StockOf(yard, resource));
+
+        private IEnumerable<Building> YardsFor(StoreUsers user) => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard && Lets(b, user));
+
         /// <summary>How much more of it fits, within what the special orders let in.</summary>
         public int RoomFor(Building store, int resource)
         {
@@ -128,11 +136,11 @@ namespace Pharaoh.Core.Simulation
             return amount - left;
         }
 
-        /// <summary>Takes it from one yard after another. Returns how much there was.</summary>
-        public int TakeFromYards(int resource, int amount)
+        /// <summary>Takes it from one yard after another, of those that let them in. Returns how much there was.</summary>
+        public int TakeFromYards(StoreUsers user, int resource, int amount)
         {
             int left = amount;
-            foreach (var yard in _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray()) left -= Take(yard, resource, left);
+            foreach (var yard in YardsFor(user).ToArray()) left -= Take(yard, resource, left);
             return amount - left;
         }
 
