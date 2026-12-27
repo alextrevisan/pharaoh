@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/City/InfoPanel.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/City/FestivalBox.cs" id="festival"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/698.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/699.png" id="close_hover"]
@@ -335,6 +336,72 @@ offset_bottom = 52.0
 texture_normal = ExtResource("up")
 texture_pressed = ExtResource("up_pressed")
 
+[node name="Festival" type="Control" parent="Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("festival")
+
+[node name="Box" type="Panel" parent="Panel/Festival"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -192.0
+offset_top = 110.0
+offset_right = 192.0
+offset_bottom = 206.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Since" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 72.0
+offset_top = 10.0
+offset_right = 376.0
+offset_bottom = 30.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Hold" type="Button" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 42.0
+offset_top = 33.0
+offset_right = 342.0
+offset_bottom = 53.0
+focus_mode = 0
+
+[node name="Text" type="Label" parent="Panel/Festival/Box/Hold"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"WhiteLabel"
+text = "Hold new festival"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Preparing" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 62.0
+offset_top = 34.0
+offset_right = 376.0
+offset_bottom = 54.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="FestivalAdvice" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 55.0
+offset_right = 372.0
+offset_bottom = 93.0
+theme_type_variation = &"WhiteLabel"
+autowrap_mode = 2
+
 [node name="Below" type="VBoxContainer" parent="Panel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(384, 0)
@@ -401,3 +468,17 @@ focus_mode = 0
 texture_normal = ExtResource("close")
 texture_pressed = ExtResource("close_pressed")
 texture_hover = ExtResource("close_hover")
+
+[node name="Windows" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -208.0
+offset_right = 320.0
+offset_bottom = 272.0
+mouse_filter = 2

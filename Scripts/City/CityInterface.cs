@@ -499,6 +499,7 @@ public partial class CityInterface : Control
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));
 		panel.HelpAsked += () => OpenHelp(report.Help);
+		if (_city != null && report.IsFestivalSquare) panel.OfferFestival(_city, _life, () => ShowFunds(_city.Funds));
 		if (_city != null && report.Vault != null) panel.OfferTaxes(_city.Accounts);
 		if (_city != null && report.People.Count == 0) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
 		panel.OverseerAsked += overseer =>

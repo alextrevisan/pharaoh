@@ -37,6 +37,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<IReadOnlyList<(int Resource, int Amount)>> Stocks { get; init; } = [];
         /// <summary>The stocks are those of a bazaar, in columns right above the inset.</summary>
         public bool IsBazaar { get; init; }
+        /// <summary>It tells about the festivals, and one may be held from there.</summary>
+        public bool IsFestivalSquare { get; init; }
         /// <summary>The stocks come with the name of each resource.</summary>
         public bool NamesStocks { get; init; }
         /// <summary>What the building has, side by side over the texts.</summary>
@@ -161,7 +163,7 @@ namespace Pharaoh.Core.Simulation
                 ? new Report(title, section > 0 ? [Line(section, 1)] : [], [])
                 : new Report(title, [], [Staff(building, needed)]);
             if (building.Type == BuildingCatalog.FestivalSquare)
-                return report with { Text = [Line(section, 1), Line(section, scene.City.FestivalOf(FestivalFact.Size) > 0 ? 3 : 2)] };
+                return report with { Text = [Line(section, 1)], IsFestivalSquare = true };
             if (BuildingCatalog.IsMansion(building.Type)) return AboutMansion(scene.City.Family, report);
             if (building.Type is >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstComplex + BuildingCatalog.Gods or >= BuildingCatalog.FirstShrine and < BuildingCatalog.FirstShrine + BuildingCatalog.Gods)
                 return AboutTemple(scene.Map, building, report);

@@ -162,6 +162,15 @@ public partial class InfoPanel : Control
 		void ShowRate() => GetNode<Label>("%Rate").Text = $"{GameText.Get(60, 1, "Tax rate of")}  {accounts.TaxRate}%";
 	}
 
+	/// <summary>The festival square tells about the festivals, and the player may hold one there.</summary>
+	public void OfferFestival(SavedCity city, CityLife life, Action onPaid)
+	{
+		var festival = GetNode<FestivalBox>("%Festival");
+		festival.Visible = true;
+		festival.Paid   += onPaid;
+		festival.Open(city, life, GetNode<Control>("%Windows"), isOverCity: true);
+	}
+
 	/// <summary>Offers the special orders of the building. This panel waits while the player gives them.</summary>
 	public void OfferOrders(GameTextLine text, Action<Action> open)
 	{
