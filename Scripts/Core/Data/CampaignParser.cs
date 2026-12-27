@@ -99,7 +99,7 @@ public static class CampaignParser
         {
             if (section < 0) return;
             string text = Translated(2, mainBuf.ToString());
-            result[section] = new MmBriefing(Translated(0, title), Translated(1, caption), CleanText(text), text, kind) { Layout = layout };
+            result[section] = new MmBriefing(Translated(0, title), Translated(1, caption), MessageMarks.ToLines(text), text, kind) { Layout = layout };
 
             string Translated(int part, string english) => english.Length == 0 ? english : OriginalTexts.Of(Edition.MessagePlace(section, part)) ?? english;
         }
@@ -200,13 +200,5 @@ public static class CampaignParser
         s = s[1..];
         if (s.EndsWith('"')) s = s[..^1];
         return s;
-    }
-
-    private static string CleanText(string text)
-    {
-        return text
-            .Replace("@P", "\n")
-            .TrimStart('\n')
-            .Trim();
     }
 }

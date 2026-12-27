@@ -103,6 +103,7 @@ public static class GameLauncher
 				return;
 			}
 			if (request is LoadSave) SettingsManager.Instance.Difficulty = game.Difficulty; // the level goes with the saved game
+			else SettingsManager.Instance.GameSpeed = GameSpeed.Default; // whatever the last city needed, such as to go slower in an attack
 			(City.City.Game, City.City.Request, City.City.Tiles) = (game, request, tiles);
 			tree.ChangeSceneToPacked(scene);
 			// The new scene comes at the end of the frame, and shows up in the next one.

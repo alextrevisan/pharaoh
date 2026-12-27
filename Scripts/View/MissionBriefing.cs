@@ -40,7 +40,7 @@ public partial class MissionBriefing : Control
 		var scenario = _city?.Scenario ?? MissionData.GetScenario(number);
 		GetNode<Label>("%Title").Text       = mission?.Title ?? scenario?.Subtitle ?? string.Empty; // a map of its own has no mission
 		GetNode<Label>("%Subtitle").Text    = mission?.Subtitle ?? string.Empty;
-		GetNode<Label>("%Description").Text = mission != null ? "\n" + Indent + mission.Description.Replace("\n\n", "\n" + Indent)
+		GetNode<Label>("%Description").Text = mission != null ? "\n" + mission.Description
 			: scenario is { OpenPlay: true } ? "\n" + Indent + GameText.Get(145, 0, string.Empty) : string.Empty;
 		GetNode<Label>("%ObjectivesTitle").Text = GameText.Get(TextSection, 10, "Objectives");
 
