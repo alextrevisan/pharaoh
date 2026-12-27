@@ -126,6 +126,22 @@ public class NavyTests
         Assert.False(Until(() => Ships.Length > 1, days: 30));
     }
 
+    /// <summary>The boat is seen while someone works on it.</summary>
+    [Fact]
+    public void TheBoatIsOnTheSlipWhileItIsBuilt()
+    {
+        BuildPort();
+        IEnumerable<ShoreWork> OnSlip() => _life.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
+        Assert.Empty(OnSlip());
+        Assert.True(Until(() => Shipwright.Order != 0));
+        Assert.Equal(new ShoreWork(2538, 1, 12, 85, 20), OnSlip().Single());
+        var shipwright = Shipwright;
+        shipwright.Goods = 0;
+        Assert.Empty(OnSlip());
+        shipwright.Order = Shipwrights.ToBuild | Fishing.Boat;
+        Assert.Equal(2741, OnSlip().Single().First);
+    }
+
     [Fact]
     public void FishingBoatsComeFirstAndTakeNoWood()
     {

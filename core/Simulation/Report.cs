@@ -210,10 +210,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The fewer workers, the longer it takes with the ship at the dock, or with the next one.</summary>
         private static Report AboutDock(CityScene scene, Building dock, Report report, int staff)
         {
-            const int about = 1, withShip = 2, withoutShip = 6, half = 50, all = 100;
+            const int withShip = 2, withoutShip = 6, half = 50, all = 100;
             int section = Sections[BuildingCatalog.Dock];
             int line    = staff <= 0 ? 0 : staff < half ? 1 : staff < all ? 2 : 3;
-            return report with { Text = [Line(section, (dock.Ship != 0 && Ships.IsAt(scene.City.Figure(dock.Ship)) ? withShip : withoutShip) + line)], Below = [Line(section, about)] };
+            return report with { Text = [Line(section, (dock.Ship != 0 && Ships.IsAt(scene.City.Figure(dock.Ship)) ? withShip : withoutShip) + line)], Rows = [ServiceRow] };
         }
 
         /// <summary>What the boat of the wharf is doing.</summary>
@@ -258,7 +258,7 @@ namespace Pharaoh.Core.Simulation
 
         private static Report AboutShipwright(CityScene scene, Building shipwright, Report report, int section)
         {
-            const int about = 1, production = 2, complete = 3, nothing = 4, building = 5, repairing = 6, stored = 7, needsWood = 8, shipWithoutWood = 9, repairsWithoutWood = 10;
+            const int production = 2, complete = 3, nothing = 4, building = 5, repairing = 6, stored = 7, shipWithoutWood = 9, repairsWithoutWood = 10;
             var shipwrights = new Shipwrights(scene, new Walking(scene), new Combat(scene, new Walking(scene), FigureModels.Default));
             bool hasWood = shipwright.Goods >= Shipwrights.WoodPerShip;
             bool repairs = Shipwrights.IsRepairing(shipwright);
@@ -267,16 +267,16 @@ namespace Pharaoh.Core.Simulation
                 : shipwrights.WaitingFor(shipwright) > 0 && shipwright.Goods == 0 ? repairsWithoutWood
                 : shipwrights.LacksShips && !hasWood ? shipWithoutWood
                 : nothing;
-            int percent = repairs ? scene.City.Figure(shipwright.Order - Shipwrights.ToRepair) is var ship ? ship.Life * 100 / Math.Max(1, ship.MostLife) : 0
-                : Math.Min(100, shipwright.Progress * 100 / Shipwrights.BoatProgress);
-            var text = new List<ReportLine>
-            {
-                new(new GameTextLine(section, production), $"{percent}%", new GameTextLine(section, complete)),
-                new(new GameTextLine(section, stored), shipwright.Goods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Wood },
-                Line(section, doing),
-            };
-            if (doing == nothing && shipwright.Goods == 0) text.Add(Line(section, needsWood));
-            return report with { Text = text, Below = [Line(section, about)] };
+            int percent = Math.Min(100, shipwright.Progress * 100 / Shipwrights.BoatProgress);
+            var wood    = new ReportLine(new GameTextLine(section, stored), shipwright.Goods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Wood };
+            var said    = Line(section, doing);
+            return shipwright.Order == 0 || repairs
+                ? report with { Text = [wood, said], Rows = [StoredWoodRow, ShipwrightRow] }
+                : report with
+                {
+                    Text = [wood, new(new GameTextLine(section, production), $"{percent}%", new GameTextLine(section, complete)), said],
+                    Rows = [StoredWoodRow, ShipProgressRow, ShipwrightRow],
+                };
         }
 
         private static ReportLine Staff(Building building, int needed) =>
@@ -446,9 +446,11 @@ namespace Pharaoh.Core.Simulation
             }
             if (type == BuildingCatalog.StorageYard) return AboutYard(scene, building, report);
             if (type == BuildingCatalog.Dock) return AboutDock(scene, building, report, staff);
-            if (type == BuildingCatalog.FishingWharf) return report with { Text = [Line(section, FishingLine(scene.City, building))], Below = [Line(section, 1)] };
+            if (type == BuildingCatalog.FishingWharf) return report with { Text = [Line(section, FishingLine(scene.City, building))], Rows = [ServiceRow] };
             if (type == BuildingCatalog.Shipwright) return AboutShipwright(scene, building, report, section);
-            if (type is BuildingCatalog.TransportWharf or BuildingCatalog.WarshipWharf) return report with { Text = building.OrderedBoat == 0 ? [] : [Line(section, building.Ship != 0 ? 2 : 3)], Below = [Line(section, 1)] };
+            if (type is BuildingCatalog.TransportWharf or BuildingCatalog.WarshipWharf) return building.OrderedBoat == 0
+                ? report with { Text = [Line(section, 1)], Rows = [WharfRow] }
+                : report with { Text = [Line(section, building.Ship != 0 ? 2 : 3), Line(section, 1)], Rows = [ShipRow, WharfRow] };
             if (type == BuildingCatalog.Ferry) return report with { Text = WorryAbout(scene, building) is { } worry ? [Line(section, worry)] : [] };
             if (Venues.Has(type)) return report with { Text = [Line(section, ShowsLine(building, staff))], Inset = [.. inset, .. AboutShows(building, section)] };
             if (type == BuildingCatalog.SenetHouse)
@@ -539,6 +541,7 @@ namespace Pharaoh.Core.Simulation
 
         // Where the texts of the buildings that produce something and of those that send someone go, as in the original.
         private const int WorkshopProductionRow = 40, SuppliesRow = 60, WorkshopRow = 86, ProductionRow = 44, ReedsRow = 54, ProducerRow = 70, StrawRow = 100;
+        private const int ShipRow = 40, WharfRow = 76, StoredWoodRow = 44, ShipProgressRow = 62, ShipwrightRow = 86; // the panels of the shore are short
         private const int ServiceRow = 56, TextHeight = 16, TheftsRow = 104, ProducerTexts = 113;
 
         /// <summary>What keeps people from crossing on the other bank, if this side is fine.</summary>

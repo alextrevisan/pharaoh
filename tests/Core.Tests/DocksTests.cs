@@ -160,7 +160,7 @@ public class DocksTests
         Assert.True(wasMoored);
         Assert.False(ship.InUse && ship.Action != Ships.Leaving);
         Assert.Equal(200, _storage.StockOf(Papyrus));
-        Assert.InRange(_storage.StockOf(Bricks), 600, 1200); // the three dockers may be on the way at once
+        Assert.Equal(600, _storage.StockOf(Bricks)); // although the three dockers were on the way at once
         Assert.Equal(funds + 8 * 80 - _storage.StockOf(Bricks), _city.Funds);
         Assert.Equal(8, _city.Commerce.TradedWith(_city.Commerce.Cities.Single(), Papyrus));
     }

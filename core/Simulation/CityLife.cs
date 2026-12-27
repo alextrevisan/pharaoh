@@ -749,12 +749,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
         /// <remarks>MirroredIn is the size of the building if it is seen as in a mirror, or zero.</remarks>
-        public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn)> MovingImages() =>
+        public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn, ShoreWork? OnShore)> MovingImages() =>
             from building in _city.Buildings()
             where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
-            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn), building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
+            let image = Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn)
+            let onShore = ShoreWork.Of(_city, building, image)
+            where onShore != null || !ShoreWork.Has(building.Type)
+            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), image, building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0, onShore);
 
         private bool IsMoving(Building building) => !BuildingCatalog.IsOfMonument(building.Type)
             && (Venues.Has(building.Type) ? HasShow(building)
