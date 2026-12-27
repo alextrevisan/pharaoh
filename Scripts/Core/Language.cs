@@ -36,6 +36,8 @@ public static class Language
 		bool exists = Translations.TryGetValue(code ?? English, out var chosen);
 		if (exists) TranslationServer.AddTranslation(chosen);
 		Current = exists ? code : English;
+		OriginalTexts.Load(Current, chosen);
+		TranslationServer.SetLocale(English); // the texts may be new while the language is the same, and without a change the scenes would not know
 		TranslationServer.SetLocale(Current);
 		Changed?.Invoke();
 	}

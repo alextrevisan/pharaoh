@@ -15,8 +15,9 @@ public record MissionDef(int Id, string Name, string Title, string Subtitle, str
 /// </summary>
 public static class MissionData
 {
-    private static readonly Lazy<(MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra, CampaignFile paths)> _data =
-        new(Load);
+    private static Lazy<(MissionDef[] missions, CampaignDef[] pharaoh, CampaignDef[] cleopatra, CampaignFile paths)> _data = new(Load);
+
+    static MissionData() => Language.Changed += () => _data = new(Load);
 
     public static MissionDef[]  Missions  => _data.Value.missions;
     public static CampaignDef[] Pharaoh   => _data.Value.pharaoh;
@@ -52,13 +53,12 @@ public static class MissionData
     {
         var briefings         = CampaignParser.ParseMmFile(PharaohFiles.Briefings);
         var paths             = CampaignFile.Parse(GameFolder.ReadText(PharaohFiles.Campaigns));
-        var campaignTexts     = CampaignParser.ParseCampaignDescriptions(PharaohFiles.Texts);
 
-        var missions = CampaignParser.BuildMissions(paths.Names, paths.Sections, briefings);
+        var missions = CampaignParser.BuildMissions(paths.Names.Select((name, i) => OriginalTexts.Of(Edition.MissionPlace(i)) ?? name).ToArray(), paths.Sections, briefings);
 
         int nextId    = 0;
-        var pharaoh   = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.PharaohSections,   missions, campaignTexts, ref nextId);
-        var cleopatra = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.CleopatraSections, missions, campaignTexts, ref nextId);
+        var pharaoh   = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.PharaohSections,   missions, ref nextId);
+        var cleopatra = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.CleopatraSections, missions, ref nextId);
 
         return (missions, pharaoh, cleopatra, paths);
     }

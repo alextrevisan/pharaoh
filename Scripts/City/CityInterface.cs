@@ -182,7 +182,7 @@ public partial class CityInterface : Control
 		ShowFunds(funds);
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{Numbers.Of(population)}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
-		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : "  ");
+		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : Language.Current == Language.English ? "  " : " ");
 		_status.Refresh();
 	}
 
@@ -197,6 +197,7 @@ public partial class CityInterface : Control
 		Place("%Population", IsNarrow ? 46 : 133);
 		foreach (string box in new[] { "%FundsBox", "%PopulationBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
 		var when = GetNode<HBoxContainer>("When");
+		when.GrowHorizontal = GrowDirection.Begin; // dates are longer in some languages
 		when.OffsetLeft = IsNarrow ? -144 : -140;
 		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);
 

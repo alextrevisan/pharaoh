@@ -31,6 +31,8 @@ public partial class ExploreHistory : Control
 	/// <summary>In Begin/Resume Family History, only unlocks the mission after those already won.</summary>
 	public static bool MissionsLocked { get; set; }
 
+	private const float NameMargin = 12;
+
 	private byte[]     _progress;
 	private bool       _showObjectives;
 	private BaseButton _play;
@@ -47,7 +49,13 @@ public partial class ExploreHistory : Control
 		_missions.ItemSelected += ShowMission;
 
 		foreach (var (path, key) in CampaignButtons)
-			GetNode<Button>(path).Pressed += () => ShowCampaign(key);
+		{
+			var button = GetNode<Button>(path);
+			button.Pressed += () => ShowCampaign(key);
+			// In some languages the whole name does not fit, and what matters is at its end.
+			string name = button.Atr(button.Text);
+			if (Language.Current != Language.English && button.GetThemeFont("font").GetStringSize(name).X > button.Size.X - NameMargin) button.Text = name.Split(' ')[^1];
+		}
 		GetNode<Button>("%IndividualMissions").Pressed += () => SetMode(individual: true);
 		GetNode<Button>("%Campaigns").Pressed          += () => SetMode(individual: false);
 		GetNode<BaseButton>("%Exit").Pressed           += GoBack;
@@ -127,7 +135,7 @@ public partial class ExploreHistory : Control
 		Select(missionId);
 
 		var objectives = GetNode<ObjectivesPanel>("%Objectives");
-		objectives.ShowScenario(mission.Name, scenario?.Subtitle ?? mission.Subtitle, scenario);
+		objectives.ShowScenario(mission.Name, Language.Current == Language.English && scenario != null ? scenario.Subtitle : mission.Subtitle, scenario);
 		objectives.ShowDetails(_showObjectives);
 		GetNode<Button>("%ShowObjectives").Text = _showObjectives
 			? GameText.Get(44, 220, "Show Prior Results")

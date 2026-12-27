@@ -36,7 +36,8 @@ public partial class MessageWindow : Control
 	private bool _hasDate, _hasSite, _hasRequest;
 	private bool _mustAnswer;
 
-	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
+	private static Dictionary<int, CampaignParser.MmBriefing> _messages; // in the current language
+	static MessageWindow() => Language.Changed += () => _messages = null;
 	private static Dictionary<int, CampaignParser.MmBriefing> Messages => _messages ??= CampaignParser.ParseMmFile(PharaohFiles.Briefings);
 	internal static void Prepare() => _ = Messages;
 

@@ -15,6 +15,9 @@ public abstract partial class OverseerReport : Control
 	[Export] public int Height { get; set; } = 432;
 
 	public abstract void Show(SavedCity city, CityLife life);
+
+	/// <summary>In some languages the title takes the place of what is beside it.</summary>
+	public virtual void MakeRoomFor(float titleEnd) { }
 }
 
 /// <summary>The reports of the overseers, with a tab for each one. Time stops until it closes.</summary>
@@ -85,6 +88,8 @@ public partial class Overseers : Control
 		var help  = GetNode<Control>("%Help");
 		panel.Size    = new Vector2(panel.Size.X, report.Height);
 		help.Position = new Vector2(help.Position.X, report.Height - HelpFromBottom);
+		var title = GetNode<Label>("%Title");
+		report.MakeRoomFor(title.Position.X + title.GetThemeFont("font").GetStringSize(title.Text).X);
 		if (report is CommerceReport commerce) commerce.MapAsked += () => MapAsked?.Invoke();
 		if (report is TemplesReport temples) temples.Paid += () => Paid?.Invoke();
 		if (report is PoliticalReport political) political.Paid += () => Paid?.Invoke();

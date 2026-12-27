@@ -276,6 +276,22 @@ msgstr "Apagar {0}?"
 msgid "The language can be changed from the main menu"
 msgstr "O idioma pode ser mudada no menu principal"
 
+#: Scripts/View/OptionsDialog.cs Ui/options_dialog.tscn
+msgid "Original texts"
+msgstr "Textos do original"
+
+#: Scripts/View/OptionsDialog.cs
+msgid "The game now has the texts of this copy."
+msgstr "O jogo agora tem os textos desta cópia."
+
+#: Scripts/View/OptionsDialog.cs
+msgid "This copy of the game is in English."
+msgstr "Esta cópia do jogo está em inglês."
+
+#: Scripts/View/OptionsDialog.cs
+msgid "Pharaoh was not found there."
+msgstr "O jogo não foi encontrado ali."
+
 #: Scripts/View/OptionsDialog.cs
 msgid "CRT Color {0}%"
 msgstr "Cor do CRT {0}%"
@@ -367,6 +383,10 @@ msgstr "Menus de construção"
 #: Scripts/Core/Shortcuts.cs
 msgid "Buildings"
 msgstr "Construções"
+
+#: Scripts/View/OptionsDialog.cs
+msgid "Import again..."
+msgstr "Importar de novo..."
 
 #: Scripts/Core/Shortcuts.cs
 msgid "Pause"
@@ -929,6 +949,14 @@ msgid "Language"
 msgstr "Idioma"
 
 #: Ui/options_dialog.tscn
+msgid "The texts of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
+msgstr "Os textos do original vêm de uma cópia do jogo no seu idioma: o CD, a imagem de um CD ou a pasta onde ele está instalado"
+
+#: Ui/options_dialog.tscn
+msgid "Import..."
+msgstr "Importar..."
+
+#: Ui/options_dialog.tscn
 msgid "Use Debanding Shader"
 msgstr "Usar filtro anti-faixas"
 
@@ -939,6 +967,10 @@ msgstr "Usar filtro CRT"
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
 msgstr "Cor do CRT"
+
+#: Ui/options_dialog.tscn
+msgid "A copy of Pharaoh in your language"
+msgstr "Uma cópia do Faraó no seu idioma"
 
 #: Ui/orders_panel.tscn
 msgid "Remember these orders for other buildings of this kind"

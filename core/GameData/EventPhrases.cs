@@ -38,6 +38,13 @@ namespace Pharaoh.Core.GameData
             return new EventPhrases(phrases);
         }
 
+        /// <summary>The same ones, with the same numbers, in another language. Those that it does not have stay as they are.</summary>
+        public EventPhrases In(Func<string, string?> translate) =>
+            new(_phrases.ToDictionary(each => each.Key, each => translate(each.Key) ?? each.Value, StringComparer.OrdinalIgnoreCase));
+
+        /// <summary>Each one by its name.</summary>
+        public IReadOnlyDictionary<string, string> All => _phrases;
+
         public string this[string name] => _phrases.GetValueOrDefault(name, string.Empty);
 
         /// <summary>Replaces the words between brackets. Those with no value go away.</summary>

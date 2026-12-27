@@ -43,6 +43,12 @@ public partial class RatingsReport : OverseerReport
 		}
 	}
 
+	public override void MakeRoomFor(float titleEnd)
+	{
+		float needs = titleEnd + 12 - GetNode<Label>("%Population").Position.X;
+		foreach (string path in new[] { "%Population", "%Needed" }) GetNode<Label>(path).Position += new Vector2(Mathf.Max(0, needs), 0);
+	}
+
 	/// <summary>The original does not tell how far prosperity can go.</summary>
 	private static string[] AdviceOn(Rating rating, CityLife life)
 	{

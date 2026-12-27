@@ -282,6 +282,23 @@ msgid "The language can be changed from the main menu"
 msgstr ""
 
 #: Scripts/View/OptionsDialog.cs
+#: Ui/options_dialog.tscn
+msgid "Original texts"
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "The game now has the texts of this copy."
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "This copy of the game is in English."
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "Pharaoh was not found there."
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
 msgid "CRT Color {0}%"
 msgstr ""
 
@@ -374,6 +391,10 @@ msgstr ""
 
 #: Scripts/Core/Shortcuts.cs
 msgid "Buildings"
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "Import again..."
 msgstr ""
 
 #: Scripts/Core/Shortcuts.cs
@@ -942,6 +963,14 @@ msgid "Language"
 msgstr ""
 
 #: Ui/options_dialog.tscn
+msgid "The texts of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Import..."
+msgstr ""
+
+#: Ui/options_dialog.tscn
 msgid "Use Debanding Shader"
 msgstr ""
 
@@ -951,6 +980,10 @@ msgstr ""
 
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "A copy of Pharaoh in your language"
 msgstr ""
 
 #: Ui/orders_panel.tscn

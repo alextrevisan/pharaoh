@@ -26,6 +26,7 @@ OTHERS = [
     ("core/Simulation/Overlay.cs", r"=> "),
     ("core/Simulation/Overlays.cs", r"Say\("),
     ("Scripts/Core/Shortcuts.cs", r"(?:\w, |\}\", )"),
+    ("Scripts/View/OptionsDialog.cs", r"IsImported \? "),
     ("Scripts/Core/Shortcuts.cs", r'(?:\w, |\}", )"\w[\w ]*", '),
 ]
 
