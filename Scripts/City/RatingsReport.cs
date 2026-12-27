@@ -47,7 +47,7 @@ public partial class RatingsReport : OverseerReport
 	private static string[] AdviceOn(Rating rating, CityLife life)
 	{
 		var advice = life.AdviceOn(rating).Select(Text).ToArray();
-		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += $" Today's houses allow {life.HighestProsperity}.";
+		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += " " + GameText.Own("Today's houses allow {0}.", life.HighestProsperity);
 		return advice;
 	}
 

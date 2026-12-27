@@ -16,6 +16,9 @@ public partial class SettingsManager : Node
 
     private const string SettingsPath = "user://settings.json";
 
+    /// <summary>See <see cref="Core.Language"/>.</summary>
+    public string Language { get; set; } = Core.Language.English;
+
     public bool UseDebanding { get; set; } = true;
 
     /// <summary>The picture looks like that of an old monitor.</summary>
@@ -195,6 +198,7 @@ public partial class SettingsManager : Node
     {
         Instance = this;
         LoadSettings();
+        Core.Language.Use(Language);
         Tooltips.Watch(GetTree());
         // The interface does not shrink with the window; this is the size of the original screens.
         GetWindow().MinSize = new Vector2I(640, 480);
@@ -213,7 +217,7 @@ public partial class SettingsManager : Node
     {
         var data = new SettingsData
         {
-            UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            Language = Language, UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
@@ -239,6 +243,7 @@ public partial class SettingsManager : Node
             var data = JsonSerializer.Deserialize<SettingsData>(json);
             if (data != null)
             {
+                Language = data.Language ?? Core.Language.English;
                 UseDebanding = data.UseDebanding;
                 UseCrt = data.UseCrt;
                 CrtColor = data.CrtColor;
@@ -299,6 +304,7 @@ public partial class SettingsManager : Node
 
     private class SettingsData
     {
+        public string Language { get; set; } = Core.Language.English;
         public bool UseDebanding { get; set; }
         public bool UseCrt { get; set; }
         public int CrtColor { get; set; } = UsualCrtColor;

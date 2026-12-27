@@ -107,7 +107,7 @@ public partial class CompanyPanel : Control
 		Show("%State", _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? Text(Cursed) : string.Empty);
 
 		ShowTurn("%Recall", [_company], Text(ReturnLabel), GoBackLabel);
-		ShowTurn("%RecallAll", _life.Companies, "Recall all companies", "Send all out again");
+		ShowTurn("%RecallAll", _life.Companies, GameText.Own("Recall all companies"), GameText.Own("Send all out again"));
 	}
 
 	private void About(Formation order)

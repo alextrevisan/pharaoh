@@ -59,7 +59,7 @@ public partial class ExploreHistory : Control
 
 		_play.Disabled = true;
 		if (MissionData.MissingFiles is { Length: > 0 } missing)
-			GetNode<Label>("%CampaignText").Text = $"Not found in the Pharaoh folder: {string.Join(", ", missing)}";
+			GetNode<Label>("%CampaignText").Text = GameText.Own("Not found in the Pharaoh folder: {0}", string.Join(", ", missing));
 
 		if (MissionsLocked) ShowFamily();
 		SetMode(individual: false);
@@ -68,7 +68,7 @@ public partial class ExploreHistory : Control
 	/// <summary>The history of a family only has its campaigns. Those that it has not come to are yellow, and only tell why.</summary>
 	private void ShowFamily()
 	{
-		GetNode<Label>("%Title").Text = $"{FamilyHome.FamilyName} family";
+		GetNode<Label>("%Title").Text = GameText.Own("{0} family", FamilyHome.FamilyName);
 		foreach (string path in new[] { "%IndividualMissions", "%Campaigns", "%Exit" }) GetNode<Control>(path).Visible = false;
 		foreach (var (path, key) in CampaignButtons)
 			if (MissionData.FindCampaign(key) is { MissionIds.Length: > 0 } campaign && !IsReached(_progress, campaign.MissionIds[0]))
@@ -108,7 +108,7 @@ public partial class ExploreHistory : Control
 	{
 		GetNode<Control>("%CampaignMode").Visible   = !individual;
 		GetNode<Control>("%IndividualMode").Visible = individual;
-		GetNode<Button>("%Play").Text = individual ? "Play this mission" : MissionsLocked ? "Begin" : "Play";
+		GetNode<Button>("%Play").Text = individual ? GameText.Own("Play this mission") : MissionsLocked ? GameText.Own("Begin") : GameText.Own("Play");
 
 		if (individual) _missions.Select(Mathf.Max(_missions.Selected, 0));
 		else ShowCampaign(Campaign);
@@ -148,7 +148,7 @@ public partial class ExploreHistory : Control
 		// Where the family has a city to pick, it still sees the one that it comes from.
 		var next = last is not { Choices.Length: > 1 } ? last == null ? null : SectionOf(key).After(last) : last;
 		Select(next?.Mission ?? campaign.MissionIds[0]);
-		if (MissionsLocked) GetNode<Button>("%Play").Text = last == null ? "Begin" : "Continue";
+		if (MissionsLocked) GetNode<Button>("%Play").Text = last == null ? GameText.Own("Begin") : GameText.Own("Continue");
 		GetNode<Label>("%CampaignTitle").Text = campaign.Name;
 		GetNode<Label>("%CampaignText").Text  = _play.Disabled ? campaign.SelectionText
 			: last is { Choices.Length: <= 1 } && next?.Mission is { } mission ? $"{MissionData.Missions[mission].Name}\n\n{campaign.Description}" : campaign.Description;

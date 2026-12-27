@@ -231,7 +231,7 @@ public partial class InfoPanel : Control
 			onChanged(isClosed);
 		};
 
-		void Name() => button.Text = isClosed ? "Enable" : "Disable";
+		void Name() => button.Text = isClosed ? GameText.Own("Enable") : GameText.Own("Disable");
 	}
 
 	private void Wait(bool isWaiting)

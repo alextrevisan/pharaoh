@@ -31,7 +31,7 @@ public partial class CityHover : Control
 		: IsPalace(atPosition) ? GameText.Get(Tips, Names[0], "Unemployment") : string.Empty;
 
 	private static string TextOf(OverlayTip tip) => tip.Words is { } words
-		? string.Join("\n", tip.Stock.Select(each => $"{CommerceReport.NameOf(each.Resource)}: {each.Amount}").Prepend(words).Where(line => line.Length > 0))
+		? string.Join("\n", tip.Stock.Select(each => $"{CommerceReport.NameOf(each.Resource)}: {each.Amount}").Prepend(GameText.Own(words, [.. tip.Values])).Where(line => line.Length > 0))
 		: tip.Amount + string.Join("\n", tip.Lines.Select(line => GameText.Get(OverlayTip.Section, line, string.Empty)));
 
 	public override GodotObject _MakeCustomTooltip(string forText)

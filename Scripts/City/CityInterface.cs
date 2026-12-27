@@ -854,7 +854,7 @@ public partial class CityInterface : Control
 	/// <summary>A question about the city, that does nothing if the answer is no.</summary>
 	public void Ask(string title, string message, Action<bool> answer) => ConfirmDialog.Ask(_dialogs, title, message, () => answer(true), () => answer(false));
 
-	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
+	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, GameText.Own("Not available yet"), GameText.Own("This part of the game does not exist yet."));
 
 	/// <summary>Opens a window over the city, by the name of its scene.</summary>
 	public void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());

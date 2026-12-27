@@ -316,16 +316,16 @@ namespace Pharaoh.Core.Simulation
             int employees = building.IsHouse ? 0 : scene.Models[building.Type].Employees;
             return Current switch
             {
-                Overlay.Efficiency when efficiency.Of(building) is { } share => Say($"Working at {share}% of what it could"),
+                Overlay.Efficiency when efficiency.Of(building) is { } share => Say("Working at {0}% of what it could", share),
                 Overlay.Employment when building.IsClosed => Say("Disabled"),
-                Overlay.Employment when employees > 0 && !(IsFarm(building.Type) && scene.IsOnFloodplain(building)) => Say($"{building.Workers} of {employees} employees"),
-                Overlay.Mood when building is { IsHouse: true, Population: > 0 } => Say($"Mood: {building.Spirits} of 100"),
+                Overlay.Employment when employees > 0 && !(IsFarm(building.Type) && scene.IsOnFloodplain(building)) => Say("{0} of {1} employees", building.Workers, employees),
+                Overlay.Mood when building is { IsHouse: true, Population: > 0 } => Say("Mood: {0} of 100", building.Spirits),
                 Overlay.FoodStocks when StocksFood(building) => FoodIn(building) is { Count: > 0 } stock ? Say(string.Empty) with { Stock = stock } : Say("No food"),
                 Overlay.Closed when building.IsClosed => Say("Disabled"),
                 _ => null,
             };
 
-            static OverlayTip Say(string words) => new([]) { Words = words };
+            static OverlayTip Say(string words, params object[] values) => new([]) { Words = words, Values = values };
         }
 
         /// <summary>The food of a house, in percent of its people. The poorest find their own.</summary>

@@ -99,7 +99,7 @@ public static class GameLauncher
 			if (game == null)
 			{
 				screen?.Close();
-				ConfirmDialog.ShowNotice(from, "Map not available", request is LoadSave ? "This saved game could not be read." : "The map of this mission could not be read.");
+				ConfirmDialog.ShowNotice(from, GameText.Own("Map not available"), request is LoadSave ? GameText.Own("This saved game could not be read.") : GameText.Own("The map of this mission could not be read."));
 				return;
 			}
 			if (request is LoadSave) SettingsManager.Instance.Difficulty = game.Difficulty; // the level goes with the saved game

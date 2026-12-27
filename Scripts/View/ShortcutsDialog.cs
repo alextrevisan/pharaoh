@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.View;
 public partial class ShortcutsDialog : Control
 {
 	private const int TextSection = 45;
-	private const string Waiting = "Press a key...", None = "-";
+	private const string None = "-";
 
 	/// <summary>One line: a name and a button with the key.</summary>
 	[Export] public PackedScene Row { get; set; }
@@ -63,7 +63,7 @@ public partial class ShortcutsDialog : Control
 		foreach (var shortcut in Shortcuts.All)
 		{
 			var keys = Shortcuts.KeysOf(shortcut, _chosen);
-			_buttons[shortcut.Id].Text = shortcut == _waiting ? Waiting : keys.Count == 0 ? None : Shortcuts.NameOf(keys[0]);
+			_buttons[shortcut.Id].Text = shortcut == _waiting ? GameText.Own("Press a key...") : keys.Count == 0 ? None : Shortcuts.NameOf(keys[0]);
 		}
 	}
 
