@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.Simulation;
@@ -43,26 +44,38 @@ public partial class CompanyPanel : Control
 				Refresh();
 			};
 		}
-		OnPressed("%Recall", isBack => Turn(_company, isBack));
-		OnPressed("%RecallAll", isBack =>
-		{
-			foreach (var each in _life.Companies) Turn(each, isBack);
-		});
+		OnPressed("%Recall", () => Turn([_company]));
+		OnPressed("%RecallAll", () => Turn(_life.Companies));
 		ShowStandard();
 		Refresh();
 	}
 
-	/// <summary>In the fort these buttons send out again, and elsewhere they call back.</summary>
-	private void OnPressed(string path, Action<bool> run) => GetNode<BaseButton>(path).Pressed += () =>
+	private void OnPressed(string path, Action run) => GetNode<BaseButton>(path).Pressed += () =>
 	{
-		run(!_company.IsHome);
+		run();
 		QueueFree();
 	};
 
-	private static void Turn(CompanyOrders company, bool isBack)
+	private static bool IsOut(CompanyOrders company) => company is { IsAway: false, IsHome: false, Count: > 0 };
+
+	/// <summary>Calls back those that are out of their forts or, if there are none, sends them where they were.</summary>
+	private static void Turn(IReadOnlyList<CompanyOrders> companies)
 	{
-		if (isBack) company.Recall();
-		else company.GoBack();
+		bool isBack = companies.Any(IsOut);
+		foreach (var each in companies)
+		{
+			if (!isBack) each.GoBack();
+			else if (IsOut(each)) each.Recall();
+		}
+	}
+
+	private void ShowTurn(string path, IReadOnlyList<CompanyOrders> companies, string back, string again)
+	{
+		bool isBack = companies.Any(IsOut), isAgain = !isBack && companies.Any(each => each.CanGoBack);
+		var button  = GetNode<Button>(path);
+		button.Text        = isAgain ? again : back;
+		button.TooltipText = isAgain ? string.Empty : Text(ReturnText);
+		button.Disabled    = !isBack && !isAgain;
 	}
 
 	private Button ButtonOf(int order) => GetNode("%Orders").GetChild<Button>(order);
@@ -93,11 +106,8 @@ public partial class CompanyPanel : Control
 		About(_company.Order);
 		Show("%State", _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? Text(Cursed) : string.Empty);
 
-		bool isHome = _company.IsHome, canTurn = hasSoldiers && !_company.IsAway && (!isHome || _company.CanGoBack);
-		GetNode<Button>("%Recall").Text    = isHome ? GoBackLabel : Text(ReturnLabel);
-		GetNode<Button>("%RecallAll").Text = isHome ? "Send all out again" : "Recall all companies";
-		GetNode<Control>("%Recall").TooltipText = isHome ? string.Empty : Text(ReturnText);
-		foreach (string path in new[] { "%Recall", "%RecallAll" }) GetNode<CanvasItem>(path).Visible = canTurn;
+		ShowTurn("%Recall", [_company], Text(ReturnLabel), GoBackLabel);
+		ShowTurn("%RecallAll", _life.Companies, "Recall all companies", "Send all out again");
 	}
 
 	private void About(Formation order)

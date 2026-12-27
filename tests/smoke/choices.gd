@@ -223,7 +223,7 @@ func run() -> void:
 	check("the right button still opens the window", ui.HasDialog and not troops.visible)
 	var company: Control = ui.get_node("%Dialogs").get_child(0)
 	check("with its standard and its facts", company.get_node("%Emblem").texture != null and company.get_node("%Morale").text != "")
-	check("and nothing to order without soldiers", not company.get_node("%Orders").visible and not company.get_node("%Recall").visible and company.get_node("%About").text != "")
+	check("and nothing to order without soldiers", not company.get_node("%Orders").visible and company.get_node("%Recall").disabled and company.get_node("%RecallAll").disabled and company.get_node("%About").text != "")
 	await close_windows()
 	settings.ShowsTroops = false
 
