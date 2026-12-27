@@ -42,9 +42,6 @@ namespace Pharaoh.Core.GameData
         public EventPhrases In(Func<string, string?> translate) =>
             new(_phrases.ToDictionary(each => each.Key, each => translate(each.Key) ?? each.Value, StringComparer.OrdinalIgnoreCase));
 
-        /// <summary>Each one by its name.</summary>
-        public IReadOnlyDictionary<string, string> All => _phrases;
-
         public string this[string name] => _phrases.GetValueOrDefault(name, string.Empty);
 
         /// <summary>Replaces the words between brackets. Those with no value go away.</summary>

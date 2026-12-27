@@ -30,14 +30,14 @@ OTHERS = [
 ]
 
 
-# What the window that chooses files has, from Godot.
+# What the window that chooses the folder of the game has, from Godot.
 FILE_DIALOG = [
-    "Path:", "Favorites:", "Recent:", "Directories & Files:", "File:", "Cancel", "Open", "Select Current Folder", "Select This Folder",
+    "Path:", "Favorites:", "Recent:", "Directories & Files:", "File:", "Cancel", "Select Current Folder", "Select This Folder",
     "Go to previous folder.", "Go to next folder.", "Go to parent folder.", "Refresh files.", "(Un)favorite current folder.", "Create a new folder.",
     "Toggle the visibility of hidden files.", "View items as a grid of thumbnails.", "View items as a list.",
     "Toggle the visibility of the filter for file names.", "Sort files", "Filename Filter:", "Create Folder", "Name:", "Could not create folder.",
     "Sort by Name (Ascending)", "Sort by Name (Descending)", "Sort by Type (Ascending)", "Sort by Type (Descending)",
-    "Sort by Modified Time (Newest First)", "Sort by Modified Time (Oldest First)", "All Files",
+    "Sort by Modified Time (Newest First)", "Sort by Modified Time (Oldest First)",
 ]
 
 

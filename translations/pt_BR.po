@@ -1113,10 +1113,6 @@ msgid "Cancel"
 msgstr "Cancelar"
 
 #: Ui/choose_game_folder.tscn
-msgid "Open"
-msgstr "Abrir"
-
-#: Ui/choose_game_folder.tscn
 msgid "Select Current Folder"
 msgstr "Escolher esta pasta"
 
@@ -1207,7 +1203,3 @@ msgstr "Por data (mais novos primeiro)"
 #: Ui/choose_game_folder.tscn
 msgid "Sort by Modified Time (Oldest First)"
 msgstr "Por data (mais antigos primeiro)"
-
-#: Ui/choose_game_folder.tscn
-msgid "All Files"
-msgstr "Todos os arquivos"
