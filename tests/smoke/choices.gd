@@ -187,6 +187,32 @@ func run() -> void:
 	ui.SlowForAttack()
 	check("and never gets faster", settings.GameSpeed == 10)
 
+	var troops: Control = ui.get_node("%Panel/TroopsPanel")
+	settings.ShowsTroops = true
+	ui.Pick(44)
+	var fort := free
+	for i in 400:
+		fort = free + Vector2i(i % 20 - 10, i / 20 - 10)
+		hover(fort)
+		if city.get_node("%Ghost").visible and city.get_node("%Ghost").modulate.a == 1: break
+	click(fort)
+	await settle()
+	ui.CloseMenu()
+	await close_windows()
+	click(fort, MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("a fort shows its company in the control panel", troops.is_visible_in_tree() and not ui.HasDialog)
+	check("which cannot move without soldiers", not troops.get_node("%Move").visible and not troops.get_node("%Orders").visible and troops.get_node("%About").text != "")
+	ui.Select(1)
+	await settle()
+	check("until the player builds again", not troops.visible)
+	ui.Select(-1)
+	settings.ShowsTroops = false
+	click(fort, MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("or in a window", ui.HasDialog and not troops.visible)
+	await close_windows()
+
 	ui.ShowFunds(31665)
 	check("numbers are usually whole", ui.get_node("%Funds").text.ends_with("31665"))
 	settings.SeparatesThousands = true

@@ -31,6 +31,15 @@ namespace Pharaoh.Core.GameData
     {
         /// <summary>What a building on fire turns into.</summary>
         public const int BurningRuin = 99;
+        /// <summary>The fire of a neighbor does not reach these.</summary>
+        internal static readonly HashSet<int> Fireproof =
+        [
+            38, 39, 40, 41, 42, 43, 44, 45, 54, 56, 57, 58, 59, 80, 82, 83, 88, 89, 90, 92,
+            93, 99, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 139,
+            170, 171, 172, 173, 197, 198, 200, 201, 202, 208, 214,
+            183, 207, 210, 213, 215, 218, 219, 220, 222, 225, 227, 228, 229, 230, 234, 235, 236, // monuments
+        ];
+
         public const int Recruiter = 95, Weaponsmith = 112, HuntingLodge = 115, Granary = 71, Bazaar = 70, Firehouse = 167, Architect = 81, Well = 92,
             Roadblock = 138, LowBridge = 82, WaterSupply = 180, WaterLift = 90, Ditch = 8, Booth = 31, JugglerSchool = 36, GoldMine = 161, Police = 55, Courthouse = 184, ClayPit = 109,
             Potter = 114, Dock = 75, FishingWharf = 76, Shipwright = 74, TransportWharf = 181, WarshipWharf = 182, Ferry = 136, StorageYard = 72, StorageSpace = 73, FigFarm = 196, WorkCamp = 199,

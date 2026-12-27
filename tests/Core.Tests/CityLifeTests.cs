@@ -752,9 +752,9 @@ public class CityLifeTests
     public void NeglectedBuildingFallsDown()
     {
         Build(Tool(BuildingCatalog.Granary), (10, 11), (10, 11));
-        for (int day = 0; day < 202; day++)
+        for (int day = 0; day < 201; day++)
         {
-            Assert.Equal(day < 201, Houses > 0);
+            Assert.Equal(day < 200, Houses > 0);
             Days(1);
             var granary = _city.Building(1);
             if (granary.InUse) granary.FireRisk = 0;

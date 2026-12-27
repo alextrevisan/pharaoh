@@ -160,6 +160,7 @@ public partial class City : Node2D
 			};
 			_interface.Ask(GameText.Get(Questions, line, title), GameText.Get(Questions, line + 1, question), answer);
 		};
+		_interface.CompanyChosen  += Choose;
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
 			BuildingMenu.Housing   => BuildTool.House,
@@ -399,6 +400,8 @@ public partial class City : Node2D
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
+		if (SettingsManager.Instance.MovesGame && _builder.Site is { Length: > 0 } site) _life.MakeRoom(site);
+		_builder.LookAgain();
 		ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
 		{
@@ -469,6 +472,7 @@ public partial class City : Node2D
 	{
 		_company = company;
 		_ship    = null;
+		if (company != null && SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
 		_interface.ShowChosen(company == null ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
 	}
 
@@ -625,7 +629,7 @@ public partial class City : Node2D
 		{
 			if (_builder.Cancel()) return;
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
-			else if (_interface.CloseMenu()) return;
+			else if (_interface.CloseMenu() || _interface.CloseTroops()) return;
 			else Leave();
 		}
 	}
@@ -637,7 +641,8 @@ public partial class City : Node2D
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(company, () => Choose(company));
+			if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
+			else _interface.Inform(company, () => Choose(company));
 			Light();
 		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));

@@ -127,6 +127,12 @@ public partial class SettingsManager : Node
     /// <summary>The city is also saved when each year starts, in files of its own.</summary>
     public bool KeepsYears { get; set; }
 
+    /// <summary>The control panel shows the company that the player chooses, instead of a window over the city.</summary>
+    public bool ShowsTroops { get; set; }
+
+    /// <summary>The game that rests where the player is about to build goes away.</summary>
+    public bool MovesGame { get; set; }
+
     /// <summary>Only the middle button drags the map.</summary>
     public bool KeepsRightButton { get; set; }
 
@@ -211,7 +217,7 @@ public partial class SettingsManager : Node
             CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
             AlertsOnly = AlertsOnly, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
             ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
-            SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
+            MovesGame = MovesGame, ShowsTroops = ShowsTroops, SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
             Window = Window, Keys = new Dictionary<string, string>(Keys),
         };
         string json = JsonSerializer.Serialize(data);
@@ -268,6 +274,8 @@ public partial class SettingsManager : Node
                 KeepsRightButton = data.KeepsRightButton;
                 ListsPartners = data.ListsPartners;
                 AnimatesRoutes = data.AnimatesRoutes;
+                MovesGame = data.MovesGame;
+                ShowsTroops = data.ShowsTroops;
                 SlowsForAttacks = data.SlowsForAttacks;
                 LightsCompany = data.LightsCompany;
                 ShowsProducts = data.ShowsProducts;
@@ -326,6 +334,8 @@ public partial class SettingsManager : Node
         public bool KeepsRightButton { get; set; }
         public bool ListsPartners { get; set; }
         public bool AnimatesRoutes { get; set; }
+        public bool MovesGame { get; set; }
+        public bool ShowsTroops { get; set; }
         public bool SlowsForAttacks { get; set; }
         public bool LightsCompany { get; set; }
         public bool ShowsProducts { get; set; }

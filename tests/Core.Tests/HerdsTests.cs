@@ -130,6 +130,24 @@ public class HerdsTests
     }
 
     [Theory]
+    [InlineData(Hunting.Antelope)]
+    [InlineData(Hunting.Ostrich)]
+    public void GameMakesRoomForABuilding(int type)
+    {
+        var animal = Put(type, (28, 28), Herd(type, (28, 28), 7, isOfBeasts: false).Id);
+        var hyena  = Put(Beasts.Hyena, (12, 12));
+        var life   = Life();
+        for (int i = 0; i < 30; i++) life.Advance();
+        var site = Enumerable.Range(0, 9).Select(i => (X: 27 + i % 3, Y: 27 + i / 3)).ToArray();
+        Assert.Contains(animal.At, site);
+        life.MakeRoom(site);
+        life.MakeRoom([hyena.At]);
+        for (int i = 0; i < 60; i++) life.Advance();
+        Assert.DoesNotContain(site, at => life.IsOccupied(at.X, at.Y));
+        Assert.InRange(Combat.Distance(animal.At, (28, 28)), 2, 2);
+    }
+
+    [Theory]
     [InlineData(Hunting.Antelope, 17185, 17609)]
     [InlineData(Hunting.Ostrich, 8729, 8505)]
     public void GameIsAlertWhenABeastComesAndRunsIfItIsClose(int type, int alert, int run)

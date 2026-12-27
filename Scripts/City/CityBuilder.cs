@@ -106,6 +106,15 @@ public partial class CityBuilder : Node2D
 	/// <summary>Where the tool would be used, or null without a tool or outside the map.</summary>
 	public Vector2I? Target => _tool == null ? null : _at;
 
+	/// <summary>The cells that the building in hand would take, or none.</summary>
+	public (int X, int Y)[] Site => _tool is { Kind: not null } tool && _at is { } at && !IsDragging ? [.. _construction.SiteOf(tool, at.X, at.Y)] : [];
+
+	/// <summary>Time went by, and someone may have come into the place or left it.</summary>
+	public void LookAgain()
+	{
+		if (_tool is { Kind: not null } tool && _at is { } at && !IsDragging && _construction.MayBuild(tool, at.X, at.Y) != _fits) Refresh();
+	}
+
 	/// <summary>Turns what is about to be built. False if there is nothing that turns.</summary>
 	public bool Turn()
 	{

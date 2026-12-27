@@ -13,6 +13,7 @@ public partial class MilitaryReport : OverseerReport
 {
 	private const int Texts = 51; // section of the game texts
 	private const int Companies = 138, FirstKind = 33, FirstMorale = 37, LastMorale = 20, PerMorale = 5;
+	internal const int Abroad = 29;
 	private const int Units = 8, Soldier = 46, Company = 48;
 	private const int FirstEmblem = 1608, FirstExperience = 736, PerExperience = 20;
 	private const int AwayFromFort = 731, InFort = 732, Chosen = 733, NotChosen = 734, NobodyAsks = 735;
@@ -124,7 +125,7 @@ public partial class MilitaryReport : OverseerReport
 	{
 		bool isNeeded = _life.AreTroopsNeeded(company.IsAboard);
 		var row = Row.Instantiate<Control>();
-		row.GetNode<TextureRect>("Emblem").Texture = Image((company.IsAboard ? FirstEmblemInShip : FirstEmblem) + company.Name);
+		row.GetNode<TextureRect>("Emblem").Texture = EmblemOf(company);
 		row.GetNode<Label>("Name").Text     = GameText.Get(Companies, company.Name, string.Empty);
 		row.GetNode<Label>("Soldiers").Text = $"{company.Count}  {GameText.Get(Companies, FirstKind + company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 }, string.Empty)}";
 		row.GetNode<Label>("Morale").Text   = GameText.Get(Companies, FirstMorale + Math.Clamp(company.Morale / PerMorale, 0, LastMorale), string.Empty);
@@ -136,13 +137,13 @@ public partial class MilitaryReport : OverseerReport
 		Button visit = row.GetNode<Button>("Visit"), recall = row.GetNode<Button>("Recall"), serve = row.GetNode<Button>("Serve");
 		visit.Visible = recall.Visible = serve.Visible = !company.IsAway;
 		visit.Pressed += () => Visited?.Invoke(new Vector2I(company.Place.X, company.Place.Y));
-		recall.Icon     = Image(company.IsHome ? InFort : AwayFromFort);
+		recall.Icon     = FortIcon(company.IsHome);
 		recall.Pressed += () =>
 		{
 			company.Recall();
 			Refresh();
 		};
-		serve.Icon     = Image(!isNeeded ? NobodyAsks : company.IsChosen ? Chosen : NotChosen);
+		serve.Icon     = ServiceIcon(isNeeded, company.IsChosen);
 		serve.Pressed += () =>
 		{
 			if (!isNeeded) Refuse(company.IsAboard);
@@ -167,13 +168,13 @@ public partial class MilitaryReport : OverseerReport
 		Button visit = row.GetNode<Button>("Visit"), recall = row.GetNode<Button>("Recall"), serve = row.GetNode<Button>("Serve");
 		visit.Visible = recall.Visible = serve.Visible = !ship.IsAway;
 		visit.Pressed += () => Visited?.Invoke(new Vector2I(ship.Place.X, ship.Place.Y));
-		recall.Icon     = Image(ship.IsBoundHome ? InFort : AwayFromFort);
+		recall.Icon     = FortIcon(ship.IsBoundHome);
 		recall.Pressed += () =>
 		{
 			ship.Give(ShipOrder.Return);
 			Refresh();
 		};
-		serve.Icon     = Image(!isNeeded ? NobodyAsks : ship.IsChosen ? Chosen : NotChosen);
+		serve.Icon     = ServiceIcon(isNeeded, ship.IsChosen);
 		serve.Pressed += () =>
 		{
 			if (!isNeeded) Refuse(isBySea: true);
@@ -184,14 +185,20 @@ public partial class MilitaryReport : OverseerReport
 	}
 
 	/// <summary>Tells why these cannot go: the kingdom needs those that travel in the other way, or nobody at all.</summary>
-	private void Refuse(bool isBySea)
+	private void Refuse(bool isBySea) => Refuse(this, _life, isBySea);
+
+	internal static void Refuse(Node parent, CityLife life, bool isBySea)
 	{
-		int line = !_life.AreTroopsNeeded(!isBySea) ? NobodyNeeded : isBySea ? NeedsLand : NeedsShip;
-		ConfirmDialog.ShowNotice(this, GameText.Get(Problems, line, string.Empty), GameText.Get(Problems, line + 1, string.Empty));
+		int line = !life.AreTroopsNeeded(!isBySea) ? NobodyNeeded : isBySea ? NeedsLand : NeedsShip;
+		ConfirmDialog.ShowNotice(parent, GameText.Get(Problems, line, string.Empty), GameText.Get(Problems, line + 1, string.Empty));
 	}
+
+	internal static Texture2D EmblemOf(CompanyOrders company) => Image((company.IsAboard ? FirstEmblemInShip : FirstEmblem) + company.Name);
+	internal static Texture2D FortIcon(bool isHome)           => Image(isHome ? InFort : AwayFromFort);
+	internal static Texture2D ServiceIcon(bool isNeeded, bool isChosen) => Image(!isNeeded ? NobodyAsks : isChosen ? Chosen : NotChosen);
 
 	private static Texture2D Image(int number) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{number}.png");
 	private static string Count(int count, int unit) => $"{count} {GameText.Get(Units, count == 1 ? unit : unit + 1, string.Empty)}";
 	private void Write(string path, string text) => GetNode<Label>(path).Text = text;
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
+	internal static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

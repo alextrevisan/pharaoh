@@ -155,6 +155,12 @@ layout_mode = 2
 tooltip_text = "While its panel is open."
 text = "Highlight the building you look at"
 
+[node name="Animals" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Birds, ostriches and antelopes that rest under the building that you hold walk out of its place. Time has to go on. Dangerous animals stay."
+text = "Harmless animals make room"
+
 [node name="Products" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -236,6 +242,12 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "31,665 instead of 31665, for money and people."
 text = "Separate thousands"
+
+[node name="Troops" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "A click on a company, or the right button on its fort, shows it in the control panel with the orders that it may take. No window opens and time goes on."
+text = "Command companies in the control panel"
 
 [node name="SlowAttacks" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true

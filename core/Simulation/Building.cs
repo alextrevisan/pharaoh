@@ -486,6 +486,7 @@ namespace Pharaoh.Core.Simulation
         public void Create(int type, int x, int y, int size, CityMap map)
         {
             (Type, Size) = (type, (byte)size);
+            IsFireproof  = BuildingCatalog.Fireproof.Contains(type);
             MoveTo(x, y, map);
             Delay = (byte)(map.RandomAt(x, y) & 0x7f);
             // Values the original gives everything new.

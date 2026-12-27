@@ -38,6 +38,8 @@ public partial class CityInterface : Control
 	public event Action AreaChanged;
 	/// <summary>The player wants to see a cell of the city.</summary>
 	public event Action<Vector2I> Visited;
+	/// <summary>A company waits for orders from now on, or none if it is null.</summary>
+	public event Action<CompanyOrders> CompanyChosen;
 
 	/// <summary>Panel picture for each building category.</summary>
 	[Export] public Texture2D[] Pictures { get; set; } = [];
@@ -87,6 +89,8 @@ public partial class CityInterface : Control
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private CitySummary _summary;
+	private TroopsPanel _troops;
+	private bool _wasCollapsed; // before the troops needed the panel
 	private CityStatus _status;
 	private Plaque _speed; // tells the speed that was just chosen
 	private Func<int, bool> _isAllowed = _ => false;
@@ -115,6 +119,17 @@ public partial class CityInterface : Control
 		_summary.PauseAsked    += () => Paused = !Paused;
 		_summary.SpeedAsked    += ChangeSpeed;
 
+		_troops = GD.Load<PackedScene>("res://Ui/troops_panel.tscn").Instantiate<TroopsPanel>();
+		_panel.AddChild(_troops);
+		_troops.Chosen  += company => CompanyChosen?.Invoke(company);
+		_troops.Visited += cell => Visited?.Invoke(cell);
+		_troops.Refused += () => MilitaryReport.Refuse(_dialogs, _life, isBySea: false);
+		_troops.Closed  += () =>
+		{
+			CompanyChosen?.Invoke(null);
+			if (_wasCollapsed) ShowPanel(false);
+		};
+
 		_status = GD.Load<PackedScene>("res://Ui/city_status.tscn").Instantiate<CityStatus>();
 		AddChild(_status);
 		MoveChild(_status, GetNode("%Funds").GetIndex()); // its boxes go under them
@@ -137,7 +152,11 @@ public partial class CityInterface : Control
 		SetUpMenus();
 		SetUpCategories();
 
-		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () => ShowPanel(false));
+		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () =>
+		{
+			CloseTroops();
+			ShowPanel(false);
+		});
 		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
 		OnPressed("%OverlaysButton", 11, "Select a city overlay report", ToggleOverlays);
 		OnPressed("%WorldMap", 42, "Go to the map of the world", OpenKingdom);
@@ -300,6 +319,7 @@ public partial class CityInterface : Control
 	/// <summary>Chooses the building category, or none with -1.</summary>
 	public void Select(int category)
 	{
+		if (category >= 0) CloseTroops();
 		Category = category;
 		foreach (var panel in _categories)
 			for (int i = 0; i < panel.Length; i++) panel[i].SetPressedNoSignal(i == category);
@@ -503,6 +523,25 @@ public partial class CityInterface : Control
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(company, onMove);
+	}
+
+	/// <summary>Shows a company in the control panel, which comes up if it was hidden.</summary>
+	public void ShowTroops(CompanyOrders company)
+	{
+		if (!_troops.Visible)
+		{
+			_wasCollapsed = !_panel.Visible;
+			if (_wasCollapsed) ShowPanel(true);
+		}
+		_troops.Open(_life, company);
+	}
+
+	/// <summary>Gives the control panel back to the buildings. False if it was already theirs.</summary>
+	public bool CloseTroops()
+	{
+		if (!_troops.Visible) return false;
+		_troops.Close();
+		return true;
 	}
 
 	/// <summary>Opens the panel of a ship over the city. The player may have to say where it goes.</summary>
@@ -736,6 +775,7 @@ public partial class CityInterface : Control
 		(_city, _life) = (city, life);
 		ShowUnread();
 		_summary.Show(city, life);
+		CloseTroops();
 		_status.Show(city);
 	}
 

@@ -85,7 +85,10 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Sends it to a free cell near its herd, from a random one on. False if there is none it can reach.</summary>
         public bool SendNearHerd(Figure animal) =>
-            FreeSpots(_city, KindOf(animal.Type)!, animal.Source, scene.Random.Next(Spots.Length)).Any(spot => animal.Type == Hunting.Birds ? walking.Head(animal, spot, IsOpenAir) : walking.Head(animal, spot));
+            FreeSpots(_city, KindOf(animal.Type)!, animal.Source, scene.Random.Next(Spots.Length)).Any(spot => Send(animal, spot));
+
+        /// <summary>False if it cannot reach the cell.</summary>
+        public bool Send(Figure animal, (int X, int Y) to) => animal.Type == Hunting.Birds ? walking.Head(animal, to, IsOpenAir) : walking.Head(animal, to);
 
         /// <summary>Birds fly over water and trees, but not among rocks and buildings.</summary>
         private bool IsOpenAir(int x, int y) => _city.Map.Contains(x, y) && (_city.Map.TerrainAt(x, y) & Closed) == 0;

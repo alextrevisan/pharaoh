@@ -15,7 +15,7 @@ public partial class CompanyPanel : Control
 	private const int Healths = 7, Morales = 21, Ranks = 6, PerMorale = 5;
 
 	// Each order with the line of its name. The next line describes it.
-	private static readonly (Formation Formation, int Line)[] Orders =
+	internal static readonly (Formation Formation, int Line)[] Orders =
 		[(Formation.Column, 12), (Formation.LooseRow, 14), (Formation.Nearby, 16), (Formation.MopUp, 18), (Formation.Charge, 20)];
 
 	private CompanyOrders _company;
@@ -59,7 +59,7 @@ public partial class CompanyPanel : Control
 	private void Refresh()
 	{
 		bool hasSoldiers = _company.Count > 0;
-		Show("%Soldiers", $"{Text(SoldiersLabel)}  {_company.Count}  {Text(FirstKind + _company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 })}");
+		Show("%Soldiers", $"{Text(SoldiersLabel)}  {_company.Count}  {KindOf(_company)}");
 		Show("%Health", $"{Text(HealthLabel)}  {HealthOf(_company)}");
 		Show("%Morale", $"{Text(MoraleLabel)}  {MoraleOf(_company)}");
 		Show("%Experience", $"{Text(ExperienceLabel)}  {ExperienceOf(_company)}");
@@ -73,13 +73,14 @@ public partial class CompanyPanel : Control
 	}
 
 	/// <summary>The lines may go either way across the map.</summary>
-	private static Formation Simplify(Formation formation) => formation switch
+	internal static Formation Simplify(Formation formation) => formation switch
 	{
 		Formation.Row         => Formation.Column,
 		Formation.LooseColumn => Formation.LooseRow,
 		_                     => formation,
 	};
 
+	internal static string KindOf(CompanyOrders company)       => Text(FirstKind + company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 });
 	internal static string HealthOf(CompanyOrders company)     => Text(FirstHealth + Tier(100 - company.Health, Healths));
 	internal static string MoraleOf(CompanyOrders company)     => Text(FirstMorale + Math.Clamp(company.Morale / PerMorale, 0, Morales - 1));
 	internal static string ExperienceOf(CompanyOrders company) => Text(FirstRank + Tier(company.Experience, Ranks));

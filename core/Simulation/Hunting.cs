@@ -199,6 +199,26 @@ namespace Pharaoh.Core.Simulation
             Show(animal);
         }
 
+        /// <summary>The animals that rest in these cells go to one beside them.</summary>
+        public void MakeRoom(IReadOnlyCollection<(int X, int Y)> cells)
+        {
+            foreach (var each in cells.SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(IsResting).ToArray())
+            {
+                var animal = each;
+                var around = cells.SelectMany(at => Paths.Directions.Select(way => (X: at.X + way.X, Y: at.Y + way.Y))).Distinct().Except(cells)
+                    .Where(at => herds.CanBe(animal.Type, at)).ToArray();
+                scene.Random.Shuffle(around);
+                foreach (var at in around)
+                {
+                    if (!herds.Send(animal, at)) continue;
+                    (animal.Action, animal.Frame) = (Strolling, 0);
+                    break;
+                }
+            }
+        }
+
+        private static bool IsResting(Figure figure) => IsAnimal(figure.Type) && !figure.IsHidden && (figure.Action is Idle or Looking or Deciding);
+
         private const int FlightImage = 6555, FallImage = 6580, FlightFrames = 25, StepsPerFrame = 2;
 
         /// <summary>Each figure is a whole flock, always on the wing. It goes from one place to another near its nest, and nobody scares it.</summary>

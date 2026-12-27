@@ -60,8 +60,10 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **List of cities beside the map of the kingdom**: what they trade, how much of it was traded, profit, funds and prices. It can be sorted and filtered, and opens routes
 - **Animated trade routes**
 - **Separators** in large numbers
+- **Companies in the control panel**, to command them without a window over the city
 - **Slow down when an army arrives**
 - **The whole company highlighted** under the mouse
+- **Harmless animals make room** for what you build
 - **What each building makes**, in the menu of buildings
 - **Right button dismisses warnings**, and **messages deleted** after 5 years
 - **A saved game for each year**, apart from the autosaves

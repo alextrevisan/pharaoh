@@ -41,6 +41,8 @@ public partial class GameSettings : Control
 		("%NoRightDrag", settings => settings.KeepsRightButton, (settings, on) => settings.KeepsRightButton = on),
 		("%Partners", settings => settings.ListsPartners, (settings, on) => settings.ListsPartners = on),
 		("%Routes", settings => settings.AnimatesRoutes, (settings, on) => settings.AnimatesRoutes = on),
+		("%Animals", settings => settings.MovesGame, (settings, on) => settings.MovesGame = on),
+		("%Troops", settings => settings.ShowsTroops, (settings, on) => settings.ShowsTroops = on),
 		("%SlowAttacks", settings => settings.SlowsForAttacks, (settings, on) => settings.SlowsForAttacks = on),
 		("%Company", settings => settings.LightsCompany, (settings, on) => settings.LightsCompany = on),
 		("%Products", settings => settings.ShowsProducts, (settings, on) => settings.ShowsProducts = on),

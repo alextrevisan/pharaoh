@@ -408,6 +408,7 @@ namespace Pharaoh.Core.Simulation
                     _finance.TurnYear();
                     _city.Commerce.TurnYear();
                     _ratings.TurnYear();
+                    _fires.TurnYear();
                 }
                 _ratings.TurnMonth();
                 _monuments.Rate();
@@ -950,6 +951,9 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
+
+        /// <summary>The game that rests in these cells walks out of them. The original leaves it in the way.</summary>
+        public void MakeRoom(IReadOnlyCollection<(int X, int Y)> cells) => _hunting.MakeRoom(cells);
         public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
 
         /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
