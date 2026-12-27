@@ -25,6 +25,29 @@ public class PanelsTests
     [InlineData(BuildingCatalog.Well, 224)]
     public void EachKindHasItsHeight(int type, int height) => Assert.Equal(height, Of(type).Height);
 
+    [Theory]
+    [InlineData(BuildingCatalog.PapyrusMaker, new[] { 40, 60, 86 }, false)]
+    [InlineData(BuildingCatalog.StonemasonsGuild, new[] { 86 }, false)]
+    [InlineData(BuildingCatalog.ArtisansGuild, new[] { 60, 60, 86 }, false)] // the two materials are side by side
+    [InlineData(BuildingCatalog.Police, new[] { 56, 104, 119 }, false)]
+    public void EachTextHasItsRow(int type, int[] rows, bool isDescribed)
+    {
+        var report = Of(type);
+        Assert.Equal(rows, report.Rows);
+        Assert.Equal(rows.Length, report.Text.Count);
+        Assert.Equal(isDescribed, report.Below.Count > 0);
+    }
+
+    [Fact]
+    public void MinesHaveADescriptionUnderTheirWorkers()
+    {
+        Assert.Equal(BuildResult.Done, Place(_construction, BuildingCatalog.GoldMine, 5, 8));
+        var report = _life.ReportOn(5, 8);
+        Assert.Equal([44, 70], report.Rows);
+        Assert.Equal([new GameTextLine(162, 1)], report.Below.Single().Parts);
+        Assert.Equal(113, report.BelowFrom);
+    }
+
     [Fact]
     public void RubbleTellsWhatItWas()
     {

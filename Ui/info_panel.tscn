@@ -141,7 +141,9 @@ theme_override_constants/separation = 11
 
 [node name="Title" type="Label" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(422, 0)
 layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
@@ -149,10 +151,11 @@ horizontal_alignment = 1
 [node name="Output" type="TextureRect" parent="Panel/Rows/Above/Title"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 4.0
+offset_left = -5.0
 offset_top = 4.0
-offset_right = 30.0
+offset_right = 21.0
 offset_bottom = 30.0
+stretch_mode = 2
 
 [node name="SupplyRow" type="Control" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
@@ -177,7 +180,7 @@ layout_mode = 2
 
 [node name="Text" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(384, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = -5
@@ -200,23 +203,30 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InsetContainer"
 
-[node name="Columns" type="HBoxContainer" parent="Panel/Rows/Inset"]
+[node name="Workers" type="MarginContainer" parent="Panel/Rows/Inset"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_right = -12
 
-[node name="Worker" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Rows/Inset/Workers"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Worker" type="TextureRect" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 texture = ExtResource("worker")
 
-[node name="Occupant" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+[node name="Occupant" type="TextureRect" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 0
 texture = ExtResource("occupant")
 
-[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Columns"]
+[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -282,6 +292,11 @@ size_flags_horizontal = 8
 size_flags_vertical = 8
 focus_mode = 0
 theme_type_variation = &"FrameButton"
+
+[node name="Placed" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Vault" type="Control" parent="Panel"]
 unique_name_in_owner = true
@@ -404,7 +419,7 @@ autowrap_mode = 2
 
 [node name="Below" type="VBoxContainer" parent="Panel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(384, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
@@ -413,12 +428,13 @@ theme_override_constants/separation = -5
 [node name="Foot" type="MarginContainer" parent="Panel"]
 layout_mode = 2
 size_flags_vertical = 8
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_right = -4
+theme_override_constants/margin_left = -1
+theme_override_constants/margin_right = 1
 theme_override_constants/margin_bottom = -5
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/Foot"]
 layout_mode = 2
+theme_override_constants/separation = 2
 size_flags_vertical = 10
 alignment = 2
 
