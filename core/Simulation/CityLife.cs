@@ -493,7 +493,11 @@ namespace Pharaoh.Core.Simulation
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
                 case DebtStep:   _finance.HelpInDebt(); break;
-                case FirstCommandStep or SecondCommandStep: _invasions.Update(); break;
+                case FirstCommandStep or SecondCommandStep:
+                    if (_city.CurrentStep == FirstCommandStep) _combat.GiveUp();
+                    _army.Command();
+                    _invasions.Update();
+                    break;
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:
                     FindRoads();

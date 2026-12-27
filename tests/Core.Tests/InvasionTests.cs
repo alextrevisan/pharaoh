@@ -190,6 +190,58 @@ public class InvasionTests
     }
 
     [Fact]
+    public void ALineOfInfantryIsStrongAgainstWhoComesFromItsFront()
+    {
+        var company = Garrison(Forts.Infantry, Army.Infantryman);
+        company.Form(Formation.Row);
+        Assert.True(company.Send(22, 12));
+        Pass(StepsPerMonth / 2);
+        var record = _city.OwnCompanies().Single();
+        Assert.True(record.IsStill);
+        Assert.Equal(2, record.Front); // it went east
+        record.Experience = 100; // it does not help against blows
+
+        Plan(ArmyKind.Bedouin, 2, 0);
+        Pass(3 * StepsPerMonth);
+
+        Assert.Empty(Enemies());
+        var hurt = _city.Figures().Where(f => f.Type == Army.Infantryman && f.Damage > 0).ToArray();
+        Assert.NotEmpty(hurt);
+        Assert.All(hurt, f => Assert.Equal(0, f.Damage % 8)); // 12 against an armor of 2, and 4 more in line
+    }
+
+    [Fact]
+    public void ACompanyThatLosesHeartRunsBackToItsFort()
+    {
+        var company = Garrison(Forts.Archers, Army.Archer);
+        Assert.True(company.Send(14, 14));
+        Pass(SavedCity.StepsPerDay);
+        var record = _city.OwnCompanies().Single();
+        record.Morale = 20;
+        Pass(4 * SavedCity.StepsPerDay);
+
+        Assert.True(record.IsFleeing);
+        Assert.True(company.IsHome);
+        Assert.False(company.Send(14, 14));
+        Pass(5 * StepsPerMonth);
+        Assert.False(record.IsFleeing);
+        Assert.True(company.Send(14, 14));
+    }
+
+    [Theory]
+    [InlineData(Fighters.Bedouin, 80)]
+    [InlineData(Fighters.ForeignInfantryman, 70)]
+    [InlineData(Fighters.EgyptianArcher, 70)]
+    public void EachArmyHasItsHighestMorale(int type, int most)
+    {
+        var company = _city.NewCompany(Company.FirstEnemy)!.Value;
+        company.Attack(type, (38, 10), 6, 0, 0, 1, 0);
+        Assert.Equal(100, company.Morale);
+        company.Morale -= 5;
+        Assert.Equal(most, company.Morale);
+    }
+
+    [Fact]
     public void SoldiersGoWhereTheyAreSentAndComeBack()
     {
         var company = Garrison(Forts.Infantry, Army.Infantryman);

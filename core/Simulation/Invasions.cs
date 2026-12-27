@@ -17,7 +17,7 @@ namespace Pharaoh.Core.Simulation
         private const int StepsPerPlace = 10, PlacesPerCompany = 20;
         private const int UsualPace = 12, StepsToLookAgain = 50, StepsToTryAgain = 10;
         private const int Near = 16, Reckless = 2, ChaseReach = 6;
-        private const int FirstRuns = 32, OldAge = 45, MostLost = 48, Panic = 10;
+        private const int FirstRuns = 32, OldAge = 45, MostLost = 48;
         private const int StepsPerHit = 4, HitsToTear = 10, HitsForWall = 200, HitsForTower = 400;
         private const int RandomKind = 4, AttackKinds = 4;
 
@@ -201,7 +201,7 @@ namespace Pharaoh.Core.Simulation
         {
             var leader = companies[0];
             var troops = _city.OwnCompanies().Where(company => company.Count > 0).ToArray();
-            bool isReckless = companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.Count);
+            bool isReckless = companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.SoldierType == Army.Charioteer ? company.Count + company.Count / 2 : company.Count);
             var threat = troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
                 .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).Select(company => (Company?)company).FirstOrDefault();
 
@@ -219,7 +219,7 @@ namespace Pharaoh.Core.Simulation
                 company.FightHalt    = Math.Max(0, company.FightHalt - 1);
                 company.MissileHalt  = Math.Max(0, company.MissileHalt - 1);
                 company.MissileAlert = Math.Max(0, company.MissileAlert - 1);
-                if (company.Morale <= Panic || leader.Lost >= MostLost) company.IsFleeing = true;
+                if (leader.Lost >= MostLost) company.IsFleeing = true;
                 if (company.IsFleeing) continue;
 
                 company.TargetBuilding = target?.Id ?? 0;

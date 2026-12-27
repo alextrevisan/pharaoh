@@ -54,6 +54,8 @@ namespace Pharaoh.Core.Simulation
             if (side >= 0) Record[18] = (byte)side;
             Stand();
         }
+        /// <summary>It is not walking. Someone who stood when a fight began still counts.</summary>
+        public bool IsStanding => Record[17] == Paths.Directions.Length;
         /// <summary>It stands and hits what is in its way.</summary>
         public void Ram(int side) => (Record[17], Record[18]) = (Ramming, (byte)side);
         private const byte Ramming = 11;

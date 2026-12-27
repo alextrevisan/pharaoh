@@ -107,9 +107,27 @@ namespace Pharaoh.Core.Simulation
             {
                 var company = each;
                 company.Wanted = company is { IsHome: true, IsCursed: false, Count: < Company.Most } ? RecruitFor(company.SoldierType) : Recruit.None;
-                company.IsStill = company.IsHome || Soldiers(company).All(soldier => soldier.Action is Resting or AtStandard);
                 if (company.IsHome)
                     foreach (var soldier in Soldiers(company).Where(soldier => soldier.Action == Resting).ToArray()) Heal(soldier);
+            }
+        }
+
+        /// <summary>Twice a day: which companies stand in formation, which way they face, and who runs back to the fort.</summary>
+        public void Command()
+        {
+            Recount();
+            foreach (var each in _city.OwnCompanies().Where(company => company.Count > 0).ToArray())
+            {
+                var company = each;
+                company.FightHalt    = Math.Max(0, company.FightHalt - 1);
+                company.MissileHalt  = Math.Max(0, company.MissileHalt - 1);
+                company.MissileAlert = Math.Max(0, company.MissileAlert - 1);
+                combat.Turn(company, _city.Figure(company.FirstSoldier).At);
+                if (company is { IsFleeing: true, IsHome: false, IsAway: false } && company.Post != company.Home)
+                {
+                    Place(company, company.Home);
+                    Order(company, Returning, isAtRest: true);
+                }
             }
         }
 
@@ -129,6 +147,11 @@ namespace Pharaoh.Core.Simulation
             foreach (var company in companies.Values) company.Dismiss();
             foreach (var soldier in _city.Figures().Where(f => IsSoldier(f.Type) && f.Action != Combat.Dying))
                 if (companies.TryGetValue(soldier.Company, out var company)) company.Enlist(soldier, combat.ModelOf(soldier).Strength);
+            foreach (var each in companies.Values)
+            {
+                var company = each;
+                company.IsStill = company.Count > 0 && Soldiers(company).All(soldier => soldier.IsStanding || soldier.Action == Combat.Dying);
+            }
         }
 
         /// <summary>The recruiter sends a soldier every few days, depending on its workers.</summary>
@@ -211,7 +234,7 @@ namespace Pharaoh.Core.Simulation
                     moves = true;
                     continue;
                 }
-                if (soldier.Action == ToAcademy) soldier.Action = FromAcademy;
+                if (soldier.Action == ToAcademy) (soldier.Action, company.IsTaught) = (FromAcademy, true);
                 else if (soldier.At == spot)
                 {
                     _city.ClearRoute(soldier);
@@ -312,7 +335,7 @@ namespace Pharaoh.Core.Simulation
             if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), (x, y)) == true;
             if (!company.IsOurs || company.IsCursed || company.IsAway || company.Count == 0 || company.Post == (x, y)) return false;
             if (!Paths.CanWalk(scene.Map, x, y) || Paths.Find(scene.Map, company.Post, (x, y)) == null) return Refuse(NoWay);
-            if (company.Morale <= Frightened) return Refuse(TooFrightened);
+            if (company.Morale <= Frightened || company.IsFleeing) return Refuse(TooFrightened);
             company.IsHome = company.IsStill = false;
             Place(company, (x, y));
             Order(company, ToStandard, isAtRest: false);
@@ -523,7 +546,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var company = each;
                 company.Age = company.IsHome ? 0 : company.Age + 1;
-                if (company.IsHome) company.Morale += MoraleChange;
+                if (company.IsHome) (company.IsFleeing, company.Morale) = (false, company.Morale + MoraleChange);
                 else if (company.Age > MonthsAway) company.Morale -= MoraleChange;
             }
         }

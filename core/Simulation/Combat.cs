@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private const int BlowEvery = 12, FirstBlow = 24, MostFoes = 2, StepsToVanish = 128;
         private const int MostArmor = 20;
         private const int BackBonus = 4, FormationBonus = 4, ChargeBonus = 2;
-        private const int ExperiencePerArmor = 20, MostExperience = 100;
+        private const int MostExperience = 100;
         private const int FireAt = 7, AimFrames = 12, FineSteps = 4, LongestFlight = 120;
         private const int MissileHalt = 6, FightHalt = 6;
         private const int Sides = 8, MissileSides = 32;
@@ -74,8 +74,8 @@ namespace Pharaoh.Core.Simulation
 
         private void Start(Figure attacker, Figure other)
         {
-            int side = Array.IndexOf(Paths.Directions, (Math.Sign(other.Previous.X - attacker.Previous.X), Math.Sign(other.Previous.Y - attacker.Previous.Y)));
-            if (side < 0) side = attacker.Facing;
+            var from = other.At == other.Destination ? other.At : other.Previous;
+            int side = Math.Max(0, Array.IndexOf(Paths.Directions, (Math.Sign(from.X - attacker.Previous.X), Math.Sign(from.Y - attacker.Previous.Y))));
             Engage(attacker, other, side, BlowEvery);
             if (other.Action != Fighting) Engage(other, attacker, (side + Sides / 2) % Sides, 0);
             else
@@ -161,8 +161,8 @@ namespace Pharaoh.Core.Simulation
         {
             if (CompanyOf(attacker) is not { } company) return 0;
             // From behind, against someone busy with another.
-            int bonus = foe.Foe != attacker.Id && IsAbout(foe.FightSide, attacker.FightSide) ? BackBonus : 0;
-            if (!company.IsStill || !IsAbout(attacker.FightSide, company.Side)) return bonus;
+            int bonus = foe.Foe != attacker.Id && IsAbout(foe.FightSide, attacker.FightSide) && attacker.Type is Army.Infantryman or Army.Charioteer ? BackBonus : 0;
+            if (!company.IsStill || !IsAbout(attacker.FightSide, company.Front)) return bonus;
             return bonus + company.Formation switch
             {
                 Formation.Column or Formation.Row when attacker.Type is Army.Infantryman => FormationBonus,
@@ -173,11 +173,9 @@ namespace Pharaoh.Core.Simulation
 
         private int ArmorBonus(Figure figure)
         {
-            if (CompanyOf(figure) is not { } company) return 0;
-            int bonus = company.IsOurs ? (company.Experience + ExperiencePerArmor / 2) / ExperiencePerArmor : 0;
-            if (!company.IsStill) return bonus;
-            if (!IsAbout(figure.FightSide, company.Side)) return bonus - BackBonus;
-            return bonus + company.Formation switch
+            if (CompanyOf(figure) is not { IsStill: true } company) return 0;
+            if (!IsAbout(figure.FightSide, company.Front)) return -BackBonus;
+            return company.Formation switch
             {
                 Formation.Column or Formation.Row when figure.Type is Army.Infantryman => FormationBonus,
                 Formation.Charge => -ChargeBonus,
@@ -215,16 +213,43 @@ namespace Pharaoh.Core.Simulation
 
         private void Dishearten(Company company)
         {
-            int share  = 100 / Math.Max(1, company.Count), before = company.Morale;
-            company.Morale = before - Losses.First(each => share < each.Share).Loss;
-            if (before <= Worried || company.Morale > Worried) return;
-            // Those about to give up discourage their own, and encourage the others.
-            int id = company.Id;
-            foreach (var each in _city.AllCompanies().Where(each => each.Id != id && each.IsArmy))
+            int id = company.Id, share = 100 / Math.Max(1, _city.Figures().Count(each => each.Company == id && IsAlive(each) && CompanyOf(each) != null));
+            company.Morale -= Losses.First(each => share < each.Share).Loss;
+        }
+
+        /// <summary>Once a day, the companies that lost heart give up. That discourages their own, and encourages the others.</summary>
+        public void GiveUp()
+        {
+            foreach (var each in _city.AllCompanies().Where(each => each.IsArmy).ToArray())
             {
-                var other = each;
-                other.Morale += other.IsOurs == company.IsOurs ? -Spread : Spread;
+                var company = each;
+                if (company.IsFleeing || company.Morale > Worried || company.IsOurs && (company.IsHome || company.IsAway || company.Count == 0)) continue;
+                foreach (var one in _city.AllCompanies().Where(one => one.IsArmy))
+                {
+                    var other = one;
+                    other.Morale += other.IsOurs == company.IsOurs ? -Spread : Spread;
+                }
+                company.IsFleeing = true;
             }
+        }
+
+        /// <summary>Which way a company faces, now that it is in this place.</summary>
+        public void Turn(Company company, (int X, int Y) at)
+        {
+            var before = company.Before == default ? at : company.Before;
+            var (x, y) = (Math.Sign(at.X - before.X), Math.Sign(at.Y - before.Y));
+            bool isWide = Math.Abs(at.X - before.X) > Math.Abs(at.Y - before.Y);
+            int north = Array.IndexOf(Paths.Directions, (0, -1)), south = Array.IndexOf(Paths.Directions, (0, 1));
+            int east = Array.IndexOf(Paths.Directions, (1, 0)), west = Array.IndexOf(Paths.Directions, (-1, 0));
+            company.Before = at;
+            if (company.MissileHalt > 0)
+            {
+                company.Front = _city.Figure(company.FirstSoldier).Facing;
+                return;
+            }
+            bool byRow = company.Formation is Formation.Row or Formation.LooseColumn || company.Formation == Formation.Nearby && isWide;
+            if (byRow) company.Front = x < 0 ? west : x > 0 ? east : company.Front;
+            else if (company.Formation is Formation.Column or Formation.LooseRow or Formation.Nearby) company.Front = y < 0 ? north : y > 0 ? south : company.Front;
         }
 
         /// <summary>The company of a soldier, ours or of an enemy.</summary>
