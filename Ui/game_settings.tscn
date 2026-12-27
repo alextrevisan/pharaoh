@@ -87,7 +87,7 @@ theme_override_constants/separation = 4
 [node name="ForcedWalkers" type="CheckBox" parent="Screen/Tabs/Walkers/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Those who leave a building to serve the streets go all the way around its block instead of wandering, also through roadblocks. Recruiters still wander, and roadblocks stop them."
+tooltip_text = "Those who leave a building to serve the streets go all the way around its block instead of wandering. A roadblock on the way around does not stop them, but one that closes a street does. Recruiters still wander, and every roadblock stops them."
 text = "Forced walkers"
 
 [node name="Building" type="ScrollContainer" parent="Screen/Tabs"]
