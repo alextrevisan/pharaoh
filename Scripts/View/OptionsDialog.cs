@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using pharaoh.Scripts.Core;
@@ -37,20 +38,11 @@ public partial class OptionsDialog : Control
 			(language.Disabled, language.TooltipText) = (true, GameText.Own("The language can be changed from the main menu"));
 			texts.Disabled = true;
 		}
-		var debanding = GetNode<CheckBox>("%DebandingToggle");
-		debanding.ButtonPressed = SettingsManager.Instance.UseDebanding;
-		debanding.Toggled += on =>
-		{
-			SettingsManager.Instance.UseDebanding = on;
-			SettingsManager.Instance.SaveSettings();
-		};
-		var crt = GetNode<CheckBox>("%CrtToggle");
-		crt.ButtonPressed = SettingsManager.Instance.UseCrt;
-		crt.Toggled += on =>
-		{
-			SettingsManager.Instance.UseCrt = on;
-			SettingsManager.Instance.SaveSettings();
-		};
+		var settings = SettingsManager.Instance;
+		Offer("%DebandingToggle", settings.UseDebanding, on => settings.UseDebanding = on);
+		Offer("%CrtToggle", settings.UseCrt, on => settings.UseCrt = on);
+		Offer("%VideoCrtToggle", settings.UseCrtInVideos, on => settings.UseCrtInVideos = on);
+		Offer("%SharpenToggle", settings.SharpensVideos, on => settings.SharpensVideos = on);
 		color.Value = SettingsManager.Instance.CrtColor;
 		ShowColor();
 		color.ValueChanged += value =>
@@ -64,6 +56,17 @@ public partial class OptionsDialog : Control
 		GetNode<Button>("%Game").Pressed += () =>
 			AddChild(GD.Load<PackedScene>("res://Ui/game_settings.tscn").Instantiate());
 		GetNode<Button>("%Back").Pressed += QueueFree;
+
+		void Offer(string path, bool isOn, Action<bool> change)
+		{
+			var box = GetNode<CheckBox>(path);
+			box.ButtonPressed = isOn;
+			box.Toggled += on =>
+			{
+				change(on);
+				settings.SaveSettings();
+			};
+		}
 
 		void ShowTexts()
 		{

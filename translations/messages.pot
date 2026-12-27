@@ -326,6 +326,14 @@ msgstr ""
 msgid "Press a key..."
 msgstr ""
 
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr ""
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
+msgstr ""
+
 #: core/Simulation/Overlay.cs
 #: Ui/game_settings.tscn
 msgid "More overlays"
@@ -990,6 +998,10 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr ""
+
 #: Ui/military_report.tscn
 msgid "You have no companies"
 msgstr ""
@@ -1031,11 +1043,23 @@ msgid "Use Debanding Shader"
 msgstr ""
 
 #: Ui/options_dialog.tscn
-msgid "Use CRT Shader"
+msgid "CRT shader in the game"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
 msgstr ""
 
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
 msgstr ""
 
 #: Ui/options_dialog.tscn
@@ -1084,6 +1108,14 @@ msgstr ""
 
 #: Ui/troops_panel.tscn
 msgid "List of companies"
+msgstr ""
+
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr ""
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
 msgstr ""
 
 #: Ui/warship_row.tscn

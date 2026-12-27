@@ -1,6 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/View/VideoScreen.cs" id="script"]
+[ext_resource type="Shader" path="res://shaders/fsr_upscale.gdshader" id="upscale"]
+[ext_resource type="Shader" path="res://shaders/fsr_sharpen.gdshader" id="sharpen"]
+
+[sub_resource type="ShaderMaterial" id="upscale"]
+shader = ExtResource("upscale")
+
+[sub_resource type="ShaderMaterial" id="sharpen"]
+shader = ExtResource("sharpen")
 
 [node name="VideoScreen" type="CanvasLayer"]
 layer = 100
@@ -27,5 +35,12 @@ ratio = 1.6817
 unique_name_in_owner = true
 layout_mode = 2
 texture_filter = 2
+material = SubResource("upscale")
 bus = &"Speech"
 expand = true
+
+[node name="Sharpen" type="ColorRect" parent="Frame"]
+unique_name_in_owner = true
+material = SubResource("sharpen")
+layout_mode = 2
+mouse_filter = 2

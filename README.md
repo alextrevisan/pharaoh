@@ -75,7 +75,8 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **City music in random order**
 - **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 
-And in the display options, smoother gradients and the look of an old CRT monitor.
+And in the display options, smoother gradients, the look of an old CRT monitor for the game, the videos or both, and
+sharper videos with AMD FSR 1. The videos that your families have come to can be seen again from the main menu.
 
 ## Saved games
 

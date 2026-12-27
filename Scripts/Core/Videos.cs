@@ -42,12 +42,12 @@ public static class Videos
 	};
 
 	/// <summary>The video ready to play, or null.</summary>
-	public static VideoStream Load(string name)
-	{
-		if (name == null) return null;
-		string path = new[] { $"{Cache}/{Language.Current}/{name}.ogv", $"{Cache}/{name}.ogv" }.FirstOrDefault(Godot.FileAccess.FileExists);
-		return path == null ? null : new VideoStreamTheora { File = path };
-	}
+	public static VideoStream Load(string name) => PathOf(name) is { } path ? new VideoStreamTheora { File = path } : null;
+
+	public static bool IsReady(string name) => PathOf(name) != null;
+
+	private static string PathOf(string name) =>
+		name == null ? null : new[] { $"{Cache}/{Language.Current}/{name}.ogv", $"{Cache}/{name}.ogv" }.FirstOrDefault(Godot.FileAccess.FileExists);
 
 	/// <summary>Copies the videos of a game in the current language behind the scenes, and converts them. It may be a folder or the image of a CD.</summary>
 	/// <returns>Whether it has any.</returns>

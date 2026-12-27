@@ -170,7 +170,7 @@ public partial class ExploreHistory : Control
 			.LastOrDefault(c => c.MissionIds.Length > 0 && IsReached(progress, c.MissionIds[0]))?.Key ?? FirstCampaign;
 	}
 
-	private static bool IsReached(byte[] progress, int missionId) =>
+	internal static bool IsReached(byte[] progress, int missionId) =>
 		missionId <= 0 || MissionData.Paths.IsReached(missionId, id => PlayerDat.IsMissionCompleted(progress, id));
 
 	private void Select(int missionId)

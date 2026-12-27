@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Godot;
 using pharaoh.Scripts.Core;
@@ -8,6 +9,10 @@ namespace pharaoh.Scripts.View;
 public partial class VideoScreen : CanvasLayer
 {
 	private readonly TaskCompletionSource _over = new();
+
+	/// <summary>Whether there is one on the screen.</summary>
+	public static bool IsOpen { get; private set; }
+	public static event Action Changed;
 
 	/// <summary>Ends with the video, or at once if there is none.</summary>
 	public static async Task Play(Node from, string name)
@@ -24,6 +29,24 @@ public partial class VideoScreen : CanvasLayer
 		await screen._over.Task;
 		SoundManager.Instance.PauseMusic(false);
 		screen.QueueFree();
+	}
+
+	public override void _Ready()
+	{
+		if (!SettingsManager.Instance.SharpensVideos)
+		{
+			GetNode<CanvasItem>("%Player").Material = null;
+			GetNode<CanvasItem>("%Sharpen").Hide();
+		}
+		Tell(true);
+	}
+
+	public override void _ExitTree() => Tell(false);
+
+	private static void Tell(bool isOpen)
+	{
+		IsOpen = isOpen;
+		Changed?.Invoke();
 	}
 
 	public override void _Input(InputEvent @event)

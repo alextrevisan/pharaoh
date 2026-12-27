@@ -320,6 +320,14 @@ msgstr "Não foi possível escrever o arquivo."
 msgid "Press a key..."
 msgstr "Pressione uma tecla..."
 
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr "Nenhuma família chegou a este vídeo ainda"
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
+msgstr "Este vídeo não está pronto: ele precisa do ffmpeg e leva alguns minutos na primeira vez"
+
 #: core/Simulation/Overlay.cs Ui/game_settings.tscn
 msgid "More overlays"
 msgstr "Mais mapas"
@@ -976,6 +984,10 @@ msgstr "Escolas"
 msgid "Delete"
 msgstr "Apagar"
 
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr "Vídeos"
+
 #: Ui/military_report.tscn
 msgid "You have no companies"
 msgstr "Você não tem companhias"
@@ -1017,12 +1029,24 @@ msgid "Use Debanding Shader"
 msgstr "Usar filtro anti-faixas"
 
 #: Ui/options_dialog.tscn
-msgid "Use CRT Shader"
-msgstr "Usar filtro CRT"
+msgid "CRT shader in the game"
+msgstr "Filtro CRT no jogo"
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
+msgstr "Filtro CRT nos vídeos"
 
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
 msgstr "Cor do CRT"
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr "Vídeos mais nítidos (FSR 1)"
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
+msgstr "Os vídeos são pequenos. Isto os amplia com contornos mais nítidos"
 
 #: Ui/options_dialog.tscn
 msgid "A copy of Pharaoh in your language"
@@ -1071,6 +1095,14 @@ msgstr "Gastos"
 #: Ui/troops_panel.tscn
 msgid "List of companies"
 msgstr "Lista de companhias"
+
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr "Introdução"
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
+msgstr "Final"
 
 #: Ui/warship_row.tscn
 msgid "Crew"
