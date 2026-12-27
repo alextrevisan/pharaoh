@@ -85,6 +85,9 @@ public partial class SettingsManager : Node
     /// <summary>What happens is told at the top of the city, and only opens with a click.</summary>
     public bool AlertsOnly { get; set; }
 
+    /// <summary>The messages about a request have a button to send what it asks for, and tell it as soon as there is enough.</summary>
+    public bool SendsFromMessages { get; set; }
+
     /// <summary>See <see cref="Numbers"/>.</summary>
     public bool SeparatesThousands { get; set; }
 
@@ -215,7 +218,7 @@ public partial class SettingsManager : Node
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
             CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
-            AlertsOnly = AlertsOnly, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
+            AlertsOnly = AlertsOnly, SendsFromMessages = SendsFromMessages, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
             ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
             MovesGame = MovesGame, ShowsTroops = ShowsTroops, SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
             Window = Window, Keys = new Dictionary<string, string>(Keys),
@@ -266,6 +269,7 @@ public partial class SettingsManager : Node
                 ShowsMoreReports = data.ShowsMoreReports;
                 KeepsAutosaves = data.KeepsAutosaves;
                 AlertsOnly = data.AlertsOnly;
+                SendsFromMessages = data.SendsFromMessages;
                 SeparatesThousands = data.SeparatesThousands;
                 MarksCleared = data.MarksCleared;
                 LightsSelected = data.LightsSelected;
@@ -326,6 +330,7 @@ public partial class SettingsManager : Node
         public bool ShowsMoreReports { get; set; }
         public bool KeepsAutosaves { get; set; }
         public bool AlertsOnly { get; set; }
+        public bool SendsFromMessages { get; set; }
         public bool SeparatesThousands { get; set; }
         public bool MarksCleared { get; set; }
         public bool LightsSelected { get; set; }

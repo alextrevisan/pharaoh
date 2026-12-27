@@ -149,6 +149,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
         public bool StoresStartClosed { get; set; }
 
+        /// <summary>It is told on the same day that there is enough to answer a request, and not only when the month turns.</summary>
+        public bool TellsReadyAtOnce { get; set; }
+
         /// <summary>The same. See <see cref="Labor.IsShared"/>.</summary>
         public bool SharesLabor { get => _labor.IsShared; set => _labor.IsShared = value; }
 
@@ -424,6 +427,7 @@ namespace Pharaoh.Core.Simulation
             _herds.Advance();
             if (_city.CurrentStep == TradeStep)
             {
+                if (TellsReadyAtOnce) _events.TellReady();
                 _trade.CountRoutes();
                 _caravans.Update();
                 _ships.Update();

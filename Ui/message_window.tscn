@@ -129,6 +129,30 @@ size_flags_vertical = 3
 bbcode_enabled = true
 text = "Text"
 
+[node name="Asked" type="HBoxContainer" parent="Screen/Panel/Rows/Inset/Body"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="AskedIcon" type="TextureRect" parent="Screen/Panel/Rows/Inset/Body/Asked"]
+unique_name_in_owner = true
+layout_mode = 2
+stretch_mode = 5
+
+[node name="AskedText" type="Label" parent="Screen/Panel/Rows/Inset/Body/Asked"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+text = "500 Barley"
+
+[node name="AskedTime" type="Label" parent="Screen/Panel/Rows/Inset/Body/Asked"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+text = "8 Months to comply"
+
 [node name="Buttons" type="HBoxContainer" parent="Screen/Panel/Rows"]
 layout_mode = 2
 alignment = 2
@@ -171,6 +195,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"DarkLabel"
 horizontal_alignment = 1
+
+[node name="Send" type="Button" parent="Screen/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(160, 25)
+layout_mode = 2
+size_flags_horizontal = 6
+focus_mode = 0
+text = "Send"
 
 [node name="Accept" type="Button" parent="Screen/Panel/Rows/Buttons"]
 unique_name_in_owner = true

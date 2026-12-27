@@ -263,6 +263,7 @@ public partial class City : Node2D
 		_life.AnnouncedAt += (_, _) => _audio.Play(CitySounds.News);
 		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
+		_life.RequestReady += _ => _audio.Play(CitySounds.News);
 		_life.Won    += () => _interface.OpenVictory(Win);
 		_life.Lost   += () => _interface.AfterNews(Lose);
 		Offer();
@@ -358,6 +359,7 @@ public partial class City : Node2D
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;
+		_life.TellsReadyAtOnce    = settings.SendsFromMessages;
 		_construction.ClearsTrees = settings.ClearsTrees;
 		if (_separatesThousands == settings.SeparatesThousands) return;
 		_separatesThousands = settings.SeparatesThousands;

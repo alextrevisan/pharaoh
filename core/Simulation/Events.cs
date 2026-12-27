@@ -72,7 +72,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The requests that wait for an answer.</summary>
         public IEnumerable<ScenarioEvent> Requests =>
-            List.All.Where(each => each is { Kind: EventKind.Request, IsActive: true, State: <= EventState.Overdue } && !each.IsForTroops);
+            List.All.Where(each => each.IsWaiting);
 
         public void TurnMonth()
         {
@@ -326,6 +326,17 @@ namespace Pharaoh.Core.Simulation
                     Tell(request, "overdue");
                     break;
             }
+            TellReady(request);
+        }
+
+        /// <summary>Tells of the requests that can be answered now, without waiting for the month to turn.</summary>
+        public void TellReady()
+        {
+            foreach (var request in Requests.ToArray()) TellReady(request);
+        }
+
+        private void TellReady(ScenarioEvent request)
+        {
             if (request.WasToldReady || !CanAnswer(request)) return;
             request.WasToldReady = true;
             Ready?.Invoke(request);

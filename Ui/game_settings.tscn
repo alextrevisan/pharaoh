@@ -237,6 +237,12 @@ layout_mode = 2
 tooltip_text = "What comes by itself tells its title at the top of the city and time goes on. A click opens it, and the right button sends it away. Lessons, and what waits for an answer, still open."
 text = "Messages do not open by themselves"
 
+[node name="SendAsked" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "You are told on the day that there is enough of what was asked for, and not only when the month turns. The messages about a request say how much is asked and have a button to send it."
+text = "Send what is asked for from its message"
+
 [node name="Thousands" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -56,6 +56,7 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **The last 5 autosaves** instead of one
 - **What you clear in red**, and the building that you look at highlighted
 - **Messages as alerts** that open with a click, instead of stopping the game
+- **Send what is asked for from its message**, which comes on the day that there is enough of it
 - **How the map moves**: with or without the edge of the window and the right button, and dragging either way
 - **List of cities beside the map of the kingdom**: what they trade, how much of it was traded, profit, funds and prices. It can be sorted and filtered, and opens routes
 - **Animated trade routes**

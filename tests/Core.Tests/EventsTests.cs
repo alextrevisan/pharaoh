@@ -145,6 +145,44 @@ public class EventsTests
     }
 
     [Fact]
+    public void ItIsToldOnceAndOnTheSameDayThatThereIsEnough()
+    {
+        Request();
+        PassMonths(2);
+        int ready = 0;
+        _events.Ready += _ => ready++;
+        _events.TellReady();
+        Assert.Equal(0, ready);
+        _storage.Add(_yard, Barley, 700);
+        _events.TellReady();
+        _events.TellReady();
+        PassMonths(1);
+        Assert.Equal(1, ready);
+    }
+
+    [Fact]
+    public void AMessageKnowsItsRequestWhileItWaits()
+    {
+        var goods = Request();
+        var money = Add(EventKind.Request, 2, (Item, EventItems.Deben), (Amount, 600), (Months, 12), (86, 1));
+        PassMonths(2);
+        var phrases = EventPhrases.Parse("PHRASE_general_request_title_C \"Request\"\nPHRASE_general_request_initial_announcement_C \"Please\"\n");
+        var asked  = _city.Messages.Add(_news.First(), phrases)!.Value;
+        Assert.Equal(goods.Number, _city.Messages.RequestOf(asked)?.Number);
+        var enough = _city.Messages.Add(Banner.EnoughGoods, goods.Number)!.Value;
+        var deben  = _city.Messages.Add(Banner.EnoughDeben, money.Number)!.Value;
+        var wrong  = _city.Messages.Add(Banner.EnoughDeben, goods.Number)!.Value;
+        var other  = _city.Messages.Add(111, goods.Number)!.Value; // of a building of this type
+        Assert.Equal(goods.Number, _city.Messages.RequestOf(enough)?.Number);
+        Assert.Equal(money.Number, _city.Messages.RequestOf(deben)?.Number);
+        Assert.Null(_city.Messages.RequestOf(wrong));
+        Assert.Null(_city.Messages.RequestOf(other));
+
+        Assert.True(_events.Answer(money.Number));
+        Assert.Null(_city.Messages.RequestOf(deben));
+    }
+
+    [Fact]
     public void PharaohMayAskForMoney()
     {
         var request = Add(EventKind.Request, 1, (Item, EventItems.Deben), (Amount, 600), (Months, 12), (86, 1));

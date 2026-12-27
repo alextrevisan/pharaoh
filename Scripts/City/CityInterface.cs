@@ -298,12 +298,14 @@ public partial class CityInterface : Control
 		_speed = ShowWarning($"{GameText.Get(45, 2, "Game speed")} {settings.GameSpeed}%");
 	}
 
-	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () =>
+	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () => Dispatch(request));
+
+	private void Dispatch(ScenarioEvent request)
 	{
 		// What was kept for this request may be used again, unless another one asks for it.
 		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
 		_summary.Refresh();
-	});
+	}
 
 	private void ToggleOverlays()
 	{
@@ -630,14 +632,18 @@ public partial class CityInterface : Control
 	public void Announce(int message) => Announce(message, null);
 
 	/// <summary>The same, about something in a place of the city.</summary>
-	public void Announce(int message, (int X, int Y)? at)
+	public void Announce(int message, (int X, int Y)? at) => Announce(message, at, 0);
+
+	private void Announce(int message, (int X, int Y)? at, int request)
 	{
 		string date = DateOf(_city);
-		var kept = Keep(_city.Messages.Add(message, place: at));
+		var kept = Keep(_city.Messages.Add(message, request, at));
 		if (IsOnlyAtTop(Banner.For(message))) return;
 		Offer(kept, () =>
 		{
 			MarkRead(kept);
+			// It may have been sent while the message waited to open.
+			if (MessageLog.TellsReady(message) && kept is { } ready && _city.Messages.RequestOf(ready) is null) return;
 			var window = MessageWindow.Open(_dialogs, message);
 			window.ShowEvent(date, string.Empty);
 			AddLinks(window, kept);
@@ -686,7 +692,7 @@ public partial class CityInterface : Control
 		Visited?.Invoke(new Vector2I(x, y));
 	}
 
-	/// <summary>The message may lead to where it happened and to an overseer.</summary>
+	/// <summary>The message may lead to where it happened and to an overseer, and send what a request asks for.</summary>
 	private void AddLinks(MessageWindow window, StoredMessage? message)
 	{
 		window.OverseerAsked += overseer =>
@@ -694,6 +700,8 @@ public partial class CityInterface : Control
 			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
 			Visit(overseer);
 		};
+		if (SettingsManager.Instance.SendsFromMessages && message is { } about && _city.Messages.RequestOf(about) is { } request && _life.CanAnswer(request))
+			window.OfferToSend(request, () => Dispatch(request));
 		if (message is not { } kept || !MessageWindow.IsAboutPlace(kept.Number) || _city.Messages.PlaceOf(kept) is null) return;
 		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>
 		{
@@ -728,11 +736,11 @@ public partial class CityInterface : Control
 	{
 		if (request.Item == EventItems.Deben)
 		{
-			Announce(Banner.EnoughDeben);
+			Announce(Banner.EnoughDeben, null, request.Number);
 			return;
 		}
 		bool isOnlyAtTop = SettingsManager.Instance.OnlyAtTop.HasFlag(PopupKind.Compliance);
-		Announce(Banner.EnoughGoods);
+		Announce(Banner.EnoughGoods, null, request.Number);
 		if (isOnlyAtTop) _life.Answer(request);
 	}
 

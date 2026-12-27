@@ -170,6 +170,13 @@ func run() -> void:
 	await close_windows()
 
 	settings.AlertsOnly = false
+	settings.SendsFromMessages = true
+	ui.Announce(120)
+	await settle()
+	var message: Control = ui.get_node("%Dialogs").get_child(0)
+	check("only the messages about a request offer to send it", not message.get_node("%Send").visible and not message.get_node("%Asked").visible)
+	await close_windows()
+
 	ui.Warn("One")
 	ui.Warn("Two")
 	click(free, MOUSE_BUTTON_RIGHT)

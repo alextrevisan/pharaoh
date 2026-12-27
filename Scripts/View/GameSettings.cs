@@ -33,6 +33,7 @@ public partial class GameSettings : Control
 		("%MoreReports", settings => settings.ShowsMoreReports, (settings, on) => settings.ShowsMoreReports = on),
 		("%KeepAutosaves", settings => settings.KeepsAutosaves, (settings, on) => settings.KeepsAutosaves = on),
 		("%Alerts", settings => settings.AlertsOnly, (settings, on) => settings.AlertsOnly = on),
+		("%SendAsked", settings => settings.SendsFromMessages, (settings, on) => settings.SendsFromMessages = on),
 		("%Thousands", settings => settings.SeparatesThousands, (settings, on) => settings.SeparatesThousands = on),
 		("%Doomed", settings => settings.MarksCleared, (settings, on) => settings.MarksCleared = on),
 		("%Selected", settings => settings.LightsSelected, (settings, on) => settings.LightsSelected = on),
