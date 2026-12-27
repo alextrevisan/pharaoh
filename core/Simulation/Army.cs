@@ -292,7 +292,7 @@ namespace Pharaoh.Core.Simulation
                 if (soldier.Type == Charioteer) ShowChariot(soldier, soldier.Facing, 0);
                 return;
             }
-            var to = foe is { } enemy && !isWithinReach ? enemy.At : foe != null ? soldier.At : spot;
+            var to = foe is { } enemy && !isWithinReach ? enemy.At : foe is { } aim ? RoomToShoot(soldier, aim) : spot;
             if (soldier.At == to)
             {
                 if (foe != null) combat.Meet(soldier); // when they are in the same cell
@@ -309,7 +309,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             // They go to where the enemy was, and only then look for them again.
-            bool isOnTheWay = soldier.Action == ToStandard && soldier.RouteStep < soldier.RouteLength && (foe != null ? !isNew : soldier.Destination == to);
+            bool isOnTheWay = soldier.Action == ToStandard && soldier.RouteStep < soldier.RouteLength && (foe != null && !isWithinReach ? !isNew : soldier.Destination == to);
             if (!isOnTheWay && !HeadAroundFights(soldier, to))
             {
                 soldier.StopChasing();
@@ -320,6 +320,20 @@ namespace Pharaoh.Core.Simulation
             }
             soldier.Action = ToStandard;
             Show(soldier, Advance(soldier, isCharging: IsCharging(company)));
+        }
+
+        /// <summary>Where it is, unless another one stands there already: then the closest cell from where it still reaches the enemy.</summary>
+        private (int X, int Y) RoomToShoot(Figure soldier, Figure enemy)
+        {
+            const int most = 3;
+            if (!IsTaken(soldier.At)) return soldier.At;
+            int range = combat.ModelOf(soldier).Range;
+            for (int reach = 1; reach <= most; reach++)
+                foreach (var (x, y) in Paths.Around(soldier.At.X - reach + 1, soldier.At.Y - reach + 1, 2 * reach - 1))
+                    if (Combat.Distance((x, y), enemy.At) <= range && Paths.CanWalk(scene.Map, x, y) && !IsTaken((x, y))) return (x, y);
+            return soldier.At;
+
+            bool IsTaken((int X, int Y) at) => _city.FiguresAt(at.X, at.Y).Any(other => other.Id != soldier.Id && IsSoldier(other.Type) && other.Action is AtStandard or Combat.Fighting);
         }
 
         private bool HeadAroundFights(Figure soldier, (int X, int Y) to)

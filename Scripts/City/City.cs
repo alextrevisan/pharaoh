@@ -124,6 +124,7 @@ public partial class City : Node2D
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.NoWall) _interface.Warn(GameText.Get(Warnings, 39, "Must be next to a Wall to send out a patrol"));
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
+			if (result == BuildResult.NoPalace) _interface.Warn(GameText.Get(Warnings, 87, "Your city cannot collect taxes without a Palace."));
 			if (result == BuildResult.NoComplex) _interface.Warn(GameText.Get(Warnings, 71, "You must build a Temple Complex first"));
 			if (result == BuildResult.HasUpgrade) _interface.Warn(GameText.Get(Warnings, 72, "A Temple Complex can have only one Oracle and one Altar."));
 			if (result == BuildResult.NotOnComplex) _interface.Warn(GameText.Get(Warnings, 73, "You must place Oracles and Altars on a Temple Complex."));

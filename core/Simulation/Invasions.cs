@@ -16,8 +16,8 @@ namespace Pharaoh.Core.Simulation
         private const int MostPeople = 150, RandomPoint = 8;
         private const int StepsPerPlace = 10, PlacesPerCompany = 20;
         private const int UsualPace = 12, StepsToLookAgain = 50, StepsToTryAgain = 10;
-        private const int Near = 16, Reckless = 2, SpotReach = 4;
-        private const int FirstRuns = 32, OldAge = 45, MostLost = 48;
+        private const int Near = 16, Far = 32, Reckless = 2, SpotReach = 4, RoomReach = 10;
+        private const int CommandsToGather = 32, FirstMarch = 4, OldAge = 45, MostLost = 48;
         private const int CostOfBuilding = 10, CostOfWall = 40; // for the way of an army, in cells
         private const int StepsPerHit = 4, HitsToTear = 10, HitsForWall = 200, HitsForTower = 400;
         private const int RandomKind = 4, AttackKinds = 4;
@@ -55,6 +55,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The enemies are about to bring this building down.</summary>
         public event Action<Building>? Razing;
         private readonly Dictionary<(int X, int Y), int> _hits = new();
+        private readonly HashSet<int> _reckless = []; // the invasions that found few soldiers, and forget about them
 
         private IEnumerable<Company> Armies => _city.AllCompanies().Where(company => company is { IsArmy: true, IsOurs: false });
 
@@ -214,15 +215,18 @@ namespace Pharaoh.Core.Simulation
             }
 
             foreach (var invasion in Armies.GroupBy(company => company.Invasion).ToArray()) Lead(invasion.OrderBy(company => company.Wave).ToArray());
-            if (!AreHere) _hits.Clear();
+            if (AreHere) return;
+            _hits.Clear();
+            _reckless.Clear();
         }
 
         private void Lead(Company[] companies)
         {
             var leader = companies[0];
             var troops = _city.OwnCompanies().Where(company => company.Count > 0).ToArray();
-            bool isReckless = companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.SoldierType == Army.Charioteer ? company.Count + company.Count / 2 : company.Count);
-            var threat = troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
+            if (companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.SoldierType == Army.Charioteer ? company.Count + company.Count / 2 : company.Count)) _reckless.Add(leader.Invasion);
+            bool isReckless = _reckless.Contains(leader.Invasion), isFar = !troops.Any(company => Combat.Distance(company.Post, leader.Post) <= Far);
+            var threat = isReckless ? null : troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
                 .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).Select(company => (Company?)company).FirstOrDefault();
 
             Building? target = null;
@@ -243,20 +247,61 @@ namespace Pharaoh.Core.Simulation
                 if (company.IsFleeing) continue;
 
                 company.TargetBuilding = target?.Id ?? 0;
-                bool isReady = company.Age < FirstRuns || isReckless || Marches(company, threat != null);
-                if (company.MissileHalt > 0 || !isReady) company.Goal = company.Post;
-                else if (company.MissileAlert > 0 && company.ShotBy > 0 && _city.Company(company.ShotBy) is { InUse: true } shooters) company.Goal = shooters.Post;
+                bool isShot = company.MissileHalt == 0 && company.MissileAlert > 0;
+                var next    = company.MissileHalt > 0 ? Phase.Stand : isShot || isReckless && company.Age >= CommandsToGather ? Phase.March : NextPhase(company, isFar || isReckless);
+                if (next == Phase.Stand) company.Goal = company.Post;
+                else if (isShot && company.ShotBy > 0 && _city.Company(company.ShotBy) is { InUse: true } shooters) company.Goal = shooters.Post;
+                else if (next == Phase.Gather) company.Goal = RoomFor(company, Beside(leader.Post, company)) ?? company.Post;
                 else if (threat is { } soldiers) company.Goal = Beside(soldiers.Post, company);
                 else if (target is { } building) company.Goal = company.Wave == 0 ? (building.X, building.Y) : Beside((building.X, building.Y), company);
                 else company.Goal = company.Post;
             }
         }
 
-        /// <summary>After the first days, a company advances for a while, and then waits for those behind.</summary>
-        private static bool Marches(Company company, bool isNear)
+        private enum Phase { Gather, March, Stand }
+
+        /// <summary>
+        /// For its first month in the city a company gathers with the others where they came in, and does nothing else unless it is
+        /// attacked. After that it marches for a while, stands, and gets together with the others again.
+        /// </summary>
+        private static Phase NextPhase(Company company, bool isFar)
         {
-            var (advance, halt) = isNear ? (4, 6 + 2) : (12, 1 + 1);
-            return company.Age % (advance + halt) < advance;
+            if (company.Age < CommandsToGather)
+            {
+                company.March = FirstMarch;
+                return Phase.Gather;
+            }
+            var (march, halt, gathering) = company.Formation == Formation.Horde
+                ? company.Wave switch { < 2 => (4, 2, 2), < 4 => (5, 3, 2), _ => (6, 4, 2) }
+                : isFar ? (12, 1, 1) : (4, 2, 6);
+            if (company.Formation == Formation.Horde && isFar) (march, halt, gathering) = (march + 6, halt - 1, 1);
+
+            if (company.Halt > 0)
+            {
+                (company.March, company.Gathering) = (0, 0);
+                if (--company.Halt <= 0) company.Gathering = gathering;
+                return Phase.Stand;
+            }
+            if (company.Gathering > 0)
+            {
+                company.March = 0;
+                if (--company.Gathering > 0) return Phase.Gather;
+                company.March = march;
+                return Phase.March;
+            }
+            if (--company.March > 0) return Phase.March;
+            company.Halt = halt;
+            return Phase.Stand;
+        }
+
+        /// <summary>The closest place where the whole company fits, without buildings or people of other companies.</summary>
+        private (int X, int Y)? RoomFor(Company company, (int X, int Y) at)
+        {
+            int id     = company.Id;
+            var places = Enumerable.Range(0, Math.Max(1, company.Count)).Select(i => Formations.PlaceOf(company.Formation, company.SoldierType, i)).Distinct().ToArray();
+            var taken  = _city.Figures().Where(figure => figure.Company != id && !figure.IsHidden && (Fighters.IsEnemy(figure.Type) || Army.IsSoldier(figure.Type))).Select(figure => figure.At).ToHashSet();
+            var ways   = Paths.DistancesFrom(scene.Map, company.Post, (x, y) => Passage((x, y)) == 0);
+            return ClosestTo(at, cell => places.All(place => (X: cell.X + place.X, Y: cell.Y + place.Y) is var spot && IsFree(spot.X, spot.Y) && ways[spot.X, spot.Y] > 0 && !taken.Contains(spot)), RoomReach);
         }
 
         private (int X, int Y) Beside((int X, int Y) at, Company company)
@@ -268,9 +313,9 @@ namespace Pharaoh.Core.Simulation
             return ClosestTo((at.X + place.X, at.Y + place.Y), cell => Passage(cell) == 0) ?? at;
         }
 
-        private static (int X, int Y)? ClosestTo((int X, int Y) at, Func<(int X, int Y), bool> suits)
+        private static (int X, int Y)? ClosestTo((int X, int Y) at, Func<(int X, int Y), bool> suits, int most = SpotReach)
         {
-            for (int reach = 0; reach <= SpotReach; reach++)
+            for (int reach = 0; reach <= most; reach++)
                 for (int y = -reach; y <= reach; y++)
                     for (int x = -reach; x <= reach; x++)
                         if (Math.Max(Math.Abs(x), Math.Abs(y)) == reach && suits((at.X + x, at.Y + y))) return (at.X + x, at.Y + y);

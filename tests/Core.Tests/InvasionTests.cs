@@ -154,6 +154,59 @@ public class InvasionTests
         _ = other;
     }
 
+    private void PassUntilTheyCome()
+    {
+        for (int day = 0; day < 3 * SavedCity.DaysPerMonth && Enemies().Length == 0; day++) Pass(SavedCity.StepsPerDay);
+        Assert.NotEmpty(Enemies());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the time that is left is kept with the game
+    public void AnArmyWaitsWhereItCameInBeforeItAttacks(bool isLoaded)
+    {
+        Add(29, 8, 11, 2);
+        Plan(ArmyKind.Bedouin, 10, 0);
+        PassUntilTheyCome();
+
+        const int near = 12;
+        for (int day = 0; day < SavedCity.DaysPerMonth - 2; day++)
+        {
+            Pass(SavedCity.StepsPerDay);
+            Assert.All(Enemies(), enemy => Assert.True(Combat.Distance(enemy.At, (38, 10)) <= near, $"day {day}: {enemy.At}"));
+        }
+
+        if (isLoaded)
+        {
+            using var saved = new MemoryStream();
+            _city.File.Write(saved);
+            saved.Position = 0;
+            var city = SavedCity.From(SaveFile.Read(saved)!)!;
+            Assert.NotEmpty(city.AllCompanies());
+            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, SavedCity.DaysPerMonth, 32));
+            return;
+        }
+        Pass(SavedCity.DaysPerMonth * SavedCity.StepsPerDay);
+        Assert.Contains(Enemies(), enemy => Combat.Distance(enemy.At, (38, 10)) > near);
+    }
+
+    [Fact]
+    public void AnArmyThatWaitsGoesAfterThoseWhoShootAtIt()
+    {
+        Garrison(Forts.Infantry, Army.Infantryman);
+        Plan(ArmyKind.Bedouin, 10, 0);
+        PassUntilTheyCome();
+        Pass(2 * SavedCity.StepsPerDay);
+        var own   = _city.OwnCompanies().Single();
+        var enemy = _city.AllCompanies().First(company => !company.IsOurs);
+        Assert.NotEqual(own.Post, enemy.Goal);
+
+        (enemy.MissileAlert, enemy.ShotBy) = (6, own.Id);
+        Pass(SavedCity.StepsPerDay);
+
+        Assert.Equal(own.Post, enemy.Goal);
+    }
+
     [Fact]
     public void ArmyWithNothingToDoLeaves()
     {

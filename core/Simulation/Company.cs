@@ -78,6 +78,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>It came with an invasion, and it is not a herd.</summary>
         public bool IsArmy      => InUse && (IsOurs || Invasion != 0);
         public int Age          { get => Get(78); set => Set(78, value); }
+        /// <summary>For how many more commands it marches, gets together around the first company, and stands.</summary>
+        public int March        { get => Get(82); set => Set(82, value); }
+        public int Gathering    { get => Get(84); set => Set(84, value); }
+        public int Halt         { get => Get(86); set => Set(86, value); }
         public int TargetBuilding { get => Get(62); set => Set(62, value); }
         public int AttackKind   { get => Get(68); set => Set(68, value); }
         /// <summary>The number of the event that brought it.</summary>

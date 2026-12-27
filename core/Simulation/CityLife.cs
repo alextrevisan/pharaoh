@@ -133,7 +133,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
         public GameImage LandAt((int X, int Y) at) => _flood.LandAt(at);
-        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
+        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type)
+            || BuildingCatalog.IsPalace(type) && BuildingCatalog.IsPalace(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
         /// <summary>The god of the temple complex, or null if there is none.</summary>
         public int? GodOfComplex => _complexes.Whole is { } complex ? BuildingCatalog.GodOf(complex.Type) : null;
 
