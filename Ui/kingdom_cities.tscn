@@ -78,9 +78,9 @@ fit_to_longest_item = false
 selected = 0
 item_count = 3
 popup/item_0/text = "All routes"
-popup/item_1/text = "Open"
+popup/item_1/text = "Open routes"
 popup/item_1/id = 1
-popup/item_2/text = "Closed"
+popup/item_2/text = "Closed routes"
 popup/item_2/id = 2
 
 [node name="Way" type="OptionButton" parent="Rows/Choices"]

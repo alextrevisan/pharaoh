@@ -16,9 +16,9 @@ Only the texts of this project. Those of the original game are not, because they
 
 ## The texts of the original
 
-The original was sold in several languages. In *Options*, after choosing yours, **Original texts** gets them from a copy of the game in that language: its CD, the image of one (`.iso`, `.nrg`, `.bin`...) or the folder where it is installed. Copies from before the Cleopatra expansion work too.
+The original was sold in several languages. In *Options*, after choosing yours, **Texts and videos** gets them from a copy of the game in that language: its CD, the image of one (`.iso`, `.nrg`, `.bin`...) or the folder where it is installed. Copies from before the Cleopatra expansion work too.
 
-They are kept in `languages/<code>.po`, in the folder of the saved games, with the English texts beside them. What that copy did not have is empty there, and shows up in English. Open the file with Poedit to translate it or to change anything: importing again only replaces what the copy has.
+They are kept in `languages/<code>.po`, in the folder of the saved games, with the English texts beside them. The videos are copied too, and `ffmpeg` converts them while you play. What that copy did not have is empty there, and shows up in English. Open the file with Poedit to translate it or to change anything: importing again only replaces what the copy has.
 
 That file has the texts of the original, so please do not send it here. A file `original/<code>.po` can have your own translations of what no copy has. There, each text goes by its place, such as `text/19/217` or `message/439/title`, and not by what it says in English.
 

@@ -31,6 +31,17 @@ OTHERS = [
 ]
 
 
+# What the window that chooses files has, from Godot.
+FILE_DIALOG = [
+    "Path:", "Favorites:", "Recent:", "Directories & Files:", "File:", "Cancel", "Open", "Select Current Folder", "Select This Folder",
+    "Go to previous folder.", "Go to next folder.", "Go to parent folder.", "Refresh files.", "(Un)favorite current folder.", "Create a new folder.",
+    "Toggle the visibility of hidden files.", "View items as a grid of thumbnails.", "View items as a list.",
+    "Toggle the visibility of the filter for file names.", "Sort files", "Filename Filter:", "Create Folder", "Name:", "Could not create folder.",
+    "Sort by Name (Ascending)", "Sort by Name (Descending)", "Sort by Type (Ascending)", "Sort by Type (Descending)",
+    "Sort by Modified Time (Newest First)", "Sort by Modified Time (Oldest First)", "All Files", "Image of a CD",
+]
+
+
 def lines_of_original():
     folder = os.environ.get("PHARAOH_DIR") or sys.exit("Set PHARAOH_DIR to the Pharaoh install folder")
     path = next(each for each in Path(folder).iterdir() if each.name.lower() == "pharaoh_text.txt")
@@ -63,6 +74,8 @@ def find():
         for tabs in re.findall(r'^\[node name="(\w+)" type="TabContainer"', scene, re.M):
             for name in re.findall(r'^\[node name="([^"]+)" [^]]*parent="(?:[^"]*/)?' + tabs + '"', scene, re.M):
                 add(name, path)
+    for text in FILE_DIALOG:
+        add(text, "Ui/options_dialog.tscn")
     return found
 
 

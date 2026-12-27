@@ -73,7 +73,7 @@ public class EditionTests : IDisposable
     }
 
     /// <summary>The image of a CD with these files in a folder.</summary>
-    private static byte[] Disc(int sector, int start, int before, params (string Name, byte[] Content)[] files)
+    private static byte[] Disc(string folder, int sector, int start, int before, params (string Name, byte[] Content)[] files)
     {
         var blocks = new List<byte[]>();
         byte[] Record(string name, int block, int size, bool isFolder)
@@ -90,7 +90,7 @@ public class EditionTests : IDisposable
         for (int i = 0; i < 19; i++) blocks.Add(new byte[2048]);
         "CD001"u8.CopyTo(blocks[16].AsSpan(1));
         Record("\0", 17, 2048, true).CopyTo(blocks[16], 156);
-        byte[] top = [.. Record("\0", 17, 2048, true), .. Record("\u0001", 17, 2048, true), .. Record("GAME", 18, 2048, true)];
+        byte[] top = [.. Record("\0", 17, 2048, true), .. Record("\u0001", 17, 2048, true), .. Record(folder, 18, 2048, true)];
         top.CopyTo(blocks[17], 0);
         int at = 0;
         foreach (var (name, content) in files)
@@ -130,8 +130,29 @@ public class EditionTests : IDisposable
     public void TheImageOfACd_IsReadThroughItsInstaller(int sector, int start, int before)
     {
         var (list, data) = Cabinet("Pharaoh_Text.eng", Portuguese);
-        string path = Write("cd.iso", Disc(sector, start, before, ("DATA1.HDR", list), ("DATA1.CAB", data)));
+        string path = Write("cd.iso", Disc("GAME", sector, start, before, ("DATA1.HDR", list), ("DATA1.CAB", data)));
         Assert.Equal("Água", Edition.Open(path)?.All["text/1/0"]);
+    }
+
+    /// <summary>The CD has the short names of old systems, and the installed game the whole ones.</summary>
+    [Fact]
+    public void TheVideos_AreCopiedFromACdOrAFolder()
+    {
+        string to = Directory.CreateDirectory(Path.Combine(_folder, "to")).FullName;
+        byte[] large = new byte[3_000_000];
+        new Random(1).NextBytes(large);
+        string image = Write("cd.iso", Disc("BINKS/HIGH", 2352, 16, 0, ("WIN_GR~1.BIK", large), ("INTRO_~1.BIK", [1, 2, 3])));
+        var copied = new List<string>();
+        EditionVideos.Copy(image, ["Intro", "Archaic", "win_grand"], to, () => true, copied.Add);
+        Assert.Equal(["Intro.bik", "win_grand.bik"], copied.Select(Path.GetFileName));
+        Assert.Equal(large, File.ReadAllBytes(Path.Combine(to, "win_grand.bik")));
+
+        Directory.CreateDirectory(Path.Combine(_folder, "BINKS", "High"));
+        Write(Path.Combine("BINKS", "High", "Intro_big.bik"), [4, 5]);
+        EditionVideos.Copy(_folder, ["Intro", "Archaic"], to, () => true, copied.Add);
+        Assert.Equal([4, 5], File.ReadAllBytes(Path.Combine(to, "Intro.bik")));
+        Assert.Equal(2, Directory.GetFiles(to).Length); // nothing half done
+        Assert.Equal((true, true, false), (EditionVideos.AreIn(image, ["Intro"]), EditionVideos.AreIn(_folder, ["Intro"]), EditionVideos.AreIn(_folder, ["Archaic"])));
     }
 
     [Fact]

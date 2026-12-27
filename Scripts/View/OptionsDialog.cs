@@ -73,11 +73,13 @@ public partial class OptionsDialog : Control
 
 		void Import(string path)
 		{
-			var result = OriginalTexts.Import(path);
+			var  result    = OriginalTexts.Import(path);
+			bool hasVideos = result == ImportResult.Done && Videos.Import(path);
 			ShowTexts();
 			ShowColor();
-			ConfirmDialog.ShowNotice(this, GameText.Own("Original texts"), result switch
+			ConfirmDialog.ShowNotice(this, GameText.Own("Texts and videos"), result switch
 			{
+				ImportResult.Done when hasVideos => GameText.Own("The game now has the texts of this copy. Its videos will be ready in a few minutes."),
 				ImportResult.Done         => GameText.Own("The game now has the texts of this copy."),
 				ImportResult.SameLanguage => GameText.Own("This copy of the game is in English."),
 				_                         => GameText.Own("Pharaoh was not found there."),

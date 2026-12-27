@@ -277,8 +277,12 @@ msgid "The language can be changed from the main menu"
 msgstr "O idioma pode ser mudada no menu principal"
 
 #: Scripts/View/OptionsDialog.cs Ui/options_dialog.tscn
-msgid "Original texts"
-msgstr "Textos do original"
+msgid "Texts and videos"
+msgstr "Textos e vídeos"
+
+#: Scripts/View/OptionsDialog.cs
+msgid "The game now has the texts of this copy. Its videos will be ready in a few minutes."
+msgstr "O jogo agora tem os textos desta cópia. Os vídeos dela ficam prontos em alguns minutos."
 
 #: Scripts/View/OptionsDialog.cs
 msgid "The game now has the texts of this copy."
@@ -873,12 +877,12 @@ msgid "All routes"
 msgstr "Todas as rotas"
 
 #: Ui/kingdom_cities.tscn
-msgid "Open"
-msgstr "Aberta"
+msgid "Open routes"
+msgstr "Rotas abertas"
 
 #: Ui/kingdom_cities.tscn
-msgid "Closed"
-msgstr "Fechada"
+msgid "Closed routes"
+msgstr "Rotas fechadas"
 
 #: Ui/kingdom_cities.tscn
 msgid "Which ways to show"
@@ -949,8 +953,8 @@ msgid "Language"
 msgstr "Idioma"
 
 #: Ui/options_dialog.tscn
-msgid "The texts of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
-msgstr "Os textos do original vêm de uma cópia do jogo no seu idioma: o CD, a imagem de um CD ou a pasta onde ele está instalado"
+msgid "The texts and the videos of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
+msgstr "Os textos e os vídeos do original vêm de uma cópia do jogo no seu idioma: o CD, a imagem de um CD ou a pasta onde ele está instalado"
 
 #: Ui/options_dialog.tscn
 msgid "Import..."
@@ -1031,3 +1035,131 @@ msgstr "Desempregados"
 #: Ui/workers_report.tscn
 msgid "Payroll"
 msgstr "Folha de pagamento"
+
+#: Ui/options_dialog.tscn
+msgid "Path:"
+msgstr "Caminho:"
+
+#: Ui/options_dialog.tscn
+msgid "Favorites:"
+msgstr "Favoritos:"
+
+#: Ui/options_dialog.tscn
+msgid "Recent:"
+msgstr "Recentes:"
+
+#: Ui/options_dialog.tscn
+msgid "Directories & Files:"
+msgstr "Pastas e arquivos:"
+
+#: Ui/options_dialog.tscn
+msgid "File:"
+msgstr "Arquivo:"
+
+#: Ui/options_dialog.tscn
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: Ui/options_dialog.tscn
+msgid "Open"
+msgstr "Abrir"
+
+#: Ui/options_dialog.tscn
+msgid "Select Current Folder"
+msgstr "Escolher esta pasta"
+
+#: Ui/options_dialog.tscn
+msgid "Select This Folder"
+msgstr "Escolher a pasta"
+
+#: Ui/options_dialog.tscn
+msgid "Go to previous folder."
+msgstr "Ir para a pasta anterior."
+
+#: Ui/options_dialog.tscn
+msgid "Go to next folder."
+msgstr "Ir para a próxima pasta."
+
+#: Ui/options_dialog.tscn
+msgid "Go to parent folder."
+msgstr "Ir para a pasta acima."
+
+#: Ui/options_dialog.tscn
+msgid "Refresh files."
+msgstr "Atualizar os arquivos."
+
+#: Ui/options_dialog.tscn
+msgid "(Un)favorite current folder."
+msgstr "Pôr esta pasta nos favoritos ou tirar."
+
+#: Ui/options_dialog.tscn
+msgid "Create a new folder."
+msgstr "Criar uma pasta."
+
+#: Ui/options_dialog.tscn
+msgid "Toggle the visibility of hidden files."
+msgstr "Mostrar ou esconder os arquivos ocultos."
+
+#: Ui/options_dialog.tscn
+msgid "View items as a grid of thumbnails."
+msgstr "Ver em grade."
+
+#: Ui/options_dialog.tscn
+msgid "View items as a list."
+msgstr "Ver em lista."
+
+#: Ui/options_dialog.tscn
+msgid "Toggle the visibility of the filter for file names."
+msgstr "Mostrar ou esconder o filtro de nomes."
+
+#: Ui/options_dialog.tscn
+msgid "Sort files"
+msgstr "Ordenar os arquivos"
+
+#: Ui/options_dialog.tscn
+msgid "Filename Filter:"
+msgstr "Filtro de nomes:"
+
+#: Ui/options_dialog.tscn
+msgid "Create Folder"
+msgstr "Criar pasta"
+
+#: Ui/options_dialog.tscn
+msgid "Name:"
+msgstr "Nome:"
+
+#: Ui/options_dialog.tscn
+msgid "Could not create folder."
+msgstr "Não foi possível criar a pasta."
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Name (Ascending)"
+msgstr "Por nome (A a Z)"
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Name (Descending)"
+msgstr "Por nome (Z a A)"
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Type (Ascending)"
+msgstr "Por tipo (A a Z)"
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Type (Descending)"
+msgstr "Por tipo (Z a A)"
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Modified Time (Newest First)"
+msgstr "Por data (mais novos primeiro)"
+
+#: Ui/options_dialog.tscn
+msgid "Sort by Modified Time (Oldest First)"
+msgstr "Por data (mais antigos primeiro)"
+
+#: Ui/options_dialog.tscn
+msgid "All Files"
+msgstr "Todos os arquivos"
+
+#: Ui/options_dialog.tscn
+msgid "Image of a CD"
+msgstr "Imagem de CD"

@@ -60,6 +60,7 @@ text = "Quit"
 
 [node name="FolderDialog" type="FileDialog" parent="."]
 unique_name_in_owner = true
+transparent_bg = true
 title = "Pharaoh installation folder"
 size = Vector2i(800, 560)
 ok_button_text = "Select"

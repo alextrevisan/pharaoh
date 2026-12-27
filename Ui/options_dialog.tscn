@@ -95,7 +95,7 @@ offset_left = 152.0
 offset_top = 242.0
 offset_right = 282.0
 offset_bottom = 266.0
-text = "Original texts"
+text = "Texts and videos"
 
 [node name="OriginalTexts" type="Button" parent="Screen"]
 unique_name_in_owner = true
@@ -104,7 +104,7 @@ offset_left = 286.0
 offset_top = 240.0
 offset_right = 488.0
 offset_bottom = 265.0
-tooltip_text = "The texts of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
+tooltip_text = "The texts and the videos of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
 text = "Import..."
 
 [node name="Label" type="Label" parent="Screen"]
@@ -189,6 +189,7 @@ text = "Back"
 
 [node name="CopyDialog" type="FileDialog" parent="."]
 unique_name_in_owner = true
+transparent_bg = true
 title = "A copy of Pharaoh in your language"
 size = Vector2i(800, 560)
 file_mode = 3

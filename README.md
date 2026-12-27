@@ -28,7 +28,7 @@ It is still in development. Missions of the campaign are being tested one by one
 Always there:
 
 - English and Brazilian Portuguese for what this project adds, and [any other language](translations/README.md) with a single file
-- The texts of the original in your language, from the CD, its image or the folder of a copy in that language
+- The texts and videos of the original in your language, from the CD, its image or the folder of a copy in that language
 - Any resolution, with the map and the interface at their original size
 - Window, full screen or exclusive full screen, and the window opens as you left it
 - The city of a mission loads while you read its briefing
