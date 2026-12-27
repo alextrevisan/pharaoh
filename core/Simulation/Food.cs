@@ -10,11 +10,10 @@ namespace Pharaoh.Core.Simulation
     /// traders from the bazaar to the houses, which eat it every month. The other goods go the same way from the storage
     /// yards.
     /// </summary>
-    internal class Food(CityScene scene, Walking walking, Storage storage)
+    internal class Food(CityScene scene, Walking walking, Storage storage, Industry? industry = null)
     {
         public const int Trader = 26, Buyer = 39, Boy = 66;
 
-        private const FigureAction Delivering = (FigureAction)10, BackFromDelivery = (FigureAction)15;
         private const FigureAction ToStore = (FigureAction)8, ToBazaar = (FigureAction)9;
         private const int TraderImage = 1776, BuyerImage = 1672, BoyImage = 1355;
         private const int Load = Carts.Load, NoItem = -1;
@@ -34,31 +33,19 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        /// <summary>Food in the granary that received the last delivery.</summary>
-        public event Action<int>? Stored;
-
         public void Send(Building building)
         {
-            if (building.Goods >= Load && BuildingCatalog.ResourceOf(building.Type) is >= 1 and <= Building.FoodKinds && BuildingCatalog.MaterialOf(building.Type) == null && building.Walker == 0) SendDelivery(building);
+            if (building.Goods >= Load && building.Walker == 0 && (building.Type == BuildingCatalog.FishingWharf || building.Type == BuildingCatalog.HuntingLodge && building.Workers > 0)) SendDelivery(building);
             if (building.Type == BuildingCatalog.Bazaar && building.Workers > 0) SendFrom(building);
         }
 
+        /// <summary>The man leaves even if there is no place for the load, and waits at the door until there is.</summary>
         private void SendDelivery(Building building)
         {
-            int load    = building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf && TempleComplexes.GivesGame(_city) ? 2 * Load : Load;
-            var granary = ClosestGranary(building, granary => storage.CanReceive(granary, BuildingCatalog.ResourceOf(building.Type)) && storage.RoomFor(granary, BuildingCatalog.ResourceOf(building.Type)) >= load);
-            if (granary is not { } to || Start(Carts.Man, building, to.Road, Delivering, Carts.ManImage) is not { } man) return;
-            if (building.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf) _city.CountFoodSent(building.Type, load);
+            if (industry?.SendLoad(building, TempleComplexes.GivesGame(_city) ? 2 * Load : Load) != true) return;
+            _city.CountFoodSent(building.Type, Load);
             building.Goods -= Load;
-            building.Walker = man.Id;
-            man.Target      = to.Id;
-            man.Resource    = (byte)BuildingCatalog.ResourceOf(building.Type);
-            man.Amount      = load;
         }
-
-        /// <summary>The nearest one by road that fits, or null.</summary>
-        private Building? ClosestGranary(Building from, Func<Building, bool> fits) =>
-            scene.Nearest(from.Road, _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && fits(b)));
 
         private Figure? Start(int type, Building from, (int X, int Y) to, FigureAction action, int image)
         {
@@ -68,45 +55,6 @@ namespace Pharaoh.Core.Simulation
             if (walking.Head(figure, to, onRoads: true)) return figure;
             _city.DeleteFigure(figure);
             return null;
-        }
-
-        public void MoveDeliveryMan(Figure man)
-        {
-            var home = _city.Building(man.Building);
-            if (!home.InUse || home.Walker != man.Id || man.Action != Delivering && man.Action != BackFromDelivery)
-            {
-                if (!home.InUse) _city.DeleteFigure(man);
-                return;
-            }
-            if (walking.Walk(man))
-            {
-                Walking.Animate(man, Carts.ManImage);
-                Carts.Show(man);
-                return;
-            }
-            if (man.Action == Delivering)
-            {
-                Unload(man);
-                if (walking.Head(man, home.Road, onRoads: true))
-                {
-                    man.Action = BackFromDelivery;
-                    return;
-                }
-            }
-            home.Walker = 0;
-            // What did not fit anywhere goes back.
-            home.Goods += man.Amount;
-            _city.DeleteFigure(man);
-        }
-
-        private void Unload(Figure man)
-        {
-            var granary = _city.Building(man.Target);
-            if (granary is not { InUse: true, Type: BuildingCatalog.Granary } || storage.RoomFor(granary, man.Resource) < man.Amount) return;
-            storage.Add(granary, man.Resource, man.Amount);
-            man.Resource = 0;
-            man.Amount   = 0;
-            Stored?.Invoke(GranaryCapacity - granary.GranarySpace);
         }
 
         public const int GranaryCapacity = 3200;

@@ -201,8 +201,8 @@ namespace Pharaoh.Core.Simulation
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
-            _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
+            _food        = new Food(_scene, walking, _storage, _industry);
             _flood       = new Flood(_scene);
             _flood.Reopen();
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
@@ -319,17 +319,13 @@ namespace Pharaoh.Core.Simulation
             _fires.Collapsed += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _fires.Ignited   += (type, place) => Tell(Disaster.Fire, Lesson.Fire, type, place);
             _fires.Collapsed += (type, place) => Tell(Disaster.Collapse, Lesson.Collapse, type, place);
-            _food.Stored += stock =>
-            {
-                if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
-            };
             _industry.Supplied += type =>
             {
                 if (type == BuildingCatalog.ScribalSchool) Teach(Lesson.Trade);
             };
             _industry.Stored += (resource, stock) =>
             {
-                if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(Lesson.Industry);
+                if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(resource == BuildingCatalog.GameMeat ? Lesson.Water : Lesson.Industry);
                 if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
         }
@@ -460,7 +456,6 @@ namespace Pharaoh.Core.Simulation
                     case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
                     case RoyalTombs.Artisan: _tombs.MoveArtisan(figure); break;
                     case Monuments.Puller or Monuments.Sled: _sleds.Follow(figure); break;
-                    case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Caravans.Leader: _caravans.Move(figure); break;
                     case Caravans.Donkey: _caravans.Follow(figure); break;

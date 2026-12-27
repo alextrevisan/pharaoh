@@ -16,13 +16,14 @@ namespace Pharaoh.Core.Simulation
         internal const FigureAction Carrying = (FigureAction)12;
         private const FigureAction Choosing = (FigureAction)8, Chasing = (FigureAction)9, PickingUp = (FigureAction)10,
             Fetching = (FigureAction)11, Resting = (FigureAction)14, Shooting = (FigureAction)15;
-        private const FigureAction Dying = (FigureAction)12, Reborn = (FigureAction)24, Idle = (FigureAction)18;
+        internal const FigureAction Dying = (FigureAction)12;
+        private const FigureAction Reborn = (FigureAction)24, Idle = (FigureAction)18;
 
         internal const int Birds = 68, Ostrich = 69, Antelope = 70;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
-        private const int ShootingTime = 12, PickUpTime = 20, RestTime = 24, RetryTime = 50, LongestDelay = 32;
-        private const int RebornTime = 90; // measured: between 78 and 100
+        private const int ShootingTime = 12, DyingTime = 20, PickUpTime = 18, RestTime = 24, RetryTime = 50, LongestDelay = 32;
+        private const int RebornTime = 90; // of those without a herd
         private const int WalkImage = 3339, ShootImage = 3435, CarryImage = 3875;
 
         private readonly SavedCity _city = scene.City;
@@ -74,11 +75,11 @@ namespace Pharaoh.Core.Simulation
                     return;
                 case Fetching:
                     if (walking.Walk(hunter)) Walking.Animate(hunter, WalkImage);
-                    else Start(hunter, PickingUp, PickUpTime);
+                    else PickUp(hunter);
                     return;
                 case PickingUp:
                     if (--hunter.Wait > 0) return;
-                    TakeAway(_city.Figure(hunter.Target));
+                    if (hunter.Target != 0) TakeAway(_city.Figure(hunter.Target));
                     hunter.Target = 0;
                     if (walking.Head(hunter, lodge.Road)) hunter.Action = Carrying;
                     else Start(hunter, PickingUp, PickUpTime); // cut off from the lodge: keeps trying
@@ -97,6 +98,15 @@ namespace Pharaoh.Core.Simulation
                     if (--hunter.Wait <= 0 && lodge.Goods < FullLodge) Start(hunter, Choosing, 0);
                     return;
             }
+        }
+
+        /// <summary>Birds are light, and the others take a while to load.</summary>
+        private void PickUp(Figure hunter)
+        {
+            var prey = _city.Figure(hunter.Target);
+            Start(hunter, PickingUp, prey.Type == Birds ? 0 : PickUpTime);
+            TakeAway(prey);
+            hunter.Target = 0;
         }
 
         private void Start(Figure figure, FigureAction action, int wait)
@@ -123,10 +133,10 @@ namespace Pharaoh.Core.Simulation
         private void Shoot(Figure hunter, Figure prey)
         {
             _city.ClearRoute(prey);
-            (prey.Action, prey.Wait, prey.Frame) = (Dying, PickUpTime, 0);
+            (prey.Action, prey.Wait, prey.Frame) = (Dying, DyingTime, 0);
             Shot?.Invoke(hunter, prey);
             if (walking.Head(hunter, prey.At)) hunter.Action = Fetching;
-            else Start(hunter, PickingUp, PickUpTime);
+            else PickUp(hunter);
         }
 
         /// <summary>The animal that lives there, or birds if there is none.</summary>
@@ -135,10 +145,15 @@ namespace Pharaoh.Core.Simulation
         private bool IsAlive(int id) => id > 0 && _city.Figure(id) is { InUse: true, Type: Birds or Ostrich or Antelope } prey
             && prey.Action != Dying && prey.Action != Reborn;
 
-        /// <summary>The animal is gone. Another joins the herd some time after, and they only come one by one.</summary>
+        /// <summary>The animal is gone, and its herd will have another. Those without a herd come back some time after, one by one.</summary>
         private void TakeAway(Figure prey)
         {
             if (prey is not { InUse: true, Type: Birds or Ostrich or Antelope }) return;
+            if (herds.Has(prey))
+            {
+                _city.DeleteFigure(prey);
+                return;
+            }
             int last = _city.Figures().Where(f => f.Type == prey.Type && f.Action == Reborn).Select(f => f.Wait).DefaultIfEmpty(0).Max();
             _city.ClearRoute(prey);
             _city.MoveFigure(prey, prey.Source);

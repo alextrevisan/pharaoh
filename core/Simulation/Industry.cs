@@ -38,7 +38,7 @@ namespace Pharaoh.Core.Simulation
         public static bool Has(Building building) =>
             BuildingCatalog.IsFarm(building.Type) || building.Type is BuildingCatalog.ClayPit or BuildingCatalog.Potter
                 or BuildingCatalog.Brewery or BuildingCatalog.ReedGatherer or BuildingCatalog.PapyrusMaker or BuildingCatalog.Weaponsmith
-                or BuildingCatalog.FishingWharf or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
+                or BuildingCatalog.HuntingLodge or BuildingCatalog.FishingWharf or BuildingCatalog.Weaver or BuildingCatalog.Jeweler
                 or BuildingCatalog.WoodCutter or BuildingCatalog.Brickworks or BuildingCatalog.ChariotMaker or BuildingCatalog.CattleRanch
                 or BuildingCatalog.CarpentersGuild or BuildingCatalog.ArtisansGuild or BuildingCatalog.LampMaker or BuildingCatalog.PaintMaker || BuildingCatalog.IsMine(building.Type) && building.Type != BuildingCatalog.GoldMine;
 
@@ -50,7 +50,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A day of work: each worker counts one. A full building stops until its man is back.</summary>
         public void Work()
         {
-            foreach (var each in _city.Buildings().Where(b => Has(b) && !BuildingCatalog.IsFarm(b.Type) && b.Type != BuildingCatalog.FishingWharf && b.HasRoad).ToArray())
+            foreach (var each in _city.Buildings().Where(b => Has(b) && !BuildingCatalog.IsFarm(b.Type) && b.Type is not (BuildingCatalog.FishingWharf or BuildingCatalog.HuntingLodge) && b.HasRoad).ToArray())
             {
                 var maker = each;
                 bool isWorkshop = BuildingCatalog.MaterialOf(maker.Type) != null;
@@ -145,9 +145,10 @@ namespace Pharaoh.Core.Simulation
         private void Leave(Figure man)
         {
             int resource = man.Resource;
-            if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && storage.CanReceive(b, resource));
-            else if (!Try(ToWorkshop, b => Needs(b, resource), near => ShortestOf(near, resource)))
-                Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanReceive(b, resource));
+            // Yards come first for food too, but only those told to take it do.
+            if (Try(ToWorkshop, b => Needs(b, resource), near => ShortestOf(near, resource))
+                || Try(ToYard, b => b.Type == BuildingCatalog.StorageYard && storage.CanReceive(b, resource))) return;
+            if (resource <= Building.FoodKinds) Try(ToGranary, b => b.Type == BuildingCatalog.Granary && storage.CanReceive(b, resource) && b.GranarySpace >= Carts.Load);
 
             bool Try(FigureAction action, Func<Building, bool> fits, Func<Building[], Building[]>? narrow = null)
             {
