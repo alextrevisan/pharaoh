@@ -282,27 +282,6 @@ msgid "The language can be changed from the main menu"
 msgstr ""
 
 #: Scripts/View/OptionsDialog.cs
-#: Ui/options_dialog.tscn
-msgid "Texts and videos"
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
-msgid "The game now has the texts of this copy. Its videos will be ready in a few minutes."
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
-msgid "The game now has the texts of this copy."
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
-msgid "This copy of the game is in English."
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
-msgid "Pharaoh was not found there."
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
 msgid "CRT Color {0}%"
 msgstr ""
 
@@ -403,10 +382,6 @@ msgstr ""
 
 #: Scripts/Core/Shortcuts.cs
 msgid "Buildings"
-msgstr ""
-
-#: Scripts/View/OptionsDialog.cs
-msgid "Import again..."
 msgstr ""
 
 #: Scripts/Core/Shortcuts.cs
@@ -1031,14 +1006,6 @@ msgid "Language"
 msgstr ""
 
 #: Ui/options_dialog.tscn
-msgid "The texts and the videos of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
-msgstr ""
-
-#: Ui/options_dialog.tscn
-msgid "Import..."
-msgstr ""
-
-#: Ui/options_dialog.tscn
 msgid "Debanding in backgrounds"
 msgstr ""
 
@@ -1064,10 +1031,6 @@ msgstr ""
 
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
-msgstr ""
-
-#: Ui/options_dialog.tscn
-msgid "A copy of Pharaoh in your language"
 msgstr ""
 
 #: Ui/orders_panel.tscn
@@ -1138,130 +1101,126 @@ msgstr ""
 msgid "Payroll"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Path:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Favorites:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Recent:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Directories & Files:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "File:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Cancel"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Open"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Select Current Folder"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Select This Folder"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to previous folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to next folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to parent folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Refresh files."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "(Un)favorite current folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Create a new folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Toggle the visibility of hidden files."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "View items as a grid of thumbnails."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "View items as a list."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Toggle the visibility of the filter for file names."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort files"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Filename Filter:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Create Folder"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Name:"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Could not create folder."
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Name (Ascending)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Name (Descending)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Type (Ascending)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Type (Descending)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Modified Time (Newest First)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Modified Time (Oldest First)"
 msgstr ""
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "All Files"
-msgstr ""
-
-#: Ui/options_dialog.tscn
-msgid "Image of a CD"
 msgstr ""

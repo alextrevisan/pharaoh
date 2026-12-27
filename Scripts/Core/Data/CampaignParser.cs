@@ -101,7 +101,7 @@ public static class CampaignParser
             string text = Translated(2, mainBuf.ToString());
             result[section] = new MmBriefing(Translated(0, title), Translated(1, caption), MessageMarks.ToLines(text), text, kind) { Layout = layout };
 
-            string Translated(int part, string english) => english.Length == 0 ? english : OriginalTexts.Of(Edition.MessagePlace(section, part)) ?? english;
+            string Translated(int part, string english) => english.Length == 0 ? english : OriginalTexts.Of(TextPlace.OfMessage(section, part)) ?? english;
         }
 
         foreach (var line in lines)

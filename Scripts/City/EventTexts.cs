@@ -20,7 +20,7 @@ public static class EventTexts
 	static EventTexts() => Language.Changed += () => _phrases = null;
 
 	public static EventPhrases Phrases => _phrases ??=
-		EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases)).In(name => OriginalTexts.Of(Edition.EventPlace(name)));
+		EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases)).In(name => OriginalTexts.Of(TextPlace.OfEvent(name)));
 
 	/// <summary>Reads all that the news need, on any thread. The first ones would stop the city for that, and for longer if the disk is asleep.</summary>
 	public static void Prepare()

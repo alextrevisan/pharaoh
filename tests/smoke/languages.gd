@@ -47,7 +47,7 @@ func run() -> void:
 	var tabs: TabContainer = options.get_child(-1).find_children("*", "TabContainer", true, false)[0]
 	check("the tabs too", tabs.atr(tabs.get_tab_title(0)) == "Trabalhadores")
 
-	check("without a copy in the language, the original's texts are in English", options.get_node("%OriginalTexts").atr("Back") == "Back")
+	check("without a file of the player, the original's texts are in English", game.atr("Back") == "Back")
 	DirAccess.make_dir_recursive_absolute("user://languages")
 	var file := FileAccess.open("user://languages/pt_BR.po", FileAccess.WRITE)
 	file.store_string('msgctxt "text/2/0"\nmsgid "Back"\nmsgstr "Atrás"\n\nmsgctxt "message/200/title"\nmsgid "Any"\nmsgstr "Vila de teste"\n')
@@ -55,11 +55,7 @@ func run() -> void:
 	choose(options, "Português (Brasil)")
 	await settle()
 	var back: Button = options.get_node("%Back")
-	check("with its texts, the scenes change too", back.atr(back.text) == "Atrás" and options.get_node("%OriginalTexts").text == "Import again...")
-	options.get_node("%CopyDialog").dir_selected.emit(ProjectSettings.globalize_path("user://"))
-	await settle()
-	check("a folder without the game is refused", options.get_child(-1).get_node("%Message").text.begins_with("O jogo não foi encontrado"))
-	options.get_child(-1).free()
+	check("with it, the scenes change too", back.atr(back.text) == "Atrás")
 	var briefing: Node = load("res://Ui/mission_briefing.tscn").instantiate()
 	root.add_child(briefing)
 	await settle()

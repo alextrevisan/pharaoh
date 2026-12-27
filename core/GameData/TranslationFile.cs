@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -8,15 +7,9 @@ namespace Pharaoh.Core.GameData
     /// <summary>One text of the original: where it is, what it says in English, and in another language.</summary>
     public sealed record TranslatedText(string Place, string English, string Translated);
 
-    /// <summary>Reads and writes .po files with the texts of the original, each one with its place as the context.</summary>
+    /// <summary>Reads .po files with the texts of the original, each one with its place as the context.</summary>
     public static class TranslationFile
     {
-        public static void Write(TextWriter file, string language, IEnumerable<TranslatedText> texts)
-        {
-            file.Write($"msgid \"\"\nmsgstr \"\"\n\"Language: {language}\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n");
-            foreach (var text in texts) file.Write($"\nmsgctxt {Quote(text.Place)}\nmsgid {Quote(text.English)}\nmsgstr {Quote(text.Translated)}\n");
-        }
-
         /// <summary>All the texts with a place. Whatever else the file has is left out.</summary>
         public static IEnumerable<TranslatedText> Read(string content)
         {
@@ -38,9 +31,6 @@ namespace Pharaoh.Core.GameData
 
             string Of(string part) => parts.TryGetValue(part, out var text) ? text.ToString() : string.Empty;
         }
-
-        private static string Quote(string text) =>
-            $"\"{text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", string.Empty).Replace("\n", "\\n").Replace("\t", "\\t")}\"";
 
         private static string Unquote(string text)
         {

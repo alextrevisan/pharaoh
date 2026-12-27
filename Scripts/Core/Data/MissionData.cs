@@ -54,7 +54,7 @@ public static class MissionData
         var briefings         = CampaignParser.ParseMmFile(PharaohFiles.Briefings);
         var paths             = CampaignFile.Parse(GameFolder.ReadText(PharaohFiles.Campaigns));
 
-        var missions = CampaignParser.BuildMissions(paths.Names.Select((name, i) => OriginalTexts.Of(Edition.MissionPlace(i)) ?? name).ToArray(), paths.Sections, briefings);
+        var missions = CampaignParser.BuildMissions(paths.Names.Select((name, i) => OriginalTexts.Of(TextPlace.OfMission(i)) ?? name).ToArray(), paths.Sections, briefings);
 
         int nextId    = 0;
         var pharaoh   = CampaignParser.BuildCampaigns(paths.Sections, CampaignParser.PharaohSections,   missions, ref nextId);

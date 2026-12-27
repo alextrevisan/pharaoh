@@ -16,11 +16,15 @@ Only the texts of this project. Those of the original game are not, because they
 
 ## The texts of the original
 
-The original was sold in several languages. In *Options*, after choosing yours, **Texts and videos** gets them from a copy of the game in that language: its CD, the image of one (`.iso`, `.nrg`, `.bin`...) or the folder where it is installed. Copies from before the Cleopatra expansion work too.
+The game reads them from the player's own copy, and shows them as they are there. To change them, write a file `languages/<code>.po` in the folder of the saved games, with the code of the language that is chosen in *Options*. Poedit opens it too.
 
-They are kept in `languages/<code>.po`, in the folder of the saved games, with the English texts beside them. The videos are copied too, and `ffmpeg` converts them while you play. What that copy did not have is empty there, and shows up in English. Open the file with Poedit to translate it or to change anything: importing again only replaces what the copy has.
+There, each text goes by its place (`msgctxt`), such as `text/19/217` or `message/439/title`: the section and the line of `Pharaoh_Text.txt`, or the number and the part of the message. What is not there shows up as it is in the player's copy.
 
-That file has the texts of the original, so please do not send it here. A file `original/<code>.po` can have your own translations of what no copy has. There, each text goes by its place, such as `text/19/217` or `message/439/title`, and not by what it says in English.
+    msgctxt "text/2/0"
+    msgid "Back"
+    msgstr "Voltar"
+
+If your file has texts copied from an edition of the original, please do not send it here. Translations of your own can go in `original/<code>.po`, where the place is the `msgid`.
 
 ## After changing texts of the game
 

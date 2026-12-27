@@ -276,26 +276,6 @@ msgstr "Apagar {0}?"
 msgid "The language can be changed from the main menu"
 msgstr "O idioma pode ser mudada no menu principal"
 
-#: Scripts/View/OptionsDialog.cs Ui/options_dialog.tscn
-msgid "Texts and videos"
-msgstr "Textos e vídeos"
-
-#: Scripts/View/OptionsDialog.cs
-msgid "The game now has the texts of this copy. Its videos will be ready in a few minutes."
-msgstr "O jogo agora tem os textos desta cópia. Os vídeos dela ficam prontos em alguns minutos."
-
-#: Scripts/View/OptionsDialog.cs
-msgid "The game now has the texts of this copy."
-msgstr "O jogo agora tem os textos desta cópia."
-
-#: Scripts/View/OptionsDialog.cs
-msgid "This copy of the game is in English."
-msgstr "Esta cópia do jogo está em inglês."
-
-#: Scripts/View/OptionsDialog.cs
-msgid "Pharaoh was not found there."
-msgstr "O jogo não foi encontrado ali."
-
 #: Scripts/View/OptionsDialog.cs
 msgid "CRT Color {0}%"
 msgstr "Cor do CRT {0}%"
@@ -395,10 +375,6 @@ msgstr "Menus de construção"
 #: Scripts/Core/Shortcuts.cs
 msgid "Buildings"
 msgstr "Construções"
-
-#: Scripts/View/OptionsDialog.cs
-msgid "Import again..."
-msgstr "Importar de novo..."
 
 #: Scripts/Core/Shortcuts.cs
 msgid "Pause"
@@ -1017,14 +993,6 @@ msgid "Language"
 msgstr "Idioma"
 
 #: Ui/options_dialog.tscn
-msgid "The texts and the videos of the original come from a copy of the game in your language: its CD, the image of one, or the folder where it is installed"
-msgstr "Os textos e os vídeos do original vêm de uma cópia do jogo no seu idioma: o CD, a imagem de um CD ou a pasta onde ele está instalado"
-
-#: Ui/options_dialog.tscn
-msgid "Import..."
-msgstr "Importar..."
-
-#: Ui/options_dialog.tscn
 msgid "Debanding in backgrounds"
 msgstr "Filtro anti-faixas nos fundos"
 
@@ -1051,10 +1019,6 @@ msgstr "Filtro CRT nos vídeos"
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
 msgstr "Cor do CRT"
-
-#: Ui/options_dialog.tscn
-msgid "A copy of Pharaoh in your language"
-msgstr "Uma cópia do Faraó no seu idioma"
 
 #: Ui/orders_panel.tscn
 msgid "Remember these orders for other buildings of this kind"
@@ -1124,130 +1088,126 @@ msgstr "Desempregados"
 msgid "Payroll"
 msgstr "Folha de pagamento"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Path:"
 msgstr "Caminho:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Favorites:"
 msgstr "Favoritos:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Recent:"
 msgstr "Recentes:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Directories & Files:"
 msgstr "Pastas e arquivos:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "File:"
 msgstr "Arquivo:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Open"
 msgstr "Abrir"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Select Current Folder"
 msgstr "Escolher esta pasta"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Select This Folder"
 msgstr "Escolher a pasta"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to previous folder."
 msgstr "Ir para a pasta anterior."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to next folder."
 msgstr "Ir para a próxima pasta."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Go to parent folder."
 msgstr "Ir para a pasta acima."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Refresh files."
 msgstr "Atualizar os arquivos."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "(Un)favorite current folder."
 msgstr "Pôr esta pasta nos favoritos ou tirar."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Create a new folder."
 msgstr "Criar uma pasta."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Toggle the visibility of hidden files."
 msgstr "Mostrar ou esconder os arquivos ocultos."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "View items as a grid of thumbnails."
 msgstr "Ver em grade."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "View items as a list."
 msgstr "Ver em lista."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Toggle the visibility of the filter for file names."
 msgstr "Mostrar ou esconder o filtro de nomes."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort files"
 msgstr "Ordenar os arquivos"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Filename Filter:"
 msgstr "Filtro de nomes:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Create Folder"
 msgstr "Criar pasta"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Name:"
 msgstr "Nome:"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Could not create folder."
 msgstr "Não foi possível criar a pasta."
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Name (Ascending)"
 msgstr "Por nome (A a Z)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Name (Descending)"
 msgstr "Por nome (Z a A)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Type (Ascending)"
 msgstr "Por tipo (A a Z)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Type (Descending)"
 msgstr "Por tipo (Z a A)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Modified Time (Newest First)"
 msgstr "Por data (mais novos primeiro)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "Sort by Modified Time (Oldest First)"
 msgstr "Por data (mais antigos primeiro)"
 
-#: Ui/options_dialog.tscn
+#: Ui/choose_game_folder.tscn
 msgid "All Files"
 msgstr "Todos os arquivos"
-
-#: Ui/options_dialog.tscn
-msgid "Image of a CD"
-msgstr "Imagem de CD"

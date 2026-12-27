@@ -18,7 +18,7 @@ public static class GameText
 		var sections = GameTextFile.ReadSections(GameFolder.ReadText(PharaohFiles.Texts));
 		if (Language.Current != Language.English)
 			foreach (var (section, lines) in sections)
-				for (int i = 0; i < lines.Length; i++) lines[i] = OriginalTexts.Of(Edition.TextPlace(section, i)) ?? lines[i];
+				for (int i = 0; i < lines.Length; i++) lines[i] = OriginalTexts.Of(TextPlace.OfLine(section, i)) ?? lines[i];
 		_sections = sections;
 	}
 
@@ -33,6 +33,6 @@ public static class GameText
 	public static string Get(int section, int index, string fallback)
 	{
 		Prepare();
-		return _sections != null && _sections.TryGetValue(section, out string[] lines) && index < lines.Length ? lines[index] : OriginalTexts.Of(Edition.TextPlace(section, index)) ?? Own(fallback);
+		return _sections != null && _sections.TryGetValue(section, out string[] lines) && index < lines.Length ? lines[index] : OriginalTexts.Of(TextPlace.OfLine(section, index)) ?? Own(fallback);
 	}
 }

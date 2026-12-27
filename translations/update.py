@@ -26,7 +26,6 @@ OTHERS = [
     ("core/Simulation/Overlay.cs", r"=> "),
     ("core/Simulation/Overlays.cs", r"Say\("),
     ("Scripts/Core/Shortcuts.cs", r"(?:\w, |\}\", )"),
-    ("Scripts/View/OptionsDialog.cs", r"IsImported \? "),
     ("Scripts/Core/Shortcuts.cs", r'(?:\w, |\}", )"\w[\w ]*", '),
 ]
 
@@ -38,7 +37,7 @@ FILE_DIALOG = [
     "Toggle the visibility of hidden files.", "View items as a grid of thumbnails.", "View items as a list.",
     "Toggle the visibility of the filter for file names.", "Sort files", "Filename Filter:", "Create Folder", "Name:", "Could not create folder.",
     "Sort by Name (Ascending)", "Sort by Name (Descending)", "Sort by Type (Ascending)", "Sort by Type (Descending)",
-    "Sort by Modified Time (Newest First)", "Sort by Modified Time (Oldest First)", "All Files", "Image of a CD",
+    "Sort by Modified Time (Newest First)", "Sort by Modified Time (Oldest First)", "All Files",
 ]
 
 
@@ -75,7 +74,7 @@ def find():
             for name in re.findall(r'^\[node name="([^"]+)" [^]]*parent="(?:[^"]*/)?' + tabs + '"', scene, re.M):
                 add(name, path)
     for text in FILE_DIALOG:
-        add(text, "Ui/options_dialog.tscn")
+        add(text, "Ui/choose_game_folder.tscn")
     return found
 
 
