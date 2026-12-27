@@ -71,6 +71,66 @@ public class FestivalsTests
 
     private int Mood(int god) => _city.DivineOf(Divine.Mood, god);
 
+    /// <summary>Works whatever the test knows about it.</summary>
+    private Building AddPlace(int type, int x, int y, int size)
+    {
+        var place = _city.NewBuilding()!.Value;
+        place.Create(type, x, y, size, _city.Map);
+        (place.Workers, place.EntryDistance, place.Road) = (5, 10, (x, 10));
+        return place;
+    }
+
+    [Theory]
+    [InlineData(1, 1, 3, 3)]
+    [InlineData(3, 4, 9, 10)]
+    public void PeopleOfManyKindsCelebrate(int size, int teachers, int priests, int performers)
+    {
+        var scene = new CityScene(_city, Models, new Random(1));
+        for (int i = 0; i < 6; i++) AddPlace(BuildingCatalog.ScribalSchool, 5 + i, 11, 1);
+        for (int i = 0; i < 30; i++) AddPlace(BuildingCatalog.FirstTemple, 5 + i, 12, 1);
+        for (int i = 0; i < 12; i++) AddPlace(BuildingCatalog.Booth, 5 + i, 13, 1);
+        new Celebrants(scene, new Walking(scene)).Gather(size);
+        var roles = _city.Figures().Where(f => f.Type == Celebrants.Celebrant).Select(Celebrants.RoleOf).ToArray();
+        Assert.Equal(teachers, roles.Count(role => role == 29));
+        // There are no nobles, so there are more priests.
+        Assert.Equal(priests + 2 * size, roles.Count(role => role == Services.Priest));
+        Assert.Equal(performers, roles.Count(role => role == Entertainment.Juggler));
+    }
+
+    [Fact]
+    public void ThePriestsCelebrateInTheSquareAndLeave()
+    {
+        Assert.Equal(BuildResult.Done, PlaceSquare(18, 8));
+        var temple = AddPlace(BuildingCatalog.FirstTemple + Gods.Ptah, 5, 11, 1);
+        var scene  = new CityScene(_city, Models, new Random(1));
+        var celebrants = new Celebrants(scene, new Walking(scene));
+        celebrants.Gather((int)FestivalSize.Common);
+        var priest = _city.Figures().Single(f => f.Type == Celebrants.Celebrant);
+        Assert.Equal((temple.Id, (5, 10)), (priest.Building, priest.At));
+
+        var visited = new HashSet<(int X, int Y)>();
+        for (int step = 0; step < 5000 && priest.InUse; step++)
+        {
+            celebrants.Move(priest);
+            if (priest.InUse && priest.TripsLeft < 10) visited.Add(priest.At);
+        }
+        Assert.False(priest.InUse);
+        Assert.True(visited.Count > 8);
+        Assert.All(visited, at => Assert.True(at.X is >= 18 and < 23 && at.Y is >= 8 and < 13));
+    }
+
+    [Fact]
+    public void CelebrantsComeWithTheFestival()
+    {
+        PlaceSquare(18, 8);
+        AddPlace(BuildingCatalog.FirstTemple, 5, 11, 1);
+        Hold(FestivalSize.Common);
+        Festivals.TurnMonth();
+        Assert.DoesNotContain(_city.Figures(), f => f.Type == Celebrants.Celebrant);
+        Festivals.TurnMonth();
+        Assert.Contains(_city.Figures(), f => f.Type == Celebrants.Celebrant);
+    }
+
     [Fact]
     public void SquareGoesOverACrossingAndThereIsOnlyOne()
     {

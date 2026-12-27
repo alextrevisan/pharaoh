@@ -79,6 +79,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Shipwrights _shipwrights;
         private readonly Navy _navy;
         private readonly Docks _docks;
+        private readonly Celebrants _celebrants;
         private readonly Ferries _ferries;
         private readonly Ratings _ratings;
         private readonly Events _events;
@@ -253,6 +254,8 @@ namespace Pharaoh.Core.Simulation
             _events.AnnouncedAt += (message, place) => AnnouncedAt?.Invoke(message, place);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
+            _celebrants  = new Celebrants(_scene, walking);
+            Festivals.Celebrated += _celebrants.Gather;
             _health      = new Health(_scene, walking);
             _health.Struck += (disaster, type, place) => Struck?.Invoke(disaster, type, place);
             _health.Killed += () => Teach(Lesson.Health);
@@ -475,6 +478,7 @@ namespace Pharaoh.Core.Simulation
                     case Figure.Emigrant: _immigration.MoveAway(figure); break;
                     case Figure.Homeless: _immigration.MoveHomeless(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
+                    case Celebrants.Celebrant: _celebrants.Move(figure); break;
                     case Health.Plagued: _health.Move(figure); break;
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;

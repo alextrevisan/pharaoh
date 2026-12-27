@@ -35,6 +35,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>A festival took place, told by the message with this number.</summary>
         internal event Action<int>? Held;
+        /// <summary>The same with the size, also for the one that Bast gives.</summary>
+        internal event Action<int>? Celebrated;
 
         /// <summary>The size of the festival being prepared, or none.</summary>
         public FestivalSize Preparing => (FestivalSize)Math.Min((int)FestivalSize.Grand, this[FestivalFact.Size]);
@@ -118,6 +120,7 @@ namespace Pharaoh.Core.Simulation
             this[FestivalFact.Size]       = 0;
             this[FestivalFact.MonthsLeft] = 0;
             if (size != Gift) Held?.Invoke(FirstMessage + size - 1);
+            Celebrated?.Invoke(size);
         }
 
         private void Please(int size, int god, (int Joy, int Kindness) gain)

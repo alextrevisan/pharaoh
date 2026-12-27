@@ -12,6 +12,7 @@ namespace pharaoh.Scripts.City;
 public partial class InfoPanel : Control
 {
 	private const int Resources = 23, FirstPortrait = 513, FirstGod = 222;
+	private static readonly int[] PriestPortraits = [540, 627, 626, 628, 625]; // of each god
 
 	// Whether the city has that overseer.
 	private Func<int, bool> _isThere;
@@ -347,7 +348,7 @@ public partial class InfoPanel : Control
 
 	private void ShowPerson(PersonReport person)
 	{
-		GetNode<TextureRect>("%Portrait").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPortrait + person.Type}.png");
+		GetNode<TextureRect>("%Portrait").Texture = GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{(person.God is { } god ? PriestPortraits[god] : FirstPortrait + person.Type)}.png");
 		var name = GetNode<Label>("%Name");
 		name.Text    = person.Name is { } line ? Text(line) : string.Empty;
 		name.Visible = person.Name != null;

@@ -19,6 +19,8 @@ namespace Pharaoh.Core.Simulation
     /// <summary>Someone, or an animal, near the cell. The position is in cells.</summary>
     public sealed record PersonReport(int Type, float X, float Y)
     {
+        /// <summary>The god that a priest serves.</summary>
+        public int? God { get; init; }
         public GameTextLine? Name { get; init; }
         /// <summary>What it is, and what it carries or trades.</summary>
         public IReadOnlyList<ReportLine> Lines { get; init; } = [];
