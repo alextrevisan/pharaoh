@@ -19,7 +19,11 @@ public partial class SettingsManager : Node
     /// <summary>See <see cref="Core.Language"/>.</summary>
     public string Language { get; set; } = Core.Language.English;
 
+    /// <summary>The gradients of the backgrounds are smoother.</summary>
     public bool UseDebanding { get; set; } = true;
+
+    /// <summary>The same for the videos, with a shader of their own.</summary>
+    public bool DebandsVideos { get; set; }
 
     /// <summary>The game and its menus look as on an old monitor.</summary>
     public bool UseCrt { get; set; }
@@ -226,7 +230,7 @@ public partial class SettingsManager : Node
     {
         var data = new SettingsData
         {
-            Language = Language, UseDebanding = UseDebanding, UseCrt = UseCrt, UseCrtInVideos = UseCrtInVideos, SharpensVideos = SharpensVideos, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            Language = Language, UseDebanding = UseDebanding, UseCrt = UseCrt, UseCrtInVideos = UseCrtInVideos, SharpensVideos = SharpensVideos, DebandsVideos = DebandsVideos, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
@@ -257,6 +261,7 @@ public partial class SettingsManager : Node
                 UseCrt = data.UseCrt;
                 UseCrtInVideos = data.UseCrtInVideos ?? data.UseCrt;
                 SharpensVideos = data.SharpensVideos;
+                DebandsVideos = data.DebandsVideos;
                 CrtColor = data.CrtColor;
                 Difficulty = data.Difficulty;
                 Sound = data.Sound ?? new SoundSettings();
@@ -321,6 +326,7 @@ public partial class SettingsManager : Node
         public bool UseCrt { get; set; }
         public bool? UseCrtInVideos { get; set; } // it used to be the same option
         public bool SharpensVideos { get; set; }
+        public bool DebandsVideos { get; set; }
         public int CrtColor { get; set; } = UsualCrtColor;
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
         public SoundSettings Sound { get; set; } = new();

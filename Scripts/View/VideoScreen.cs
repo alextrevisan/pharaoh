@@ -33,9 +33,12 @@ public partial class VideoScreen : CanvasLayer
 
 	public override void _Ready()
 	{
+		// The film keeps the size of the video, so that what follows works on its own pixels.
+		if (GetNode<VideoStreamPlayer>("%Player").GetVideoTexture()?.GetSize() is { X: > 0, Y: > 0 } size) GetNode<SubViewport>("%Film").Size = (Vector2I)size;
+		if (!SettingsManager.Instance.DebandsVideos) GetNode<CanvasItem>("%Player").Material = null;
 		if (!SettingsManager.Instance.SharpensVideos)
 		{
-			GetNode<CanvasItem>("%Player").Material = null;
+			GetNode<CanvasItem>("%Picture").Material = null;
 			GetNode<CanvasItem>("%Sharpen").Hide();
 		}
 		Tell(true);

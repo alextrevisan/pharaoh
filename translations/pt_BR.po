@@ -1025,20 +1025,16 @@ msgid "Import..."
 msgstr "Importar..."
 
 #: Ui/options_dialog.tscn
-msgid "Use Debanding Shader"
-msgstr "Usar filtro anti-faixas"
+msgid "Debanding in backgrounds"
+msgstr "Filtro anti-faixas nos fundos"
 
 #: Ui/options_dialog.tscn
 msgid "CRT shader in the game"
 msgstr "Filtro CRT no jogo"
 
 #: Ui/options_dialog.tscn
-msgid "CRT shader in videos"
-msgstr "Filtro CRT nos vídeos"
-
-#: Ui/options_dialog.tscn
-msgid "CRT Color"
-msgstr "Cor do CRT"
+msgid "Debanding in videos"
+msgstr "Filtro anti-faixas nos vídeos"
 
 #: Ui/options_dialog.tscn
 msgid "Sharper videos (FSR 1)"
@@ -1047,6 +1043,14 @@ msgstr "Vídeos mais nítidos (FSR 1)"
 #: Ui/options_dialog.tscn
 msgid "The videos are small. This enlarges them with sharper edges"
 msgstr "Os vídeos são pequenos. Isto os amplia com contornos mais nítidos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
+msgstr "Filtro CRT nos vídeos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT Color"
+msgstr "Cor do CRT"
 
 #: Ui/options_dialog.tscn
 msgid "A copy of Pharaoh in your language"

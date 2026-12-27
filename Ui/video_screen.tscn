@@ -1,8 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/View/VideoScreen.cs" id="script"]
+[ext_resource type="Shader" path="res://shaders/video_debanding.gdshader" id="debanding"]
 [ext_resource type="Shader" path="res://shaders/fsr_upscale.gdshader" id="upscale"]
 [ext_resource type="Shader" path="res://shaders/fsr_sharpen.gdshader" id="sharpen"]
+
+[sub_resource type="ShaderMaterial" id="debanding"]
+shader = ExtResource("debanding")
+
+[sub_resource type="ViewportTexture" id="film"]
+viewport_path = NodePath("Film")
 
 [sub_resource type="ShaderMaterial" id="upscale"]
 shader = ExtResource("upscale")
@@ -13,6 +20,24 @@ shader = ExtResource("sharpen")
 [node name="VideoScreen" type="CanvasLayer"]
 layer = 100
 script = ExtResource("script")
+
+[node name="Film" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+handle_input_locally = false
+size = Vector2i(560, 333)
+render_target_update_mode = 4
+
+[node name="Player" type="VideoStreamPlayer" parent="Film"]
+unique_name_in_owner = true
+material = SubResource("debanding")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+bus = &"Speech"
+expand = true
 
 [node name="Black" type="ColorRect" parent="."]
 anchors_preset = 15
@@ -31,13 +56,14 @@ grow_vertical = 2
 mouse_filter = 2
 ratio = 1.6817
 
-[node name="Player" type="VideoStreamPlayer" parent="Frame"]
+[node name="Picture" type="TextureRect" parent="Frame"]
 unique_name_in_owner = true
-layout_mode = 2
 texture_filter = 2
 material = SubResource("upscale")
-bus = &"Speech"
-expand = true
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("film")
+expand_mode = 1
 
 [node name="Sharpen" type="ColorRect" parent="Frame"]
 unique_name_in_owner = true

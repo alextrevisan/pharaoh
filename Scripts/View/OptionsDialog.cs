@@ -40,6 +40,7 @@ public partial class OptionsDialog : Control
 		}
 		var settings = SettingsManager.Instance;
 		Offer("%DebandingToggle", settings.UseDebanding, on => settings.UseDebanding = on);
+		Offer("%VideoDebandingToggle", settings.DebandsVideos, on => settings.DebandsVideos = on);
 		Offer("%CrtToggle", settings.UseCrt, on => settings.UseCrt = on);
 		Offer("%VideoCrtToggle", settings.UseCrtInVideos, on => settings.UseCrtInVideos = on);
 		Offer("%SharpenToggle", settings.SharpensVideos, on => settings.SharpensVideos = on);
