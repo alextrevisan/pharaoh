@@ -7,23 +7,13 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.City;
 
 /// <summary>
-/// The company that waits for orders, in the control panel, in place of the buttons of the buildings. The original does not have it.
+/// The company that waits for orders, in the control panel, over what is for the buildings, with the four orders that it may take. The original does not have it.
 /// </summary>
-public partial class TroopsPanel : PanelContainer
+public partial class TroopsPanel : Control
 {
 	private const int GoTip = 1, ReturnTip = 3, ServeTip = 5; // each goes on in the next line
 	private const string Usual = "WhiteLabel", Bad = "YellowLabel";
 	private const int Low = 50, ListGap = 16;
-
-	/// <summary>Each order looks as the mouse pointer that sends a company with it.</summary>
-	private static OrderPointer PictureOf(Formation formation) => formation switch
-	{
-		Formation.Column   => OrderPointer.Column,
-		Formation.LooseRow => OrderPointer.LooseRow,
-		Formation.MopUp    => OrderPointer.MopUp,
-		Formation.Charge   => OrderPointer.Sword,
-		_                  => OrderPointer.March,
-	};
 
 	/// <summary>Now this company waits for orders.</summary>
 	public event Action<CompanyOrders> Chosen;
@@ -39,19 +29,14 @@ public partial class TroopsPanel : PanelContainer
 	public override void _Ready()
 	{
 		Visible = false;
-		foreach (var (formation, line) in CompanyPanel.Orders)
+		GetNode<Label>("%Title").Text = GameText.Get(61, 10, "Military").Trim();
+		for (int i = 0; i < GetNode("%Orders").GetChildCount(); i++)
 		{
-			var button = (Button)GetNode<Button>("%Order").Duplicate();
-			button.UniqueNameInOwner = false;
-			button.Name        = formation.ToString();
-			button.Icon        = GameCursor.Instance.PictureOf((int)PictureOf(formation));
-			button.TooltipText = $"{CompanyPanel.Text(line)}\n{CompanyPanel.Text(line + 1)}";
-			button.Visible     = true;
-			OnPressed(button, () => _company.Form(formation));
-			GetNode("%Orders").AddChild(button);
+			int order = i;
+			OnPressed(ButtonOf(order), () => _company.Form(_company.Orders[order]));
 		}
 		foreach (var (path, line) in new[] { ("%Visit", GoTip), ("%Serve", ServeTip) }) GetNode<Control>(path).TooltipText = TipOf(line);
-		GetNode<Button>("%Name").Pressed += List;
+		GetNode<BaseButton>("%List").Pressed += List;
 		GetNode<PopupMenu>("%All").IdPressed += number => Show(_life.Companies.First(each => each.Number == number), isVisited: true);
 		OnPressed(GetNode<BaseButton>("%Previous"), () => Turn(-1));
 		OnPressed(GetNode<BaseButton>("%Next"), () => Turn(1));
@@ -110,12 +95,12 @@ public partial class TroopsPanel : PanelContainer
 		list.Clear();
 		foreach (var company in _life.Companies) list.AddItem(NameOf(company), company.Number);
 		list.ResetSize();
-		var name = GetNode<Control>("%Name");
-		list.Position = (Vector2I)(name.GetScreenPosition() - new Vector2(list.Size.X + ListGap, 0));
+		list.Position = (Vector2I)(GetScreenPosition() - new Vector2(list.Size.X + ListGap, 0));
 		list.Popup();
 	}
 
-	private static string NameOf(CompanyOrders company) => CompanyPanel.Text(company.Name).Trim('"');
+	private Button ButtonOf(int order) => GetNode("%Orders").GetChild<Button>(order);
+	private static string NameOf(CompanyOrders company) => CompanyPanel.Text(company.Name);
 	private static string TipOf(int line) => $"{MilitaryReport.Text(line)} {MilitaryReport.Text(line + 1)}";
 
 	private void Serve()
@@ -135,7 +120,7 @@ public partial class TroopsPanel : PanelContainer
 		}
 		bool hasSoldiers = _company.Count > 0;
 		GetNode<TextureRect>("%Emblem").Texture = MilitaryReport.EmblemOf(_company);
-		GetNode<Button>("%Name").Text = NameOf(_company);
+		Write("%Name", NameOf(_company));
 		Write("%Soldiers", $"{_company.Count} {CompanyPanel.KindOf(_company)}");
 		foreach (var (label, line) in new[] { ("%HealthLabel", CompanyPanel.HealthLabel), ("%MoraleLabel", CompanyPanel.MoraleLabel) })
 			Write(label, CompanyPanel.Text(line));
@@ -143,17 +128,15 @@ public partial class TroopsPanel : PanelContainer
 		Write("%Morale", CompanyPanel.MoraleOf(_company), _company.Morale < Low);
 		GetNode<Control>("%Soldiers").TooltipText = $"{CompanyPanel.Text(CompanyPanel.ExperienceLabel)}: {CompanyPanel.ExperienceOf(_company)}";
 
-		bool isAlone = _life.Companies.Count < 2;
-		GetNode<BaseButton>("%Previous").Disabled = GetNode<BaseButton>("%Next").Disabled = isAlone;
+		GetNode<CanvasItem>("%Previous").Visible = GetNode<CanvasItem>("%Next").Visible = _life.Companies.Count > 1;
 		GetNode<CanvasItem>("%Facts").Visible  = hasSoldiers;
 		GetNode<CanvasItem>("%Orders").Visible = hasSoldiers && !_company.IsAway;
-		foreach (var (formation, _) in CompanyPanel.Orders)
-			GetNode<Button>($"%Orders/{formation}").SetPressedNoSignal(formation == CompanyPanel.Simplify(_company.Formation));
+		for (int i = 0; i < _company.Orders.Count; i++) CompanyPanel.ShowOrder(ButtonOf(i), _company, i);
 		foreach (string path in new[] { "%Recall", "%Serve" }) GetNode<CanvasItem>(path).Visible = hasSoldiers && !_company.IsAway;
 		GetNode<CanvasItem>("%Visit").Visible = !_company.IsAway;
 		var recall = GetNode<Button>("%Recall");
 		recall.Icon        = MilitaryReport.FortIcon(_company.IsHome && !_company.CanGoBack);
-		recall.TooltipText = _company.CanGoBack ? "Return to the last position" : TipOf(ReturnTip);
+		recall.TooltipText = _company.CanGoBack ? CompanyPanel.GoBackLabel : TipOf(ReturnTip);
 		GetNode<Button>("%Serve").Icon  = MilitaryReport.ServiceIcon(_life.AreTroopsNeeded(_company.IsAboard), _company.IsChosen);
 
 		string about = _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? CompanyPanel.Text(CompanyPanel.Cursed)

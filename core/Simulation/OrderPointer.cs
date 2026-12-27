@@ -3,7 +3,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>The mouse pointers for when a company or a ship waits to be told where to go, by their number in the program of the game.</summary>
     public enum OrderPointer
     {
-        Usual = 102, Sword = 136, Bow = 148, Chariot = 149, March = 150, Column = 152, Row = 153, LooseRow = 154, LooseColumn = 155, MopUp = 156,
+        Usual = 102, Sword = 136, Bow = 148, Chariot = 149, March = 150, Column = 152, Row = 153, LooseRow = 154, LooseColumn = 155, Nearby = 156,
         Ship = 142, Disembark = 144, Embark = 145, HoldTransport = 146, HoldWarship = 147, Evade = 157, Seek = 159, Sail = 160,
     }
 
@@ -12,7 +12,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Over an enemy it is the weapon of the company, and otherwise how it will stand there.</summary>
         public static OrderPointer Of(CompanyOrders company, bool isOverEnemy)
         {
-            if (company.Kind == SoldierKind.Charioteers && company.Formation == Formation.Nearby) return OrderPointer.Chariot;
+            if (company.Order == Formation.Charge) return OrderPointer.Chariot;
             if (isOverEnemy) return company.Kind == SoldierKind.Infantry ? OrderPointer.Sword : OrderPointer.Bow;
             return company.Formation switch
             {
@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
                 Formation.Row         => OrderPointer.Row,
                 Formation.LooseRow    => OrderPointer.LooseRow,
                 Formation.LooseColumn => OrderPointer.LooseColumn,
-                Formation.MopUp       => OrderPointer.MopUp,
+                Formation.Nearby      => OrderPointer.Nearby,
                 _                     => OrderPointer.March,
             };
         }

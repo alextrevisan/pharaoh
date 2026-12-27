@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Pharaoh.Core.GameData;
 
 namespace Pharaoh.Core.Simulation
@@ -41,7 +42,22 @@ namespace Pharaoh.Core.Simulation
         public bool IsAboard   => Company.Ship > 0;
         /// <summary>It is one of those that go when the troops for the kingdom leave.</summary>
         public bool IsChosen   { get => Company.IsChosen; set => _army.Choose(_number, value); }
+        /// <summary>What it was told to do, whichever way its lines go across the map.</summary>
+        public Formation Order => Company.Formation switch
+        {
+            Formation.Row         => Formation.Column,
+            Formation.LooseColumn => Formation.LooseRow,
+            Formation.Charge when Kind != SoldierKind.Charioteers => Formation.Nearby,
+            var formation         => formation,
+        };
         public Formation Formation => Company.Formation;
+        /// <summary>What it may be told to do. Only chariots charge, and they do not spread out.</summary>
+        public IReadOnlyList<Formation> Orders => Kind == SoldierKind.Charioteers
+            ? [Formation.Column, Formation.Charge, Formation.Nearby, Formation.MopUp] : [Formation.Column, Formation.LooseRow, Formation.Nearby, Formation.MopUp];
+        /// <summary>The chariots have to rest after they charge.</summary>
+        public bool CanTake(Formation order) => order != Formation.Charge || !Company.IsWinded;
+        /// <summary>What its standard looks like.</summary>
+        public VisibleStandard Standard => _army.StandardOf(_number);
         public (int X, int Y) Place => Company.Post;
 
         /// <summary>False if it does not obey. The reason comes as a warning.</summary>

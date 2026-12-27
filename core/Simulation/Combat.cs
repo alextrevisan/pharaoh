@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
 
         private const int BlowEvery = 12, FirstBlow = 24, MostFoes = 2, StepsToVanish = 128;
         private const int MostArmor = 20;
-        private const int BackBonus = 4, FormationBonus = 4, ChargeBonus = 2;
+        private const int BackBonus = 4, FormationBonus = 4, MopUpBonus = 2;
         private const int MostExperience = 100;
         private const int FireAt = 7, AimFrames = 12, FineSteps = 4, LongestFlight = 120;
         private const int MissileHalt = 6, FightHalt = 6;
@@ -166,7 +166,7 @@ namespace Pharaoh.Core.Simulation
             return bonus + company.Formation switch
             {
                 Formation.Column or Formation.Row when attacker.Type is Army.Infantryman => FormationBonus,
-                Formation.Charge => ChargeBonus,
+                Formation.MopUp => MopUpBonus,
                 _ => 0,
             };
         }
@@ -178,7 +178,7 @@ namespace Pharaoh.Core.Simulation
             return company.Formation switch
             {
                 Formation.Column or Formation.Row when figure.Type is Army.Infantryman => FormationBonus,
-                Formation.Charge => -ChargeBonus,
+                Formation.MopUp => -MopUpBonus,
                 _ => 0,
             };
         }
@@ -247,9 +247,9 @@ namespace Pharaoh.Core.Simulation
                 company.Front = _city.Figure(company.FirstSoldier).Facing;
                 return;
             }
-            bool byRow = company.Formation is Formation.Row or Formation.LooseColumn || company.Formation == Formation.Nearby && isWide;
+            bool byRow = company.Formation is Formation.Row or Formation.LooseColumn || company.Formation == Formation.Charge && isWide;
             if (byRow) company.Front = x < 0 ? west : x > 0 ? east : company.Front;
-            else if (company.Formation is Formation.Column or Formation.LooseRow or Formation.Nearby) company.Front = y < 0 ? north : y > 0 ? south : company.Front;
+            else if (company.Formation is Formation.Column or Formation.LooseRow or Formation.Charge) company.Front = y < 0 ? north : y > 0 ? south : company.Front;
         }
 
         /// <summary>The company of a soldier, ours or of an enemy.</summary>

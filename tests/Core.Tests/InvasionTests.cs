@@ -190,6 +190,48 @@ public class InvasionTests
     }
 
     [Fact]
+    public void OnlyChariotsChargeAndThenTheyRest()
+    {
+        var archers = Garrison(Forts.Archers, Army.Archer);
+        archers.Form(Formation.LooseRow);
+        archers.Form(Formation.Charge);
+        Assert.Equal(Formation.LooseRow, archers.Order);
+        Assert.DoesNotContain(Formation.Charge, archers.Orders);
+    }
+
+    [Fact]
+    public void ChariotsThatChargeArriveBeforeAndGoOnAgainstWhoIsNear()
+    {
+        var company = Garrison(Forts.Charioteers, Army.Charioteer);
+        company.Form(Formation.Column);
+        int usual = StepsTo(29, 21);
+        Assert.True(company.Recall());
+        Pass(3 * StepsPerMonth);
+
+        company.Form(Formation.Charge);
+        Assert.Equal(Formation.Charge, company.Order);
+        Assert.InRange(StepsTo(29, 21), 1, usual - 1);
+        Assert.Equal(Formation.Nearby, company.Order);
+
+        company.Form(Formation.Charge);
+        Assert.Equal(Formation.Nearby, company.Order); // the horses rest
+        Pass(200);
+        Assert.True(company.CanTake(Formation.Charge));
+
+        // Until the first one gets there.
+        int StepsTo(int x, int y)
+        {
+            Assert.True(company.Send(x, y));
+            for (int steps = 1; steps < 2000; steps++)
+            {
+                Pass(1);
+                if (_city.Figures().Any(figure => figure.Type == Army.Charioteer && figure.Action == (FigureAction)12)) return steps;
+            }
+            return 2000;
+        }
+    }
+
+    [Fact]
     public void ALineOfInfantryIsStrongAgainstWhoComesFromItsFront()
     {
         var company = Garrison(Forts.Infantry, Army.Infantryman);

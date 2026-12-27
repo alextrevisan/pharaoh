@@ -39,6 +39,7 @@ public partial class City : Node2D
 	private CityAudio _audio;
 	private CityFigures _figures;
 	private CompanyOrders _company; // the one that waits for orders
+	private CompanyOrders _asked;   // the one whose window is open
 	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
 	private CityFarmhands _farmhands;
@@ -468,7 +469,7 @@ public partial class City : Node2D
 			else if (_ship is { Exists: true } ship) pointer = (int)_life.PointerFor(ship, at.X, at.Y);
 		}
 		GameCursor.Instance.Use(pointer);
-		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : _company?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
+		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
 	}
 
 	private void Choose(CompanyOrders company)
@@ -477,7 +478,7 @@ public partial class City : Node2D
 		_ship    = null;
 		if (company == null) _interface.CloseTroops();
 		else if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
-		_interface.ShowChosen(company == null ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
+		_interface.ShowChosen(company == null || SettingsManager.Instance.ShowsTroops ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
 	}
 
 	private void Choose(ShipOrders ship)
@@ -645,7 +646,8 @@ public partial class City : Node2D
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(company, () => Choose(company));
+			_asked = company;
+			_interface.Inform(company, () => _asked = null);
 			Light();
 		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));

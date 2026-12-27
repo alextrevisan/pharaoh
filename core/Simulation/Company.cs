@@ -39,6 +39,10 @@ namespace Pharaoh.Core.Simulation
         public int Experience { get => Get(122); set => Set(122, value); }
 
         public Formation Formation { get => (Formation)Get(42); set => Set(42, (int)value); }
+        /// <summary>It charged, and its horses rest before they can do it again.</summary>
+        public bool IsWinded  { get => Get(126) != 0; set => (_, _) = (Set(126, value ? 1 : 0), Set(128, 0)); }
+        /// <summary>How long they have rested.</summary>
+        public int Rest       { get => Get(128); set => Set(128, value); }
         /// <summary>From 0 to the most it may have.</summary>
         public int Morale     { get => Get(44); set => Set(44, Math.Clamp(value, 0, MostMorale)); }
         /// <summary>The way it advanced, or shot, the last time. A line is strong against who comes from there.</summary>

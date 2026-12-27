@@ -6,9 +6,13 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/730.png" id="visit"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/732.png" id="recall"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/735.png" id="serve"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
-[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/705.png" id="close"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/381.png" id="title"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/382.png" id="title_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/383.png" id="title_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/742.png" id="arrow"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/743.png" id="arrow_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/744.png" id="arrow_pressed"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/645-651;652-658;659-665;666-672;673-679;680-686;687-693.png" id="inset"]
 
 [sub_resource type="StyleBoxTexture" id="panel"]
@@ -24,13 +28,13 @@ texture_margin_bottom = 16.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[node name="TroopsPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(162, 0)
-anchor_bottom = 1.0
-offset_top = 142.0
+[node name="TroopsPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 0
 offset_right = 162.0
+offset_bottom = 450.0
+mouse_filter = 2
 theme = ExtResource("theme")
-theme_override_styles/panel = SubResource("panel")
 script = ExtResource("script")
 
 [node name="Clock" type="Timer" parent="."]
@@ -38,24 +42,78 @@ unique_name_in_owner = true
 wait_time = 0.25
 autostart = true
 
-[node name="Parts" type="VBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 7
+[node name="List" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 8.0
+offset_top = -5.0
+offset_right = 126.0
+offset_bottom = 20.0
+focus_mode = 0
+tooltip_text = "List of companies"
+texture_normal = ExtResource("title")
+texture_pressed = ExtResource("title_pressed")
+texture_hover = ExtResource("title_hover")
 
-[node name="Head" type="HBoxContainer" parent="Parts"]
+[node name="Title" type="Label" parent="List"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 7.0
+offset_top = 6.0
+offset_right = 117.0
+offset_bottom = 28.0
+text = "Military"
+horizontal_alignment = 1
+
+[node name="Cover" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 127.0
+offset_right = 162.0
+offset_bottom = 21.0
+color = Color(0.6, 0.35, 0.2, 1)
+
+[node name="Close" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 129.0
+offset_right = 160.0
+offset_bottom = 20.0
+focus_mode = 0
+texture_normal = ExtResource("close")
+
+[node name="Body" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_top = 142.0
+offset_right = 162.0
+offset_bottom = 450.0
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Parts" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Body/Parts"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Previous" type="Button" parent="Parts/Head"]
-unique_name_in_owner = true
+[node name="Before" type="Control" parent="Body/Parts/Head"]
+custom_minimum_size = Vector2(17, 17)
 layout_mode = 2
-custom_minimum_size = Vector2(26, 26)
 size_flags_vertical = 4
-focus_mode = 0
-theme_type_variation = &"FrameButton"
-text = "<"
 
-[node name="Emblem" type="TextureRect" parent="Parts/Head"]
+[node name="Previous" type="TextureButton" parent="Body/Parts/Head/Before"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 17.0
+offset_right = 17.0
+offset_bottom = 34.0
+rotation = -1.5707964
+focus_mode = 0
+texture_normal = ExtResource("arrow")
+texture_pressed = ExtResource("arrow_pressed")
+texture_hover = ExtResource("arrow_hover")
+
+[node name="Emblem" type="TextureRect" parent="Body/Parts/Head"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -63,98 +121,145 @@ mouse_filter = 2
 texture = ExtResource("emblem")
 stretch_mode = 3
 
-[node name="Next" type="Button" parent="Parts/Head"]
-unique_name_in_owner = true
+[node name="After" type="Control" parent="Body/Parts/Head"]
+custom_minimum_size = Vector2(17, 17)
 layout_mode = 2
-custom_minimum_size = Vector2(26, 26)
 size_flags_vertical = 4
+
+[node name="Next" type="TextureButton" parent="Body/Parts/Head/After"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 17.0
+offset_right = 34.0
+offset_bottom = 17.0
+rotation = 1.5707964
 focus_mode = 0
-theme_type_variation = &"FrameButton"
-text = ">"
+texture_normal = ExtResource("arrow")
+texture_pressed = ExtResource("arrow_pressed")
+texture_hover = ExtResource("arrow_hover")
 
-[node name="Who" type="VBoxContainer" parent="Parts"]
+[node name="Who" type="VBoxContainer" parent="Body/Parts"]
 layout_mode = 2
-theme_override_constants/separation = -2
+theme_override_constants/separation = -3
 
-[node name="Name" type="Button" parent="Parts/Who"]
+[node name="Name" type="Label" parent="Body/Parts/Who"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"RowButton"
-tooltip_text = "List of companies"
+theme_type_variation = &"WhiteLabel"
 text = "Name"
+horizontal_alignment = 1
 clip_text = true
 
-[node name="Soldiers" type="Label" parent="Parts/Who"]
+[node name="Soldiers" type="Label" parent="Body/Parts/Who"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 0
 theme_type_variation = &"WhiteLabel"
 text = "Soldiers"
 horizontal_alignment = 1
 clip_text = true
-mouse_filter = 0
 
-[node name="Facts" type="VBoxContainer" parent="Parts"]
+[node name="Facts" type="VBoxContainer" parent="Body/Parts"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = -2
+theme_override_constants/separation = -3
 
-[node name="HealthLabel" type="Label" parent="Parts/Facts"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "Health"
-
-[node name="Health" type="Label" parent="Parts/Facts"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"WhiteLabel"
-text = "Health"
-horizontal_alignment = 2
-clip_text = true
-
-[node name="MoraleLabel" type="Label" parent="Parts/Facts"]
+[node name="MoraleLabel" type="Label" parent="Body/Parts/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"WhiteLabel"
 text = "Morale"
+clip_text = true
 
-[node name="Morale" type="Label" parent="Parts/Facts"]
+[node name="MoraleIndent" type="MarginContainer" parent="Body/Parts/Facts"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+
+[node name="Morale" type="Label" parent="Body/Parts/Facts/MoraleIndent"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"WhiteLabel"
 text = "Morale"
-horizontal_alignment = 2
 clip_text = true
 
-[node name="Orders" type="HFlowContainer" parent="Parts"]
+[node name="HealthLabel" type="Label" parent="Body/Parts/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 3
-theme_override_constants/v_separation = 3
-alignment = 1
+theme_type_variation = &"WhiteLabel"
+text = "Health"
+clip_text = true
 
-[node name="Order" type="Button" parent="Parts/Orders"]
+[node name="HealthIndent" type="MarginContainer" parent="Body/Parts/Facts"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+
+[node name="Health" type="Label" parent="Body/Parts/Facts/HealthIndent"]
 unique_name_in_owner = true
 layout_mode = 2
-visible = false
+theme_type_variation = &"WhiteLabel"
+text = "Health"
+clip_text = true
+
+[node name="Orders" type="GridContainer" parent="Body/Parts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Order0" type="Button" parent="Body/Parts/Orders"]
 custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
 focus_mode = 0
-theme_type_variation = &"FrameButton"
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
 toggle_mode = true
 icon_alignment = 1
+expand_icon = true
 
-[node name="About" type="Label" parent="Parts"]
+[node name="Order1" type="Button" parent="Body/Parts/Orders"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Order2" type="Button" parent="Body/Parts/Orders"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Order3" type="Button" parent="Body/Parts/Orders"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="About" type="Label" parent="Body/Parts"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"WhiteLabel"
 autowrap_mode = 2
 
-[node name="Foot" type="HBoxContainer" parent="Parts"]
+[node name="Foot" type="HBoxContainer" parent="Body/Parts"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 18
+alignment = 1
 
-[node name="Visit" type="Button" parent="Parts/Foot"]
+[node name="Visit" type="Button" parent="Body/Parts/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(30, 30)
@@ -163,7 +268,7 @@ theme_type_variation = &"FrameButton"
 icon = ExtResource("visit")
 icon_alignment = 1
 
-[node name="Recall" type="Button" parent="Parts/Foot"]
+[node name="Recall" type="Button" parent="Body/Parts/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(30, 30)
@@ -172,7 +277,7 @@ theme_type_variation = &"FrameButton"
 icon = ExtResource("recall")
 icon_alignment = 1
 
-[node name="Serve" type="Button" parent="Parts/Foot"]
+[node name="Serve" type="Button" parent="Body/Parts/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(30, 30)
@@ -180,16 +285,6 @@ focus_mode = 0
 theme_type_variation = &"FrameButton"
 icon = ExtResource("serve")
 icon_alignment = 1
-
-[node name="Close" type="TextureButton" parent="Parts/Foot"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 10
-size_flags_vertical = 4
-focus_mode = 0
-texture_normal = ExtResource("close")
-texture_pressed = ExtResource("close_pressed")
-texture_hover = ExtResource("close_hover")
 
 [node name="All" type="PopupMenu" parent="."]
 unique_name_in_owner = true

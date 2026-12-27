@@ -518,13 +518,15 @@ public partial class CityInterface : Control
 		});
 	}
 
-	/// <summary>Opens the panel of a company over the city. The player may ask there to move it.</summary>
-	public void Inform(CompanyOrders company, Action onMove)
+	/// <summary>Opens the panel of a company over the city.</summary>
+	public void Inform(CompanyOrders company, Action onClosed)
 	{
 		var panel = GD.Load<PackedScene>("res://Ui/company_panel.tscn").Instantiate<CompanyPanel>();
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
-		panel.Open(company, onMove);
+		panel.HelpAsked  += () => OpenHelp(HelpTopics.Forts);
+		panel.TreeExited += onClosed;
+		panel.Open(_life, company);
 	}
 
 	/// <summary>Shows a company in the control panel, which comes up if it was hidden.</summary>

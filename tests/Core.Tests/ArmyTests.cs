@@ -153,10 +153,10 @@ public class ArmyTests
 
     [Theory]
     [InlineData(Forts.Infantry, Formation.Column, OrderPointer.Column, OrderPointer.Sword)]
-    [InlineData(Forts.Archers, Formation.MopUp, OrderPointer.MopUp, OrderPointer.Bow)]
-    [InlineData(Forts.Archers, Formation.Nearby, OrderPointer.March, OrderPointer.Bow)]
+    [InlineData(Forts.Archers, Formation.Nearby, OrderPointer.Nearby, OrderPointer.Bow)]
+    [InlineData(Forts.Archers, Formation.MopUp, OrderPointer.March, OrderPointer.Bow)]
     [InlineData(Forts.Charioteers, Formation.LooseRow, OrderPointer.LooseRow, OrderPointer.Bow)]
-    [InlineData(Forts.Charioteers, Formation.Nearby, OrderPointer.Chariot, OrderPointer.Chariot)]
+    [InlineData(Forts.Charioteers, Formation.Charge, OrderPointer.Chariot, OrderPointer.Chariot)]
     public void ThePointerShowsHowTheCompanyWillStandOrItsWeapon(int fort, Formation formation, OrderPointer overGround, OrderPointer overEnemy)
     {
         Build(fort, 5, 20);

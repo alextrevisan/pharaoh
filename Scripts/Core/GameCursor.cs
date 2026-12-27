@@ -41,9 +41,6 @@ public partial class GameCursor : Node
 		Shown = number;
 	}
 
-	/// <summary>What the pointer looks like, or null without the program of the game.</summary>
-	public Texture2D PictureOf(int number) => (_shapes ??= Read())?.GetValueOrDefault(number)?.Texture;
-
 	private static Dictionary<int, Shape> Read()
 	{
 		if (GameFolder.Resolve(PharaohFiles.Program) is not { } program) return null;

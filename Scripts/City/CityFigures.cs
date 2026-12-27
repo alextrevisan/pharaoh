@@ -16,7 +16,7 @@ public partial class CityFigures : Node2D
 	private static readonly Vector2 Foot = new(1, 10);
 
 	/// <summary>Of the soldiers of the company that stands out.</summary>
-	[Export] public Color Lit { get; set; } = new(1.6f, 1.6f, 1.6f);
+	[Export] public Color Lit { get; set; } = new(1.8f, 0.55f, 0.45f);
 
 	private const int LayerHeight = 15; // bricks of a monument
 
