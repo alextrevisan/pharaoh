@@ -53,6 +53,8 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         public static bool Has(int type) => Looks.ContainsKey(type);
+        /// <summary>It is dying, and its image depends on the side that it looks to.</summary>
+        internal static bool LiesOnItsSide(Figure beast) => Looks.TryGetValue(beast.Type, out var look) && look.FallsToItsSide && beast.Image is < Ripple or >= Ripple + RippleFrames;
 
         /// <summary>The files of the missions were made with other image numbers, so those in them are of no use.</summary>
         public void Show()

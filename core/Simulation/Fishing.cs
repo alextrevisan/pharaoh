@@ -14,6 +14,8 @@ namespace Pharaoh.Core.Simulation
 
         public const FigureAction Sinking = (FigureAction)4, New = (FigureAction)8, GoingToFish = (FigureAction)9, AtWork = (FigureAction)10,
             GoingToWharf = (FigureAction)11, Moored = (FigureAction)12, Returning = (FigureAction)13;
+        /// <summary>The images of the work start this many sides later.</summary>
+        internal const int TurnedAtWork = 6;
         private const int SailingImage = 7696, FishingImage = 7728, SinkingImage = 7800, StillImage = 7811;
         private const int Frames = 12, StepsPerImage = 3, FishingFrames = 9;
         private const int StepsToLeave = 50, StepsToFish = 200, WidestSearch = 5;
@@ -163,9 +165,8 @@ namespace Pharaoh.Core.Simulation
 
         private static void Draw(Figure boat)
         {
-            const int turned = 6; // the images of the work start two sides later
             int sides = Paths.Directions.Length;
-            if (boat.Action == AtWork) boat.Image = FishingImage + (boat.Facing + turned) % sides + sides * (boat.Wait % FishingFrames);
+            if (boat.Action == AtWork) boat.Image = FishingImage + (boat.Facing + TurnedAtWork) % sides + sides * (boat.Wait % FishingFrames);
             else if (boat.Action is GoingToFish or GoingToWharf or Returning) boat.Image = SailingImage + boat.Facing + sides * (boat.Frame / StepsPerImage);
             else Stay(boat);
         }

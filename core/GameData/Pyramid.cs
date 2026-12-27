@@ -116,6 +116,9 @@ namespace Pharaoh.Core.GameData
                 : y == first ? North : South;
         }
 
+        /// <summary>The same after some turns of the view.</summary>
+        private int DirectionOf(int part, int turn) => DirectionOf(part) is var side && side < West ? (side + turn) % Turning.Turns : West + (side - West + turn) % Turning.Turns;
+
         /// <summary>From the lowest.</summary>
         internal IReadOnlyList<Ramp> Ramps { get; }
 
@@ -189,9 +192,9 @@ namespace Pharaoh.Core.GameData
         };
 
         /// <summary>What saved games keep of a ramp: its first image and its place. Null on the sides that are out of sight.</summary>
-        internal (GameImage First, int X, int Y)? RampAt(int part, int height)
+        internal (GameImage First, int X, int Y)? RampAt(int part, int height, int turn = 0)
         {
-            int direction = DirectionOf(part);
+            int direction = DirectionOf(part, turn);
             if (IsSmoothed)
             {
                 if (!SmoothRamps.TryGetValue(direction, out var side)) return null;
@@ -205,14 +208,15 @@ namespace Pharaoh.Core.GameData
         }
 
         /// <summary>The ramp of a part at this height, or null if it is out of sight.</summary>
-        internal RampImage? RampOf(int part, int height)
+        internal RampImage? RampOf(int part, int height, int turn = 0)
         {
-            if (RampAt(part, height) is not var (first, x, y)) return null;
-            if (SmoothRamps.TryGetValue(DirectionOf(part), out var side) && IsSmoothed) return new RampImage(first, x + side.Place.X, y + side.Place.Y, PartSize);
-            bool isCorner = DirectionOf(part) < West;
+            if (RampAt(part, height, turn) is not var (first, x, y)) return null;
+            int direction = DirectionOf(part, turn);
+            if (SmoothRamps.TryGetValue(direction, out var side) && IsSmoothed) return new RampImage(first, x + side.Place.X, y + side.Place.Y, PartSize);
+            bool isCorner = direction < West;
             int index = first.Index + (isCorner ? (height % Layers) switch { 2 => 1, 4 => 2, 5 => 3, _ => 0 } : (height - 1) % SideRamps);
             var shift = RampShifts[index - FirstRamp];
-            int rows = DirectionOf(part) == SouthEast ? 2 * PartSize : PartSize;
+            int rows = direction == SouthEast ? 2 * PartSize : PartSize;
             return new RampImage(first with { Index = index }, x + shift.X, y + shift.Y, rows);
         }
 

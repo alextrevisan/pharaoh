@@ -148,7 +148,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var figure in WorkersOn(whole))
             {
                 int step = Sphinx.TimeFor(figure.Amount) - figure.Wait;
-                yield return ScaffoldWorker.At(last, figure, Sphinx.PlaceIn(figure.Amount, step), 0, step);
+                yield return ScaffoldWorker.At(last, figure, Sphinx.PlaceIn(figure.Amount, step), 0, step) with { Front = Reversals.AreaOfSphinx(whole) };
             }
         }
     }

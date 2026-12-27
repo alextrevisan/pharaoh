@@ -36,6 +36,7 @@ public partial class CityBuilder : Node2D
 	private Construction _construction;
 	private Node2D _ghost;
 	private (int X, int Y, GameImage Image, int Size)[] _drawn = [];
+	private int _drawnTurn;
 	private bool _isMirrored;
 	private Polygon2D _blocked, _free; // models of one cell; a building uses one for each
 	private Node2D _cells;
@@ -106,13 +107,39 @@ public partial class CityBuilder : Node2D
 	/// <summary>Where the tool would be used, or null without a tool or outside the map.</summary>
 	public Vector2I? Target => _tool == null ? null : _at;
 
+	/// <summary>
+	/// Where the building goes with the mouse in a cell. The tools go by the north of the map, and in the view the mouse always
+	/// holds a building by its upper corner.
+	/// </summary>
+	private Vector2I Held(Vector2I mouse)
+	{
+		if (_terrain.Turn == 0 || _tool is not { Kind: not null } tool) return mouse;
+		var cells = Construction.CellsOf(tool, 0, 0).ToArray();
+		var first = new Vector2I(cells.Min(cell => cell.X), cells.Min(cell => cell.Y));
+		var last  = new Vector2I(cells.Max(cell => cell.X), cells.Max(cell => cell.Y)) - first;
+		var hold  = _terrain.Turn % 2 == 0 ? -first : new Vector2I(-first.Y, -first.X);
+		var (north, south) = (_terrain.ToView(mouse) - hold, _terrain.Turn % 2 == 0 ? last : new Vector2I(last.Y, last.X));
+		var (a, b) = (_terrain.FromView(north), _terrain.FromView(north + south));
+		return new Vector2I(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)) - first;
+	}
+	private Vector2I? Place => _at is { } at ? Held(at) : null;
+
+	/// <summary>The view was turned.</summary>
+	public void OnTurned()
+	{
+		Cancel();
+		ForgetMarks();
+		_at = null;
+		Refresh();
+	}
+
 	/// <summary>The cells that the building in hand would take, or none.</summary>
-	public (int X, int Y)[] Site => _tool is { Kind: not null } tool && _at is { } at && !IsDragging ? [.. _construction.SiteOf(tool, at.X, at.Y)] : [];
+	public (int X, int Y)[] Site => _tool is { Kind: not null } tool && Place is { } at && !IsDragging ? [.. _construction.SiteOf(tool, at.X, at.Y)] : [];
 
 	/// <summary>Time went by, and someone may have come into the place or left it.</summary>
 	public void LookAgain()
 	{
-		if (_tool is { Kind: not null } tool && _at is { } at && !IsDragging && _construction.MayBuild(tool, at.X, at.Y) != _fits) Refresh();
+		if (_tool is { Kind: not null } tool && Place is { } at && !IsDragging && _construction.MayBuild(tool, at.X, at.Y) != _fits) Refresh();
 	}
 
 	/// <summary>Turns what is about to be built. False if there is nothing that turns.</summary>
@@ -180,7 +207,7 @@ public partial class CityBuilder : Node2D
 	{
 		if (IsDragging && @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
 		{
-			var (from, at) = (_from.Value, _at ?? _from.Value);
+			var (from, at) = (Held(_from.Value), Held(_at ?? _from.Value));
 			_from = null;
 			GetViewport().SetInputAsHandled();
 			if (_construction.Doubt is not Doubt.None and var doubt)
@@ -243,7 +270,8 @@ public partial class CityBuilder : Node2D
 
 	private void Preview()
 	{
-		if (_tool is not { } tool || _from is not { } from || _at is not { } at) return;
+		if (_tool is not { } tool || _from is not { } start || Place is not { } at) return;
+		var from = Held(start);
 		_construction.Preview(tool, (from.X, from.Y), (at.X, at.Y));
 		Refresh();
 	}
@@ -259,7 +287,7 @@ public partial class CityBuilder : Node2D
 
 	private void ShowMarks()
 	{
-		(BuildTool, Vector2I)? place = _tool is { } tool && _at is { } at ? (tool, at) : null;
+		(BuildTool, Vector2I)? place = _tool is { } tool && Place is { } at ? (tool, at) : null;
 		var settings = SettingsManager.Instance;
 		var shown    = (_tool, _at, _inspected, _fits, Overlay, settings.ShowsReach, settings.ShowsRounds, settings.ForcedWalkers);
 		if (_marked == shown) return;
@@ -269,10 +297,10 @@ public partial class CityBuilder : Node2D
 			: _fits && place is var (walked, from) ? RoundsOf(walked, from.X, from.Y)
 			: _inspected is { } looked ? RoundsFrom(looked.X, looked.Y) : RoundsOnOverlay();
 		_reach.Show(reach.Select(each => (MiddleOf(each.X, each.Y), ColorOf(each))));
-		_rounds.Show(rounds.Select(each => (_terrain.MapToLocal(new Vector2I(each.X, each.Y)), ColorOf(each))));
+		_rounds.Show(rounds.Select(each => (_terrain.MiddleOf(new Vector2I(each.X, each.Y)), ColorOf(each))));
 	}
 
-	private Vector2 MiddleOf(int x, int y) => _terrain.MapToLocal(new Vector2I(x, y)) - Position;
+	private Vector2 MiddleOf(int x, int y) => _terrain.MiddleOf(new Vector2I(x, y)) - Position;
 
 	private Color ColorOf(PatrolledCell cell) => cell.IsExit && cell.IsEntrance ? ExitAndEntrance : cell.IsExit ? Exit : cell.IsEntrance ? Entrance
 		: SeldomPassed.Lerp(OftenPassed, (Math.Min(cell.Times, ManyTimes) - 1f) / (ManyTimes - 1));
@@ -289,7 +317,7 @@ public partial class CityBuilder : Node2D
 			var cell = (Polygon2D)(free[i] ? _free : _blocked).Duplicate();
 			cell.UniqueNameInOwner = false;
 			cell.Visible  = true;
-			cell.Position = _terrain.MapToLocal(new Vector2I(cells[i].X, cells[i].Y)) - Position;
+			cell.Position = _terrain.MiddleOf(new Vector2I(cells[i].X, cells[i].Y)) - Position;
 			_cells.AddChild(cell);
 		}
 	}
@@ -297,14 +325,15 @@ public partial class CityBuilder : Node2D
 	private void Refresh()
 	{
 		ShowDoomed();
-		if (_at is { } mouse) Position = _terrain.MapToLocal(mouse);
-		var ghost  = _tool is { } tool && _at is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
+		var place = Place;
+		if (place is { } held) Position = _terrain.MiddleOf(held);
+		var ghost  = _tool is { } tool && place is { } under ? _construction.GhostOf(tool, under.X, under.Y).ToArray() : [];
 		bool shown = ghost.Length > 0;
-		var cells  = shown ? _construction.SiteOf(_tool.Value, _at.Value.X, _at.Value.Y).ToArray() : [];
-		var free   = shown ? _construction.FreeCells(_tool.Value, _at.Value.X, _at.Value.Y) : [];
+		var cells  = shown ? _construction.SiteOf(_tool.Value, place.Value.X, place.Value.Y).ToArray() : [];
+		var free   = shown ? _construction.FreeCells(_tool.Value, place.Value.X, place.Value.Y) : [];
 		bool isFree     = free.All(cell => cell);
 		bool isMonument = shown && _tool.Value.Kind is { IsMonument: true };
-		_fits = shown && _construction.MayBuild(_tool.Value, _at.Value.X, _at.Value.Y);
+		_fits = shown && _construction.MayBuild(_tool.Value, place.Value.X, place.Value.Y);
 		bool isDrawn = shown && isFree && !isMonument;
 		_ghost.Visible   = isDrawn;
 		_ghost.Modulate  = _fits ? Fitting : Unfitting;
@@ -319,20 +348,28 @@ public partial class CityBuilder : Node2D
 		_size.Visible    = IsDragging && _at != null && TakesArea && SettingsManager.Instance.ShowsAreaSize;
 		if (_at == null) return;
 
-		if (isDrawn && (!ghost.SequenceEqual(_drawn) || _isMirrored != _tool.Value.IsMirrored)) Draw(ghost, _tool.Value.IsMirrored);
+		if (isDrawn && (!ghost.SequenceEqual(_drawn) || _isMirrored != _tool.Value.IsMirrored || _drawnTurn != _terrain.Turn)) Draw(ghost, _tool.Value.IsMirrored, place.Value);
 		_cost.Text     = _construction == null ? string.Empty : Numbers.Of(_construction.Cost);
-		_cost.Position = GetCanvasTransform() * Position + CostOffset;
+		_cost.Position = GetCanvasTransform() * _terrain.MiddleOf(_at.Value) + CostOffset;
 		if (!_size.Visible) return;
 		var sides = (_at.Value - _from.Value).Abs() + Vector2I.One;
 		_size.Text     = $"{sides.X} x {sides.Y}";
 		_size.Position = _cost.Position + new Vector2(0, _cost.Visible ? _size.Size.Y : 0);
 	}
 
-	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost, bool isMirrored)
+	private void Draw((int X, int Y, GameImage Image, int Size)[] ghost, bool isMirrored, Vector2I place)
 	{
-		(_drawn, _isMirrored) = (ghost, isMirrored);
+		(_drawn, _isMirrored, _drawnTurn) = (ghost, isMirrored, _terrain.Turn);
 		foreach (var old in _ghost.GetChildren()) old.Free();
-		foreach (var (x, y, image, size) in ghost)
+		// The pieces come from the farthest to the closest, each from its north corner.
+		var pieces = ghost.Select(piece =>
+		{
+			var (near, far) = (place + new Vector2I(piece.X, piece.Y), new Vector2I(piece.Size - 1, piece.Size - 1));
+			var (a, b)      = (_terrain.ToView(near), _terrain.ToView(near + far));
+			return (At: new Vector2I(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)) - _terrain.ToView(place), Image: Turning.Of(piece.Image, _terrain.Turn), piece.Size);
+		});
+		if (_terrain.Turn != 0) pieces = pieces.OrderBy(piece => piece.At.X + piece.At.Y);
+		foreach (var ((x, y), image, size) in pieces)
 		{
 			var texture = GD.Load<Texture2D>($"vfs://{image.Archive}.sg3/{image.Index}.png");
 			var center  = new Vector2((x - y) * CellHeight, (x + y) * CellHeight / 2);
@@ -343,7 +380,7 @@ public partial class CityBuilder : Node2D
 			}
 			// The base of the picture covers the whole piece and ends at its south corner.
 			Add(texture, center + new Vector2(-size * CellHeight, size * CellHeight - CellHeight / 2 - texture.GetHeight()));
-			if (CityAnimations.RoofOver(image) is { } roof) Add(roof.Texture, center + _terrain.CenterOf(Vector2.Zero) - _terrain.MapToLocal(Vector2I.Zero) + roof.Offset);
+			if (CityAnimations.RoofOver(image) is { } roof) Add(roof.Texture, center + _terrain.CenterOf(Vector2.Zero) - _terrain.MiddleOf(Vector2I.Zero) + roof.Offset);
 		}
 
 		void Add(Texture2D texture, Vector2 at) => _ghost.AddChild(new Sprite2D { Texture = texture, Centered = false, Position = at, FlipH = isMirrored });

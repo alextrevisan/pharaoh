@@ -120,6 +120,22 @@ namespace Pharaoh.Core.GameData
             return new RampImage(new GameImage(Archive, scaffold / Columns < lowRows ? straight : leaning), left + column.X + row.X, top + column.Y + row.Y, rowsBefore);
         }
 
+        // From the west, from the corner of the part across the door. From the other sides the cliff hides them.
+        private static readonly (int X, int Y)[] PlacesFromWest = [(-411, -247), (-253, -171), (-114, -101), (-411, -307), (-253, -231), (-114, -161), (-396, -417), (-238, -341), (-99, -271), (-376, -532), (-218, -456), (-79, -386)];
+
+        /// <summary>The same when the view is turned, and the part whose corner it is from. Null if it is out of sight.</summary>
+        internal static (int Part, RampImage Image)? ScaffoldAt(int scaffold, int turn)
+        {
+            const int fromWest = 3;
+            var usual = ScaffoldAt(scaffold);
+            return turn switch
+            {
+                0        => (0, usual),
+                fromWest => (1, usual with { Image = usual.Image with { Index = usual.Image.Index + 1 }, X = PlacesFromWest[scaffold].X, Y = PlacesFromWest[scaffold].Y }),
+                _        => null,
+            };
+        }
+
         private static (int X, int Y) PlaceAt(int column, int level, int place) => level == Ground ? FreeGround
             : (LevelPlaces[level].X + ColumnPlaces[column].X + Boards[place].X, LevelPlaces[level].Y + ColumnPlaces[column].Y + Boards[place].Y);
 

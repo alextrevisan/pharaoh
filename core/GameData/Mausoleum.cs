@@ -127,6 +127,8 @@ namespace Pharaoh.Core.GameData
         internal static int StageOf(uint stones, bool hasScaffold) => stones < LowerStones || !hasScaffold ? 0 : stones < AllStones ? 1 : 2;
 
         internal string FileAt(int piece, int stage) => $"maus{Kind}_{stage + 1}{"abcd"[piece]}";
+        /// <summary>The walls of one from a mission before, with two images for each piece.</summary>
+        internal const string InheritedFile = "MausCarryover";
         internal string Extra => $"mausoleum{Kind}_extra";
 
         /// <param name="isTurned">It goes from north to south, as when the map was turned when it was built.</param>

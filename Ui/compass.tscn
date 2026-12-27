@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/City/Compass.cs" id="script"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2512.png" id="i2512"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2513.png" id="i2513"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2514.png" id="i2514"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2515.png" id="i2515"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2516.png" id="i2516"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/2517.png" id="i2517"]
+
+[node name="Compass" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("script")
+Hovered = [ExtResource("i2512"), ExtResource("i2513"), ExtResource("i2514")]
+Held = [ExtResource("i2515"), ExtResource("i2516"), ExtResource("i2517")]
+
+[node name="Left" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_right = 12.0
+offset_bottom = 21.0
+focus_mode = 0
+
+[node name="North" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_right = 24.0
+offset_bottom = 21.0
+focus_mode = 0
+
+[node name="Right" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_right = 36.0
+offset_bottom = 21.0
+focus_mode = 0

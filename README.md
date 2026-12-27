@@ -32,6 +32,7 @@ Always there:
 - The city of a mission loads while you read its briefing
 - The game asks before replacing a saved game
 - Zoom with the mouse wheel or the `+` and `-` keys, only on the map
+- The pyramid beside the date turns the view to the four sides, as in the original, and so do `Home` and `End`
 - `R` rotates what can be rotated before it is built, and `Q` builds another of what is under the mouse
 - Every key can be changed in *Hotkeys*, also for buildings and overseers that have none
 - Quick save (`F5`) and quick load (`F9`)

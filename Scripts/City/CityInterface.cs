@@ -34,6 +34,8 @@ public partial class CityInterface : Control
 	/// <summary>Chose a building, by type.</summary>
 	public event Action<int> BuildingPicked;
 	public event Action<Overlay> OverlayPicked;
+	/// <summary>The player wants to turn the view: how many quarters to the right, or null to see it from the north.</summary>
+	public event Action<int?> TurnAsked;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
 	/// <summary>The player wants to see a cell of the city.</summary>
@@ -137,6 +139,9 @@ public partial class CityInterface : Control
 		_status.OverseerAsked += Visit;
 		_summary.AreRatingsAbove = () => _status.HasRatings;
 		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
+		var compass = GD.Load<PackedScene>("res://Ui/compass.tscn").Instantiate<Compass>();
+		GetNode("Pyramid").AddChild(compass);
+		compass.Asked += turns => TurnAsked?.Invoke(turns);
 		foreach (var (path, overseer) in new[] { ("%Funds", Overseers.Treasury), ("%Population", Overseers.Population) })
 			CityStatus.LeadTo(GetNode<Control>(path), () =>
 			{

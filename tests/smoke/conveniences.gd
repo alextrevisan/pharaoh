@@ -51,6 +51,15 @@ func close_windows() -> void:
 	for window in ui.get_node("%Dialogs").get_children(): window.queue_free()
 	await settle()
 
+func is_free_in_view(cell: Vector2i) -> bool:
+	var at: Vector2 = root.canvas_transform * terrain.CenterOf(Vector2(cell))
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	city.get_node("%Camera").notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	return city.get_node("%Ghost").visible
+
 func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
@@ -91,6 +100,22 @@ func run() -> void:
 	var moved := camera.position
 	press(KEY_F1)
 	check("a bookmark goes back to its place", moved.distance_to(before) > 100 and camera.position.distance_to(before) < 60)
+
+	# The compass beside the date.
+	var center: Vector2i = terrain.CellAt(camera.position)
+	var cells := terrain.get_used_cells().size()
+	ui.get_node("Pyramid/Compass/Left").pressed.emit()
+	check("the compass turns the view around the same place", terrain.Turn == 3 and (terrain.CellAt(camera.position) - center).length() < 3 and terrain.get_used_cells().size() == cells)
+	check("a cell has its place in the turned view", terrain.CellAt(terrain.CenterOf(Vector2(center))) == center and terrain.ToView(center) != center)
+	ui.Select(1)
+	var held := center
+	for d in 200:
+		held = center + Vector2i(d % 14 - 7, d / 14 - 7)
+		if is_free_in_view(held): break
+	check("what is built goes under the mouse", is_free_in_view(held) and city.get_node("%Builder").position.distance_to(terrain.MiddleOf(held)) < 1)
+	ui.Select(1)
+	press(KEY_HOME)
+	check("a key turns it back", terrain.Turn == 0 and terrain.get_used_cells().size() == cells)
 
 	# An area being dragged, and then the road that it leaves there.
 	ui.Select(1)

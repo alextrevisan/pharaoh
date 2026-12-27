@@ -61,6 +61,7 @@ public partial class City : Node2D
 		_grid = GetNode<CityGrid>("%Grid");
 		_terrain.LayersUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.LayersUnder(Game, x, y);
 		Tiles.Build();
+		_terrain.ReversalsOf = turn => Reversals.Of(Game, turn);
 		_terrain.ShowMap(Map, Tiles);
 		Tiles = null;
 		_interface.Minimap.ShowMap(Game);
@@ -75,6 +76,7 @@ public partial class City : Node2D
 		_interface.NewGame        += Leave;
 		_interface.DifficultyChosen += ChangeDifficulty;
 		_interface.Replay         += () => GameLauncher.Start(this, Again());
+		_interface.TurnAsked      += turns => TurnView(turns is { } more ? _terrain.Turn + more : 0);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
 		_interface.Visited        += cell => _camera.MoveTo(_terrain.CenterOf(cell));
@@ -306,6 +308,32 @@ public partial class City : Node2D
 		ShowOverBuildings();
 	}
 
+	/// <summary>Looks at the city from another side, with the same place in the middle. Nothing changes in the city.</summary>
+	private void TurnView(int turn)
+	{
+		const int directions = 17; // text section, with eight of them
+		string[] names = ["North", "East", "South", "West"];
+		turn = Turning.Normal(turn);
+		if (turn == _terrain.Turn) return;
+		ShowChanges();
+		var middle = _terrain.CellAt(_camera.Position);
+		_builder.OnTurned();
+		// What moves over the buildings stays where it was made.
+		_animations.Show(_terrain, []);
+		_ramps.Show(_terrain, []);
+		_piles.Show(_terrain, []);
+		_farmhands.Show(_terrain, []);
+		_life.Turn = turn;
+		_terrain.TurnTo(turn);
+		_interface.Minimap.ShowMap(Game, turn);
+		_terrain.ShowCrops(_life.VisibleCrops());
+		_grid.OnTurned();
+		ShowOverBuildings();
+		ShowFigures();
+		_camera.MoveTo(_terrain.CenterOf(middle));
+		_interface.Warn(GameText.Get(directions, 2 * turn, names[turn]));
+	}
+
 	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
 	{
 		_terrain.Redraw(Map, cells);
@@ -507,6 +535,9 @@ public partial class City : Node2D
 			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
 			case Shortcuts.FullScreen: GameWindow.Toggle(); return;
 			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
+			case Shortcuts.TurnLeft:  TurnView(_terrain.Turn + 1); return;
+			case Shortcuts.TurnRight: TurnView(_terrain.Turn - 1); return;
+			case Shortcuts.North:     TurnView(0); return;
 			case Shortcuts.Turn:      _builder.Turn(); return;
 			case Shortcuts.Clone:     Clone(); return;
 			case Shortcuts.Close:     CloseUnderMouse(); return;

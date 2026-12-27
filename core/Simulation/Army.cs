@@ -31,7 +31,7 @@ namespace Pharaoh.Core.Simulation
         private const int StandardStates = 20, PerState = 5, StandardFrames = 16, FlagImages = 9, StillFlag = 8;
         private const int ChariotImage = 6459, ImagesPerStep = 8;
         // Of the chariot from its driver, one for each direction, as in the original.
-        private static readonly (sbyte X, sbyte Y)[] ChariotOffsets = [(22, -18), (27, -3), (23, 17), (0, 11), (-21, 17), (-25, -1), (-23, -17), (0, -12)];
+        internal static readonly (sbyte X, sbyte Y)[] ChariotOffsets = [(22, -18), (27, -3), (23, 17), (0, 11), (-21, 17), (-25, -1), (-23, -17), (0, -12)];
 
 
         private readonly SavedCity _city = scene.City;

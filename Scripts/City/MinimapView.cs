@@ -39,9 +39,13 @@ public partial class MinimapView : Control
 		_marks.Draw += DrawMarks;
 	}
 
-	public void ShowMap(SavedCity city)
+	private int _size, _turn;
+
+	/// <param name="turn">Of the view.</param>
+	public void ShowMap(SavedCity city, int turn = 0)
 	{
 		var map = city.Map;
+		(_size, _turn) = (map.Size, turn);
 		_columnOffset = map.Size - 1;
 		_enemy = Enemies[Math.Clamp(map.Climate, 0, Enemies.Length - 1)];
 		// Each dot is 2 pixels wide, and the last one starts at column 2 * (Size - 1).
@@ -66,12 +70,20 @@ public partial class MinimapView : Control
 
 	private void DrawCell(SavedCity city, int x, int y)
 	{
+		var (left, top) = Minimap.PlaceOf(city, x, y, _turn);
+		var (column, row) = Place(left, top);
 		foreach (var (number, right, down) in Minimap.DotsAt(city, x, y))
 		{
 			if (!_dots.TryGetValue(number, out var dot)) _dots[number] = dot = LoadDot(number);
 			// The corners of the diamond of a building belong to its neighbors.
-			if (dot != null) _pixels.BlendRect(dot, new Rect2I(Vector2I.Zero, dot.GetSize()), new Vector2I(x - y + _columnOffset + right, x + y + down));
+			if (dot != null) _pixels.BlendRect(dot, new Rect2I(Vector2I.Zero, dot.GetSize()), new Vector2I(column + right, row + down));
 		}
+	}
+
+	private (int Column, int Row) Place(int x, int y)
+	{
+		(x, y) = Turning.ToView(x, y, _size, _turn);
+		return (x - y + _columnOffset, x + y);
 	}
 
 	/// <summary>Marks where these figures are, and no others.</summary>
@@ -84,7 +96,7 @@ public partial class MinimapView : Control
 	private void DrawMarks()
 	{
 		foreach (var ((x, y), mark) in _figures)
-			_marks.DrawRect(new Rect2(x - y + _columnOffset, x + y, 2, 1), mark switch
+			_marks.DrawRect(new Rect2(Place(x, y).Column, Place(x, y).Row, 2, 1), mark switch
 			{
 				MinimapMark.Enemy => _enemy,
 				MinimapMark.Beast => Colors.Black,

@@ -614,37 +614,44 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The figures that the minimap marks.</summary>
         public IEnumerable<((int X, int Y) At, MinimapMark Mark)> MinimapMarks() => MinimapFigures.In(_city);
 
+        /// <summary>How many quarters to the right the player turned the view. It changes what the lists of what is seen have, and nothing else.</summary>
+        public int Turn { get => _overlays.Turn; set => _overlays.Turn = Turning.Normal(value); }
+
+        private (int X, int Y) LeftOf(Building part) => Turning.LeftOf(part.X, part.Y + part.Size - 1, part.Size, Turn);
+
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             (from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure) && !IsOnSunkenRoad(figure)
-            let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
+            let sprite = Fighters.Find(Sides.ImageOf(figure, Turn), _city.Scenario.Enemy)
             let blocks = _monuments.Under(figure)
+            let middle = blocks != null && figure.Type is Monuments.Bricklayer or Monuments.Stonemason ? MiddleOfPart : 0 // he is in the first of the four cells
             select new VisibleFigure(figure.Id, sprite.Index,
-                figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
+                figure.Fine.X / (float)Figure.CellLength + middle, figure.Fine.Y / (float)Figure.CellLength + middle,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
-                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At,
+                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : middle > 0 ? 0 : figure.Height, Blocks: blocks is var (_, part) ? LeftOf(part) : null,
                 Company: Army.IsSoldier(figure.Type) || figure.Type == Army.Standard ? figure.Company : 0)).Concat(OnScaffold());
 
         // The men of the farms wait for room in the granaries beside them, and with their load, also while the river covers the road.
         private bool IsOnSunkenRoad(Figure figure) => figure.Type == Carts.Man && _map.Contains(figure.At.X, figure.At.Y)
             && (_map.TerrainAt(figure.At.X, figure.At.Y) & Terrain.SunkenRoad) != 0;
 
-        private const int MiddleOfPart = -15; // the figure is in the first of the four cells
+        private const float MiddleOfPart = 0.5f;
 
         // Whoever works on an obelisk, a sphinx or a scaffold is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()
         {
             if (!_overlays.IsWholeCity) yield break;
-            var workers = _sphinxes.OnStone().Concat(_abuSimbel.OnScaffold()).Concat(_alexandria.OnScaffold());
+            var workers = _sphinxes.OnStone().Concat(Turn == 0 ? _abuSimbel.OnScaffold() : []).Concat(_alexandria.OnScaffold());
             if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } onScaffold) workers = workers.Append(onScaffold);
-            foreach (var worker in workers)
+            foreach (var worker in workers.Select(each => each.Turned(_map.Size, Turn)))
                 yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
         }
 
         private VisibleCart CartOf(Figure figure)
         {
-            var (archive, index) = Fighters.Find(figure.CartImage, _city.Scenario.Enemy);
-            return new VisibleCart(index, figure.CartOffset.X, figure.CartOffset.Y, archive);
+            var (image, x, y)    = Sides.CartOf(figure, Turn);
+            var (archive, index) = Fighters.Find(image, _city.Scenario.Enemy);
+            return new VisibleCart(index, x, y, archive);
         }
 
         /// <summary>
@@ -670,11 +677,11 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm)));
+        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm))).Select(hand => hand with { Side = Turning.Direction(hand.Side, Turn) });
 
         /// <summary>The ramps and scaffolds of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps().Concat(_abuSimbel.Scaffolds()).Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.LayersUnder(_city, each.Part), each.Ramp));
+            _monuments.Ramps(Turn).Concat(_abuSimbel.Scaffolds(Turn)).Where(_ => _overlays.IsWholeCity).Select(each => (LeftOf(each.Part), Monuments.LayersUnder(_city, each.Part), each.Ramp));
 
         /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
         public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.LayersUnder(city, city.Building(id)) : 0;
@@ -733,11 +740,11 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
             (from building in _city.Buildings()
             where building.InUse && _overlays.IsKept(building)
-            let piles = _map.IsMirrored(building.X, building.Y) ? Piles.Of(building).Select(pile => pile with { MirroredIn = building.Size }).ToArray() : Piles.Of(building)
+            let piles = _map.IsMirrored(building.X, building.Y) ? Piles.Of(building, Turn).Select(pile => pile with { MirroredIn = building.Size }).ToArray() : Piles.Of(building, Turn)
             where piles.Count > 0
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y)
-            select (At: at, Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
+            select (At: Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
                 .Select(group => (group.Key, (IReadOnlyList<Pile>)group.SelectMany(each => each.Piles).ToArray()));
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
@@ -747,7 +754,7 @@ namespace Pharaoh.Core.Simulation
             where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
-            select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
+            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn), building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
 
         private bool IsMoving(Building building) => !BuildingCatalog.IsOfMonument(building.Type)
             && (Venues.Has(building.Type) ? HasShow(building)

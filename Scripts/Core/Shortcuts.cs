@@ -17,7 +17,7 @@ public sealed record KeyAction(string Id, string Group, string Name, params Key[
 public static class Shortcuts
 {
 	public const string Pause = "pause", Faster = "faster", Slower = "slower", Undo = "undo", QuickSave = "quick_save", QuickLoad = "quick_load", Save = "save", Load = "load",
-		Picture = "picture", Screen = "screen", MinimapPicture = "minimap_picture", FullScreen = "full_screen", Grid = "grid", Turn = "turn", Clone = "clone", Close = "close", LastOverlay = "last_overlay", Kingdom = "kingdom";
+		Picture = "picture", Screen = "screen", MinimapPicture = "minimap_picture", FullScreen = "full_screen", Grid = "grid", Turn = "turn", Clone = "clone", Close = "close", LastOverlay = "last_overlay", Kingdom = "kingdom", TurnLeft = "turn_left", TurnRight = "turn_right", North = "north";
 	// These are followed by a number.
 	public const string GoTo = "go_to:", Mark = "mark:", Overlay = "overlay:", Overseer = "overseer:", Category = "category:", Build = "build:";
 
@@ -55,6 +55,7 @@ public static class Shortcuts
 	private static IEnumerable<KeyAction> OfMap() =>
 		MarkKeys.Select((key, i) => new KeyAction($"{GoTo}{i}", "Map", $"Go to bookmark {i + 1}", key))
 			.Concat(MarkKeys.Select((key, i) => new KeyAction($"{Mark}{i}", "Map", $"Set bookmark {i + 1}", Control | key, Alt | key)))
+			.Append(new KeyAction(TurnLeft, "Map", "Turn the view counter-clockwise", Key.Home)).Append(new KeyAction(TurnRight, "Map", "Turn the view clockwise", Key.End)).Append(new KeyAction(North, "Map", "Look from the north"))
 			.Append(new KeyAction(Kingdom, "Map", "Map of the kingdom")).Append(new KeyAction(Grid, "Map", "Show or hide the grid"));
 
 	private static IEnumerable<KeyAction> OfBuilding() =>

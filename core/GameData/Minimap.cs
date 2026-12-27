@@ -60,6 +60,11 @@ namespace Pharaoh.Core.GameData
             return map.IsDrawn(x, y) ? DotsOf(city.Building(id).Type, terrain, map.PieceSize(x, y)) : [];
         }
 
+        /// <summary>The cell where the drawings of this one go when the view is turned: a building goes from the corner that is now at its left.</summary>
+        public static (int X, int Y) PlaceOf(SavedCity city, int x, int y, int turn) =>
+            (city.Map.TerrainAt(x, y) & (Terrain.Building | Terrain.Unmapped)) == Terrain.Building && city.BuildingAt(x, y) != 0 && city.Map.IsDrawn(x, y)
+                ? Turning.LeftOf(x, y, city.Map.PieceSize(x, y), turn) : (x, y);
+
         internal static MinimapDot[] DotsOf(int type, Terrain terrain, int size)
         {
             int color = type < Colors.Length ? Colors[type] : 0;
