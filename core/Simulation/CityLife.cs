@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in its archive.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null, (int X, int Y)? Blocks = null);
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null, (int X, int Y)? Blocks = null, int Company = 0);
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
@@ -617,7 +617,8 @@ namespace Pharaoh.Core.Simulation
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
-                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At)).Concat(OnScaffold());
+                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At,
+                Company: Army.IsSoldier(figure.Type) || figure.Type == Army.Standard ? figure.Company : 0)).Concat(OnScaffold());
 
         // The men of the farms wait for room in the granaries beside them, and with their load, also while the river covers the road.
         private bool IsOnSunkenRoad(Figure figure) => figure.Type == Carts.Man && _map.Contains(figure.At.X, figure.At.Y)
@@ -908,6 +909,17 @@ namespace Pharaoh.Core.Simulation
                 .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(figure => Navy.Has(figure.Type) && !figure.IsHidden && figure.Action != Navy.Sinking)
                 .Select(ship => new ShipOrders(_city, _navy, _army, ship)).FirstOrDefault();
         }
+
+        /// <summary>The mouse pointer over a cell while the company waits to be told where to go.</summary>
+        public OrderPointer PointerFor(CompanyOrders company, int x, int y) => OrderPointers.Of(company, HasEnemyAt(x, y));
+
+        /// <summary>The same for a ship.</summary>
+        public OrderPointer PointerFor(ShipOrders ship, int x, int y) => ship.IsWarship
+            ? OrderPointers.OfWarship(ship.Current, HasEnemyAt(x, y))
+            : OrderPointers.OfTransport(ship.Current, ship.Aboard != null, _army.CompanyAt(x, y) != null, (_map.TerrainAt(x, y) & Terrain.Water) == 0);
+
+        private bool HasEnemyAt(int x, int y) => _city.FiguresAt(x, y).Any(figure => !figure.IsHidden && figure.Action != Combat.Dying
+            && (Fighters.IsEnemy(figure.Type) || Fleets.Has(figure.Type) || Beasts.Has(figure.Type)));
 
         /// <summary>The companies of the city, for the military overseer.</summary>
         public IReadOnlyList<CompanyOrders> Companies => _city.OwnCompanies().Select(company => new CompanyOrders(_city, _army, company.Id)).ToArray();

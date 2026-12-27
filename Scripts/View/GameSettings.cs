@@ -41,6 +41,13 @@ public partial class GameSettings : Control
 		("%NoRightDrag", settings => settings.KeepsRightButton, (settings, on) => settings.KeepsRightButton = on),
 		("%Partners", settings => settings.ListsPartners, (settings, on) => settings.ListsPartners = on),
 		("%Routes", settings => settings.AnimatesRoutes, (settings, on) => settings.AnimatesRoutes = on),
+		("%SlowAttacks", settings => settings.SlowsForAttacks, (settings, on) => settings.SlowsForAttacks = on),
+		("%Company", settings => settings.LightsCompany, (settings, on) => settings.LightsCompany = on),
+		("%Products", settings => settings.ShowsProducts, (settings, on) => settings.ShowsProducts = on),
+		("%DismissWarnings", settings => settings.DismissesWarnings, (settings, on) => settings.DismissesWarnings = on),
+		("%OldMessages", settings => settings.DeletesOldMessages, (settings, on) => settings.DeletesOldMessages = on),
+		("%ShuffleMusic", settings => settings.ShufflesMusic, (settings, on) => settings.ShufflesMusic = on),
+		("%KeepYears", settings => settings.KeepsYears, (settings, on) => settings.KeepsYears = on),
 	];
 
 	public override void _Ready()

@@ -59,14 +59,15 @@ public partial class BuildMenu : VBoxContainer
 	private void Add(int name, string price, Action run) => Add($"Item{name}", (MonumentPlan.OfType(name)?.Number ?? Obelisk.OfType(name)?.Number ?? Mausoleum.OfType(name)?.Number ?? RoyalTomb.OfType(name)?.Number ?? AlexandrianMonument.OfType(name)?.Number ?? (name == SunTemple.Type ? SunTemple.Number : name == Sphinx.Type ? Sphinx.Number : name == AbuSimbel.Type ? AbuSimbel.Number : null)) is { } monument
 		? GameText.Get(MonumentNames, monument, "Monument")
 		: TempleComplex.IsUpgrade(name) ? GameText.Get(UpgradeNames, GodOfComplex * 2 + name - TempleComplex.Altar, name == TempleComplex.Altar ? "Altar" : "Oracle")
-		: GameText.Get(Names, name, $"Building {name}"), price, run);
+		: GameText.Get(Names, name, $"Building {name}"), price, SettingsManager.Instance.ShowsProducts ? BuildingCatalog.ResourceOf(name) : 0, run);
 
-	private void Add(string node, string text, string price, Action run)
+	private void Add(string node, string text, string price, int product, Action run)
 	{
 		var item = Item.Instantiate<BaseButton>();
 		item.Name = node;
 		item.GetNode<Label>("Name").Text  = text;
 		item.GetNode<Label>("Price").Text = price;
+		if (product != 0) item.GetNode<TextureRect>("Product").Texture = CommerceReport.IconOf(product);
 		item.Pressed += () =>
 		{
 			GetViewport().SetInputAsHandled(); // the item leaves the screen while still pressed, and the city would take the click

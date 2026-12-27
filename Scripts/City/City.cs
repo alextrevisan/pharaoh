@@ -250,6 +250,10 @@ public partial class City : Node2D
 		_audio.Start(_life, _terrain, _camera, new CityMusic(GameFolder.ReadText(PharaohFiles.CityMusic), Game.File.Mission), () => Game.Population);
 		_life.Struck += (disaster, type, place) => _interface.Tell(disaster, type, place, Game);
 		_life.Told   += _interface.Tell;
+		_life.Told   += news =>
+		{
+			if (news.TellsAttack && SettingsManager.Instance.SlowsForAttacks) _interface.SlowForAttack();
+		};
 		_life.Announced += _interface.Announce;
 		_life.AnnouncedAt += (message, place) => _interface.Announce(message, place);
 		_life.Struck += (_, _, _) => _audio.Play(CitySounds.News);
@@ -372,6 +376,7 @@ public partial class City : Node2D
 			_selected.Show(_terrain, []);
 		}
 		_grid.Refresh(_builder.Target, delta);
+		ShowOrders();
 		if (_interface.HasDialog || _interface.Paused || _isStill) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
@@ -386,6 +391,11 @@ public partial class City : Node2D
 			{
 				ShowStatus();
 				if (Game.CurrentMonth % MonthsBetweenSaves == 0) CitySaves.Autosave(Game);
+				if (passed == TimePassed.Year)
+				{
+					CitySaves.SaveYear(Game);
+					if (SettingsManager.Instance.DeletesOldMessages) _interface.DeleteOldMessages();
+				}
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
@@ -439,6 +449,20 @@ public partial class City : Node2D
 		if (_life.CompanyAt(cell.X, cell.Y) is not { Count: > 0 } company) return false;
 		Choose(company);
 		return true;
+	}
+
+	/// <summary>The mouse pointer tells what whoever waits for orders would do in the cell under it, and its company stands out.</summary>
+	private void ShowOrders()
+	{
+		var cell = _interface.HasDialog || _interface.Category >= 0 ? null : CellUnderMouse();
+		int pointer = _builder.Pointer;
+		if (cell is { } at)
+		{
+			if (_company is { Exists: true } company) pointer = (int)_life.PointerFor(company, at.X, at.Y);
+			else if (_ship is { Exists: true } ship) pointer = (int)_life.PointerFor(ship, at.X, at.Y);
+		}
+		GameCursor.Instance.Use(pointer);
+		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : _company?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
 	}
 
 	private void Choose(CompanyOrders company)
@@ -587,6 +611,7 @@ public partial class City : Node2D
 		}
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
+			if (SettingsManager.Instance.DismissesWarnings) _interface.DismissWarnings();
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
 			else if (_interface.CloseMenu()) return;
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))

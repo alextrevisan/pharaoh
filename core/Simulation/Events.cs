@@ -17,7 +17,11 @@ namespace Pharaoh.Core.Simulation
     /// gifts also have what may be answered.
     /// </summary>
     public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers,
-        int Invasion = 0, (int X, int Y)? Place = null);
+        int Invasion = 0, (int X, int Y)? Place = null)
+    {
+        /// <summary>An army is here, and not only on its way.</summary>
+        public bool TellsAttack => Title.Contains("_attacks_you", StringComparison.Ordinal) && Text.EndsWith("_alert", StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of

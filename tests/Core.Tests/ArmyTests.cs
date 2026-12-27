@@ -151,6 +151,25 @@ public class ArmyTests
         Assert.Empty(city.Figures().Where(f => f.Type == Army.Archer));
     }
 
+    [Theory]
+    [InlineData(Forts.Infantry, Formation.Column, OrderPointer.Column, OrderPointer.Sword)]
+    [InlineData(Forts.Archers, Formation.MopUp, OrderPointer.MopUp, OrderPointer.Bow)]
+    [InlineData(Forts.Archers, Formation.Nearby, OrderPointer.March, OrderPointer.Bow)]
+    [InlineData(Forts.Charioteers, Formation.LooseRow, OrderPointer.LooseRow, OrderPointer.Bow)]
+    [InlineData(Forts.Charioteers, Formation.Nearby, OrderPointer.Chariot, OrderPointer.Chariot)]
+    public void ThePointerShowsHowTheCompanyWillStandOrItsWeapon(int fort, Formation formation, OrderPointer overGround, OrderPointer overEnemy)
+    {
+        Build(fort, 5, 20);
+        var record = _city.OwnCompanies().Single();
+        record.Formation = formation;
+        var company = _life.Companies.Single();
+        Assert.Equal(overGround, _life.PointerFor(company, 30, 30));
+        var enemy = _city.NewFigure()!.Value;
+        enemy.Type = Fighters.Bedouin;
+        _city.MoveFigure(enemy, (30, 30));
+        Assert.Equal(overEnemy, _life.PointerFor(company, 30, 30));
+    }
+
     [Fact]
     public void TheMostExperiencedCompanyOfEachKindGoesOn()
     {

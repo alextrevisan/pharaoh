@@ -169,6 +169,24 @@ func run() -> void:
 	check("and opens with a click", ui.HasDialog and warnings.get_child_count() == 0)
 	await close_windows()
 
+	settings.AlertsOnly = false
+	ui.Warn("One")
+	ui.Warn("Two")
+	click(free, MOUSE_BUTTON_RIGHT)
+	await close_windows()
+	check("warnings stay for a while", warnings.get_child_count() == 2)
+	settings.DismissesWarnings = true
+	click(free, MOUSE_BUTTON_RIGHT)
+	await close_windows()
+	check("or until the right button", warnings.get_child_count() == 0)
+
+	settings.GameSpeed = 70
+	ui.SlowForAttack()
+	check("time slows down for an attack", settings.GameSpeed == 30)
+	settings.GameSpeed = 10
+	ui.SlowForAttack()
+	check("and never gets faster", settings.GameSpeed == 10)
+
 	ui.ShowFunds(31665)
 	check("numbers are usually whole", ui.get_node("%Funds").text.ends_with("31665"))
 	settings.SeparatesThousands = true

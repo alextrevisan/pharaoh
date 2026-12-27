@@ -155,6 +155,12 @@ namespace Pharaoh.Core.Simulation
             foreach (var message in All.Where(each => each.IsRead && !isKept(each)).ToArray()) Delete(message);
         }
 
+        /// <summary>Deletes those that came this many years ago or more, read or not, except the ones to keep.</summary>
+        public void DeleteOld(int years, Func<StoredMessage, bool> isKept)
+        {
+            foreach (var message in All.Where(each => city.CurrentYear - each.Year >= years && !isKept(each)).ToArray()) Delete(message);
+        }
+
         private void Count() => BitConverter.TryWriteBytes(city.File[CountChunk], Slots.Count(each => each.Number != 0));
     }
 }

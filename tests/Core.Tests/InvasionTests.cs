@@ -134,6 +134,7 @@ public class InvasionTests
 
         Pass(StepsPerMonth);
         Assert.Equal("bedouin_attacks_you_city_attacked_alert", _news[^1].Text);
+        Assert.Equal([false, false, false, true], _news.Select(news => news.TellsAttack));
         Assert.Equal(16, Enemies().Length); // 80% on the normal level
         Assert.True(_life.IsUnderAttack);
         Assert.All(_city.AllCompanies(), company => Assert.False(company.IsOurs));

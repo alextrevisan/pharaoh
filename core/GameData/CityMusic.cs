@@ -24,9 +24,13 @@ namespace Pharaoh.Core.GameData
         private readonly List<string> _quiet = [];
         private readonly Func<int, int> _pick;
         private int _next, _delay;
+        private string? _last;
         private double _since;
         private Turn _turn;
         private bool _hadBattle;
+
+        /// <summary>The tunes that suit the city come in any order, instead of taking turns.</summary>
+        public bool IsShuffled { get; set; }
 
         /// <summary>The missions without tunes of their own, and the maps out of the campaign, have those of the first one.</summary>
         public CityMusic(string text, int mission, Func<int, int>? pick = null)
@@ -70,9 +74,18 @@ namespace Pharaoh.Core.GameData
         /// <summary>The tunes for a population are together in the file, and take turns.</summary>
         private Tune Choose(int population)
         {
+            if (IsShuffled && _tunes.Where(each => each.Suits(population)).ToArray() is { Length: > 1 } suited)
+            {
+                var others = suited.Where(each => each.File != _last).ToArray(); // the same one does not come twice in a row
+                var picked = others.Length > 0 ? others[_pick(others.Length)] : suited[0];
+                _last = picked.File;
+                _next = _tunes.IndexOf(picked) + 1;
+                return picked;
+            }
             if (_next >= _tunes.Count || !_tunes[_next].Suits(population)) _next = Math.Max(0, _tunes.FindIndex(each => each.Suits(population)));
             var tune = _tunes[_next];
             _next++;
+            _last = tune.File;
             return tune;
         }
 

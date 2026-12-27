@@ -15,10 +15,28 @@ public partial class CityFigures : Node2D
 	// Measured in the original: the foot is slightly below the middle of the cell.
 	private static readonly Vector2 Foot = new(1, 10);
 
+	/// <summary>Of the soldiers of the company that stands out.</summary>
+	[Export] public Color Lit { get; set; } = new(1.6f, 1.6f, 1.6f);
+
 	private const int LayerHeight = 15; // bricks of a monument
 
 	private readonly Dictionary<int, Sprite2D> _sprites = new();
+	private readonly Dictionary<int, int> _companies = new(); // of the figures that have one
+	private int _lit;
 	private readonly Dictionary<(string Archive, int Index), (ImageTexture Texture, Vector2I Foot)?> _images = new();
+
+	/// <summary>How many figures stand out now.</summary>
+	public int LitCount => _lit == 0 ? 0 : _companies.Values.Count(company => company == _lit);
+
+	/// <summary>The soldiers of this company stand out, or nobody if it is zero.</summary>
+	public void Light(int company)
+	{
+		if (company == _lit) return;
+		_lit = company;
+		foreach (var (id, each) in _companies) _sprites[id].Modulate = ColorOf(each);
+	}
+
+	private Color ColorOf(int company) => company == _lit && company != 0 ? Lit : Colors.White;
 
 	/// <summary>Shows these figures and hides the others.</summary>
 	public void Show(CityTerrain terrain, IEnumerable<VisibleFigure> figures)
@@ -53,11 +71,15 @@ public partial class CityFigures : Node2D
 			if (figure.Standard is { Flag: 0 }) sprite.Offset = new Vector2(-image.Texture.GetWidth() / 2, sprite.Offset.Y); // only an emblem, over a ship
 			if (figure.Standard is { } standard) ShowStandard(sprite, standard);
 			else ShowCart(sprite, figure.Cart);
+			sprite.Modulate = ColorOf(figure.Company);
+			if (figure.Company != 0) _companies[figure.Id] = figure.Company;
+			else _companies.Remove(figure.Id);
 		}
 		foreach (int id in gone)
 		{
 			_sprites[id].QueueFree();
 			_sprites.Remove(id);
+			_companies.Remove(id);
 		}
 	}
 

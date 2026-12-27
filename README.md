@@ -60,6 +60,12 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **List of cities beside the map of the kingdom**: what they trade, how much of it was traded, profit, funds and prices. It can be sorted and filtered, and opens routes
 - **Animated trade routes**
 - **Separators** in large numbers
+- **Slow down when an army arrives**
+- **The whole company highlighted** under the mouse
+- **What each building makes**, in the menu of buildings
+- **Right button dismisses warnings**, and **messages deleted** after 5 years
+- **A saved game for each year**, apart from the autosaves
+- **City music in random order**
 - **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 
 And in the display options, smoother gradients and the look of an old CRT monitor.

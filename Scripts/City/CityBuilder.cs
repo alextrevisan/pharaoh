@@ -93,10 +93,13 @@ public partial class CityBuilder : Node2D
 			Cancel();
 			_construction?.Abandon();
 			_tool = value;
-			GameCursor.Instance.Use(value == BuildTool.Clear ? GameCursor.Hoe : GameCursor.Pointer);
+			GameCursor.Instance.Use(Pointer);
 			Refresh();
 		}
 	}
+
+	/// <summary>Number of the mouse pointer of the tool.</summary>
+	public int Pointer => _tool == BuildTool.Clear ? GameCursor.Hoe : GameCursor.Pointer;
 
 	public bool IsDragging => _from != null;
 

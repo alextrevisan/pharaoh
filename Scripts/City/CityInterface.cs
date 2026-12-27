@@ -21,6 +21,7 @@ public partial class CityInterface : Control
 
 	private const float WarningSeconds = 8, AlertSeconds = 20;
 	private const int MostAlerts = 5;
+	private const int YearsOfMessages = 5;
 	private const float MenuGap = 3;
 	private const float PausedHeight = 70;
 
@@ -212,6 +213,20 @@ public partial class CityInterface : Control
 
 	private readonly List<Plaque> _alerts = [];
 
+	/// <summary>Sends away the banners that only say something, and not the messages that wait for a click or who waits for orders.</summary>
+	public void DismissWarnings()
+	{
+		foreach (var plaque in GetNode("%Warnings").GetChildren().OfType<Plaque>())
+			if (plaque != _plaque && !_alerts.Contains(plaque)) plaque.QueueFree();
+	}
+
+	/// <summary>The lessons stay, to be read again.</summary>
+	public void DeleteOldMessages()
+	{
+		_city.Messages.DeleteOld(YearsOfMessages, message => MessageWindow.KindOf(message.Number) == TextKind.Lesson);
+		ShowUnread();
+	}
+
 	/// <summary>Opens a message when nothing else is open or, if the player prefers, only says its title until they click on it.</summary>
 	private void Offer(StoredMessage? message, Action open)
 	{
@@ -244,7 +259,19 @@ public partial class CityInterface : Control
 	public void ChangeSpeed(int steps)
 	{
 		var settings = SettingsManager.Instance;
-		settings.GameSpeed += steps * GameSpeed.Interval;
+		SetSpeed(settings.GameSpeed + steps * GameSpeed.Interval);
+	}
+
+	/// <summary>Time slows down for the player to see an attack. It never gets faster.</summary>
+	public void SlowForAttack()
+	{
+		if (SettingsManager.Instance.GameSpeed > GameSpeed.UnderAttack) SetSpeed(GameSpeed.UnderAttack);
+	}
+
+	private void SetSpeed(int speed)
+	{
+		var settings = SettingsManager.Instance;
+		settings.GameSpeed = speed;
 		settings.SaveSettings();
 		_summary.Refresh();
 		if (_summary.IsVisibleInTree()) return;

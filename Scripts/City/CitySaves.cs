@@ -23,6 +23,12 @@ public static class CitySaves
 		if (settings.Autosaves) Write(city, SaveManager.SavePath(FamilyHome.FamilyName, city.File.Mission >= 0 ? "autosave_history" : "autosave"), settings.KeepsAutosaves ? Kept : 1);
 	}
 
+	/// <summary>When a year starts, apart from the others, so that there is always one from long ago.</summary>
+	public static void SaveYear(SavedCity city)
+	{
+		if (SettingsManager.Instance.KeepsYears) Write(city, SaveManager.SavePath(FamilyHome.FamilyName, city.File.Mission >= 0 ? "yearly_history" : "yearly"), Kept);
+	}
+
 	/// <summary>False if it could not be written.</summary>
 	public static Task<bool> QuickSave(SavedCity city) => Write(city, QuickPath, 1);
 

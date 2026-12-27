@@ -46,9 +46,8 @@ public partial class GameCursor : Node
 		if (GameFolder.Resolve(PharaohFiles.Program) is not { } program) return null;
 		var cursors = ExeCursors.Read(File.ReadAllBytes(program));
 		var shapes  = new Dictionary<int, Shape>();
-		foreach (int number in new[] { Pointer, Hoe })
+		foreach (var (number, cursor) in cursors)
 		{
-			if (!cursors.TryGetValue(number, out var cursor)) continue;
 			using var image = Image.CreateFromData(cursor.Width, cursor.Height, false, Image.Format.Rgba8, cursor.Pixels);
 			shapes[number] = new Shape(ImageTexture.CreateFromImage(image), new Vector2(cursor.HotX, cursor.HotY));
 		}

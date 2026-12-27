@@ -106,6 +106,27 @@ public partial class SettingsManager : Node
     /// <summary>Something goes along the open routes of the map of the kingdom.</summary>
     public bool AnimatesRoutes { get; set; }
 
+    /// <summary>Time slows down when an army arrives. See <see cref="Core.GameSpeed.UnderAttack"/>.</summary>
+    public bool SlowsForAttacks { get; set; }
+
+    /// <summary>The soldiers of the company under the mouse, or of the one that waits for orders, are brighter.</summary>
+    public bool LightsCompany { get; set; }
+
+    /// <summary>The menu of buildings has the icon of what each one makes.</summary>
+    public bool ShowsProducts { get; set; }
+
+    /// <summary>The right button over the city sends away the short banners at its top.</summary>
+    public bool DismissesWarnings { get; set; }
+
+    /// <summary>Messages go away after some years, except the lessons.</summary>
+    public bool DeletesOldMessages { get; set; }
+
+    /// <summary>The tunes of the city come in any order.</summary>
+    public bool ShufflesMusic { get; set; }
+
+    /// <summary>The city is also saved when each year starts, in files of its own.</summary>
+    public bool KeepsYears { get; set; }
+
     /// <summary>Only the middle button drags the map.</summary>
     public bool KeepsRightButton { get; set; }
 
@@ -190,6 +211,7 @@ public partial class SettingsManager : Node
             CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
             AlertsOnly = AlertsOnly, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
             ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
+            SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
             Window = Window, Keys = new Dictionary<string, string>(Keys),
         };
         string json = JsonSerializer.Serialize(data);
@@ -246,6 +268,13 @@ public partial class SettingsManager : Node
                 KeepsRightButton = data.KeepsRightButton;
                 ListsPartners = data.ListsPartners;
                 AnimatesRoutes = data.AnimatesRoutes;
+                SlowsForAttacks = data.SlowsForAttacks;
+                LightsCompany = data.LightsCompany;
+                ShowsProducts = data.ShowsProducts;
+                DismissesWarnings = data.DismissesWarnings;
+                DeletesOldMessages = data.DeletesOldMessages;
+                ShufflesMusic = data.ShufflesMusic;
+                KeepsYears = data.KeepsYears;
                 Window = data.Window ?? new WindowState();
                 Keys = data.Keys ?? [];
             }
@@ -297,6 +326,13 @@ public partial class SettingsManager : Node
         public bool KeepsRightButton { get; set; }
         public bool ListsPartners { get; set; }
         public bool AnimatesRoutes { get; set; }
+        public bool SlowsForAttacks { get; set; }
+        public bool LightsCompany { get; set; }
+        public bool ShowsProducts { get; set; }
+        public bool DismissesWarnings { get; set; }
+        public bool DeletesOldMessages { get; set; }
+        public bool ShufflesMusic { get; set; }
+        public bool KeepsYears { get; set; }
         public WindowState Window { get; set; } = new();
         public Dictionary<string, string> Keys { get; set; } = [];
     }
