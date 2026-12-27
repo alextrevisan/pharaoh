@@ -134,6 +134,7 @@ public class InvasionTests
 
         Pass(StepsPerMonth);
         Assert.Equal("bedouin_attacks_you_city_attacked_alert", _news[^1].Text);
+        Assert.Equal([false, false, false, true], _news.Select(news => news.TellsAttack));
         Assert.Equal(16, Enemies().Length); // 80% on the normal level
         Assert.True(_life.IsUnderAttack);
         Assert.All(_city.AllCompanies(), company => Assert.False(company.IsOurs));
@@ -151,6 +152,59 @@ public class InvasionTests
         Assert.False(_city.Buildings().Any(b => b.Id == best.Id && b.Type == 29));
         Assert.Contains(Enumerable.Range(8, 2), x => (_city.Map.TerrainAt(x, 11) & Terrain.Rubble) != 0);
         _ = other;
+    }
+
+    private void PassUntilTheyCome()
+    {
+        for (int day = 0; day < 3 * SavedCity.DaysPerMonth && Enemies().Length == 0; day++) Pass(SavedCity.StepsPerDay);
+        Assert.NotEmpty(Enemies());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the time that is left is kept with the game
+    public void AnArmyWaitsWhereItCameInBeforeItAttacks(bool isLoaded)
+    {
+        Add(29, 8, 11, 2);
+        Plan(ArmyKind.Bedouin, 10, 0);
+        PassUntilTheyCome();
+
+        const int near = 12;
+        for (int day = 0; day < SavedCity.DaysPerMonth - 2; day++)
+        {
+            Pass(SavedCity.StepsPerDay);
+            Assert.All(Enemies(), enemy => Assert.True(Combat.Distance(enemy.At, (38, 10)) <= near, $"day {day}: {enemy.At}"));
+        }
+
+        if (isLoaded)
+        {
+            using var saved = new MemoryStream();
+            _city.File.Write(saved);
+            saved.Position = 0;
+            var city = SavedCity.From(SaveFile.Read(saved)!)!;
+            Assert.NotEmpty(city.AllCompanies());
+            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, SavedCity.DaysPerMonth, 32));
+            return;
+        }
+        Pass(SavedCity.DaysPerMonth * SavedCity.StepsPerDay);
+        Assert.Contains(Enemies(), enemy => Combat.Distance(enemy.At, (38, 10)) > near);
+    }
+
+    [Fact]
+    public void AnArmyThatWaitsGoesAfterThoseWhoShootAtIt()
+    {
+        Garrison(Forts.Infantry, Army.Infantryman);
+        Plan(ArmyKind.Bedouin, 10, 0);
+        PassUntilTheyCome();
+        Pass(2 * SavedCity.StepsPerDay);
+        var own   = _city.OwnCompanies().Single();
+        var enemy = _city.AllCompanies().First(company => !company.IsOurs);
+        Assert.NotEqual(own.Post, enemy.Goal);
+
+        (enemy.MissileAlert, enemy.ShotBy) = (6, own.Id);
+        Pass(SavedCity.StepsPerDay);
+
+        Assert.Equal(own.Post, enemy.Goal);
     }
 
     [Fact]
@@ -186,6 +240,149 @@ public class InvasionTests
         Assert.True(company.Exists);
         Assert.True(company.Experience > 0);
         Assert.True(company.Count > 0);
+    }
+
+    [Theory]
+    [InlineData(Forts.Infantry, Army.Infantryman, Formation.Nearby)]
+    [InlineData(Forts.Infantry, Army.Infantryman, Formation.MopUp)]
+    [InlineData(Forts.Charioteers, Army.Charioteer, Formation.MopUp)]
+    public void ThoseWhoFightSpreadOverTheirEnemies(int fort, int soldier, Formation order)
+    {
+        Add(29, 8, 11, 2);
+        var company = Garrison(fort, soldier);
+        Plan(ArmyKind.Bedouin, 50, 0);
+        company.Form(order);
+        Assert.True(company.Send(18, 14));
+
+        var (spread, fights) = (0.0, 0);
+        for (int i = 0; i < 3 * StepsPerMonth; i++)
+        {
+            Pass(1);
+            var people = _city.Figures().Where(f => !f.IsHidden && f.Action != Combat.Dying && (Army.IsSoldier(f.Type) || Fighters.IsEnemy(f.Type))).ToArray();
+            foreach (var chasers in people.Where(f => f.Quarry != 0 && f.Type != Army.Charioteer).GroupBy(f => f.Quarry)) Assert.InRange(chasers.Count(), 1, 2);
+            var ours = people.Where(f => Army.IsSoldier(f.Type)).ToArray();
+            if (ours.Length < 4 || !ours.Any(f => f.Action == Combat.Fighting)) continue;
+            spread += (double)ours.Select(f => f.At).Distinct().Count() / ours.Length;
+            fights++;
+        }
+
+        Assert.True(fights > 0);
+        Assert.InRange(spread / fights, 0.5, 1); // it was 0.29 when all of them went after the same one
+    }
+
+    [Theory]
+    [InlineData(4, 9)]  // around it
+    [InlineData(14, 5)] // through it
+    public void AnArmyGoesThroughABuildingOnlyIfTheWayAroundIsLong(int length, int steps)
+    {
+        // A wall of buildings along column 20, from row 20 on each side.
+        bool IsBuilding(int x, int y) => x == 20 && Math.Abs(y - 20) <= length;
+        var way = Paths.FindCheapest(_city.Map, (18, 20), (23, 20), (x, y) => IsBuilding(x, y) ? 11 : 1);
+        Assert.NotNull(way);
+        var at     = (X: 18, Y: 20);
+        bool isThrough = false;
+        foreach (byte side in way)
+        {
+            at = (at.X + Paths.Directions[side].X, at.Y + Paths.Directions[side].Y);
+            isThrough |= IsBuilding(at.X, at.Y);
+        }
+        Assert.Equal((23, 20), at);
+        Assert.Equal(length > 10, isThrough);
+        Assert.InRange(way.Length, 5, steps + 5);
+    }
+
+    [Fact]
+    public void OnlyChariotsChargeAndThenTheyRest()
+    {
+        var archers = Garrison(Forts.Archers, Army.Archer);
+        archers.Form(Formation.LooseRow);
+        archers.Form(Formation.Charge);
+        Assert.Equal(Formation.LooseRow, archers.Order);
+        Assert.DoesNotContain(Formation.Charge, archers.Orders);
+    }
+
+    [Fact]
+    public void ChariotsThatChargeArriveBeforeAndGoOnAgainstWhoIsNear()
+    {
+        var company = Garrison(Forts.Charioteers, Army.Charioteer);
+        company.Form(Formation.Column);
+        int usual = StepsTo(29, 21);
+        Assert.True(company.Recall());
+        Pass(3 * StepsPerMonth);
+
+        company.Form(Formation.Charge);
+        Assert.Equal(Formation.Charge, company.Order);
+        Assert.InRange(StepsTo(29, 21), 1, usual - 1);
+        Assert.Equal(Formation.Nearby, company.Order);
+
+        company.Form(Formation.Charge);
+        Assert.Equal(Formation.Nearby, company.Order); // the horses rest
+        Pass(200);
+        Assert.True(company.CanTake(Formation.Charge));
+
+        // Until the first one gets there.
+        int StepsTo(int x, int y)
+        {
+            Assert.True(company.Send(x, y));
+            for (int steps = 1; steps < 2000; steps++)
+            {
+                Pass(1);
+                if (_city.Figures().Any(figure => figure.Type == Army.Charioteer && figure.Action == (FigureAction)12)) return steps;
+            }
+            return 2000;
+        }
+    }
+
+    [Fact]
+    public void ALineOfInfantryIsStrongAgainstWhoComesFromItsFront()
+    {
+        var company = Garrison(Forts.Infantry, Army.Infantryman);
+        company.Form(Formation.Row);
+        Assert.True(company.Send(22, 12));
+        Pass(StepsPerMonth / 2);
+        var record = _city.OwnCompanies().Single();
+        Assert.True(record.IsStill);
+        Assert.Equal(2, record.Front); // it went east
+        record.Experience = 100; // it does not help against blows
+
+        Plan(ArmyKind.Bedouin, 2, 0);
+        Pass(3 * StepsPerMonth);
+
+        Assert.Empty(Enemies());
+        var hurt = _city.Figures().Where(f => f.Type == Army.Infantryman && f.Damage > 0).ToArray();
+        Assert.NotEmpty(hurt);
+        Assert.All(hurt, f => Assert.Equal(0, f.Damage % 8)); // 12 against an armor of 2, and 4 more in line
+    }
+
+    [Fact]
+    public void ACompanyThatLosesHeartRunsBackToItsFort()
+    {
+        var company = Garrison(Forts.Archers, Army.Archer);
+        Assert.True(company.Send(14, 14));
+        Pass(SavedCity.StepsPerDay);
+        var record = _city.OwnCompanies().Single();
+        record.Morale = 20;
+        Pass(4 * SavedCity.StepsPerDay);
+
+        Assert.True(record.IsFleeing);
+        Assert.True(company.IsHome);
+        Assert.False(company.Send(14, 14));
+        Pass(5 * StepsPerMonth);
+        Assert.False(record.IsFleeing);
+        Assert.True(company.Send(14, 14));
+    }
+
+    [Theory]
+    [InlineData(Fighters.Bedouin, 80)]
+    [InlineData(Fighters.ForeignInfantryman, 70)]
+    [InlineData(Fighters.EgyptianArcher, 70)]
+    public void EachArmyHasItsHighestMorale(int type, int most)
+    {
+        var company = _city.NewCompany(Company.FirstEnemy)!.Value;
+        company.Attack(type, (38, 10), 6, 0, 0, 1, 0);
+        Assert.Equal(100, company.Morale);
+        company.Morale -= 5;
+        Assert.Equal(most, company.Morale);
     }
 
     [Fact]

@@ -32,6 +32,7 @@ Always there:
 - The city of a mission loads while you read its briefing
 - The game asks before replacing a saved game
 - Zoom with the mouse wheel or the `+` and `-` keys, only on the map
+- The pyramid beside the date turns the view to the four sides, as in the original, and so do `Home` and `End`
 - `R` rotates what can be rotated before it is built, and `Q` builds another of what is under the mouse
 - Every key can be changed in *Hotkeys*, also for buildings and overseers that have none
 - Quick save (`F5`) and quick load (`F9`)
@@ -42,7 +43,7 @@ Always there:
 Each of these can be turned on in *Game settings*. With none of them, the game is meant to play like the original:
 
 - **Global labor pool**: buildings get workers without houses nearby
-- **Forced walkers**: whoever serves the streets goes around the block instead of wandering, also through roadblocks
+- **Forced walkers**: whoever serves the streets goes around the block instead of wandering. A roadblock on the way around does not stop them, but one that closes a street does
 - **Reach of a building**: where it is pleasant or not, and where water gets, while you choose its place
 - **Paths of walkers**: the roads that they serve, darker where they pass more often
 - **Clear trees when building**
@@ -56,10 +57,19 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **The last 5 autosaves** instead of one
 - **What you clear in red**, and the building that you look at highlighted
 - **Messages as alerts** that open with a click, instead of stopping the game
+- **Send what is asked for from its message**, which comes on the day that there is enough of it
 - **How the map moves**: with or without the edge of the window and the right button, and dragging either way
 - **List of cities beside the map of the kingdom**: what they trade, how much of it was traded, profit, funds and prices. It can be sorted and filtered, and opens routes
 - **Animated trade routes**
 - **Separators** in large numbers
+- **Companies in the control panel**, to command them without a window over the city
+- **Slow down when an army arrives**
+- **The whole company highlighted** under the mouse
+- **Harmless animals make room** for what you build
+- **What each building makes**, in the menu of buildings
+- **Right button dismisses warnings**, and **messages deleted** after 5 years
+- **A saved game for each year**, apart from the autosaves
+- **City music in random order**
 - **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 
 And in the display options, smoother gradients and the look of an old CRT monitor.

@@ -50,6 +50,7 @@ public partial class InfoPanel : Control
 		GetNode<Control>("%Vault").Visible = GetNode<Control>("%VaultSpace").Visible = hasVault;
 		if (hasVault) GetNode<Label>("%Money").Text = Words(report.Vault);
 		Fill("%Text", report.Text);
+		if (report.Rows.Count > 0) Place(report.Rows);
 		Fill("%Progress", report.Progress);
 		Fill("%Below", report.Below);
 		ShowStocks(report);
@@ -63,6 +64,30 @@ public partial class InfoPanel : Control
 		Arrange(report);
 		if (!report.IsLand) return;
 		foreach (var label in GetNode("%Lines").FindChildren("Words", "", true, false).Cast<Label>()) label.HorizontalAlignment = HorizontalAlignment.Center;
+	}
+
+	private const int TextLeft = 32, SecondLeft = 230, IconWidth = 28, FromRow = -3; // of the texts that have their own place
+
+	/// <summary>Puts each of the texts in its own row, those of the same row side by side.</summary>
+	private void Place(IReadOnlyList<int> rows)
+	{
+		var panel  = GetNode<PanelContainer>("%Panel").GetThemeStylebox("panel");
+		var placed = GetNode<Control>("%Placed");
+		var lines  = GetNode("%Text").GetChildren().Cast<HBoxContainer>().ToArray();
+		for (int i = 0; i < lines.Length; i++)
+		{
+			lines[i].Reparent(placed);
+			bool isSecond = i > 0 && rows[i] == rows[i - 1];
+			lines[i].AddThemeConstantOverride("separation", 0);
+			lines[i].Position = new Vector2(isSecond ? SecondLeft : TextLeft, rows[i] + FromRow) - panel.GetOffset();
+			lines[i].Size     = new Vector2(GetNode<Control>("%Text").CustomMinimumSize.X, 0);
+			var icon = lines[i].GetNode<TextureRect>("Icon");
+			(icon.CustomMinimumSize, icon.SizeFlagsVertical, icon.StretchMode) = (new Vector2(IconWidth, 0), SizeFlags.ShrinkBegin, TextureRect.StretchModeEnum.Keep);
+			var words = lines[i].GetNode<Label>("Words");
+			words.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+			words.CustomMinimumSize = new Vector2(GetNode<Control>("%Text").CustomMinimumSize.X - (icon.Visible ? IconWidth : 0), 0); // or it breaks into many lines first
+		}
+		GetNode<Control>("%Text").Visible = false;
 	}
 
 	private const int LandInset = 190, HouseInset = 160, WorkInset = 64, SupplyInset = 96, SupplyWidth = 224;
@@ -99,11 +124,20 @@ public partial class InfoPanel : Control
 			GetNode<Control>("%Above").AddThemeConstantOverride("separation", 0);
 			GetNode<Control>("%Lines").AddThemeConstantOverride("separation", 0);
 			GetNode<BoxContainer>("%Lines").Alignment = BoxContainer.AlignmentMode.Begin;
+			PutInsetBack();
 			(GetNode<Control>("%Worker").Visible, GetNode<Control>("%Occupant").Visible) = (false, true);
 		}
+		if (report.IsLand) PutInsetBack();
 		var panel = GetNode<Control>("%Panel");
 		panel.CustomMinimumSize = new Vector2(panel.CustomMinimumSize.X, report.Height);
 		(panel.OffsetTop, panel.OffsetBottom) = (-report.Height / 2f, report.Height / 2f);
+	}
+
+	/// <summary>Only who works there stands apart from the side of the inset.</summary>
+	private void PutInsetBack()
+	{
+		foreach (string side in new[] { "margin_left", "margin_right" }) GetNode<Control>("%Workers").AddThemeConstantOverride(side, 0);
+		GetNode<Control>("%Workers/Columns").AddThemeConstantOverride("separation", 4);
 	}
 
 	/// <summary>Four columns, those of the foods over those of the goods, which are always right above the inset.</summary>
@@ -160,6 +194,15 @@ public partial class InfoPanel : Control
 		}
 
 		void ShowRate() => GetNode<Label>("%Rate").Text = $"{GameText.Get(60, 1, "Tax rate of")}  {accounts.TaxRate}%";
+	}
+
+	/// <summary>The festival square tells about the festivals, and the player may hold one there.</summary>
+	public void OfferFestival(SavedCity city, CityLife life, Action onPaid)
+	{
+		var festival = GetNode<FestivalBox>("%Festival");
+		festival.Visible = true;
+		festival.Paid   += onPaid;
+		festival.Open(city, life, GetNode<Control>("%Windows"), isOverCity: true);
 	}
 
 	/// <summary>Offers the special orders of the building. This panel waits while the player gives them.</summary>

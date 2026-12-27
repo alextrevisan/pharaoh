@@ -32,7 +32,7 @@ namespace Pharaoh.Core.GameData
     /// <summary>What the player is asked about before clearing it.</summary>
     public enum Doubt { None, Monument, TempleComplex, Fort, Bridge }
 
-    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, NoPalace, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
 
     /// <summary>Where the money comes from.</summary>
     public interface ITreasury
@@ -370,7 +370,9 @@ namespace Pharaoh.Core.GameData
             : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
             : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
             : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
-            : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy || BuildingCatalog.IsMansion(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+            : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy or BuildingCatalog.Recruiter or Sphinx.Type || BuildingCatalog.IsMansion(kind.Type)
+                || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
+            : kind.Type == BuildingCatalog.TaxCollector && HasBuilding?.Invoke(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
             : null;
 
         // The cells come part by part.

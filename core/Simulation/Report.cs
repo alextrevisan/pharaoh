@@ -37,6 +37,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<IReadOnlyList<(int Resource, int Amount)>> Stocks { get; init; } = [];
         /// <summary>The stocks are those of a bazaar, in columns right above the inset.</summary>
         public bool IsBazaar { get; init; }
+        /// <summary>It tells about the festivals, and one may be held from there.</summary>
+        public bool IsFestivalSquare { get; init; }
         /// <summary>The stocks come with the name of each resource.</summary>
         public bool NamesStocks { get; init; }
         /// <summary>What the building has, side by side over the texts.</summary>
@@ -46,6 +48,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How far the works are, one line under the other.</summary>
         public IReadOnlyList<ReportLine> Progress { get; init; } = [];
         public IReadOnlyList<ReportLine> Below { get; init; } = [];
+        /// <summary>Where each of the texts goes, in pixels from the top of the panel. Two in the same row are side by side. Empty if they just follow each other.</summary>
+        public IReadOnlyList<int> Rows { get; init; } = [];
         /// <summary>Of the panel, in pixels, and of the texts below, from its bottom.</summary>
         public int Height { get; init; } = PanelSizes.Usual;
         /// <summary>The first line below is apart from the others, as a name.</summary>
@@ -161,7 +165,7 @@ namespace Pharaoh.Core.Simulation
                 ? new Report(title, section > 0 ? [Line(section, 1)] : [], [])
                 : new Report(title, [], [Staff(building, needed)]);
             if (building.Type == BuildingCatalog.FestivalSquare)
-                return report with { Text = [Line(section, 1), Line(section, scene.City.FestivalOf(FestivalFact.Size) > 0 ? 3 : 2)] };
+                return report with { Text = [Line(section, 1)], IsFestivalSquare = true };
             if (BuildingCatalog.IsMansion(building.Type)) return AboutMansion(scene.City.Family, report);
             if (building.Type is >= BuildingCatalog.FirstTemple and < BuildingCatalog.FirstComplex + BuildingCatalog.Gods or >= BuildingCatalog.FirstShrine and < BuildingCatalog.FirstShrine + BuildingCatalog.Gods)
                 return AboutTemple(scene.Map, building, report);
@@ -390,7 +394,8 @@ namespace Pharaoh.Core.Simulation
             if (Rounds.Contains(type))
             {
                 report = report with { Text = [.. staff == 0 ? [] : new[] { Line(section, building.Walker != 0 ? 2 : 3) }, Line(section, RoundsLine(staff))] };
-                if (type == BuildingCatalog.Police) return report with { Text = [.. report.Text, .. Thefts(scene.City, section)] };
+                report = report with { Rows = staff == 0 ? [ServiceRow] : [ServiceRow, ServiceRow + TextHeight] };
+                if (type == BuildingCatalog.Police) return report with { Text = [.. report.Text, .. Thefts(scene.City, section)], Rows = [.. report.Rows, TheftsRow, TheftsRow + 15] };
                 return type == BuildingCatalog.Firehouse ? report with { Below = [Line(section, 1)], BelowFrom = 113 } : report;
             }
             if (type == BuildingCatalog.WaterSupply || Schools.Contains(type)) return report with { Text = [Line(section, RoundsLine(staff) - 2)] };
@@ -473,20 +478,20 @@ namespace Pharaoh.Core.Simulation
                 const int isIncomplete = 1, hasNobody = 2, teaches = 3;
                 return report with { Text = [Line(section, staff == 0 ? hasNobody : staff < 100 ? isIncomplete : teaches)] };
             }
-            if (type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild) return report with { Text = [Line(section, staffLine)] };
+            if (type is BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild) return report with { Text = [Line(section, staffLine)], Rows = [WorkshopRow], Output = BuildingCatalog.MaterialOf(type) ?? 0 };
             if (type == BuildingCatalog.ArtisansGuild)
             {
                 const int nobody = 2, full = 3, noPaint = 8, noClay = 9, paint = 10, clay = 11;
                 int line = staff == 0 ? nobody : building.Goods == 0 ? noPaint : building.OtherGoods == 0 ? noClay : RoundsLine(staff) - RoundsLine(100) + full;
                 return report with
                 {
-                    Text  = [Line(section, line)],
-                    Inset =
+                    Text =
                     [
-                        .. inset,
                         new ReportLine(new GameTextLine(section, paint), building.Goods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.Paint },
                         new ReportLine(new GameTextLine(section, clay), building.OtherGoods, new GameTextLine(Units, 11)) { Resource = BuildingCatalog.OtherSupplyOf(type)!.Value },
+                        Line(section, line),
                     ],
+                    Rows = [SuppliesRow, SuppliesRow, WorkshopRow],
                 };
             }
             if (type is BuildingCatalog.HuntingLodge or BuildingCatalog.ReedGatherer or BuildingCatalog.WoodCutter)
@@ -494,6 +499,14 @@ namespace Pharaoh.Core.Simulation
                 {
                     Text = [new ReportLine(new GameTextLine(section, type != BuildingCatalog.HuntingLodge ? StoredReeds : StoredMeat), building.Goods, new GameTextLine(Units, 11))
                             { Resource = BuildingCatalog.ResourceOf(building.Type) }, Line(section, staffLine)],
+                    Rows = type switch
+                    {
+                        BuildingCatalog.HuntingLodge => [SuppliesRow, WorkshopRow],
+                        BuildingCatalog.ReedGatherer => [ReedsRow, ProducerRow],
+                        _                            => [ProductionRow, ProducerRow],
+                    },
+                    Output = type == BuildingCatalog.HuntingLodge ? 0 : BuildingCatalog.ResourceOf(type),
+                    Below  = type == BuildingCatalog.HuntingLodge ? [] : [Line(section, 1)], BelowFrom = ProducerTexts,
                 };
             if (!BuildingCatalog.IsMine(type) && type != BuildingCatalog.ClayPit && BuildingCatalog.MaterialOf(type) == null)
                 return report with { Text = [Line(section, 1)] };
@@ -511,8 +524,22 @@ namespace Pharaoh.Core.Simulation
                 else if (staff > 0 && other != null && building.OtherGoods == 0) staffLine = NoOther;
             }
             work.Add(Line(section, staffLine));
-            return report with { Text = work, Output = BuildingCatalog.ResourceOf(type) };
+            int[] rows = type == BuildingCatalog.CattleRanch ? [ProductionRow, StrawRow, ProducerRow] : work.Count switch
+            {
+                2 => [ProductionRow, ProducerRow],
+                3 => [WorkshopProductionRow, SuppliesRow, WorkshopRow],
+                _ => [WorkshopProductionRow, SuppliesRow, SuppliesRow, WorkshopRow],
+            };
+            return report with
+            {
+                Text   = work, Rows = rows, Output = BuildingCatalog.ResourceOf(type),
+                Below  = rows[0] == ProductionRow ? [Line(section, 1)] : [], BelowFrom = ProducerTexts, // the workshops have no room for it
+            };
         }
+
+        // Where the texts of the buildings that produce something and of those that send someone go, as in the original.
+        private const int WorkshopProductionRow = 40, SuppliesRow = 60, WorkshopRow = 86, ProductionRow = 44, ReedsRow = 54, ProducerRow = 70, StrawRow = 100;
+        private const int ServiceRow = 56, TextHeight = 16, TheftsRow = 104, ProducerTexts = 113;
 
         /// <summary>What keeps people from crossing on the other bank, if this side is fine.</summary>
         private static int? WorryAbout(CityScene scene, Building landing)
@@ -794,6 +821,7 @@ namespace Pharaoh.Core.Simulation
                 Output = BuildingCatalog.ResourceOf(farm.Type),
                 Inset  = [Line(Plains, hasPeople ? hasLaborers : needsLaborers)],
                 Text   = [Growth(scene, farm, section), Line(section, hasPeople ? worked : notWorked)],
+                Rows   = [ProductionRow, ProducerRow],
                 Below  = Prospects(farm, section, new ReportLine(new GameTextLine(Plains, nextFlood), new GameTextLine(MonthNames, Flood.MonthIn(scene.City)))),
                 BelowFrom = FarmTexts,
             };
@@ -815,6 +843,7 @@ namespace Pharaoh.Core.Simulation
             {
                 Output = BuildingCatalog.ResourceOf(farm.Type),
                 Text   = [Growth(scene, farm, section), Line(section, staff == 0 ? NoStaff : RoundsLine(staff) - RoundsLine(100) + FirstStaffLine)],
+                Rows   = [ProductionRow, ProducerRow],
                 Below  = Prospects(farm, section, new ReportLine(new GameTextLine(section, nextHarvest), new GameTextLine(MonthNames, Farming.NextHarvest(farm.Type, scene.City.CurrentMonth)))),
                 BelowFrom = FarmTexts,
             };

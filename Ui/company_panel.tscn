@@ -5,6 +5,12 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/386.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/387.png" id="close_hover"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/388.png" id="close_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/694.png" id="help"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/695.png" id="help_hover"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/696.png" id="help_pressed"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/1608.png" id="emblem"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/1631.png" id="flag"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/1600.png" id="pole"]
 
 [node name="CompanyPanel" type="Control"]
 layout_mode = 3
@@ -16,99 +22,225 @@ grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
 
-[node name="Order" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(400, 26)
-layout_mode = 0
-focus_mode = 0
-toggle_mode = true
-text = "Order"
-
 [node name="Panel" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(464, 400)
+custom_minimum_size = Vector2(456, 400)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -232.0
+offset_left = -228.0
 offset_top = 34.0
-offset_right = 232.0
+offset_right = 228.0
 offset_bottom = 434.0
 grow_horizontal = 2
 
 [node name="Rows" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Panel/Rows"]
-unique_name_in_owner = true
+[node name="Top" type="Control" parent="Panel/Rows"]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
+
+[node name="Title" type="Label" parent="Panel/Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 4.0
+offset_bottom = 38.0
+grow_horizontal = 2
 theme_type_variation = &"DarkTitleLabel"
 text = "Company"
 horizontal_alignment = 1
 
-[node name="Facts" type="GridContainer" parent="Panel/Rows"]
+[node name="Standard" type="VBoxContainer" parent="Panel/Rows/Top"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 48.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Emblem" type="TextureRect" parent="Panel/Rows/Top/Standard"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/h_separation = 24
+texture = ExtResource("emblem")
+
+[node name="Flag" type="TextureRect" parent="Panel/Rows/Top/Standard"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("flag")
+
+[node name="Pole" type="TextureRect" parent="Panel/Rows/Top/Standard"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("pole")
+
+[node name="Badge" type="TextureRect" parent="Panel/Rows/Top/Standard/Pole"]
+unique_name_in_owner = true
+layout_mode = 0
+
+[node name="Facts" type="GridContainer" parent="Panel/Rows/Top"]
+layout_mode = 0
+offset_left = 84.0
+offset_top = 50.0
+offset_right = 420.0
+offset_bottom = 140.0
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 0
 columns = 2
 
-[node name="Soldiers" type="Label" parent="Panel/Rows/Facts"]
+[node name="SoldiersLabel" type="Label" parent="Panel/Rows/Top/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Health" type="Label" parent="Panel/Rows/Facts"]
+[node name="Soldiers" type="Label" parent="Panel/Rows/Top/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Morale" type="Label" parent="Panel/Rows/Facts"]
+[node name="HealthLabel" type="Label" parent="Panel/Rows/Top/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Experience" type="Label" parent="Panel/Rows/Facts"]
+[node name="Health" type="Label" parent="Panel/Rows/Top/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Orders" type="VBoxContainer" parent="Panel/Rows"]
+[node name="ExperienceLabel" type="Label" parent="Panel/Rows/Top/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Experience" type="Label" parent="Panel/Rows/Top/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MoraleLabel" type="Label" parent="Panel/Rows/Top/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Morale" type="Label" parent="Panel/Rows/Top/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Orders" type="HBoxContainer" parent="Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_constants/separation = 1
+
+[node name="Order0" type="Button" parent="Panel/Rows/Orders"]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Order1" type="Button" parent="Panel/Rows/Orders"]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Order2" type="Button" parent="Panel/Rows/Orders"]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Order3" type="Button" parent="Panel/Rows/Orders"]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PictureButton"
+theme_override_colors/icon_normal_color = Color(0.72, 0.72, 0.72, 1)
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
 
 [node name="Inset" type="PanelContainer" parent="Panel/Rows"]
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 98)
 layout_mode = 2
 theme_type_variation = &"InsetContainer"
 
-[node name="About" type="Label" parent="Panel/Rows/Inset"]
+[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="OrderName" type="Label" parent="Panel/Rows/Inset/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WhiteLabel"
+
+[node name="About" type="Label" parent="Panel/Rows/Inset/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"WhiteLabel"
 autowrap_mode = 2
 
+[node name="State" type="Label" parent="Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
 [node name="Foot" type="HBoxContainer" parent="Panel/Rows"]
 layout_mode = 2
 size_flags_vertical = 10
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
-[node name="Move" type="Button" parent="Panel/Rows/Foot"]
+[node name="Help" type="TextureButton" parent="Panel/Rows/Foot"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 26)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
-text = "Move"
+texture_normal = ExtResource("help")
+texture_pressed = ExtResource("help_pressed")
+texture_hover = ExtResource("help_hover")
 
-[node name="Recall" type="Button" parent="Panel/Rows/Foot"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 26)
+[node name="Calls" type="HBoxContainer" parent="Panel/Rows/Foot"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Recall" type="Button" parent="Panel/Rows/Foot/Calls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 focus_mode = 0
 text = "Return to Fort"
+clip_text = true
+
+[node name="RecallAll" type="Button" parent="Panel/Rows/Foot/Calls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+text = "Recall all companies"
+clip_text = true
 
 [node name="Close" type="TextureButton" parent="Panel/Rows/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 10
+size_flags_vertical = 4
 focus_mode = 0
 texture_normal = ExtResource("close")
 texture_pressed = ExtResource("close_pressed")

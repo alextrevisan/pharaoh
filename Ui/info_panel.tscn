@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/City/InfoPanel.cs" id="script"]
+[ext_resource type="Script" path="res://Scripts/City/FestivalBox.cs" id="festival"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/698.png" id="close"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/699.png" id="close_hover"]
@@ -140,7 +141,9 @@ theme_override_constants/separation = 11
 
 [node name="Title" type="Label" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(422, 0)
 layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"DarkTitleLabel"
 text = "Title"
 horizontal_alignment = 1
@@ -148,10 +151,11 @@ horizontal_alignment = 1
 [node name="Output" type="TextureRect" parent="Panel/Rows/Above/Title"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 4.0
+offset_left = -5.0
 offset_top = 4.0
-offset_right = 30.0
+offset_right = 21.0
 offset_bottom = 30.0
+stretch_mode = 2
 
 [node name="SupplyRow" type="Control" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
@@ -176,7 +180,7 @@ layout_mode = 2
 
 [node name="Text" type="VBoxContainer" parent="Panel/Rows/Above"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(384, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = -5
@@ -199,23 +203,30 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InsetContainer"
 
-[node name="Columns" type="HBoxContainer" parent="Panel/Rows/Inset"]
+[node name="Workers" type="MarginContainer" parent="Panel/Rows/Inset"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_right = -12
 
-[node name="Worker" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Rows/Inset/Workers"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Worker" type="TextureRect" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 texture = ExtResource("worker")
 
-[node name="Occupant" type="TextureRect" parent="Panel/Rows/Inset/Columns"]
+[node name="Occupant" type="TextureRect" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 0
 texture = ExtResource("occupant")
 
-[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Columns"]
+[node name="Lines" type="VBoxContainer" parent="Panel/Rows/Inset/Workers/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -282,6 +293,11 @@ size_flags_vertical = 8
 focus_mode = 0
 theme_type_variation = &"FrameButton"
 
+[node name="Placed" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Vault" type="Control" parent="Panel"]
 unique_name_in_owner = true
 visible = false
@@ -335,9 +351,75 @@ offset_bottom = 52.0
 texture_normal = ExtResource("up")
 texture_pressed = ExtResource("up_pressed")
 
+[node name="Festival" type="Control" parent="Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("festival")
+
+[node name="Box" type="Panel" parent="Panel/Festival"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -192.0
+offset_top = 110.0
+offset_right = 192.0
+offset_bottom = 206.0
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Since" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 72.0
+offset_top = 10.0
+offset_right = 376.0
+offset_bottom = 30.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="Hold" type="Button" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 42.0
+offset_top = 33.0
+offset_right = 342.0
+offset_bottom = 53.0
+focus_mode = 0
+
+[node name="Text" type="Label" parent="Panel/Festival/Box/Hold"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"WhiteLabel"
+text = "Hold new festival"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Preparing" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 62.0
+offset_top = 34.0
+offset_right = 376.0
+offset_bottom = 54.0
+theme_type_variation = &"WhiteLabel"
+
+[node name="FestivalAdvice" type="Label" parent="Panel/Festival/Box"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 55.0
+offset_right = 372.0
+offset_bottom = 93.0
+theme_type_variation = &"WhiteLabel"
+autowrap_mode = 2
+
 [node name="Below" type="VBoxContainer" parent="Panel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(384, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
@@ -346,12 +428,13 @@ theme_override_constants/separation = -5
 [node name="Foot" type="MarginContainer" parent="Panel"]
 layout_mode = 2
 size_flags_vertical = 8
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_right = -4
+theme_override_constants/margin_left = -1
+theme_override_constants/margin_right = 1
 theme_override_constants/margin_bottom = -5
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/Foot"]
 layout_mode = 2
+theme_override_constants/separation = 2
 size_flags_vertical = 10
 alignment = 2
 
@@ -401,3 +484,17 @@ focus_mode = 0
 texture_normal = ExtResource("close")
 texture_pressed = ExtResource("close_pressed")
 texture_hover = ExtResource("close_hover")
+
+[node name="Windows" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -208.0
+offset_right = 320.0
+offset_bottom = 272.0
+mouse_filter = 2

@@ -80,6 +80,7 @@ public class FestivalsTests
         Assert.Equal((4500, (18, 8)), (_city.Funds, _city.Square!.Value));
         var square = Assert.Single(_city.Buildings());
         Assert.Equal((BuildingCatalog.FestivalSquare, 5), (square.Type, square.Size));
+        Assert.True(_life.ReportOn(19, 9).IsFestivalSquare);
         for (int i = 0; i < 25; i++)
         {
             var (x, y) = (18 + i % 5, 8 + i / 5);

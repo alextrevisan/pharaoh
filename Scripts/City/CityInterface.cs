@@ -21,6 +21,7 @@ public partial class CityInterface : Control
 
 	private const float WarningSeconds = 8, AlertSeconds = 20;
 	private const int MostAlerts = 5;
+	private const int YearsOfMessages = 5;
 	private const float MenuGap = 3;
 	private const float PausedHeight = 70;
 
@@ -33,10 +34,14 @@ public partial class CityInterface : Control
 	/// <summary>Chose a building, by type.</summary>
 	public event Action<int> BuildingPicked;
 	public event Action<Overlay> OverlayPicked;
+	/// <summary>The player wants to turn the view: how many quarters to the right, or null to see it from the north.</summary>
+	public event Action<int?> TurnAsked;
 	/// <summary>The panel or the window changed, and so did <see cref="CityArea"/>.</summary>
 	public event Action AreaChanged;
 	/// <summary>The player wants to see a cell of the city.</summary>
 	public event Action<Vector2I> Visited;
+	/// <summary>A company waits for orders from now on, or none if it is null.</summary>
+	public event Action<CompanyOrders> CompanyChosen;
 
 	/// <summary>Panel picture for each building category.</summary>
 	[Export] public Texture2D[] Pictures { get; set; } = [];
@@ -86,6 +91,8 @@ public partial class CityInterface : Control
 	private BuildMenu _buildMenu;
 	private OverlayList _overlays;
 	private CitySummary _summary;
+	private TroopsPanel _troops;
+	private bool _wasCollapsed; // before the troops needed the panel
 	private CityStatus _status;
 	private Plaque _speed; // tells the speed that was just chosen
 	private Func<int, bool> _isAllowed = _ => false;
@@ -114,13 +121,27 @@ public partial class CityInterface : Control
 		_summary.PauseAsked    += () => Paused = !Paused;
 		_summary.SpeedAsked    += ChangeSpeed;
 
+		_troops = GD.Load<PackedScene>("res://Ui/troops_panel.tscn").Instantiate<TroopsPanel>();
+		_panel.AddChild(_troops);
+		_troops.Chosen  += company => CompanyChosen?.Invoke(company);
+		_troops.Visited += cell => Visited?.Invoke(cell);
+		_troops.Refused += () => MilitaryReport.Refuse(_dialogs, _life, isBySea: false);
+		_troops.Closed  += () =>
+		{
+			CompanyChosen?.Invoke(null);
+			if (_wasCollapsed) ShowPanel(false);
+		};
+
 		_status = GD.Load<PackedScene>("res://Ui/city_status.tscn").Instantiate<CityStatus>();
 		AddChild(_status);
 		MoveChild(_status, GetNode("%Funds").GetIndex()); // its boxes go under them
-		_status.Originals = [.. new[] { "%Funds", "%Population", "%Date", "%Year" }.Select(path => GetNode<Label>(path))];
+		_status.Originals = [.. new[] { "%Funds", "%Population" }.Select(path => GetNode<Label>(path))];
 		_status.OverseerAsked += Visit;
 		_summary.AreRatingsAbove = () => _status.HasRatings;
 		_status.Room = () => [(GetNode<Control>("%Menus").GetRect().End.X, GetNode<Control>("%Funds").Position.X), (GetNode<Control>("%Population").GetRect().End.X, GetNode<Control>("Pyramid").Position.X)];
+		var compass = GD.Load<PackedScene>("res://Ui/compass.tscn").Instantiate<Compass>();
+		GetNode("Pyramid").AddChild(compass);
+		compass.Asked += turns => TurnAsked?.Invoke(turns);
 		foreach (var (path, overseer) in new[] { ("%Funds", Overseers.Treasury), ("%Population", Overseers.Population) })
 			CityStatus.LeadTo(GetNode<Control>(path), () =>
 			{
@@ -136,7 +157,11 @@ public partial class CityInterface : Control
 		SetUpMenus();
 		SetUpCategories();
 
-		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () => ShowPanel(false));
+		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () =>
+		{
+			CloseTroops();
+			ShowPanel(false);
+		});
 		OnPressed("%Expand", 12, "Display the full Control Panel", () => ShowPanel(true));
 		OnPressed("%OverlaysButton", 11, "Select a city overlay report", ToggleOverlays);
 		OnPressed("%WorldMap", 42, "Go to the map of the world", OpenKingdom);
@@ -170,7 +195,7 @@ public partial class CityInterface : Control
 	{
 		Place("%Funds", IsNarrow ? -70 : -17);
 		Place("%Population", IsNarrow ? 46 : 133);
-		foreach (string box in new[] { "%FundsBox", "%PopulationBox", "%DateBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
+		foreach (string box in new[] { "%FundsBox", "%PopulationBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
 		var when = GetNode<HBoxContainer>("When");
 		when.OffsetLeft = IsNarrow ? -144 : -140;
 		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);
@@ -212,6 +237,20 @@ public partial class CityInterface : Control
 
 	private readonly List<Plaque> _alerts = [];
 
+	/// <summary>Sends away the banners that only say something, and not the messages that wait for a click or who waits for orders.</summary>
+	public void DismissWarnings()
+	{
+		foreach (var plaque in GetNode("%Warnings").GetChildren().OfType<Plaque>())
+			if (plaque != _plaque && !_alerts.Contains(plaque)) plaque.QueueFree();
+	}
+
+	/// <summary>The lessons stay, to be read again.</summary>
+	public void DeleteOldMessages()
+	{
+		_city.Messages.DeleteOld(YearsOfMessages, message => MessageWindow.KindOf(message.Number) == TextKind.Lesson);
+		ShowUnread();
+	}
+
 	/// <summary>Opens a message when nothing else is open or, if the player prefers, only says its title until they click on it.</summary>
 	private void Offer(StoredMessage? message, Action open)
 	{
@@ -244,7 +283,19 @@ public partial class CityInterface : Control
 	public void ChangeSpeed(int steps)
 	{
 		var settings = SettingsManager.Instance;
-		settings.GameSpeed += steps * GameSpeed.Interval;
+		SetSpeed(settings.GameSpeed + steps * GameSpeed.Interval);
+	}
+
+	/// <summary>Time slows down for the player to see an attack. It never gets faster.</summary>
+	public void SlowForAttack()
+	{
+		if (SettingsManager.Instance.GameSpeed > GameSpeed.UnderAttack) SetSpeed(GameSpeed.UnderAttack);
+	}
+
+	private void SetSpeed(int speed)
+	{
+		var settings = SettingsManager.Instance;
+		settings.GameSpeed = speed;
 		settings.SaveSettings();
 		_summary.Refresh();
 		if (_summary.IsVisibleInTree()) return;
@@ -252,12 +303,14 @@ public partial class CityInterface : Control
 		_speed = ShowWarning($"{GameText.Get(45, 2, "Game speed")} {settings.GameSpeed}%");
 	}
 
-	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () =>
+	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () => Dispatch(request));
+
+	private void Dispatch(ScenarioEvent request)
 	{
 		// What was kept for this request may be used again, unless another one asks for it.
 		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
 		_summary.Refresh();
-	});
+	}
 
 	private void ToggleOverlays()
 	{
@@ -273,6 +326,7 @@ public partial class CityInterface : Control
 	/// <summary>Chooses the building category, or none with -1.</summary>
 	public void Select(int category)
 	{
+		if (category >= 0) CloseTroops();
 		Category = category;
 		foreach (var panel in _categories)
 			for (int i = 0; i < panel.Length; i++) panel[i].SetPressedNoSignal(i == category);
@@ -450,6 +504,7 @@ public partial class CityInterface : Control
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));
 		panel.HelpAsked += () => OpenHelp(report.Help);
+		if (_city != null && report.IsFestivalSquare) panel.OfferFestival(_city, _life, () => ShowFunds(_city.Funds));
 		if (_city != null && report.Vault != null) panel.OfferTaxes(_city.Accounts);
 		if (_city != null && report.People.Count == 0) panel.OfferOverseers(report.Overseers.Select(each => (int)each).Where(each => Overseers.IsIn(each, _city)));
 		panel.OverseerAsked += overseer =>
@@ -469,14 +524,30 @@ public partial class CityInterface : Control
 		});
 	}
 
-	/// <summary>Opens the panel of a company over the city. The player may ask there to move it.</summary>
-	public void Inform(CompanyOrders company, Action onMove)
+	/// <summary>Opens the panel of a company over the city.</summary>
+	public void Inform(CompanyOrders company, Action onClosed)
 	{
 		var panel = GD.Load<PackedScene>("res://Ui/company_panel.tscn").Instantiate<CompanyPanel>();
 		_dialogs.AddChild(panel);
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
-		panel.Open(company, onMove);
+		panel.HelpAsked  += () => OpenHelp(HelpTopics.Forts);
+		panel.TreeExited += onClosed;
+		panel.Open(_life, company);
 	}
+
+	/// <summary>Shows a company in the control panel, which comes up if it was hidden.</summary>
+	public void ShowTroops(CompanyOrders company)
+	{
+		if (!_troops.Visible)
+		{
+			_wasCollapsed = !_panel.Visible;
+			if (_wasCollapsed) ShowPanel(true);
+		}
+		_troops.Open(_life, company);
+	}
+
+	/// <summary>Gives the control panel back to the buildings.</summary>
+	public void CloseTroops() => _troops.Close();
 
 	/// <summary>Opens the panel of a ship over the city. The player may have to say where it goes.</summary>
 	public void Inform(ShipOrders ship, Action onPlaceNeeded)
@@ -569,14 +640,18 @@ public partial class CityInterface : Control
 	public void Announce(int message) => Announce(message, null);
 
 	/// <summary>The same, about something in a place of the city.</summary>
-	public void Announce(int message, (int X, int Y)? at)
+	public void Announce(int message, (int X, int Y)? at) => Announce(message, at, 0);
+
+	private void Announce(int message, (int X, int Y)? at, int request)
 	{
 		string date = DateOf(_city);
-		var kept = Keep(_city.Messages.Add(message, place: at));
+		var kept = Keep(_city.Messages.Add(message, request, at));
 		if (IsOnlyAtTop(Banner.For(message))) return;
 		Offer(kept, () =>
 		{
 			MarkRead(kept);
+			// It may have been sent while the message waited to open.
+			if (MessageLog.TellsReady(message) && kept is { } ready && _city.Messages.RequestOf(ready) is null) return;
 			var window = MessageWindow.Open(_dialogs, message);
 			window.ShowEvent(date, string.Empty);
 			AddLinks(window, kept);
@@ -625,7 +700,7 @@ public partial class CityInterface : Control
 		Visited?.Invoke(new Vector2I(x, y));
 	}
 
-	/// <summary>The message may lead to where it happened and to an overseer.</summary>
+	/// <summary>The message may lead to where it happened and to an overseer, and send what a request asks for.</summary>
 	private void AddLinks(MessageWindow window, StoredMessage? message)
 	{
 		window.OverseerAsked += overseer =>
@@ -633,6 +708,8 @@ public partial class CityInterface : Control
 			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
 			Visit(overseer);
 		};
+		if (SettingsManager.Instance.SendsFromMessages && message is { } about && _city.Messages.RequestOf(about) is { } request && _life.CanAnswer(request))
+			window.OfferToSend(request, () => Dispatch(request));
 		if (message is not { } kept || !MessageWindow.IsAboutPlace(kept.Number) || _city.Messages.PlaceOf(kept) is null) return;
 		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>
 		{
@@ -667,11 +744,11 @@ public partial class CityInterface : Control
 	{
 		if (request.Item == EventItems.Deben)
 		{
-			Announce(Banner.EnoughDeben);
+			Announce(Banner.EnoughDeben, null, request.Number);
 			return;
 		}
 		bool isOnlyAtTop = SettingsManager.Instance.OnlyAtTop.HasFlag(PopupKind.Compliance);
-		Announce(Banner.EnoughGoods);
+		Announce(Banner.EnoughGoods, null, request.Number);
 		if (isOnlyAtTop) _life.Answer(request);
 	}
 
@@ -709,6 +786,7 @@ public partial class CityInterface : Control
 		(_city, _life) = (city, life);
 		ShowUnread();
 		_summary.Show(city, life);
+		CloseTroops();
 		_status.Show(city);
 	}
 

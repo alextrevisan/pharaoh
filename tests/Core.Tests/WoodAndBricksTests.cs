@@ -206,6 +206,17 @@ public class WoodAndBricksTests
     }
 
     [Fact]
+    public void ThereIsOnlyOneRecruiterAndOnePalaceAndTaxesNeedThePalace()
+    {
+        Assert.Equal(BuildResult.NoPalace, Build(BuildingCatalog.TaxCollector, 20, 11));
+        Assert.Equal(BuildResult.Done,    Build(BuildingCatalog.Recruiter, 4, 11));
+        Assert.Equal(BuildResult.OnlyOne, Build(BuildingCatalog.Recruiter, 8, 11));
+        Assert.Equal(BuildResult.Done,    Build(BuildingCatalog.FirstPalace, 12, 11));
+        Assert.Equal(BuildResult.OnlyOne, Build(BuildingCatalog.FirstPalace + 1, 20, 11));
+        Assert.Equal(BuildResult.Done,    Build(BuildingCatalog.TaxCollector, 20, 11));
+    }
+
+    [Fact]
     public void OneAcademyIsEnough()
     {
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Academy, 4, 11));

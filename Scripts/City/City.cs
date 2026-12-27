@@ -39,6 +39,7 @@ public partial class City : Node2D
 	private CityAudio _audio;
 	private CityFigures _figures;
 	private CompanyOrders _company; // the one that waits for orders
+	private CompanyOrders _asked;   // the one whose window is open
 	private ShipOrders _ship;       // the same, of a ship
 	private CityAnimations _animations;
 	private CityFarmhands _farmhands;
@@ -60,6 +61,7 @@ public partial class City : Node2D
 		_grid = GetNode<CityGrid>("%Grid");
 		_terrain.LayersUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.LayersUnder(Game, x, y);
 		Tiles.Build();
+		_terrain.ReversalsOf = turn => Reversals.Of(Game, turn);
 		_terrain.ShowMap(Map, Tiles);
 		Tiles = null;
 		_interface.Minimap.ShowMap(Game);
@@ -74,6 +76,7 @@ public partial class City : Node2D
 		_interface.NewGame        += Leave;
 		_interface.DifficultyChosen += ChangeDifficulty;
 		_interface.Replay         += () => GameLauncher.Start(this, Again());
+		_interface.TurnAsked      += turns => TurnView(turns is { } more ? _terrain.Turn + more : 0);
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
 		_interface.Visited        += cell => _camera.MoveTo(_terrain.CenterOf(cell));
@@ -123,6 +126,7 @@ public partial class City : Node2D
 			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
 			if (result == BuildResult.NoWall) _interface.Warn(GameText.Get(Warnings, 39, "Must be next to a Wall to send out a patrol"));
 			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
+			if (result == BuildResult.NoPalace) _interface.Warn(GameText.Get(Warnings, 87, "Your city cannot collect taxes without a Palace."));
 			if (result == BuildResult.NoComplex) _interface.Warn(GameText.Get(Warnings, 71, "You must build a Temple Complex first"));
 			if (result == BuildResult.HasUpgrade) _interface.Warn(GameText.Get(Warnings, 72, "A Temple Complex can have only one Oracle and one Altar."));
 			if (result == BuildResult.NotOnComplex) _interface.Warn(GameText.Get(Warnings, 73, "You must place Oracles and Altars on a Temple Complex."));
@@ -160,6 +164,7 @@ public partial class City : Node2D
 			};
 			_interface.Ask(GameText.Get(Questions, line, title), GameText.Get(Questions, line + 1, question), answer);
 		};
+		_interface.CompanyChosen  += Choose;
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
 			BuildingMenu.Housing   => BuildTool.House,
@@ -250,6 +255,10 @@ public partial class City : Node2D
 		_audio.Start(_life, _terrain, _camera, new CityMusic(GameFolder.ReadText(PharaohFiles.CityMusic), Game.File.Mission), () => Game.Population);
 		_life.Struck += (disaster, type, place) => _interface.Tell(disaster, type, place, Game);
 		_life.Told   += _interface.Tell;
+		_life.Told   += news =>
+		{
+			if (news.TellsAttack && SettingsManager.Instance.SlowsForAttacks) _interface.SlowForAttack();
+		};
 		_life.Announced += _interface.Announce;
 		_life.AnnouncedAt += (message, place) => _interface.Announce(message, place);
 		_life.Struck += (_, _, _) => _audio.Play(CitySounds.News);
@@ -258,6 +267,7 @@ public partial class City : Node2D
 		_life.AnnouncedAt += (_, _) => _audio.Play(CitySounds.News);
 		_life.Warned += line => _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 		_life.RequestReady += _interface.TellReady;
+		_life.RequestReady += _ => _audio.Play(CitySounds.News);
 		_life.Won    += () => _interface.OpenVictory(Win);
 		_life.Lost   += () => _interface.AfterNews(Lose);
 		Offer();
@@ -296,6 +306,32 @@ public partial class City : Node2D
 		_changed.Clear();
 		_interface.AllowUndo(_construction.CanUndo);
 		ShowOverBuildings();
+	}
+
+	/// <summary>Looks at the city from another side, with the same place in the middle. Nothing changes in the city.</summary>
+	private void TurnView(int turn)
+	{
+		const int directions = 17; // text section, with eight of them
+		string[] names = ["North", "East", "South", "West"];
+		turn = Turning.Normal(turn);
+		if (turn == _terrain.Turn) return;
+		ShowChanges();
+		var middle = _terrain.CellAt(_camera.Position);
+		_builder.OnTurned();
+		// What moves over the buildings stays where it was made.
+		_animations.Show(_terrain, []);
+		_ramps.Show(_terrain, []);
+		_piles.Show(_terrain, []);
+		_farmhands.Show(_terrain, []);
+		_life.Turn = turn;
+		_terrain.TurnTo(turn);
+		_interface.Minimap.ShowMap(Game, turn);
+		_terrain.ShowCrops(_life.VisibleCrops());
+		_grid.OnTurned();
+		ShowOverBuildings();
+		ShowFigures();
+		_camera.MoveTo(_terrain.CenterOf(middle));
+		_interface.Warn(GameText.Get(directions, 2 * turn, names[turn]));
 	}
 
 	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
@@ -353,6 +389,7 @@ public partial class City : Node2D
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;
+		_life.TellsReadyAtOnce    = settings.SendsFromMessages;
 		_construction.ClearsTrees = settings.ClearsTrees;
 		if (_separatesThousands == settings.SeparatesThousands) return;
 		_separatesThousands = settings.SeparatesThousands;
@@ -372,6 +409,7 @@ public partial class City : Node2D
 			_selected.Show(_terrain, []);
 		}
 		_grid.Refresh(_builder.Target, delta);
+		ShowOrders();
 		if (_interface.HasDialog || _interface.Paused || _isStill) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
@@ -386,9 +424,16 @@ public partial class City : Node2D
 			{
 				ShowStatus();
 				if (Game.CurrentMonth % MonthsBetweenSaves == 0) CitySaves.Autosave(Game);
+				if (passed == TimePassed.Year)
+				{
+					CitySaves.SaveYear(Game);
+					if (SettingsManager.Instance.DeletesOldMessages) _interface.DeleteOldMessages();
+				}
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
+		if (SettingsManager.Instance.MovesGame && _builder.Site is { Length: > 0 } site) _life.MakeRoom(site);
+		_builder.LookAgain();
 		ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
 		{
@@ -421,6 +466,7 @@ public partial class City : Node2D
 		if (_interface.Category >= 0 || !Map.Contains(cell.X, cell.Y)) return false;
 		if (_company is { Exists: true } chosen)
 		{
+			if (chosen.IsAway || chosen.IsCursed) return true; // it does not listen
 			chosen.Send(cell.X, cell.Y);
 			Choose((CompanyOrders)null);
 			return true;
@@ -436,16 +482,32 @@ public partial class City : Node2D
 			Choose(ship);
 			return true;
 		}
-		if (_life.CompanyAt(cell.X, cell.Y) is not { Count: > 0 } company) return false;
+		if (_life.CompanyAt(cell.X, cell.Y) is not { } company || company.Count == 0 && !SettingsManager.Instance.ShowsTroops) return false;
 		Choose(company);
 		return true;
+	}
+
+	/// <summary>The mouse pointer tells what whoever waits for orders would do in the cell under it, and its company stands out.</summary>
+	private void ShowOrders()
+	{
+		var cell = _interface.HasDialog || _interface.Category >= 0 ? null : CellUnderMouse();
+		int pointer = _builder.Pointer;
+		if (cell is { } at)
+		{
+			if (_company is { Exists: true } company) pointer = (int)_life.PointerFor(company, at.X, at.Y);
+			else if (_ship is { Exists: true } ship) pointer = (int)_life.PointerFor(ship, at.X, at.Y);
+		}
+		GameCursor.Instance.Use(pointer);
+		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
 	}
 
 	private void Choose(CompanyOrders company)
 	{
 		_company = company;
 		_ship    = null;
-		_interface.ShowChosen(company == null ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
+		if (company == null) _interface.CloseTroops();
+		else if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
+		_interface.ShowChosen(company == null || SettingsManager.Instance.ShowsTroops ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
 	}
 
 	private void Choose(ShipOrders ship)
@@ -473,6 +535,9 @@ public partial class City : Node2D
 			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
 			case Shortcuts.FullScreen: GameWindow.Toggle(); return;
 			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
+			case Shortcuts.TurnLeft:  TurnView(_terrain.Turn + 1); return;
+			case Shortcuts.TurnRight: TurnView(_terrain.Turn - 1); return;
+			case Shortcuts.North:     TurnView(0); return;
 			case Shortcuts.Turn:      _builder.Turn(); return;
 			case Shortcuts.Clone:     Clone(); return;
 			case Shortcuts.Close:     CloseUnderMouse(); return;
@@ -587,6 +652,7 @@ public partial class City : Node2D
 		}
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
+			if (SettingsManager.Instance.DismissesWarnings) _interface.DismissWarnings();
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
 			else if (_interface.CloseMenu()) return;
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
@@ -612,7 +678,8 @@ public partial class City : Node2D
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(company, () => Choose(company));
+			_asked = company;
+			_interface.Inform(company, () => _asked = null);
 			Light();
 		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));

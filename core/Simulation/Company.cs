@@ -39,9 +39,19 @@ namespace Pharaoh.Core.Simulation
         public int Experience { get => Get(122); set => Set(122, value); }
 
         public Formation Formation { get => (Formation)Get(42); set => Set(42, (int)value); }
+        /// <summary>It charged, and its horses rest before they can do it again.</summary>
+        public bool IsWinded  { get => Get(126) != 0; set => (_, _) = (Set(126, value ? 1 : 0), Set(128, 0)); }
+        /// <summary>How long they have rested.</summary>
+        public int Rest       { get => Get(128); set => Set(128, value); }
         /// <summary>From 0 to the most it may have.</summary>
         public int Morale     { get => Get(44); set => Set(44, Math.Clamp(value, 0, MostMorale)); }
-        /// <summary>The way it faces in formation.</summary>
+        /// <summary>The way it advanced, or shot, the last time. A line is strong against who comes from there.</summary>
+        public int Front      { get => Record[107]; set => Record[107] = (byte)value; }
+        /// <summary>Where it was when its front was last found.</summary>
+        public (int X, int Y) Before { get => (Get(108), Get(110)); set => (_, _) = (Set(108, value.X), Set(110, value.Y)); }
+        /// <summary>Some of its soldiers learned in an academy, and it keeps a higher morale.</summary>
+        public bool IsTaught  { get => Get(72) != 0; set => Set(72, value ? 1 : 0); }
+        /// <summary>The way it faces when it arrives.</summary>
         public int Side       { get => Record[113]; set => Record[113] = (byte)value; }
         /// <summary>Where it stands now.</summary>
         public (int X, int Y) Post { get => (Get(46), Get(48)); set => (_, _) = (Set(46, value.X), Set(48, value.Y)); }
@@ -68,6 +78,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>It came with an invasion, and it is not a herd.</summary>
         public bool IsArmy      => InUse && (IsOurs || Invasion != 0);
         public int Age          { get => Get(78); set => Set(78, value); }
+        /// <summary>For how many more commands it marches, gets together around the first company, and stands.</summary>
+        public int March        { get => Get(82); set => Set(82, value); }
+        public int Gathering    { get => Get(84); set => Set(84, value); }
+        public int Halt         { get => Get(86); set => Set(86, value); }
         public int TargetBuilding { get => Get(62); set => Set(62, value); }
         public int AttackKind   { get => Get(68); set => Set(68, value); }
         /// <summary>The number of the event that brought it.</summary>
@@ -80,8 +94,8 @@ namespace Pharaoh.Core.Simulation
         public int Lost         { get => Record[104]; set => Record[104] = (byte)value; }
         public bool IsFleeing   { get => Record[102] != 0; set => Record[102] = value ? (byte)1 : (byte)0; }
 
-        private int MostMorale => IsOurs ? SoldierType == Army.Charioteer ? 80 + Veterans : 60 + Veterans : SoldierType == Fighters.Bedouin || Fighters.IsEnemy(SoldierType) ? 80 : 100;
-        private int Veterans   => Experience != 0 ? 20 : 0;
+        private int MostMorale => IsOurs ? (SoldierType == Army.Charioteer ? 80 : 60) + (IsTaught ? 20 : 0)
+            : SoldierType == Fighters.Bedouin ? 80 : Fighters.IsEnemy(SoldierType) ? 70 : 100;
 
         /// <summary>A company of an army that attacks the city.</summary>
         public void Attack(int type, (int X, int Y) from, int side, int attackKind, int number, int invasion, int wave)
@@ -169,9 +183,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Gives the soldier the next place in the company.</summary>
         public void Enlist(Figure soldier, int strength)
         {
-            if (Count >= Most) return;
-            soldier.PlaceInCompany = Count;
-            Set(SoldiersAt + 2 * Count, soldier.Id);
+            soldier.PlaceInCompany = Count % Most;
+            if (Count < Most) Set(SoldiersAt + 2 * Count, soldier.Id); // a company of an enemy may have more
             Count++;
             Set(74, Get(74) + soldier.Damage);
             Set(76, Get(76) + strength);

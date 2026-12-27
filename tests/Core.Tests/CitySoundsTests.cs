@@ -42,6 +42,14 @@ public class CitySoundsTests
     }
 
     [Fact]
+    public void TunesInAnyOrderStillSuitTheCityAndDoNotComeTwiceInARow()
+    {
+        var played = Play(new CityMusic(Tunes, 2, new Random(1).Next) { IsShuffled = true }, 100, 600).Where(each => each != null && !each.EndsWith("calm.mp3")).ToArray();
+        Assert.Equal(["Audio/Music/first.mp3", "Audio/Music/second.mp3"], played.Distinct().Order());
+        Assert.All(played.Zip(played.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+    }
+
+    [Fact]
     public void AMapOutOfTheCampaignHasTheTunesOfTheFirstMission()
         => Assert.Equal("Audio/Music/other.mp3", new CityMusic(Tunes, SaveFile.NoMission).Next(0, 0));
 

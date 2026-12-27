@@ -137,15 +137,35 @@ namespace Pharaoh.Core.Simulation
     }
 
     /// <summary>Someone on the scaffold of an obelisk, in pixels from the corner of a cell.</summary>
-    internal readonly record struct ScaffoldWorker(Figure Figure, (int X, int Y) Cell, int Image, int X, int Y)
+    /// <param name="Cell">The one at the left of a square of this size.</param>
+    /// <param name="First">His image if he looked to the first of the sides.</param>
+    /// <param name="Front">The ground of the monument, if it looks like in a mirror after each turn of the view.</param>
+    internal readonly record struct ScaffoldWorker(Figure Figure, (int X, int Y) Cell, int Size, int First, int Side, int Sides, int X, int Y, (int X, int Y, int Width, int Height)? Front = null)
     {
+        public int Image => First + Side;
+
+        /// <summary>The same after some turns of the view. The cell is the one that is now at the left.</summary>
+        public ScaffoldWorker Turned(int size, int turn)
+        {
+            if (turn == 0) return this;
+            if (Front is not { } area) return this with { Cell = Turning.LeftOf(Cell.X, Cell.Y, Size, turn) };
+            const int cellWidth = 60;
+            bool isMirrored = turn % 2 != 0;
+            var (north, south) = (Turning.ToView(area.X, area.Y, size, turn), Turning.ToView(area.X + area.Width - 1, area.Y + area.Height - 1, size, turn));
+            var (x, y) = (Cell.X - area.X, Cell.Y - area.Y);
+            if (isMirrored) (x, y) = (y - Size + 1, x + Size - 1);
+            var cell = Turning.FromView(Math.Min(north.X, south.X) + x, Math.Min(north.Y, south.Y) + y, size, turn);
+            return this with { Cell = cell, X = isMirrored ? Size * cellWidth - X : X, Side = isMirrored ? (Sides == 2 ? 1 - Side : (Sides - Side) % Sides) : Side };
+        }
+
         /// <param name="workSide">The side to look to while he is not on his way to another place.</param>
         public static ScaffoldWorker At(Building obelisk, Figure figure, (int X, int Y, int? Side) place, int workSide, int step)
         {
             var (walk, work, frames) = figure.Type == Monuments.Carpenter
                 ? (Monuments.CarpenterImage, Monuments.BuildingImage, Monuments.BuildingFrames) : (Monuments.StonemasonImage, Monuments.CarvingImage, Monuments.CarvingFrames);
-            int image = place.Side is { } way ? walk + way + Paths.Directions.Length * (step % Walking.Frames) : work + workSide + Paths.Directions.Length * (step % frames);
-            return new ScaffoldWorker(figure, (obelisk.X, obelisk.Y + obelisk.Size - 1), image, place.X, place.Y);
+            int sides = Paths.Directions.Length;
+            var (first, side) = place.Side is { } way ? (walk + sides * (step % Walking.Frames), way) : (work + sides * (step % frames), workSide);
+            return new ScaffoldWorker(figure, (obelisk.X, obelisk.Y + obelisk.Size - 1), obelisk.Size, first, side, sides, place.X, place.Y);
         }
     }
 }

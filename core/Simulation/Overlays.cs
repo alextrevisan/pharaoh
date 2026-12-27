@@ -105,6 +105,8 @@ namespace Pharaoh.Core.Simulation
         private readonly GameImage?[] _shown = new GameImage?[scene.Map.Size * scene.Map.Size];
 
         public Overlay Current { get; private set; }
+        /// <summary>Of the view.</summary>
+        public int Turn { get; set; }
 
         /// <summary>The images that the overlays put on the ground.</summary>
         public static IEnumerable<GameImage> Images =>
@@ -201,7 +203,13 @@ namespace Pharaoh.Core.Simulation
         private GameImage FlatOf(Building building, int x, int y)
         {
             var first = building.Type is StorageSpace or StorageYard || TempleComplex.Has(building.Type) ? FirstOf(building) : building;
-            int part  = (x == first.X, y == first.Y) switch { (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 3 };
+            // The two cells that are farther in the view.
+            var (left, right) = Turn switch { 1 => ((0, 1), (-1, 0)), 2 => ((1, 0), (0, 1)), 3 => ((0, -1), (1, 0)), _ => ((-1, 0), (0, -1)) };
+            int part  = Turn == 0 ? PartOf(x == first.X, y == first.Y) : PartOf(IsEdge(left), IsEdge(right));
+            return new GameImage(Land, (building.IsHouse ? FlatHouse : Flat) + part);
+
+            bool IsEdge((int X, int Y) way) => !_map.Contains(x + way.X, y + way.Y) || BuildingOn(x + way.X, y + way.Y) is not { } beside || FirstOf(beside).Id != FirstOf(building).Id;
+            static int PartOf(bool isLeft, bool isRight) => (isLeft, isRight) switch { (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 3 };
             return new GameImage(Land, (building.IsHouse ? FlatHouse : Flat) + part);
         }
 
@@ -242,7 +250,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var building in _city.Buildings().Where(b => b.InUse && b.Previous == 0 && b.Type is not (FestivalSquare or SunTemple.Type or Sphinx.Type or AbuSimbel.Type or BuildingCatalog.Mausoleum) && RoyalTomb.OfType(b.Type) == null && AlexandrianMonument.OfType(b.Type) == null && !IsOfMonument(b.Type)))
             {
                 var marks = Current == Overlay.Problems ? IconsOf(building) : IsKept(building) || HeightOf(building) is not { } height ? [] : ColumnOf(building, height);
-                if (marks.Count > 0) yield return ((building.X, building.Y + building.Size - 1), marks);
+                if (marks.Count > 0) yield return (Turning.LeftOf(building.X, building.Y + building.Size - 1, building.Size, Turn), marks);
             }
         }
 

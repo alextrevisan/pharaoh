@@ -426,6 +426,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of its first part too: nobody has to work there any more.</summary>
         internal bool IsMonumentDone { get => (Record[100] & 1) != 0; set => Record[100] = (byte)(Record[100] & ~1 | (value ? 1 : 0)); }
 
+        /// <summary>Of a mausoleum: it goes from north to south, as when the map was turned when it was built.</summary>
+        internal bool IsMausoleumTurned => (Record[112] / 2 & 1) != 0;
+
         /// <summary>Makes a part that was just started one of a finished monument from a mission before, with the values of the original.</summary>
         /// <param name="origin">Of a mausoleum: where the north corner of the whole is.</param>
         internal void Inherit((int X, int Y) origin, bool isTurned)
@@ -486,6 +489,7 @@ namespace Pharaoh.Core.Simulation
         public void Create(int type, int x, int y, int size, CityMap map)
         {
             (Type, Size) = (type, (byte)size);
+            IsFireproof  = BuildingCatalog.Fireproof.Contains(type);
             MoveTo(x, y, map);
             Delay = (byte)(map.RandomAt(x, y) & 0x7f);
             // Values the original gives everything new.

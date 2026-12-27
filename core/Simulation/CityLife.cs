@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>A person or animal to draw, maybe standing on some layers of bricks. The position is in cells, and the image is an index in its archive.</summary>
-    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null, (int X, int Y)? Blocks = null);
+    public readonly record struct VisibleFigure(int Id, int Image, float X, float Y, VisibleCart? Cart = null, int Layers = 0, VisibleStandard? Standard = null, string Archive = "SprMain", int Height = 0, (int X, int Y)? Perch = null, (int X, int Y)? Blocks = null, int Company = 0);
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
@@ -133,7 +133,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
         public GameImage LandAt((int X, int Y) at) => _flood.LandAt(at);
-        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
+        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type)
+            || BuildingCatalog.IsPalace(type) && BuildingCatalog.IsPalace(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
         /// <summary>The god of the temple complex, or null if there is none.</summary>
         public int? GodOfComplex => _complexes.Whole is { } complex ? BuildingCatalog.GodOf(complex.Type) : null;
 
@@ -148,6 +149,9 @@ namespace Pharaoh.Core.Simulation
         public bool ForcesWalkers { get => _walking.ForcesWalkers; set => _walking.ForcesWalkers = value; }
         /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
         public bool StoresStartClosed { get; set; }
+
+        /// <summary>It is told on the same day that there is enough to answer a request, and not only when the month turns.</summary>
+        public bool TellsReadyAtOnce { get; set; }
 
         /// <summary>The same. See <see cref="Labor.IsShared"/>.</summary>
         public bool SharesLabor { get => _labor.IsShared; set => _labor.IsShared = value; }
@@ -198,8 +202,8 @@ namespace Pharaoh.Core.Simulation
             _reeds       = new Gathering(_scene, walking, Crop.Reeds);
             _wood        = new Gathering(_scene, walking, Crop.Trees);
             _storage     = new Storage(_scene);
-            _food        = new Food(_scene, walking, _storage);
             _industry    = new Industry(_scene, walking, _storage);
+            _food        = new Food(_scene, walking, _storage, _industry);
             _flood       = new Flood(_scene);
             _flood.Reopen();
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
@@ -316,17 +320,13 @@ namespace Pharaoh.Core.Simulation
             _fires.Collapsed += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _fires.Ignited   += (type, place) => Tell(Disaster.Fire, Lesson.Fire, type, place);
             _fires.Collapsed += (type, place) => Tell(Disaster.Collapse, Lesson.Collapse, type, place);
-            _food.Stored += stock =>
-            {
-                if (stock >= Permissions.FoodToDrink) Teach(Lesson.Water);
-            };
             _industry.Supplied += type =>
             {
                 if (type == BuildingCatalog.ScribalSchool) Teach(Lesson.Trade);
             };
             _industry.Stored += (resource, stock) =>
             {
-                if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(Lesson.Industry);
+                if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(resource == BuildingCatalog.GameMeat ? Lesson.Water : Lesson.Industry);
                 if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
         }
@@ -408,6 +408,7 @@ namespace Pharaoh.Core.Simulation
                     _finance.TurnYear();
                     _city.Commerce.TurnYear();
                     _ratings.TurnYear();
+                    _fires.TurnYear();
                 }
                 _ratings.TurnMonth();
                 _monuments.Rate();
@@ -423,6 +424,7 @@ namespace Pharaoh.Core.Simulation
             _herds.Advance();
             if (_city.CurrentStep == TradeStep)
             {
+                if (TellsReadyAtOnce) _events.TellReady();
                 _trade.CountRoutes();
                 _caravans.Update();
                 _ships.Update();
@@ -455,7 +457,6 @@ namespace Pharaoh.Core.Simulation
                     case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
                     case RoyalTombs.Artisan: _tombs.MoveArtisan(figure); break;
                     case Monuments.Puller or Monuments.Sled: _sleds.Follow(figure); break;
-                    case Carts.Man: _food.MoveDeliveryMan(figure); break;
                     case Food.Trader: _food.MoveTrader(figure); break;
                     case Caravans.Leader: _caravans.Move(figure); break;
                     case Caravans.Donkey: _caravans.Follow(figure); break;
@@ -492,7 +493,11 @@ namespace Pharaoh.Core.Simulation
                     if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
                     break;
                 case DebtStep:   _finance.HelpInDebt(); break;
-                case FirstCommandStep or SecondCommandStep: _invasions.Update(); break;
+                case FirstCommandStep or SecondCommandStep:
+                    if (_city.CurrentStep == FirstCommandStep) _combat.GiveUp();
+                    _army.Command();
+                    _invasions.Update();
+                    break;
                 case ForgetStep: _labor.ForgetHouses(); break;
                 case RoadStep:
                     FindRoads();
@@ -609,36 +614,44 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The figures that the minimap marks.</summary>
         public IEnumerable<((int X, int Y) At, MinimapMark Mark)> MinimapMarks() => MinimapFigures.In(_city);
 
+        /// <summary>How many quarters to the right the player turned the view. It changes what the lists of what is seen have, and nothing else.</summary>
+        public int Turn { get => _overlays.Turn; set => _overlays.Turn = Turning.Normal(value); }
+
+        private (int X, int Y) LeftOf(Building part) => Turning.LeftOf(part.X, part.Y + part.Size - 1, part.Size, Turn);
+
         public IEnumerable<VisibleFigure> VisibleFigures() =>
             (from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure) && !IsOnSunkenRoad(figure)
-            let sprite = Fighters.Find(figure.Image, _city.Scenario.Enemy)
+            let sprite = Fighters.Find(Sides.ImageOf(figure, Turn), _city.Scenario.Enemy)
             let blocks = _monuments.Under(figure)
+            let middle = blocks != null && figure.Type is Monuments.Bricklayer or Monuments.Stonemason ? MiddleOfPart : 0 // he is in the first of the four cells
             select new VisibleFigure(figure.Id, sprite.Index,
-                figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength,
+                figure.Fine.X / (float)Figure.CellLength + middle, figure.Fine.Y / (float)Figure.CellLength + middle,
                 figure.Type is Carts.Man or Industry.YardMan or Docks.Docker or Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer && figure.CartImage > FirstSprite ? CartOf(figure) : null,
-                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : blocks != null && figure.Type is (Monuments.Bricklayer or Monuments.Stonemason) ? MiddleOfPart : figure.Height, Blocks: blocks?.At)).Concat(OnScaffold());
+                blocks?.Layers ?? 0, figure.Type == Army.Standard ? _army.Look(figure) : null, sprite.Archive, figure.Type == Army.Standard && _army.IsAboard(figure) ? OverTheMast : middle > 0 ? 0 : figure.Height, Blocks: blocks is var (_, part) ? LeftOf(part) : null,
+                Company: Army.IsSoldier(figure.Type) || figure.Type == Army.Standard ? figure.Company : 0)).Concat(OnScaffold());
 
         // The men of the farms wait for room in the granaries beside them, and with their load, also while the river covers the road.
         private bool IsOnSunkenRoad(Figure figure) => figure.Type == Carts.Man && _map.Contains(figure.At.X, figure.At.Y)
             && (_map.TerrainAt(figure.At.X, figure.At.Y) & Terrain.SunkenRoad) != 0;
 
-        private const int MiddleOfPart = -15; // the figure is in the first of the four cells
+        private const float MiddleOfPart = 0.5f;
 
         // Whoever works on an obelisk, a sphinx or a scaffold is not in any cell.
         private IEnumerable<VisibleFigure> OnScaffold()
         {
             if (!_overlays.IsWholeCity) yield break;
-            var workers = _sphinxes.OnStone().Concat(_abuSimbel.OnScaffold()).Concat(_alexandria.OnScaffold());
+            var workers = _sphinxes.OnStone().Concat(Turn == 0 ? _abuSimbel.OnScaffold() : []).Concat(_alexandria.OnScaffold());
             if ((_obelisks.OnScaffold() ?? _sunTemples.OnScaffold()) is { } onScaffold) workers = workers.Append(onScaffold);
-            foreach (var worker in workers)
+            foreach (var worker in workers.Select(each => each.Turned(_map.Size, Turn)))
                 yield return new VisibleFigure(worker.Figure.Id, worker.Image - FirstSprite, worker.Cell.X, worker.Cell.Y, Perch: (worker.X, worker.Y));
         }
 
         private VisibleCart CartOf(Figure figure)
         {
-            var (archive, index) = Fighters.Find(figure.CartImage, _city.Scenario.Enemy);
-            return new VisibleCart(index, figure.CartOffset.X, figure.CartOffset.Y, archive);
+            var (image, x, y)    = Sides.CartOf(figure, Turn);
+            var (archive, index) = Fighters.Find(image, _city.Scenario.Enemy);
+            return new VisibleCart(index, x, y, archive);
         }
 
         /// <summary>
@@ -664,11 +677,11 @@ namespace Pharaoh.Core.Simulation
             }
         }
 
-        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm)));
+        public IEnumerable<Farmhand> VisibleFarmhands() => _farming.Farmhands().Where(hand => _overlays.IsKept(_city.Building(hand.Farm))).Select(hand => hand with { Side = Turning.Direction(hand.Side, Turn) });
 
         /// <summary>The ramps and scaffolds of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps().Concat(_abuSimbel.Scaffolds()).Where(_ => _overlays.IsWholeCity).Select(each => ((each.Part.X, each.Part.Y + each.Part.Size - 1), Monuments.LayersUnder(_city, each.Part), each.Ramp));
+            _monuments.Ramps(Turn).Concat(_abuSimbel.Scaffolds(Turn)).Where(_ => _overlays.IsWholeCity).Select(each => (LeftOf(each.Part), Monuments.LayersUnder(_city, each.Part), each.Ramp));
 
         /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
         public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.LayersUnder(city, city.Building(id)) : 0;
@@ -727,11 +740,11 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, IReadOnlyList<Pile> Piles)> VisiblePiles() =>
             (from building in _city.Buildings()
             where building.InUse && _overlays.IsKept(building)
-            let piles = _map.IsMirrored(building.X, building.Y) ? Piles.Of(building).Select(pile => pile with { MirroredIn = building.Size }).ToArray() : Piles.Of(building)
+            let piles = _map.IsMirrored(building.X, building.Y) ? Piles.Of(building, Turn).Select(pile => pile with { MirroredIn = building.Size }).ToArray() : Piles.Of(building, Turn)
             where piles.Count > 0
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y)
-            select (At: at, Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
+            select (At: Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
                 .Select(group => (group.Key, (IReadOnlyList<Pile>)group.SelectMany(each => each.Piles).ToArray()));
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
@@ -741,7 +754,7 @@ namespace Pharaoh.Core.Simulation
             where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
-            select (at, _map.ImageAt(at.X, at.Y)!.Value, building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
+            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn), building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
 
         private bool IsMoving(Building building) => !BuildingCatalog.IsOfMonument(building.Type)
             && (Venues.Has(building.Type) ? HasShow(building)
@@ -909,6 +922,17 @@ namespace Pharaoh.Core.Simulation
                 .Select(ship => new ShipOrders(_city, _navy, _army, ship)).FirstOrDefault();
         }
 
+        /// <summary>The mouse pointer over a cell while the company waits to be told where to go.</summary>
+        public OrderPointer PointerFor(CompanyOrders company, int x, int y) => OrderPointers.Of(company, HasEnemyAt(x, y));
+
+        /// <summary>The same for a ship.</summary>
+        public OrderPointer PointerFor(ShipOrders ship, int x, int y) => ship.IsWarship
+            ? OrderPointers.OfWarship(ship.Current, HasEnemyAt(x, y))
+            : OrderPointers.OfTransport(ship.Current, ship.Aboard != null, _army.CompanyAt(x, y) != null, (_map.TerrainAt(x, y) & Terrain.Water) == 0);
+
+        private bool HasEnemyAt(int x, int y) => _city.FiguresAt(x, y).Any(figure => !figure.IsHidden && figure.Action != Combat.Dying
+            && (Fighters.IsEnemy(figure.Type) || Fleets.Has(figure.Type) || Beasts.Has(figure.Type)));
+
         /// <summary>The companies of the city, for the military overseer.</summary>
         public IReadOnlyList<CompanyOrders> Companies => _city.OwnCompanies().Select(company => new CompanyOrders(_city, _army, company.Id)).ToArray();
 
@@ -938,6 +962,9 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Someone stands in the cell, or is walking into it.</summary>
         public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
+
+        /// <summary>The game that rests in these cells walks out of them. The original leaves it in the way.</summary>
+        public void MakeRoom(IReadOnlyCollection<(int X, int Y)> cells) => _hunting.MakeRoom(cells);
         public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
 
         /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>

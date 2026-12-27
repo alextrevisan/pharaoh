@@ -18,12 +18,19 @@ namespace Pharaoh.Core.Simulation
         private const Terrain Ground = Terrain.Groundwater | Terrain.Meadow | Terrain.Floodplain | Terrain.Marsh | Terrain.Watered | Terrain.Dune;
 
         private const int MostRisk = 1000;
-        private const int Groups = 8, HighestFactor = 5, WorkRisk = 3; // each day the risk of fire grows in one group
-        private const int LongestStart = 8, BurningDays = 32, DaysBetweenSparks = 4;
+        private const int Groups = 8, HighestFactor = 5, DesertRisk = 3; // each day the risk of fire grows in one group
+        private const int LongestStart = 8, BurningDays = 32, DaysBetweenSparks = 8, DaysInDesert = 4, SparkShare = 4;
+        private const int Desert = 2; // climate
         private const int MarshalSight = 25, FightReach = 2, FightTime = 50;
         private const int WalkImage = 955, FightImage = 1059, FightFrames = 22;
 
         private readonly SavedCity _city = scene.City;
+        private int _wind; // where the fires of all the city spread to. It is not in the saved games
+
+        /// <summary>The fires spread to another side each year.</summary>
+        public void TurnYear() => _wind = scene.Random.Next(Paths.Directions.Length);
+
+        private bool IsInDesert => scene.Map.Climate == Desert;
 
         /// <summary>Gives the type of the building. A fire that spreads is not another fire.</summary>
         public event Action<int, (int X, int Y)>? Ignited, Collapsed;
@@ -37,16 +44,16 @@ namespace Pharaoh.Core.Simulation
                 var building = each;
                 if (!building.InUse || building.Previous != 0) continue; // the first part answers for all
                 var model = scene.Models[building.Type];
-                building.DamageRisk += model.DamageRisk;
-                if (building.DamageRisk > MostRisk)
+                building.DamageRisk = scene.IsOnFloodplain(building) ? 0 : building.DamageRisk + model.DamageRisk;
+                if (building.DamageRisk >= MostRisk)
                 {
                     Collapse(building);
                     continue;
                 }
                 if (building is { IsHouse: true, Population: 0 }) building.FireRisk = 0;
                 else if (model.FireRisk > 0 && ((building.Id + scene.Map.RandomAt(building.X, building.Y)) & (Groups - 1)) == today)
-                    building.FireRisk += model.FireRisk * scene.Random.Next(1, HighestFactor + 1) + (building.IsHouse ? 0 : WorkRisk);
-                if (building.FireRisk <= MostRisk) continue;
+                    building.FireRisk += model.FireRisk * scene.Random.Next(1, HighestFactor + 1) + (building.IsHouse || !IsInDesert ? 0 : DesertRisk);
+                if (building.FireRisk < MostRisk) continue;
                 var (type, place) = (building.Type, (building.X, building.Y));
                 Ignite(building);
                 Ignited?.Invoke(type, place);
@@ -125,20 +132,20 @@ namespace Pharaoh.Core.Simulation
                     scene.Remove(ruin);
                     LeaveRubble(at);
                 }
-                else if (ruin.DaysBurning % DaysBetweenSparks == 0 && scene.Random.Next(DaysBetweenSparks) == 0) Spread(ruin);
+                else if (ruin.DaysBurning % (IsInDesert ? DaysInDesert : DaysBetweenSparks) == 0 && scene.Random.Next(SparkShare) == 0) Spread(ruin);
             }
         }
 
         private void Spread(Building ruin)
         {
-            int side = scene.Random.Next(Paths.Directions.Length);
             foreach (int turn in new[] { 0, -1, 1 })
             {
-                var way = Paths.Directions[(side + turn + Paths.Directions.Length) % Paths.Directions.Length];
+                var way = Paths.Directions[(_wind + turn + Paths.Directions.Length) % Paths.Directions.Length];
                 var (x, y) = (ruin.X + way.X, ruin.Y + way.Y);
                 if (!scene.Map.Contains(x, y) || _city.BuildingAt(x, y) is not (not 0 and var id)) continue;
                 var building = _city.Building(id);
-                if (!building.InUse || building.IsFireproof || scene.Models[building.Type].FireRisk == 0) continue;
+                if (!building.InUse || building.IsFireproof || BuildingCatalog.Fireproof.Contains(building.Type)) continue; // those without risk burn too
+                while (building.Type == BuildingCatalog.StorageSpace && building.Previous != 0) building = _city.Building(building.Previous);
                 Ignite(building);
                 return;
             }

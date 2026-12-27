@@ -752,9 +752,9 @@ public class CityLifeTests
     public void NeglectedBuildingFallsDown()
     {
         Build(Tool(BuildingCatalog.Granary), (10, 11), (10, 11));
-        for (int day = 0; day < 202; day++)
+        for (int day = 0; day < 201; day++)
         {
-            Assert.Equal(day < 201, Houses > 0);
+            Assert.Equal(day < 200, Houses > 0);
             Days(1);
             var granary = _city.Building(1);
             if (granary.InUse) granary.FireRisk = 0;
@@ -1026,6 +1026,61 @@ public class CityLifeTests
             firsts.Add(seen[1]);
         }
         Assert.Equal(2, firsts.Count); // to one side and then to the other
+    }
+
+    // A street goes into the block, and one of the roadblocks closes it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AForcedWalkerDoesNotEnterAStreetClosedByARoadblock(bool isClosed)
+    {
+        var (city, _, construction) = Village();
+        foreach (var (from, to) in new[] { ((20, 16), (32, 16)), ((32, 10), (32, 16)), ((29, 10), (29, 14)) })
+        {
+            construction.Preview(BuildTool.Road, from, to);
+            construction.Commit();
+        }
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Roadblock, 24, 16)); // on the way around
+        if (isClosed) Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Roadblock, 29, 12));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 25, 11));
+        var supply  = city.Buildings().Single(b => b.Type == BuildingCatalog.WaterSupply);
+        var walking = new Walking(new CityScene(city, CityModels, new Random(1)));
+        supply.Road = (25, 10);
+        for (int time = 0; time < 2; time++)
+        {
+            var carrier = walking.Appear(87, supply.Road, FigureAction.Roaming)!.Value;
+            walking.StartCircuit(carrier, supply);
+            var seen = new HashSet<(int, int)>();
+            while (walking.Patrol(carrier, supply, FigureAction.Roaming)) seen.Add(carrier.At);
+            Assert.Contains((24, 16), seen);
+            Assert.Contains((20, 13), seen);
+            Assert.Contains((29, 11), seen);
+            Assert.Equal(!isClosed, seen.Contains((29, 14)));
+        }
+    }
+
+    // On a street with no way around, the roadblocks at its ends keep who serves it, and not who goes somewhere.
+    [Fact]
+    public void AForcedWalkerStaysBetweenTheRoadblocksOfItsStreet()
+    {
+        var (city, _, construction) = Village();
+        construction.Preview(BuildTool.Road, (20, 20), (36, 20));
+        construction.Commit();
+        foreach (int x in new[] { 23, 32 }) Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Roadblock, x, 20));
+        Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.WaterSupply, 26, 21));
+        var supply  = city.Buildings().Single(b => b.Type == BuildingCatalog.WaterSupply);
+        var walking = new Walking(new CityScene(city, CityModels, new Random(1)));
+        supply.Road = (26, 20);
+        var carrier = walking.Appear(87, supply.Road, FigureAction.Roaming)!.Value;
+        walking.StartCircuit(carrier, supply);
+        var seen = new HashSet<(int, int)>();
+        while (walking.Patrol(carrier, supply, FigureAction.Roaming)) seen.Add(carrier.At);
+        Assert.Equal(Enumerable.Range(24, 8).Select(x => (x, 20)), seen.Order());
+
+        var cart = walking.Appear(87, (26, 20), FigureAction.Roaming)!.Value;
+        Assert.True(walking.Head(cart, (35, 20), onRoads: true));
+        while (walking.Walk(cart)) { }
+        Assert.Equal((35, 20), cart.At);
     }
 
     [Theory]

@@ -16,6 +16,7 @@ namespace Pharaoh.Core.Simulation
             Leaving = (FigureAction)15, ComingBack = (FigureAction)16, Away = (FigureAction)17;
 
         private const int NearbyReach = 6, FarReach = 20, StepsToTryAgain = 10;
+        private const int StepsToRest = 2000, FirstFastCell = 6, LastFastCell = 19; // of a charge
         private const int Frightened = 20, MoraleChange = 5, MonthsAway = 3, HealedPerDay = 2;
 
         private const int ExperienceOfSeth = 10, AcademyExperience = 25, MostExperience = 100;
@@ -30,7 +31,7 @@ namespace Pharaoh.Core.Simulation
         private const int StandardStates = 20, PerState = 5, StandardFrames = 16, FlagImages = 9, StillFlag = 8;
         private const int ChariotImage = 6459, ImagesPerStep = 8;
         // Of the chariot from its driver, one for each direction, as in the original.
-        private static readonly (sbyte X, sbyte Y)[] ChariotOffsets = [(22, -18), (27, -3), (23, 17), (0, 11), (-21, 17), (-25, -1), (-23, -17), (0, -12)];
+        internal static readonly (sbyte X, sbyte Y)[] ChariotOffsets = [(22, -18), (27, -3), (23, 17), (0, 11), (-21, 17), (-25, -1), (-23, -17), (0, -12)];
 
 
         private readonly SavedCity _city = scene.City;
@@ -107,9 +108,27 @@ namespace Pharaoh.Core.Simulation
             {
                 var company = each;
                 company.Wanted = company is { IsHome: true, IsCursed: false, Count: < Company.Most } ? RecruitFor(company.SoldierType) : Recruit.None;
-                company.IsStill = company.IsHome || Soldiers(company).All(soldier => soldier.Action is Resting or AtStandard);
                 if (company.IsHome)
                     foreach (var soldier in Soldiers(company).Where(soldier => soldier.Action == Resting).ToArray()) Heal(soldier);
+            }
+        }
+
+        /// <summary>Twice a day: which companies stand in formation, which way they face, and who runs back to the fort.</summary>
+        public void Command()
+        {
+            Recount();
+            foreach (var each in _city.OwnCompanies().Where(company => company.Count > 0).ToArray())
+            {
+                var company = each;
+                company.FightHalt    = Math.Max(0, company.FightHalt - 1);
+                company.MissileHalt  = Math.Max(0, company.MissileHalt - 1);
+                company.MissileAlert = Math.Max(0, company.MissileAlert - 1);
+                combat.Turn(company, _city.Figure(company.FirstSoldier).At);
+                if (company is { IsFleeing: true, IsHome: false, IsAway: false } && company.Post != company.Home)
+                {
+                    Place(company, company.Home);
+                    Order(company, Returning, isAtRest: true);
+                }
             }
         }
 
@@ -129,6 +148,11 @@ namespace Pharaoh.Core.Simulation
             foreach (var company in companies.Values) company.Dismiss();
             foreach (var soldier in _city.Figures().Where(f => IsSoldier(f.Type) && f.Action != Combat.Dying))
                 if (companies.TryGetValue(soldier.Company, out var company)) company.Enlist(soldier, combat.ModelOf(soldier).Strength);
+            foreach (var each in companies.Values)
+            {
+                var company = each;
+                company.IsStill = company.Count > 0 && Soldiers(company).All(soldier => soldier.IsStanding || soldier.Action == Combat.Dying);
+            }
         }
 
         /// <summary>The recruiter sends a soldier every few days, depending on its workers.</summary>
@@ -187,6 +211,7 @@ namespace Pharaoh.Core.Simulation
                 _city.DeleteFigure(soldier);
                 return;
             }
+            if (company.IsWinded && company.Rest++ > StepsToRest) company.IsWinded = false; // each soldier counts
             if (soldier.Action == Figure.Aboard)
             {
                 if (company.Ship == 0) _city.DeleteFigure(soldier);
@@ -211,7 +236,7 @@ namespace Pharaoh.Core.Simulation
                     moves = true;
                     continue;
                 }
-                if (soldier.Action == ToAcademy) soldier.Action = FromAcademy;
+                if (soldier.Action == ToAcademy) (soldier.Action, company.IsTaught) = (FromAcademy, true);
                 else if (soldier.At == spot)
                 {
                     _city.ClearRoute(soldier);
@@ -237,14 +262,29 @@ namespace Pharaoh.Core.Simulation
         {
             if (soldier.Action == ToStandard && !Walking.IsAtCrossing(soldier))
             {
-                Show(soldier, Advance(soldier));
+                Show(soldier, Advance(soldier, isCharging: IsCharging(company)));
                 return;
             }
 
             var place = Formations.PlaceOf(company.Formation, soldier.Type, soldier.PlaceInCompany);
             var spot  = ClosestFree((company.Goal.X + place.X, company.Goal.Y + place.Y), company.Goal);
-            int reach = company.Formation switch { Formation.Nearby => NearbyReach, Formation.MopUp or Formation.Charge => FarReach, _ => 0 };
-            var foe   = reach > 0 ? combat.ClosestFoe(soldier, company.Goal, reach, FigureSide.Enemy) : null;
+            int reach = company.Formation switch 
+            {
+                Formation.MopUp  => FarReach,
+                Formation.Nearby => NearbyReach,
+                Formation.Charge when !IsCharging(company) => NearbyReach,
+                _ => 0,
+            };
+            // Whoever is on the way to the standard gets there first. Then each one goes after a different enemy.
+            bool isNew = false;
+            Figure? foe = null;
+            if (reach > 0 && (soldier.Action == AtStandard || soldier.Quarry != 0))
+            {
+                bool Suits(Figure enemy) => Combat.Distance(enemy.At, soldier.At) <= reach && (reach == FarReach || Combat.Distance(enemy.At, spot) <= reach);
+                foe = combat.QuarryOf(soldier) is { } quarry && (reach == FarReach || Suits(quarry)) ? quarry : null;
+                if (foe == null) (foe, isNew) = (combat.Choose(soldier, FigureSide.Enemy, isChasedLast: false, Suits), true);
+            }
+            if (foe == null) soldier.StopChasing();
             // Those who shoot stay, unless the enemy is too far.
             bool isWithinReach = foe is { } near && combat.ModelOf(soldier) is { MissileAttack: > 0 } model && Combat.Distance(near.At, soldier.At) <= model.Range;
             if ((isWithinReach || soldier.At == spot || soldier.FightFrame > 0) && combat.Shoot(soldier, FigureSide.Enemy))
@@ -252,9 +292,12 @@ namespace Pharaoh.Core.Simulation
                 if (soldier.Type == Charioteer) ShowChariot(soldier, soldier.Facing, 0);
                 return;
             }
-            var to = foe is { } enemy && !isWithinReach ? enemy.At : foe != null ? soldier.At : spot;
+            var to = foe is { } enemy && !isWithinReach ? enemy.At : foe is { } aim ? RoomToShoot(soldier, aim) : spot;
             if (soldier.At == to)
             {
+                if (foe != null) combat.Meet(soldier); // when they are in the same cell
+                if (Combat.IsFighting(soldier)) return;
+                if (IsCharging(company)) company.Formation = Formation.Nearby; // the first who arrives ends the charge
                 soldier.Action = AtStandard;
                 soldier.Stand();
                 Show(soldier, isMoving: false);
@@ -265,22 +308,46 @@ namespace Pharaoh.Core.Simulation
                 soldier.Wait--;
                 return;
             }
-            bool isOnTheWay = soldier.Action == ToStandard && soldier.Destination == to && soldier.RouteStep < soldier.RouteLength;
-            if (!isOnTheWay && !walking.Head(soldier, to))
+            // They go to where the enemy was, and only then look for them again.
+            bool isOnTheWay = soldier.Action == ToStandard && soldier.RouteStep < soldier.RouteLength && (foe != null && !isWithinReach ? !isNew : soldier.Destination == to);
+            if (!isOnTheWay && !HeadAroundFights(soldier, to))
             {
+                soldier.StopChasing();
                 (soldier.Action, soldier.Wait) = (AtStandard, StepsToTryAgain);
                 soldier.Stand();
                 Show(soldier, isMoving: false);
                 return;
             }
             soldier.Action = ToStandard;
-            Show(soldier, Advance(soldier));
+            Show(soldier, Advance(soldier, isCharging: IsCharging(company)));
         }
 
-        /// <summary>Walks at its own pace. False if it did not move.</summary>
-        private bool Advance(Figure soldier)
+        /// <summary>Where it is, unless another one stands there already: then the closest cell from where it still reaches the enemy.</summary>
+        private (int X, int Y) RoomToShoot(Figure soldier, Figure enemy)
         {
-            int pace   = PaceOf(soldier.Type), step = _city.CurrentStep;
+            const int most = 3;
+            if (!IsTaken(soldier.At)) return soldier.At;
+            int range = combat.ModelOf(soldier).Range;
+            for (int reach = 1; reach <= most; reach++)
+                foreach (var (x, y) in Paths.Around(soldier.At.X - reach + 1, soldier.At.Y - reach + 1, 2 * reach - 1))
+                    if (Combat.Distance((x, y), enemy.At) <= range && Paths.CanWalk(scene.Map, x, y) && !IsTaken((x, y))) return (x, y);
+            return soldier.At;
+
+            bool IsTaken((int X, int Y) at) => _city.FiguresAt(at.X, at.Y).Any(other => other.Id != soldier.Id && IsSoldier(other.Type) && other.Action is AtStandard or Combat.Fighting);
+        }
+
+        private bool HeadAroundFights(Figure soldier, (int X, int Y) to)
+        {
+            var fights = combat.CellsOfFights(ofThoseWhoAttack: false);
+            return walking.Head(soldier, to, (x, y) => Paths.CanWalk(scene.Map, x, y, by: Paths.CrossingOf(soldier.Type)) && !fights.Contains((x, y)));
+        }
+
+        private static bool IsCharging(Company company) => company is { Formation: Formation.Charge, IsWinded: true, SoldierType: Charioteer };
+
+        /// <summary>Walks at its own pace, or twice as fast in the middle of a charge. False if it did not move.</summary>
+        private bool Advance(Figure soldier, bool isCharging = false)
+        {
+            int pace   = PaceOf(soldier.Type) * (isCharging && soldier.RouteStep is >= FirstFastCell and <= LastFastCell ? 2 : 1), step = _city.CurrentStep;
             bool moves = false;
             for (int i = step * pace / UsualPace; i < (step + 1) * pace / UsualPace; i++) moves |= walking.Walk(soldier);
             return moves || !Walking.IsAtCrossing(soldier);
@@ -308,10 +375,16 @@ namespace Pharaoh.Core.Simulation
         public bool Send(int number, int x, int y)
         {
             var company = _city.Company(number);
+            if (company.IsOurs && IsFortOf(company, x, y)) return Recall(number);
             if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), (x, y)) == true;
             if (!company.IsOurs || company.IsCursed || company.IsAway || company.Count == 0 || company.Post == (x, y)) return false;
             if (!Paths.CanWalk(scene.Map, x, y) || Paths.Find(scene.Map, company.Post, (x, y)) == null) return Refuse(NoWay);
-            if (company.Morale <= Frightened) return Refuse(TooFrightened);
+            if (company.Morale <= Frightened || company.IsFleeing) return Refuse(TooFrightened);
+            if (company is { Formation: Formation.Charge, SoldierType: Charioteer })
+            {
+                if (!company.IsWinded) company.IsWinded = true;
+                else if (company.Post == company.Home) company.Formation = Formation.Nearby; // they came back in the middle of a charge
+            }
             company.IsHome = company.IsStill = false;
             Place(company, (x, y));
             Order(company, ToStandard, isAtRest: false);
@@ -325,10 +398,23 @@ namespace Pharaoh.Core.Simulation
             if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), company.Home) == true;
             if (!company.IsOurs || company.IsAway || company.Post == company.Home) return false;
             if (Paths.Find(scene.Map, company.Post, company.Home) == null) return Refuse(NoWay);
+            _left[number] = (company.Fort, company.Post);
             Place(company, company.Home);
             Order(company, Returning, isAtRest: true);
             return true;
         }
+
+        private readonly Dictionary<int, (int Fort, (int X, int Y) Post)> _left = new(); // where each company was before it was called back
+
+        private bool IsFortOf(Company company, int x, int y) =>
+            _city.Building(_city.BuildingAt(x, y)) is { InUse: true, Type: Forts.Fort or Forts.Ground } building && building.Company == company.Id;
+
+        /// <summary>The company is in its fort, and was called back there from some other place.</summary>
+        public bool CanGoBack(int number) => _city.Company(number) is { IsOurs: true, IsCursed: false, IsAway: false, Ship: 0, Count: > 0 } company
+            && company.Post == company.Home && _left.TryGetValue(number, out var left) && left.Fort == company.Fort;
+
+        /// <summary>Sends it again to where it was before it was called back.</summary>
+        public bool GoBack(int number) => CanGoBack(number) && Send(number, _left[number].Post.X, _left[number].Post.Y);
 
         private bool Refuse(int warning)
         {
@@ -345,6 +431,7 @@ namespace Pharaoh.Core.Simulation
                 (soldier.IsAtRest, soldier.Wait, soldier.FightFrame) = (isAtRest, 0, soldier.Action == Combat.Fighting ? soldier.FightFrame : (byte)0);
                 if (soldier.Action == Combat.Fighting) soldier.ActionBefore = action;
                 else soldier.Action = action;
+                soldier.StopChasing();
                 // They turn back in the middle of the next cell.
                 soldier.RouteLength = soldier.RouteStep;
             }
@@ -364,7 +451,8 @@ namespace Pharaoh.Core.Simulation
         public void SetFormation(int number, Formation formation)
         {
             var company = _city.Company(number);
-            if (company.IsOurs) company.Formation = formation;
+            if (!company.IsOurs || formation == Formation.Charge && (company.SoldierType != Charioteer || company.IsWinded)) return;
+            company.Formation = formation;
         }
 
         // ---- By ship
@@ -509,7 +597,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var company = each;
                 company.Age = company.IsHome ? 0 : company.Age + 1;
-                if (company.IsHome) company.Morale += MoraleChange;
+                if (company.IsHome) (company.IsFleeing, company.Morale) = (false, company.Morale + MoraleChange);
                 else if (company.Age > MonthsAway) company.Morale -= MoraleChange;
             }
         }
@@ -518,7 +606,6 @@ namespace Pharaoh.Core.Simulation
         public void Wave(Figure standard)
         {
             var company = _city.Company(standard.Company);
-            int kind    = company.SoldierType switch { Infantryman => 0, Archer => 1, _ => 2 };
             if (company.Ship > 0 && _city.Figure(company.Ship) is { InUse: true } ship)
             {
                 if (standard.At != ship.At) _city.MoveFigure(standard, ship.At);
@@ -526,9 +613,12 @@ namespace Pharaoh.Core.Simulation
                 standard.IsHidden = ship.IsHidden;
             }
             standard.Frame     = (byte)((standard.Frame + 1) % StandardFrames);
-            standard.Image     = PoleImage + StandardStates - company.Morale / PerState;
-            standard.CartImage = FlagImage + FlagImages * kind + (company.IsStill ? StillFlag : standard.Frame / 2);
+            standard.Image     = PoleOf(company);
+            standard.CartImage = FlagOf(company, company.IsStill ? StillFlag : standard.Frame / 2);
         }
+
+        private static int PoleOf(Company company) => PoleImage + StandardStates - company.Morale / PerState;
+        private static int FlagOf(Company company, int frame) => FlagImage + frame + FlagImages * company.SoldierType switch { Infantryman => 0, Archer => 1, _ => 2 };
 
         public bool IsAboard(Figure standard) => _city.Company(standard.Company).Ship > 0;
 
@@ -536,10 +626,21 @@ namespace Pharaoh.Core.Simulation
         public VisibleStandard? Look(Figure standard)
         {
             var company = _city.Company(standard.Company);
-            if (!company.IsOurs) return null;
+            return company.IsOurs ? Look(company, standard.Image, standard.CartImage) : null;
+        }
+
+        /// <summary>The standard of a company, even if it is not in the city because the company is in its fort.</summary>
+        public VisibleStandard StandardOf(int number)
+        {
+            var company = _city.Company(number);
+            return Look(company, PoleOf(company), FlagOf(company, 0));
+        }
+
+        private static VisibleStandard Look(Company company, int pole, int flag)
+        {
             if (company.Ship > 0) return new VisibleStandard(Find(EmblemImage + company.Name), 0, 0, 0); // over the ship
-            return new VisibleStandard(Find(standard.Image), Find(BadgeImage + StandardStates - (company.Experience + 3) / PerState),
-                Find(standard.CartImage), Find(EmblemImage + company.Name));
+            return new VisibleStandard(Find(pole), Find(BadgeImage + StandardStates - (company.Experience + 3) / PerState),
+                Find(flag), Find(EmblemImage + company.Name));
 
             static int Find(int number) => GameImage.FromNumber(number)?.Index ?? 0;
         }

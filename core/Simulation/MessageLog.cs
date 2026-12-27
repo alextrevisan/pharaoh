@@ -26,6 +26,9 @@ namespace Pharaoh.Core.Simulation
         public int Month    => Record[MonthAt];
         /// <summary>The type of the building it is about, or 0.</summary>
         public int Building => ReadInt32LittleEndian(Record[TypeAt..]);
+        /// <summary>The number of the event of the request it is about, when it tells of one.</summary>
+        internal int Request => ReadInt32LittleEndian(Record[TypeAt..]);
+        internal (int Item, int Amount) Asked => (Get(ItemAt), Get(AmountAt));
         /// <summary>The number of the army it is about, when it tells of an attack.</summary>
         internal int Invasion { get => ReadInt32LittleEndian(Record[TypeAt..]); set => WriteInt32LittleEndian(Record[TypeAt..], value); }
         /// <summary>The number in the grid of the files of the cell where it happened, or 0.</summary>
@@ -121,7 +124,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Keeps the news of an event.</summary>
         public StoredMessage? Add(EventNews news, EventPhrases phrases)
         {
-            if (Add(NumberOf(news), news.Invasion, news.Place) is not { } message) return null;
+            int about = city.Events.Has(news.Event) && city.Events[news.Event].IsWaiting ? news.Event : news.Invasion;
+            if (Add(NumberOf(news), about, news.Place) is not { } message) return null;
             message.Write(news, phrases, name => city.Commerce.Cities.Where(each => name >= 0 && each.Name == name).Select(each => each.Number).FirstOrDefault(-1));
             return message;
         }
@@ -129,6 +133,19 @@ namespace Pharaoh.Core.Simulation
         /// <summary>What a message made of phrases said. The gifts can no longer be answered here.</summary>
         public EventNews NewsOf(StoredMessage message, EventPhrases phrases) =>
             message.Read(phrases, number => city.Commerce.Cities.Where(each => each.Number == number).Select(each => each.Name).FirstOrDefault(-1));
+
+        /// <summary>Tells that there is enough to answer a request.</summary>
+        public static bool TellsReady(int number) => number is Banner.EnoughDeben or Banner.EnoughGoods;
+
+        /// <summary>The request that a message is about, while it waits for an answer. Null if it is about something else.</summary>
+        public ScenarioEvent? RequestOf(StoredMessage message)
+        {
+            if (!city.Events.Has(message.Request) || city.Events[message.Request] is not { IsWaiting: true } request) return null;
+            bool isAbout = TellsReady(message.Number)
+                ? request.Item == EventItems.Deben == (message.Number == Banner.EnoughDeben)
+                : message.HasPhrases && message.Asked == (request.Item, request.Amount);
+            return isAbout ? request : null;
+        }
 
         /// <summary>Where it happened. An army is found where it is now, and otherwise where it arrived. Null if it says nothing of a place.</summary>
         public (int X, int Y)? PlaceOf(StoredMessage message)
@@ -153,6 +170,12 @@ namespace Pharaoh.Core.Simulation
         public void DeleteRead(Func<StoredMessage, bool> isKept)
         {
             foreach (var message in All.Where(each => each.IsRead && !isKept(each)).ToArray()) Delete(message);
+        }
+
+        /// <summary>Deletes those that came this many years ago or more, read or not, except the ones to keep.</summary>
+        public void DeleteOld(int years, Func<StoredMessage, bool> isKept)
+        {
+            foreach (var message in All.Where(each => city.CurrentYear - each.Year >= years && !isKept(each)).ToArray()) Delete(message);
         }
 
         private void Count() => BitConverter.TryWriteBytes(city.File[CountChunk], Slots.Count(each => each.Number != 0));

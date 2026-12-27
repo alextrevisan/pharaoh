@@ -87,7 +87,7 @@ theme_override_constants/separation = 4
 [node name="ForcedWalkers" type="CheckBox" parent="Screen/Tabs/Walkers/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Those who leave a building to serve the streets go all the way around its block instead of wandering, also through roadblocks. Recruiters still wander, and roadblocks stop them."
+tooltip_text = "Those who leave a building to serve the streets go all the way around its block instead of wandering. A roadblock on the way around does not stop them, but one that closes a street does. Recruiters still wander, and every roadblock stops them."
 text = "Forced walkers"
 
 [node name="Building" type="ScrollContainer" parent="Screen/Tabs"]
@@ -154,6 +154,18 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "While its panel is open."
 text = "Highlight the building you look at"
+
+[node name="Animals" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Birds, ostriches and antelopes that rest under the building that you hold walk out of its place. Time has to go on. Dangerous animals stay."
+text = "Harmless animals make room"
+
+[node name="Products" type="CheckBox" parent="Screen/Tabs/Building/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Beside the price of each workplace in the menu of buildings."
+text = "Show what each building makes"
 
 [node name="Stores" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
@@ -225,11 +237,53 @@ layout_mode = 2
 tooltip_text = "What comes by itself tells its title at the top of the city and time goes on. A click opens it, and the right button sends it away. Lessons, and what waits for an answer, still open."
 text = "Messages do not open by themselves"
 
+[node name="SendAsked" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "You are told on the day that there is enough of what was asked for, and not only when the month turns. The messages about a request say how much is asked and have a button to send it."
+text = "Send what is asked for from its message"
+
 [node name="Thousands" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "31,665 instead of 31665, for money and people."
 text = "Separate thousands"
+
+[node name="Troops" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "A click on a company shows it in the control panel, over the buttons of the buildings, with the orders that it may take, until it goes somewhere. Time goes on."
+text = "Command companies in the control panel"
+
+[node name="SlowAttacks" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The speed goes down to 30% when an army arrives, if it was higher. It does not go up again by itself."
+text = "Slow down when an army arrives"
+
+[node name="DismissWarnings" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "A click with the right button on the city sends away the short warnings at its top. The messages that wait there stay."
+text = "Right button dismisses warnings"
+
+[node name="OldMessages" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "When a year starts, those that came five years before or earlier are deleted, read or not. Lessons stay."
+text = "Delete messages after 5 years"
+
+[node name="KeepYears" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "A saved game at the start of each year, apart from the others: the last 5 years are kept."
+text = "Save every year in its own file"
+
+[node name="ShuffleMusic" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Those that go with the size of the city, in any order."
+text = "Random order of the city music"
 
 [node name="Map" type="ScrollContainer" parent="Screen/Tabs"]
 visible = false
@@ -271,6 +325,12 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Something goes along the open trade routes, in the map of the kingdom."
 text = "Animate trade routes"
+
+[node name="Company" type="CheckBox" parent="Screen/Tabs/Map/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "The soldiers of the company under the mouse, or of its fort, and those of the one that waits for orders."
+text = "Highlight the whole company"
 
 [node name="Buttons" type="HBoxContainer" parent="Screen"]
 layout_mode = 0

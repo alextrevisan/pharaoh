@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/View/ChooseCity.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Shader" path="res://shaders/plaster.gdshader" id="plaster"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/491.png" id="frame"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/492.png" id="map"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/501.png" id="city"]
@@ -11,6 +12,9 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/326.png" id="arrow"]
 
 [sub_resource type="ButtonGroup" id="cities"]
+
+[sub_resource type="ShaderMaterial" id="plaster"]
+shader = ExtResource("plaster")
 
 [node name="ChooseCity" type="Control"]
 layout_mode = 3
@@ -21,6 +25,24 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
+
+[node name="Plaster" type="TextureRect" parent="."]
+material = SubResource("plaster")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -4592.0
+offset_top = -2764.0
+offset_right = 4592.0
+offset_bottom = 2764.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("frame")
+expand_mode = 1
 
 [node name="Background" type="TextureRect" parent="."]
 texture_filter = 2

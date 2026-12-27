@@ -23,7 +23,7 @@ public partial class MessageWindow : Control
 	private const int FirstPicture = 294, FirstDrawing = 657; // in Pharaoh_Unloaded
 	private static readonly Rect2 DrawnArea = new(0, 28, 480, 448);
 	private const int AnswerTexts = 44;
-	private const int SiteTexts = 12;
+	private const int SiteTexts = 12, ComplianceTexts = 12, Units = 8, Month = 4;
 	private const int Politics = 63, ToWhom = 5; // the line that says who the message is for
 	private const int Help = 0, About = 1, News = 2; // kinds of window
 
@@ -33,7 +33,7 @@ public partial class MessageWindow : Control
 	private record Page(int Number, string Title, string Caption, string Marked, CampaignParser.MmLayout Layout);
 	private readonly Stack<Page> _before = new();
 	private Page _page;
-	private bool _hasDate, _hasSite;
+	private bool _hasDate, _hasSite, _hasRequest;
 	private bool _mustAnswer;
 
 	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
@@ -81,6 +81,7 @@ public partial class MessageWindow : Control
 		GetNode<CanvasItem>("%When").Visible = isFirst && _hasDate;
 		GetNode<CanvasItem>("%Site").Visible = isFirst && _hasSite;
 		GetNode<CanvasItem>("%Back").Visible = !isFirst;
+		ShowRequest(isFirst && _hasRequest);
 		int? overseer = isFirst && layout.Window == News && !_mustAnswer ? HelpTopics.OverseerOf(page.Number) : null;
 		var shortcut = GetNode<TextureButton>("%Overseer");
 		shortcut.Visible = overseer != null;
@@ -111,7 +112,7 @@ public partial class MessageWindow : Control
 		}
 		var window = Open(parent, message.Number);
 		if (KindOf(message.Number) != TextKind.Lesson)
-			window.ShowEvent(date, message.Building > 0 ? GameText.Get(28, message.Building, string.Empty) : string.Empty);
+			window.ShowEvent(date, message.Building > 0 && !MessageLog.TellsReady(message.Number) ? GameText.Get(28, message.Building, string.Empty) : string.Empty);
 		return window;
 	}
 
@@ -164,6 +165,29 @@ public partial class MessageWindow : Control
 			QueueFree();
 			if (find() is { } cell) onGo(cell);
 		};
+	}
+
+	/// <summary>Says how much a request asks for, with a button to send it.</summary>
+	public void OfferToSend(ScenarioEvent request, Action onSend)
+	{
+		string months = GameText.Get(Units, request.MonthsLeft == 1 ? Month : Month + 1, "Months").Trim();
+		GetNode<TextureRect>("%AskedIcon").Texture = CommerceReport.IconOf(request.Item);
+		GetNode<Label>("%AskedText").Text = $"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)}";
+		GetNode<Label>("%AskedTime").Text = $"{request.MonthsLeft} {months} {GameText.Get(ComplianceTexts, 2, "to comply").Trim()}";
+		GetNode<BaseButton>("%Send").Pressed += () =>
+		{
+			QueueFree();
+			onSend();
+		};
+		_hasRequest = true;
+		ShowRequest(true);
+	}
+
+	private void ShowRequest(bool isShown)
+	{
+		GetNode<CanvasItem>("%Asked").Visible   = isShown;
+		GetNode<CanvasItem>("%Send").Visible    = isShown;
+		GetNode<CanvasItem>("%Subject").Visible = !isShown; // the button goes in its place
 	}
 
 	/// <summary>Tells when and where it happened. The news without a window of their own take the smaller one, and lessons and help have no date.</summary>

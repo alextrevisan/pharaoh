@@ -57,6 +57,7 @@ public partial class CityAudio : Node2D
 
 	private void KeepMusic()
 	{
+		_music.IsShuffled = SettingsManager.Instance.ShufflesMusic;
 		if (_music.Alarm(_life.IsInvaded) is { } alarm) SoundManager.Instance.PlayMusic(alarm, false);
 		else if (!SoundManager.Instance.HasMusic && !SoundManager.Instance.IsSpeaking && SettingsManager.Instance.Sound.Get(SoundChannel.Music).On
 			&& _music.Next(Time.GetTicksMsec() / 1000.0, _population()) is { } next) SoundManager.Instance.PlayMusic(next, false);

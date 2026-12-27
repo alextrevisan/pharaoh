@@ -21,11 +21,8 @@ public partial class CellTint : Node2D
 			var (from, copy) = (layers[i], GetChild<TileMapLayer>(i));
 			copy.TileSet = from.TileSet;
 			copy.Clear();
-			foreach (var (x, y) in cells)
-			{
-				var cell = new Vector2I(x, y);
-				if (from.GetCellSourceId(cell) is >= 0 and var source) copy.SetCell(cell, source, from.GetCellAtlasCoords(cell), from.GetCellAlternativeTile(cell));
-			}
+			foreach (var each in cells)
+				if (terrain.PlaceOf(from, each) is { } cell && from.GetCellSourceId(cell) is >= 0 and var source) copy.SetCell(cell, source, from.GetCellAtlasCoords(cell), from.GetCellAlternativeTile(cell));
 		}
 	}
 }

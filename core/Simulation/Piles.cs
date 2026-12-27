@@ -69,7 +69,8 @@ namespace Pharaoh.Core.Simulation
         // In a granary, in the order in which they fill up. There is no place for more, and the last foods may not show.
         private static readonly (int X, int Y)[] InGranary = [(110, -73), (126, -64), (145, -55), (161, -47), (94, -66), (111, -57), (130, -47), (147, -38)];
 
-        public static IReadOnlyList<Pile> Of(Building building)
+        /// <param name="turn">Of the view.</param>
+        public static IReadOnlyList<Pile> Of(Building building, int turn = 0)
         {
             if (building.IsHouse) return building.Misfortune switch { Misfortune.Sickness => [Skull], Misfortune.Frogs => [Frogs], _ => [] };
             if (building.Type == Granary)
@@ -81,7 +82,7 @@ namespace Pharaoh.Core.Simulation
 
             var piles = new List<Pile>();
             if (OtherStocks.TryGetValue(building.Type, out var other)) Add(other, building.OtherGoods);
-            if (building.Type == Shipwright) Add(OfShipwright[building.Side % OfShipwright.Length], building.Goods);
+            if (building.Type == Shipwright) Add(OfShipwright[Turning.Normal(building.Side - turn)], building.Goods);
             else if (Stocks.TryGetValue(building.Type, out var stock)) Add(stock, building.Goods);
             return piles;
 

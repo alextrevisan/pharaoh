@@ -4,6 +4,8 @@ namespace pharaoh.Scripts.Core;
 public static class GameSpeed
 {
 	public const int Lowest = 10, Highest = 100, Interval = 10, Default = 70;
+	/// <summary>The fastest while an army arrives, if the player wants it to slow down.</summary>
+	public const int UnderAttack = 30;
 
 	// Measured in the original: 100%, 90% and 80%.
 	private static readonly double[] Steps = [502, 352, 242, 162, 112, 82, 57, 37, 22, 2.3];

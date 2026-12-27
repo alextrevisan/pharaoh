@@ -710,13 +710,13 @@ namespace Pharaoh.Core.Simulation
         public bool NeedsRamp(Building door) => RampToBuild(door) != null;
 
         /// <summary>The ramps there are now, each with the part it leans on.</summary>
-        public IEnumerable<(Building Part, RampImage Ramp)> Ramps()
+        public IEnumerable<(Building Part, RampImage Ramp)> Ramps(int turn = 0)
         {
             if (Doors().Where(door => door.BlocksLeft > 0).ToArray() is not { Length: > 0 } doors) yield break;
             foreach (var door in doors)
                 if (PlanOf(door) is Pyramid plan)
                     foreach (var part in PartsOf(door))
-                        if (part.Ramp > 0 && plan.RampOf(part.Level, part.Ramp) is { } ramp) yield return (part, ramp);
+                        if (part.Ramp > 0 && plan.RampOf(part.Level, part.Ramp, turn) is { } ramp) yield return (part, ramp);
         }
 
         // ---- The help of the gods.
@@ -843,9 +843,9 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The blocks under someone's feet: how many layers, and the cell where the map has them.</summary>
-        public (int Layers, (int X, int Y) At)? Under(Figure figure) =>
+        public (int Layers, Building Part)? Under(Figure figure) =>
             figure.Type is Bricklayer or Stonemason or Carpenter or Farming.Peasant or Puller or Sled && _city.BuildingAt(figure.At.X, figure.At.Y) is not 0 and var id
             && _city.Building(id) is { Type: BuildingCatalog.Monument } part
-                ? (LayersUnder(_city, part) + (IsLaid(part) ? PlanOf(part).LayersOf(part.Step) : part.Layer), (part.X, part.Y + part.Size - 1)) : null;
+                ? (LayersUnder(_city, part) + (IsLaid(part) ? PlanOf(part).LayersOf(part.Step) : part.Layer), part) : null;
     }
 }

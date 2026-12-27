@@ -155,6 +155,13 @@ namespace Pharaoh.Core.GameData
             return new GameImage(_archive, _images[kind] + group * Looks + side);
         }
 
+        /// <summary>The first one of each four that show the same from each side.</summary>
+        internal IEnumerable<GameImage> ImagesWithSides =>
+            from first in Enumerable.Range(FirstImage, _last - FirstImage)
+            let ground = _images[TombPart.Fill]
+            where first < ground && (first - FirstImage) % Looks == 0 || first >= ground + Grounds + Looks && (first - ground - Grounds) % Looks == 0
+            select new GameImage(_archive, first);
+
         /// <summary>A cell where nothing can be done yet.</summary>
         internal GameImage Ground(int look) => new(_archive, _images[TombPart.Fill] + look % Grounds);
         /// <summary>The first room, for the menus.</summary>

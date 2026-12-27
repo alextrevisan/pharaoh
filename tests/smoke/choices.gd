@@ -169,6 +169,64 @@ func run() -> void:
 	check("and opens with a click", ui.HasDialog and warnings.get_child_count() == 0)
 	await close_windows()
 
+	settings.AlertsOnly = false
+	settings.SendsFromMessages = true
+	ui.Announce(120)
+	await settle()
+	var message: Control = ui.get_node("%Dialogs").get_child(0)
+	check("only the messages about a request offer to send it", not message.get_node("%Send").visible and not message.get_node("%Asked").visible)
+	await close_windows()
+
+	ui.Warn("One")
+	ui.Warn("Two")
+	click(free, MOUSE_BUTTON_RIGHT)
+	await close_windows()
+	check("warnings stay for a while", warnings.get_child_count() == 2)
+	settings.DismissesWarnings = true
+	click(free, MOUSE_BUTTON_RIGHT)
+	await close_windows()
+	check("or until the right button", warnings.get_child_count() == 0)
+
+	settings.GameSpeed = 70
+	ui.SlowForAttack()
+	check("time slows down for an attack", settings.GameSpeed == 30)
+	settings.GameSpeed = 10
+	ui.SlowForAttack()
+	check("and never gets faster", settings.GameSpeed == 10)
+
+	var troops: Control = ui.get_node("%Panel/TroopsPanel")
+	settings.ShowsTroops = true
+	ui.Pick(44)
+	var fort := free
+	for i in 400:
+		fort = free + Vector2i(i % 20 - 10, i / 20 - 10)
+		hover(fort)
+		if city.get_node("%Ghost").visible and city.get_node("%Ghost").modulate.a == 1: break
+	click(fort)
+	await settle()
+	ui.CloseMenu()
+	await close_windows()
+	click(fort)
+	await settle()
+	check("a fort shows its company in the control panel", troops.is_visible_in_tree() and not ui.HasDialog)
+	check("without orders if it has no soldiers", not troops.get_node("%Orders").visible and troops.get_node("%About").text != "")
+	click(fort, MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("until the right button", not troops.visible and not ui.HasDialog)
+	click(fort)
+	ui.Select(1)
+	await settle()
+	check("or until the player builds again", not troops.visible)
+	ui.Select(-1)
+	click(fort, MOUSE_BUTTON_RIGHT)
+	await settle()
+	check("the right button still opens the window", ui.HasDialog and not troops.visible)
+	var company: Control = ui.get_node("%Dialogs").get_child(0)
+	check("with its standard and its facts", company.get_node("%Emblem").texture != null and company.get_node("%Morale").text != "")
+	check("and nothing to order without soldiers", not company.get_node("%Orders").visible and company.get_node("%Recall").disabled and company.get_node("%RecallAll").disabled and company.get_node("%About").text != "")
+	await close_windows()
+	settings.ShowsTroops = false
+
 	ui.ShowFunds(31665)
 	check("numbers are usually whole", ui.get_node("%Funds").text.ends_with("31665"))
 	settings.SeparatesThousands = true

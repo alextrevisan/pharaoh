@@ -80,6 +80,25 @@ public class HerdsTests
         Assert.Equal(0, Count(Beasts.Lion));
     }
 
+    /// <summary>Another animal is born every five turns, there are two in a day, and each herd has its own count.</summary>
+    [Fact]
+    public void EachHerdOfGameReplacesTheAnimalsItLost()
+    {
+        var first  = Herd(Hunting.Antelope, (28, 28), 7, isOfBeasts: false);
+        var second = Herd(Hunting.Antelope, (12, 28), 7, isOfBeasts: false);
+        foreach (var herd in new[] { first, second })
+            for (int i = 0; i < 5; i++) Put(Hunting.Antelope, (herd.Home.X + i % 3, herd.Home.Y + i / 3), herd.Id);
+        var life = Life();
+        for (int i = 0; i < 4 * Turn; i++) life.Advance();
+        Assert.Equal((5, 5), (Of(first), Of(second)));
+        for (int i = 0; i < 2 * Turn; i++) life.Advance();
+        Assert.Equal((6, 6), (Of(first), Of(second)));
+        for (int i = 0; i < 20 * Turn; i++) life.Advance();
+        Assert.Equal((7, 7), (Of(first), Of(second)));
+
+        int Of(Company herd) => _city.Figures().Count(f => f.Company == herd.Id);
+    }
+
     [Fact]
     public void BirdsFlyFromOnePlaceToAnotherOfTheirMarsh()
     {
@@ -127,6 +146,24 @@ public class HerdsTests
         Assert.NotEqual(herd.Home, herd.Place);
         Assert.Equal(herd.Place, antelope.Source);
         Assert.InRange(Combat.Distance(herd.Home, herd.Place), 5, 9);
+    }
+
+    [Theory]
+    [InlineData(Hunting.Antelope)]
+    [InlineData(Hunting.Ostrich)]
+    public void GameMakesRoomForABuilding(int type)
+    {
+        var animal = Put(type, (28, 28), Herd(type, (28, 28), 7, isOfBeasts: false).Id);
+        var hyena  = Put(Beasts.Hyena, (12, 12));
+        var life   = Life();
+        for (int i = 0; i < 30; i++) life.Advance();
+        var site = Enumerable.Range(0, 9).Select(i => (X: 27 + i % 3, Y: 27 + i / 3)).ToArray();
+        Assert.Contains(animal.At, site);
+        life.MakeRoom(site);
+        life.MakeRoom([hyena.At]);
+        for (int i = 0; i < 60; i++) life.Advance();
+        Assert.DoesNotContain(site, at => life.IsOccupied(at.X, at.Y));
+        Assert.InRange(Combat.Distance(animal.At, (28, 28)), 2, 2);
     }
 
     [Theory]

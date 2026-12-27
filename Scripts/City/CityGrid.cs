@@ -27,6 +27,9 @@ public partial class CityGrid : Node2D
 	/// <summary>The map changed.</summary>
 	public void Forget() => _isOld = true;
 
+	/// <summary>All the lines are in other places, and cannot wait.</summary>
+	public void OnTurned() => (_isOld, _age) = (true, Pause);
+
 	/// <param name="around">The cell where the player is about to build, or null.</param>
 	public void Refresh(Vector2I? around, double delta)
 	{
@@ -43,9 +46,11 @@ public partial class CityGrid : Node2D
 		var lines = new List<Vector2>();
 		if (City.Map is { } map && (_shown.IsWhole || _shown.Around != null))
 		{
-			var (from, to) = _shown.Around is { } at ? (at - Vector2I.One * Reach, at + Vector2I.One * Reach) : (Vector2I.Zero, Vector2I.One * (map.Size - 1));
 			var terrain = GetNode<CityTerrain>("%Terrain");
-			bool IsFree(int x, int y) => x >= from.X && y >= from.Y && x <= to.X && y <= to.Y && map.Contains(x, y) && (map.TerrainAt(x, y) & Taken) == 0;
+			// By the cells of the view, as the lines are at the sides of each one there.
+			var (from, to) = _shown.Around is { } around && terrain.ToView(around) is var at ? (at - Vector2I.One * Reach, at + Vector2I.One * Reach) : (Vector2I.Zero, Vector2I.One * (map.Size - 1));
+			bool IsFree(int x, int y) => x >= from.X && y >= from.Y && x <= to.X && y <= to.Y && terrain.FromView(new Vector2I(x, y)) is var cell
+				&& map.Contains(cell.X, cell.Y) && (map.TerrainAt(cell.X, cell.Y) & Taken) == 0;
 			for (int y = from.Y; y <= to.Y; y++)
 				for (int x = from.X; x <= to.X; x++)
 				{

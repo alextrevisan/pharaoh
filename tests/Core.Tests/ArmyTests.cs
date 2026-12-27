@@ -151,6 +151,45 @@ public class ArmyTests
         Assert.Empty(city.Figures().Where(f => f.Type == Army.Archer));
     }
 
+    [Theory]
+    [InlineData(Forts.Infantry, Formation.Column, OrderPointer.Column, OrderPointer.Sword)]
+    [InlineData(Forts.Archers, Formation.Nearby, OrderPointer.Nearby, OrderPointer.Bow)]
+    [InlineData(Forts.Archers, Formation.MopUp, OrderPointer.March, OrderPointer.Bow)]
+    [InlineData(Forts.Charioteers, Formation.LooseRow, OrderPointer.LooseRow, OrderPointer.Bow)]
+    [InlineData(Forts.Charioteers, Formation.Charge, OrderPointer.Chariot, OrderPointer.Chariot)]
+    public void ThePointerShowsHowTheCompanyWillStandOrItsWeapon(int fort, Formation formation, OrderPointer overGround, OrderPointer overEnemy)
+    {
+        Build(fort, 5, 20);
+        var record = _city.OwnCompanies().Single();
+        record.Formation = formation;
+        var company = _life.Companies.Single();
+        Assert.Equal(overGround, _life.PointerFor(company, 30, 30));
+        var enemy = _city.NewFigure()!.Value;
+        enemy.Type = Fighters.Bedouin;
+        _city.MoveFigure(enemy, (30, 30));
+        Assert.Equal(overEnemy, _life.PointerFor(company, 30, 30));
+    }
+
+    [Fact]
+    public void AClickOnItsFortCallsTheCompanyBackAndItMayReturnToWhereItWas()
+    {
+        Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        Build(Forts.Archers, 5, 20);
+        var record = _city.OwnCompanies().Single();
+        record.Enlist(_city.NewFigure()!.Value, 1);
+        record.Morale = 100;
+        var company = _life.Companies.Single();
+        Assert.False(company.CanGoBack);
+        Assert.True(company.Send(30, 30));
+        Assert.False(company.CanGoBack);
+        Assert.True(company.Send(6, 21)); // the fort
+        Assert.True(company.IsHome && company.CanGoBack);
+        Assert.False(company.Send(9, 20)); // its ground: it is there
+        Assert.True(company.GoBack());
+        Assert.Equal((30, 30), company.Place);
+        Assert.False(company.GoBack());
+    }
+
     [Fact]
     public void TheMostExperiencedCompanyOfEachKindGoesOn()
     {

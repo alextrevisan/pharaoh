@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         // The carts come in the order of the resources, in three sizes, except for what goes one by one on a sledge.
         private static readonly int[] OnSledges = [Bricks, 24, 25, 26, 27, Sandstone, Marble];
         // One for each direction, as in the saved games.
-        private static readonly (sbyte X, sbyte Y)[] Offsets = [(13, -7), (18, -1), (12, 7), (0, 11), (-13, 6), (-18, -1), (-13, -7), (0, -12)];
+        internal static readonly (sbyte X, sbyte Y)[] Offsets = [(13, -7), (18, -1), (12, 7), (0, 11), (-13, 6), (-18, -1), (-13, -7), (0, -12)];
 
         /// <summary>Puts in front of the man the cart for what he carries, on the side he faces.</summary>
         public static void Show(Figure man) => Show(man, man.Amount);
@@ -28,6 +28,9 @@ namespace Pharaoh.Core.Simulation
                 : First + ImagesPerCart * CartFor(man.Resource, amount)) + side;
             man.CartOffset = Offsets[OnSledges.Contains(man.Resource) ? (side + ImagesPerCart / 2) % ImagesPerCart : side];
         }
+
+        /// <summary>It is pulled, and so it goes behind.</summary>
+        internal static bool IsOnSledge(int resource) => OnSledges.Contains(resource);
 
         private static int SizeOf(int resource, int amount) => OnSledges.Contains(resource) || amount <= SmallLoad ? 0 : amount <= MediumLoad ? 1 : 2;
 

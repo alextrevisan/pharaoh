@@ -17,7 +17,6 @@ namespace Pharaoh.Core.Simulation
     {
         // The missions from which each one is there.
         private const int MediumTombFrom = 40, LargeTombFrom = 41, SecondAlexandria = 51;
-        private const string MausoleumFile = "MausCarryover";
         private const int FirstImage = 200;
 
         private sealed record Heirloom((int X, int Y, int Size)[] Parts, (int X, int Y) Origin, bool IsTurned);
@@ -88,7 +87,7 @@ namespace Pharaoh.Core.Simulation
                 // The walls have a file of their own, and the yard has that of the mausoleum of the scenario.
                 var mausoleum = Mausoleum.All.First(each => scene.Map.Site.Contains(each.Extra));
                 foreach (var part in parts)
-                    scene.Show(part, part.Level < Mausoleum.Pieces ? new GameImage(MausoleumFile, FirstImage + part.Level * 2 + (isTurned ? 0 : 1)) : mausoleum.ImageOf(Mausoleum.Parts[part.Level].Kind, isTurned));
+                    scene.Show(part, part.Level < Mausoleum.Pieces ? new GameImage(Mausoleum.InheritedFile, FirstImage + part.Level * 2 + (isTurned ? 0 : 1)) : mausoleum.ImageOf(Mausoleum.Parts[part.Level].Kind, isTurned));
             }
         }
     }

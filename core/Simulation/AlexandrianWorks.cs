@@ -318,7 +318,8 @@ namespace Pharaoh.Core.Simulation
                 var place = !isCarpenter && figure.Action == Expecting ? KindOf(whole).WaitingPlace : KindOf(whole).PlaceIn(task, step);
                 var (image, frames, sides) = AbuSimbelWorks.LookOf(place.Act, isCarpenter);
                 var anchor = _city.Building(whole.Id + KindOf(whole).Anchor);
-                yield return new ScaffoldWorker(figure, (anchor.X, anchor.Y + anchor.Size - 1), image + place.Side + sides * (step % frames), place.X, place.Y);
+                yield return new ScaffoldWorker(figure, (anchor.X, anchor.Y + anchor.Size - 1), anchor.Size, image + sides * (step % frames), place.Side, sides, place.X, place.Y,
+                    KindOf(whole) == AlexandrianMonument.Library ? Reversals.AreaOfLibrary(whole) : null);
             }
         }
     }

@@ -7,13 +7,13 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// The herds of animals, which are companies with no fort. Those of a standalone map come out of the places marked
-    /// on it. Now and then a herd moves to another place, or back home, and the beasts that died are replaced.
+    /// on it. Now and then a herd moves to another place, or back home, and the animals that died are replaced.
     /// </summary>
     internal class Herds(CityScene scene, Walking walking)
     {
         /// <summary>
         /// A kind of herd: how many animals it has, the only terrain where they live, or none for any firm ground, how
-        /// many turns pass before another beast is born and before the herd moves, and how far it goes. Some are not born
+        /// many turns pass before another animal is born and before the herd moves, and how far it goes. Some are not born
         /// any more once the last of them is dead.
         /// </summary>
         private sealed record Kind(int Type, int Size, Terrain Home = default, int Birth = 0, int Rest = 0, int Reach = 0, bool EndsWithLast = false);
@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         // In the order of the climates, with two kinds of beasts for each.
         private static readonly Kind[] Preys =
         [
-            new(Hunting.Birds, 7, Terrain.Marsh), new(Hunting.Antelope, 7, Rest: 8, Reach: 10), new(Hunting.Ostrich, 7, Rest: 8, Reach: 8),
+            new(Hunting.Birds, 7, Terrain.Marsh, Birth: 4), new(Hunting.Antelope, 7, Birth: 4, Rest: 8, Reach: 10), new(Hunting.Ostrich, 7, Birth: 4, Rest: 8, Reach: 8),
         ];
         private static readonly Kind[] Predators =
         [
@@ -85,7 +85,10 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Sends it to a free cell near its herd, from a random one on. False if there is none it can reach.</summary>
         public bool SendNearHerd(Figure animal) =>
-            FreeSpots(_city, KindOf(animal.Type)!, animal.Source, scene.Random.Next(Spots.Length)).Any(spot => animal.Type == Hunting.Birds ? walking.Head(animal, spot, IsOpenAir) : walking.Head(animal, spot));
+            FreeSpots(_city, KindOf(animal.Type)!, animal.Source, scene.Random.Next(Spots.Length)).Any(spot => Send(animal, spot));
+
+        /// <summary>False if it cannot reach the cell.</summary>
+        public bool Send(Figure animal, (int X, int Y) to) => animal.Type == Hunting.Birds ? walking.Head(animal, to, IsOpenAir) : walking.Head(animal, to);
 
         /// <summary>Birds fly over water and trees, but not among rocks and buildings.</summary>
         private bool IsOpenAir(int x, int y) => _city.Map.Contains(x, y) && (_city.Map.TerrainAt(x, y) & Closed) == 0;
@@ -93,7 +96,10 @@ namespace Pharaoh.Core.Simulation
         public bool CanBe(int type, (int X, int Y) at) => CanBe(_city, KindOf(type)!, at);
 
         private IEnumerable<Company> All => _city.Herds.Where(herd => KindOf(herd.SoldierType) != null);
-        private Figure[] AnimalsOf(Company herd) => _city.Figures().Where(f => f.Company == herd.Id && f.Type == herd.SoldierType && f.Action != Combat.Dying).ToArray();
+        private Figure[] AnimalsOf(Company herd) => _city.Figures().Where(f => f.Company == herd.Id && f.Type == herd.SoldierType && f.Action != Combat.Dying && !(Hunting.IsAnimal(f.Type) && f.Action == Hunting.Dying)).ToArray();
+
+        /// <summary>The animal belongs to a herd that replaces those it loses.</summary>
+        public bool Has(Figure animal) => All.Any(herd => herd.Id == animal.Company && herd.SoldierType == animal.Type);
 
         /// <summary>Some files do not tell each animal where its herd is.</summary>
         public void Gather()
@@ -114,9 +120,10 @@ namespace Pharaoh.Core.Simulation
                 var herd    = each;
                 var kind    = KindOf(herd.SoldierType)!;
                 var animals = AnimalsOf(herd);
-                bool isShort = herd.IsOfBeasts && animals.Length < kind.Size && (!kind.EndsWithLast || animals.Length > 0);
+                bool isShort = animals.Length < kind.Size && (!kind.EndsWithLast || animals.Length > 0);
                 if (isShort) Replace(herd, kind, animals.Length);
-                else if (kind.Reach > 0 && ++herd.Idleness > kind.Rest && !animals.Any(IsScared)) Move(herd, kind, animals);
+                // Beasts stay until there are enough of them again.
+                if (!(isShort && herd.IsOfBeasts) && kind.Reach > 0 && ++herd.Idleness > kind.Rest && !animals.Any(IsScared)) Move(herd, kind, animals);
             }
         }
 
@@ -124,7 +131,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Replace(Company herd, Kind kind, int animals)
         {
-            if (++herd.Births <= kind.Birth) return;
+            if (++herd.Births <= (!herd.IsOfBeasts && TempleComplexes.GivesGame(_city) ? kind.Birth / 2 : kind.Birth)) return;
             herd.Births = 0;
             if (FreeSpots(_city, kind, herd.Home, scene.Random.Next(Spots.Length)).Cast<(int, int)?>().FirstOrDefault() is { } spot)
                 Bear(_city, herd, kind, spot, animals, WaitOfNewborn);

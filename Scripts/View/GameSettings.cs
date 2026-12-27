@@ -33,6 +33,7 @@ public partial class GameSettings : Control
 		("%MoreReports", settings => settings.ShowsMoreReports, (settings, on) => settings.ShowsMoreReports = on),
 		("%KeepAutosaves", settings => settings.KeepsAutosaves, (settings, on) => settings.KeepsAutosaves = on),
 		("%Alerts", settings => settings.AlertsOnly, (settings, on) => settings.AlertsOnly = on),
+		("%SendAsked", settings => settings.SendsFromMessages, (settings, on) => settings.SendsFromMessages = on),
 		("%Thousands", settings => settings.SeparatesThousands, (settings, on) => settings.SeparatesThousands = on),
 		("%Doomed", settings => settings.MarksCleared, (settings, on) => settings.MarksCleared = on),
 		("%Selected", settings => settings.LightsSelected, (settings, on) => settings.LightsSelected = on),
@@ -41,6 +42,15 @@ public partial class GameSettings : Control
 		("%NoRightDrag", settings => settings.KeepsRightButton, (settings, on) => settings.KeepsRightButton = on),
 		("%Partners", settings => settings.ListsPartners, (settings, on) => settings.ListsPartners = on),
 		("%Routes", settings => settings.AnimatesRoutes, (settings, on) => settings.AnimatesRoutes = on),
+		("%Animals", settings => settings.MovesGame, (settings, on) => settings.MovesGame = on),
+		("%Troops", settings => settings.ShowsTroops, (settings, on) => settings.ShowsTroops = on),
+		("%SlowAttacks", settings => settings.SlowsForAttacks, (settings, on) => settings.SlowsForAttacks = on),
+		("%Company", settings => settings.LightsCompany, (settings, on) => settings.LightsCompany = on),
+		("%Products", settings => settings.ShowsProducts, (settings, on) => settings.ShowsProducts = on),
+		("%DismissWarnings", settings => settings.DismissesWarnings, (settings, on) => settings.DismissesWarnings = on),
+		("%OldMessages", settings => settings.DeletesOldMessages, (settings, on) => settings.DeletesOldMessages = on),
+		("%ShuffleMusic", settings => settings.ShufflesMusic, (settings, on) => settings.ShufflesMusic = on),
+		("%KeepYears", settings => settings.KeepsYears, (settings, on) => settings.KeepsYears = on),
 	];
 
 	public override void _Ready()

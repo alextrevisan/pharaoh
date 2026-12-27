@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://Scripts/City/FestivalBox.cs" id="festival"]
 [ext_resource type="Script" path="res://Scripts/City/TemplesReport.cs" id="script"]
 [ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/216.png" id="dancers"]
@@ -105,7 +106,14 @@ offset_bottom = 318.0
 theme_type_variation = &"DarkLabel"
 autowrap_mode = 2
 
-[node name="FestivalInset" type="Panel" parent="."]
+[node name="Festival" type="Control" parent="."]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 432.0
+mouse_filter = 2
+script = ExtResource("festival")
+
+[node name="FestivalInset" type="Panel" parent="Festival"]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 320.0
@@ -114,7 +122,7 @@ offset_bottom = 416.0
 mouse_filter = 2
 theme_type_variation = &"InsetPanel"
 
-[node name="Dancers" type="TextureRect" parent="."]
+[node name="Dancers" type="TextureRect" parent="Festival"]
 layout_mode = 0
 offset_left = 460.0
 offset_top = 322.0
@@ -123,7 +131,7 @@ offset_bottom = 414.0
 mouse_filter = 2
 texture = ExtResource("dancers")
 
-[node name="Since" type="Label" parent="."]
+[node name="Since" type="Label" parent="Festival"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 118.0
@@ -132,7 +140,7 @@ offset_right = 400.0
 offset_bottom = 345.0
 theme_type_variation = &"WhiteLabel"
 
-[node name="Hold" type="Button" parent="."]
+[node name="Hold" type="Button" parent="Festival"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 102.0
@@ -141,7 +149,7 @@ offset_right = 402.0
 offset_bottom = 368.0
 focus_mode = 0
 
-[node name="Text" type="Label" parent="Hold"]
+[node name="Text" type="Label" parent="Festival/Hold"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -151,7 +159,7 @@ text = "Hold new festival"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Preparing" type="Label" parent="."]
+[node name="Preparing" type="Label" parent="Festival"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 102.0
@@ -160,7 +168,7 @@ offset_right = 400.0
 offset_bottom = 369.0
 theme_type_variation = &"WhiteLabel"
 
-[node name="FestivalAdvice" type="Label" parent="."]
+[node name="FestivalAdvice" type="Label" parent="Festival"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 56.0

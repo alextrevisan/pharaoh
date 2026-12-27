@@ -72,6 +72,20 @@ public class MessagesTests
     }
 
     [Fact]
+    public void OldMessagesGoAwayAfterSomeYearsExceptTheLessons()
+    {
+        _city.Messages.Add(249);
+        _city.Messages.Add(111);
+        BitConverter.TryWriteBytes(_city.File[37], _city.CurrentYear + 4);
+        _city.Messages.Add(112);
+        _city.Messages.DeleteOld(5, each => each.Number == 249);
+        Assert.Equal([112, 111, 249], _city.Messages.All.Select(each => each.Number));
+        BitConverter.TryWriteBytes(_city.File[37], _city.CurrentYear + 1);
+        _city.Messages.DeleteOld(5, each => each.Number == 249);
+        Assert.Equal([112, 249], _city.Messages.All.Select(each => each.Number));
+    }
+
+    [Fact]
     public void NewsOfEventsCanBeReadAgain()
     {
         var news = new EventNews("general_request_title_P", "general_request_title_C", "general_request_comply_reason_P_B",

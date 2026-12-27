@@ -15,7 +15,9 @@ public class TerrainTiles
 	/// <summary>One cell: 58 px of image and 2 of spacing.</summary>
 	private static readonly Vector2I Cell = new(60, 30);
 
-	private const int Columns = 32, Spacing = 2;
+	// Wide enough for the images of the largest scenarios, from every side, to stay under the 8192 pixels that any video card takes.
+	// Godot adds two to each cell.
+	private const int Columns = 128, Spacing = 2;
 
 	/// <summary>The image of a part of a monument has only its last step, and stands this much higher for each one under it.</summary>
 	public const int LayerHeight = 15;
@@ -120,6 +122,9 @@ public class TerrainTiles
 
 	/// <summary>Whether what is at this position of the source stands over the ground, and may hide who is behind it.</summary>
 	public bool IsTall(Vector2I at) => _tall.Contains(at);
+
+	/// <summary>How many cells wide is the piece whose image is at this position.</summary>
+	public int WidthOf(Vector2I at) => ((TileSetAtlasSource)TileSet.GetSource(SourceId)).GetTileSizeInAtlas(at).X;
 
 	/// <summary>Position of the image in the source, or null if it could not be read.</summary>
 	public Vector2I? Find(GameImage image) => _positions.TryGetValue(image, out var at) ? at : null;

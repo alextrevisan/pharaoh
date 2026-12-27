@@ -145,8 +145,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>
         /// The other way to serve the streets, which the original does not have: all the way around the block of the
-        /// building, always turning to its side, instead of wandering. Each time it leaves in another direction. A roadblock is
-        /// one more piece of road: who wanders must be stopped from going away, but a circuit always comes back.
+        /// building, always turning to its side, instead of wandering. Each time it leaves in another direction. A roadblock on
+        /// the way around the block does not stop it, but it does not enter the streets that a roadblock closes.
         /// </summary>
         public void StartCircuit(Figure figure, Building building)
         {
@@ -154,15 +154,17 @@ namespace Pharaoh.Core.Simulation
             var middle = (X: 2 * (building.X - at.X) + building.Size - 1, Y: 2 * (building.Y - at.Y) + building.Size - 1); // in halves of a cell
             // How much the building is to the right of who leaves in that direction. It is the most along its wall.
             int ToTheRight(int way) => Paths.Directions[way].X * middle.Y - Paths.Directions[way].Y * middle.X;
+            int SideOf(int way) => ToTheRight(way) < 0 ? -2 : 2;
             var ways = Enumerable.Range(0, 4).Select(i => (building.RoamDirection + 2 * i) & 6)
-                .Where(way => IsRoad(at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y, passesRoadblocks: true))
+                .Where(way => IsRoad(at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y, passesRoadblocks: true)
+                    && !IsClosed(Beside(at, way), at, way, SideOf(way)))
                 .OrderBy(way => Math.Abs(ToTheRight(way)) <= building.Size).ToArray();
 
             int direction          = ways.FirstOrDefault(building.RoamDirection & 6);
             building.RoamDirection = (direction + 2) & 6;
             figure.Building        = building.Id;
             figure.Direction       = (byte)direction;
-            figure.TurnSide        = (sbyte)(ToTheRight(direction) < 0 ? -2 : 2);
+            figure.TurnSide        = (sbyte)SideOf(direction);
             figure.StepsBeforeTurn = (sbyte)direction; // a circuit has no other use for it
             figure.RoamLength      = figure.CellsRoamed = 0;
             figure.LongestRoam     = LongestCircuit;
@@ -179,14 +181,57 @@ namespace Pharaoh.Core.Simulation
         private bool IsBackFromCircuit(Figure figure) =>
             IsOnCircuit(figure) && IsAtCrossing(figure) && figure.CellsRoamed > 0 && figure.At == figure.Source && WayOnCircuit(figure) == figure.StepsBeforeTurn;
 
+        private int? WayOnCircuit(Figure figure) =>
+            WayAround(figure.At, figure.Direction, figure.TurnSide, block => IsClosed(block, figure.Source, figure.StepsBeforeTurn, figure.TurnSide));
+
         /// <summary>To the side of the building if it can, or else ahead, to the other side, or back.</summary>
-        private int? WayOnCircuit(Figure figure)
+        private int? WayAround((int X, int Y) at, int direction, int turnSide, Func<(int X, int Y), bool> isClosed)
         {
-            int[] turns = [figure.TurnSide, 0, -figure.TurnSide, 4];
-            foreach (int turn in turns)
+            foreach (int turn in (ReadOnlySpan<int>)[turnSide, 0, -turnSide, 4])
             {
-                int way = (figure.Direction + turn) & 6;
-                if (IsRoad(figure.At.X + Paths.Directions[way].X, figure.At.Y + Paths.Directions[way].Y, passesRoadblocks: true)) return way;
+                int way  = (direction + turn) & 6;
+                var next = Beside(at, way);
+                if (IsRoad(next.X, next.Y, passesRoadblocks: true) && !(_map.IsRoadblock(next.X, next.Y) && isClosed(next))) return way;
+            }
+            return null;
+        }
+
+        private static (int X, int Y) Beside((int X, int Y) at, int way) => (at.X + Paths.Directions[way].X, at.Y + Paths.Directions[way].Y);
+
+        /// <summary>
+        /// Whether a roadblock stops who left on this circuit. Those where the way goes in and has to come back out by the same
+        /// side close a street, and the others are part of the way around the block. All of them do when that way is too long
+        /// for anyone to finish.
+        /// </summary>
+        private bool IsClosed((int X, int Y) block, (int X, int Y) from, int direction, int turnSide)
+        {
+            if (!_map.IsRoadblock(block.X, block.Y)) return false;
+            var closed = new HashSet<(int X, int Y)>();
+            while (!closed.Contains(block))
+            {
+                if (Lap(from, direction, turnSide, closed) is not { } lap) return true;
+                var steps   = lap.ToHashSet();
+                int already = closed.Count;
+                foreach (var way in lap.Where(step => _map.IsRoadblock(step.To.X, step.To.Y)).GroupBy(step => step.To))
+                    if (steps.Contains((way.Key, way.First().From))) closed.Add(way.Key);
+                if (closed.Count == already) return lap.Count > LongestCircuit / Figure.CellLength;
+            }
+            return true;
+        }
+
+        /// <summary>From each cell to the next, until it would leave again the way it first did. Null if it never does, because the roads changed.</summary>
+        private List<((int X, int Y) From, (int X, int Y) To)>? Lap((int X, int Y) from, int direction, int turnSide, HashSet<(int X, int Y)> closed)
+        {
+            var lap  = new List<((int X, int Y) From, (int X, int Y) To)>();
+            var seen = new HashSet<((int X, int Y), int)>();
+            var (at, way) = (from, direction);
+            while (seen.Add((at, way)))
+            {
+                var next = Beside(at, way);
+                lap.Add((at, next));
+                if (WayAround(next, way, turnSide, closed.Contains) is not { } onward) return null;
+                (at, way) = (next, onward);
+                if (at == from && way == direction) return lap;
             }
             return null;
         }

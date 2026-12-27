@@ -13,7 +13,7 @@ namespace Pharaoh.Core.GameData
         public const Terrain Ground = Terrain.Wall | Terrain.Brick;
 
         private const string Archive = "Pharaoh_General";
-        private const int First = 2341, Last = 2371;
+        private const int First = 2341, LastShape = 2368, Last = 2371;
 
         // For each arrangement, the image. The neighbors go clockwise from the north: 1 if there is no wall, 0 if there is,
         // and a dot where it does not matter. The first one that fits counts.
@@ -40,16 +40,22 @@ namespace Pharaoh.Core.GameData
         public static bool Has(CityMap map, int x, int y) =>
             map.Contains(x, y) && (map.TerrainAt(x, y) & (Terrain.Wall | Terrain.Building)) == Terrain.Wall;
 
-        public static GameImage ImageFor(CityMap map, (int X, int Y) at)
+        public static bool Is(GameImage image) => image is { Archive: Archive, Index: >= First and < LastShape };
+
+        /// <param name="turn">How many quarters to the right the view is turned.</param>
+        public static GameImage ImageFor(CityMap map, (int X, int Y) at, int turn = 0)
         {
-            var isWall = Around.Select(side => Is(map, at.X + side.X, at.Y + side.Y, Terrain.Wall)).ToArray();
+            var isWall = Around.Select((_, i) => Around[(i + 2 * turn) % Around.Length]).Select(side => Is(map, at.X + side.X, at.Y + side.Y, Terrain.Wall)).ToArray();
             return new GameImage(Archive, First + Shapes.First(shape => shape.Neighbors.Select((c, i) => c == '.' || c == '0' == isWall[i]).All(fits => fits)).Image);
         }
 
+        /// <summary>The walls that are beside these cells, or in them.</summary>
+        public static IEnumerable<(int X, int Y)> Beside(CityMap map, IEnumerable<(int X, int Y)> cells) =>
+            cells.SelectMany(at => Around.Select(side => (X: at.X + side.X, Y: at.Y + side.Y)).Append(at)).Distinct().Where(at => Has(map, at.X, at.Y));
+
         /// <summary>The walls in these cells and beside them that are not drawn as they should.</summary>
         public static IEnumerable<((int X, int Y) At, GameImage Image)> Outdated(CityMap map, IEnumerable<(int X, int Y)> cells) =>
-            cells.SelectMany(at => Around.Select(side => (X: at.X + side.X, Y: at.Y + side.Y)).Append(at)).Distinct()
-                .Where(at => Has(map, at.X, at.Y)).Select(at => (at, ImageFor(map, at))).Where(each => map.ImageAt(each.at.X, each.at.Y) != each.Item2);
+            Beside(map, cells).Select(at => (at, ImageFor(map, at))).Where(each => map.ImageAt(each.at.X, each.at.Y) != each.Item2);
 
         /// <summary>Guards can stand there: in towers and gatehouses, and over the walls that are two cells thick.</summary>
         public static bool IsWalkable(CityMap map, int x, int y) => Is(map, x, y, Terrain.Gate)

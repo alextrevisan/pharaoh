@@ -79,8 +79,12 @@ namespace Pharaoh.Core.Simulation
         private bool IsCliff(int x, int y) => Cliffs.Has(scene.Map, x, y) || _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == AbuSimbel.Type;
 
         /// <summary>The scaffolds that stand there now, each with the part that it is placed from.</summary>
-        public IEnumerable<(Building Part, RampImage Ramp)> Scaffolds() =>
-            from whole in All from scaffold in Enumerable.Range(0, AbuSimbel.Scaffolds) where whole.HasScaffold(scaffold) select (whole, AbuSimbel.ScaffoldAt(scaffold));
+        public IEnumerable<(Building Part, RampImage Ramp)> Scaffolds(int turn = 0)
+        {
+            foreach (var whole in All)
+                for (int scaffold = 0; scaffold < AbuSimbel.Scaffolds; scaffold++)
+                    if (whole.HasScaffold(scaffold) && AbuSimbel.ScaffoldAt(scaffold, turn) is var (part, image)) yield return (_city.Building(whole.Id + part), image);
+        }
 
         // ---- The works.
 
@@ -174,7 +178,7 @@ namespace Pharaoh.Core.Simulation
                 int step  = AbuSimbel.TimeFor(whole.CliffStage) - figure.Wait;
                 var place = AbuSimbel.PlaceIn(whole.CliffStage, step);
                 var (image, frames, sides) = LookOf(place.Act, figure.Type == Monuments.Carpenter);
-                yield return new ScaffoldWorker(figure, (whole.X, whole.Y + whole.Size - 1), image + place.Side + sides * (step % frames), place.X, place.Y);
+                yield return new ScaffoldWorker(figure, (whole.X, whole.Y + whole.Size - 1), whole.Size, image + sides * (step % frames), place.Side, sides, place.X, place.Y);
             }
         }
 

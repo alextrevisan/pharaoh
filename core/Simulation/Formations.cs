@@ -3,7 +3,7 @@ using System;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>How a company stands, with the numbers that the original saves.</summary>
-    public enum Formation { Nearby, Column, Row, LooseRow, LooseColumn, Charge = 6, Horde = 8, MopUp = 15 }
+    public enum Formation { Charge, Column, Row, LooseRow, LooseColumn, MopUp = 6, Horde = 8, Nearby = 15 }
 
     /// <summary>Where each soldier of a company stands, from its middle.</summary>
     internal static class Formations
@@ -40,7 +40,7 @@ namespace Pharaoh.Core.Simulation
                 Formation.LooseRow    => LooseRow,
                 Formation.LooseColumn => LooseColumn,
                 Formation.Horde       => Horde,
-                Formation.Charge or Formation.MopUp => AtRest,
+                Formation.MopUp or Formation.Nearby => AtRest,
                 _                     => Block,
             };
             return places[Math.Max(0, soldier) % places.Length];
