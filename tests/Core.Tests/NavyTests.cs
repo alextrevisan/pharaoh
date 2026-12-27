@@ -239,6 +239,54 @@ public class NavyTests
         Assert.True(Until(() => _city.Figures().Any(f => f.Type == Fighters.Arrow), days: 6));
     }
 
+    /// <summary>The images of a ship that moves and of one that stands still are not in the same place, so it cannot change at every step.</summary>
+    [Fact]
+    public void AShipBesideItsPreyStandsStill()
+    {
+        Moored();
+        var (x, y) = Ship.At;
+        Enemy(Fleets.Transport, x + 4, y, life: 5000);
+        Assert.True(Until(() => _life.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
+        var images = new List<int>();
+        for (int i = 0; i < 60; i++)
+        {
+            _life.Advance();
+            images.Add(Ship.Image);
+        }
+        Assert.InRange(images.Zip(images.Skip(1)).Count(pair => pair.First != pair.Second), 0, 6);
+    }
+
+    private void Hunter(int x, int y)
+    {
+        var enemy = Enemy(Fleets.Warship, x, y, life: 5000);
+        (enemy.Action, enemy.Wait, enemy.IsHidden) = (Fleets.Hunting, 0, false);
+    }
+
+    [Fact]
+    public void EnemyWarshipsThrowSpearsAtTheBoats()
+    {
+        var orders = Moored();
+        orders.Give(ShipOrder.Hold);
+        Hunter(Ship.At.X + 6, Ship.At.Y);
+        int life = Ship.Life;
+        Assert.True(Until(() => _city.Figures().Any(f => f.Type == Fighters.Spear), days: 6));
+        Assert.True(Until(() => Ship.Life < life, days: 6));
+    }
+
+    [Fact]
+    public void AMerchantShipThatIsHitSinks()
+    {
+        Moored();
+        var merchant = _city.NewFigure()!.Value;
+        (merchant.Type, merchant.Action) = (Pharaoh.Core.Simulation.Ships.Ship, Pharaoh.Core.Simulation.Ships.Moored);
+        _city.MoveFigure(merchant, (40, 28));
+        merchant.Fine = (40 * Figure.CellLength + 7, 28 * Figure.CellLength + 7);
+        int id = merchant.Id;
+        Hunter(44, 28);
+        Assert.True(Until(() => _city.Figure(id).Action == Combat.Dying, days: 6));
+        Assert.True(Until(() => !_city.Figure(id).InUse, days: 6));
+    }
+
     [Fact]
     public void ABadlyHurtShipGoesToBeRepairedByItself()
     {

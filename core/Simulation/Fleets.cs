@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
 {
     /// <summary>
     /// The armies that come by the river. The transports take their soldiers to the closest free water to a landing place of the
-    /// map and leave. The warships go up and down, throw spears at the soldiers in reach and ram the boats, and leave after some months.
+    /// map and leave. The warships go up and down, throw spears at the soldiers and boats in reach, ram the boats, and leave after some months.
     /// </summary>
     internal class Fleets(CityScene scene, Walking walking, Combat combat, Invasions invasions)
     {
@@ -19,6 +19,7 @@ namespace Pharaoh.Core.Simulation
         private const int Frames = 12, StepsPerImage = 3;
         private const int ShortestPatrol = 75, PatrolSpread = 30, StepsToChase = 50, MonthsHere = 4;
         public const int StepsBetweenBlows = 15;
+        private const int LoadedTransport = 25, Soldier = 17, OurWarship = 15, EmptyTransport = 10, OtherBoat = 5, Anywhere = 228;
         // How much of a blow is lost by the angle between the two boats, in eighths of a turn.
         private static readonly int[] Softening = [5, 3, 1, 2, 4, 2, 1, 3];
 
@@ -99,15 +100,15 @@ namespace Pharaoh.Core.Simulation
         // ---- Sinking, of any boat
 
         public const int StepsToSink = 128;
-        private const int SinkingFrames = 11, WreckFrames = 23;
+        private const int SinkingFrames = 11, BubbleFrames = 23;
 
-        /// <summary>Another step of a boat that goes down, and then of what is left of it.</summary>
+        /// <summary>Another step of a boat that goes down, and then of the bubbles over it.</summary>
         public static void Sink(Figure boat, int firstImage)
         {
             boat.Wait++;
             int frame  = boat.Wait / StepsPerImage;
             boat.Image = frame < SinkingFrames ? firstImage + frame
-                : Fighters.Wreck + Math.Min(boat.Wait - SinkingFrames * StepsPerImage, WreckFrames - 1);
+                : Fighters.Bubbles + Math.Min(boat.Wait - SinkingFrames * StepsPerImage, BubbleFrames - 1);
         }
 
         // ---- Transports
@@ -166,7 +167,7 @@ namespace Pharaoh.Core.Simulation
                 return false;
             }
 
-            combat.Throw(ship);
+            combat.Throw(ship, () => Choose(ship, combat.ModelOf(ship).Range));
             if (ship.Action == Hunting) return Hunt(ship);
             if (++ship.Wait >= ShortestPatrol + scene.Random.Next(PatrolSpread)) (ship.Action, ship.Wait) = (Hunting, StepsToChase);
             if (Sail(ship, isFast: true)) return true;
@@ -182,20 +183,47 @@ namespace Pharaoh.Core.Simulation
             return at == scenario.RiverEntry ? landing ?? scenario.RiverExit : at == landing ? scenario.RiverExit : scenario.RiverEntry;
         }
 
-        /// <summary>Stays where it is while there are soldiers in reach, and goes after the boats if there are none.</summary>
+        /// <summary>How much it is worth to go after someone, in cells of distance, or zero for those who are left alone.</summary>
+        private static int WorthOf(Figure other) =>
+            other is not { InUse: true, IsHidden: false } || other.Action == Sinking ? 0
+            : Army.IsSoldier(other.Type) ? Soldier
+            : other.Type switch
+            {
+                Navy.Transport          => other.HasTroops ? LoadedTransport : EmptyTransport,
+                Navy.Warship            => OurWarship,
+                Fishing.Boat or Ships.Ship => OtherBoat,
+                _                       => 0,
+            };
+
+        /// <summary>The one most worth going after. Soldiers only count within the reach of the spears.</summary>
+        private Figure? Choose(Figure ship, int reach)
+        {
+            int range = combat.ModelOf(ship).Range, best = -reach;
+            Figure? chosen = null;
+            foreach (var other in _city.Figures())
+            {
+                int worth = WorthOf(other);
+                if (worth == 0) continue;
+                int distance = Combat.Distance(ship.At, other.At);
+                if (distance > (IsPrey(other.Type) ? reach : range) || worth - distance <= best) continue;
+                (chosen, best) = (other, worth - distance);
+            }
+            return chosen;
+        }
+
+        /// <summary>Stays where it is to shoot at soldiers, and goes after the boats.</summary>
         private bool Hunt(Figure ship)
         {
             if (++ship.Wait >= StepsToChase || !_city.Figure(ship.Prey).InUse)
             {
                 ship.Wait = 0;
-                if (combat.ClosestFoe(ship, ship.At, combat.ModelOf(ship).Range, FigureSide.Soldier) is { } soldier)
+                var prey = Choose(ship, Anywhere);
+                if (prey is { } soldier && !IsPrey(soldier.Type))
                 {
                     ship.Prey = soldier.Id;
                     _city.ClearRoute(ship);
                     return false;
                 }
-                var prey = _city.Figures().Where(f => IsPrey(f.Type) && f is { IsHidden: false } && f.Action != Sinking)
-                    .OrderBy(f => Combat.Distance(f.At, ship.At)).Cast<Figure?>().FirstOrDefault();
                 if (prey is not { } boat || !walking.Sail(ship, boat.At))
                 {
                     ship.Prey = 0;

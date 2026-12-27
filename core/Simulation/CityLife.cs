@@ -10,8 +10,8 @@ namespace Pharaoh.Core.Simulation
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
-    /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
-    public readonly record struct VisibleCart(int Image, int X, int Y, string Archive = "SprMain");
+    /// <summary>What a figure pushes, or the horses that pull it. The position is in pixels from the figure.</summary>
+    public readonly record struct VisibleCart(int Image, int X, int Y, string Archive = "SprMain", bool IsBehind = false, bool IsHarnessed = false);
 
     public enum FarmWork { Tilling, Sowing, Reaping }
 
@@ -438,7 +438,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     case var fleet when Fleets.Has(fleet): _fleets.Move(figure); break;
                     case var ship when Navy.Has(ship): _navy.Move(figure); break;
-                    case var fighter when !Hunting.IsAnimal(fighter) && fighter != Fishing.Boat && Combat.IsFighting(figure): _combat.Continue(figure); break;
+                    case var fighter when !Hunting.IsAnimal(fighter) && fighter is not (Fishing.Boat or Ships.Ship) && Combat.IsFighting(figure): _combat.Continue(figure); break;
                     case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
                     case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
@@ -651,7 +651,8 @@ namespace Pharaoh.Core.Simulation
         {
             var (image, x, y)    = Sides.CartOf(figure, Turn);
             var (archive, index) = Fighters.Find(image, _city.Scenario.Enemy);
-            return new VisibleCart(index, x, y, archive);
+            return Sides.IsChariot(figure) ? new VisibleCart(index, x, y, archive, IsBehind: y < 0, IsHarnessed: true)
+                : new VisibleCart(index, x - Carts.Left, y - Carts.Raised, archive, IsBehind: Turning.Direction(figure.Facing % Paths.Directions.Length, Turn) != Carts.InFront);
         }
 
         /// <summary>

@@ -17,6 +17,10 @@ namespace Pharaoh.Core.Simulation
         // One for each direction, as in the saved games.
         internal static readonly (sbyte X, sbyte Y)[] Offsets = [(13, -7), (18, -1), (12, 7), (0, 11), (-13, 6), (-18, -1), (-13, -7), (0, -12)];
 
+        // The carts are drawn a bit to the left of the man and with his hands, not his feet, on the ground of theirs. Only
+        // with him facing this side of the view they go over him.
+        internal const int Left = 2, Raised = 10, InFront = 3;
+
         /// <summary>Puts in front of the man the cart for what he carries, on the side he faces.</summary>
         public static void Show(Figure man) => Show(man, man.Amount);
 
