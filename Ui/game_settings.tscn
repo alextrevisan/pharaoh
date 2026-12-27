@@ -246,7 +246,7 @@ text = "Separate thousands"
 [node name="Troops" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "A click on a company, or the right button on its fort, shows it in the control panel with the orders that it may take. No window opens and time goes on."
+tooltip_text = "A click on a company shows it in the control panel, with the orders that it may take, until it goes somewhere. Time goes on."
 text = "Command companies in the control panel"
 
 [node name="SlowAttacks" type="CheckBox" parent="Screen/Tabs/Interface/Choices"]

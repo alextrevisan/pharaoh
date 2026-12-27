@@ -308,6 +308,7 @@ namespace Pharaoh.Core.Simulation
         public bool Send(int number, int x, int y)
         {
             var company = _city.Company(number);
+            if (company.IsOurs && IsFortOf(company, x, y)) return Recall(number);
             if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), (x, y)) == true;
             if (!company.IsOurs || company.IsCursed || company.IsAway || company.Count == 0 || company.Post == (x, y)) return false;
             if (!Paths.CanWalk(scene.Map, x, y) || Paths.Find(scene.Map, company.Post, (x, y)) == null) return Refuse(NoWay);
@@ -325,10 +326,23 @@ namespace Pharaoh.Core.Simulation
             if (company is { IsOurs: true, Ship: > 0 }) return Unload?.Invoke(_city.Figure(company.Ship), company.Home) == true;
             if (!company.IsOurs || company.IsAway || company.Post == company.Home) return false;
             if (Paths.Find(scene.Map, company.Post, company.Home) == null) return Refuse(NoWay);
+            _left[number] = (company.Fort, company.Post);
             Place(company, company.Home);
             Order(company, Returning, isAtRest: true);
             return true;
         }
+
+        private readonly Dictionary<int, (int Fort, (int X, int Y) Post)> _left = new(); // where each company was before it was called back
+
+        private bool IsFortOf(Company company, int x, int y) =>
+            _city.Building(_city.BuildingAt(x, y)) is { InUse: true, Type: Forts.Fort or Forts.Ground } building && building.Company == company.Id;
+
+        /// <summary>The company is in its fort, and was called back there from some other place.</summary>
+        public bool CanGoBack(int number) => _city.Company(number) is { IsOurs: true, IsCursed: false, IsAway: false, Ship: 0, Count: > 0 } company
+            && company.Post == company.Home && _left.TryGetValue(number, out var left) && left.Fort == company.Fort;
+
+        /// <summary>Sends it again to where it was before it was called back.</summary>
+        public bool GoBack(int number) => CanGoBack(number) && Send(number, _left[number].Post.X, _left[number].Post.Y);
 
         private bool Refuse(int warning)
         {

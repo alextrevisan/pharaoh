@@ -536,13 +536,8 @@ public partial class CityInterface : Control
 		_troops.Open(_life, company);
 	}
 
-	/// <summary>Gives the control panel back to the buildings. False if it was already theirs.</summary>
-	public bool CloseTroops()
-	{
-		if (!_troops.Visible) return false;
-		_troops.Close();
-		return true;
-	}
+	/// <summary>Gives the control panel back to the buildings.</summary>
+	public void CloseTroops() => _troops.Close();
 
 	/// <summary>Opens the panel of a ship over the city. The player may have to say where it goes.</summary>
 	public void Inform(ShipOrders ship, Action onPlaceNeeded)

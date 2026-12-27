@@ -434,6 +434,7 @@ public partial class City : Node2D
 		if (_interface.Category >= 0 || !Map.Contains(cell.X, cell.Y)) return false;
 		if (_company is { Exists: true } chosen)
 		{
+			if (chosen.IsAway || chosen.IsCursed) return true; // it does not listen
 			chosen.Send(cell.X, cell.Y);
 			Choose((CompanyOrders)null);
 			return true;
@@ -449,7 +450,7 @@ public partial class City : Node2D
 			Choose(ship);
 			return true;
 		}
-		if (_life.CompanyAt(cell.X, cell.Y) is not { Count: > 0 } company) return false;
+		if (_life.CompanyAt(cell.X, cell.Y) is not { } company || company.Count == 0 && !SettingsManager.Instance.ShowsTroops) return false;
 		Choose(company);
 		return true;
 	}
@@ -472,7 +473,8 @@ public partial class City : Node2D
 	{
 		_company = company;
 		_ship    = null;
-		if (company != null && SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
+		if (company == null) _interface.CloseTroops();
+		else if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
 		_interface.ShowChosen(company == null ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
 	}
 
@@ -629,7 +631,7 @@ public partial class City : Node2D
 		{
 			if (_builder.Cancel()) return;
 			if (_company != null || _ship != null) Choose((CompanyOrders)null);
-			else if (_interface.CloseMenu() || _interface.CloseTroops()) return;
+			else if (_interface.CloseMenu()) return;
 			else Leave();
 		}
 	}
@@ -641,8 +643,7 @@ public partial class City : Node2D
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
-			else _interface.Inform(company, () => Choose(company));
+			_interface.Inform(company, () => Choose(company));
 			Light();
 		}
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));

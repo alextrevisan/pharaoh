@@ -171,6 +171,26 @@ public class ArmyTests
     }
 
     [Fact]
+    public void AClickOnItsFortCallsTheCompanyBackAndItMayReturnToWhereItWas()
+    {
+        Add(BuildingCatalog.Recruiter, 20, 3, 10);
+        Build(Forts.Archers, 5, 20);
+        var record = _city.OwnCompanies().Single();
+        record.Enlist(_city.NewFigure()!.Value, 1);
+        record.Morale = 100;
+        var company = _life.Companies.Single();
+        Assert.False(company.CanGoBack);
+        Assert.True(company.Send(30, 30));
+        Assert.False(company.CanGoBack);
+        Assert.True(company.Send(6, 21)); // the fort
+        Assert.True(company.IsHome && company.CanGoBack);
+        Assert.False(company.Send(9, 20)); // its ground: it is there
+        Assert.True(company.GoBack());
+        Assert.Equal((30, 30), company.Place);
+        Assert.False(company.GoBack());
+    }
+
+    [Fact]
     public void TheMostExperiencedCompanyOfEachKindGoesOn()
     {
         foreach (var (name, type, experience, count) in new[] { (0, Army.Archer, 10, 3), (1, Army.Archer, 40, 2), (2, Army.Archer, 40, 5), (3, Army.Infantryman, 5, 0) })

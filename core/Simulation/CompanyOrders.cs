@@ -47,6 +47,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>False if it does not obey. The reason comes as a warning.</summary>
         public bool Send(int x, int y) => _army.Send(_number, x, y);
         public bool Recall()           => _army.Recall(_number);
+        /// <summary>It is in its fort, and may go again to where it was before it was called back.</summary>
+        public bool CanGoBack          => _army.CanGoBack(_number);
+        public bool GoBack()           => _army.GoBack(_number);
         public void Form(Formation formation) => _army.SetFormation(_number, formation);
     }
 }
