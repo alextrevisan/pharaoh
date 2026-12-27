@@ -171,8 +171,8 @@ func run() -> void:
 
 	press(KEY_F5)
 	var path := "user://Save/Kiya/quicksave.sav"
-	for i in 100:
-		if FileAccess.file_exists(path): break
+	var limit := Time.get_ticks_msec() + 5000 # frames are short without a screen
+	while not FileAccess.file_exists(path) and Time.get_ticks_msec() < limit:
 		await process_frame
 	check("the quick save is there", FileAccess.file_exists(path))
 	press(KEY_F9)
