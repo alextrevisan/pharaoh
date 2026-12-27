@@ -214,6 +214,17 @@ namespace Pharaoh.Core.Simulation
         public void GetInside() => (Record[64], Record[101], Record[119]) = (StepsInside, 1, 0);
         public int Sequence   { set => Set(134, value); }
 
+        /// <summary>Of a soldier or an enemy: the one it goes after, or zero.</summary>
+        public int Quarry     { get => (ushort)Get(130); private set => Set(130, value); }
+        private int Chaser    { set => Set(132, value); } // the last one who went after it, which the original asks for
+        public void Chase(Figure quarry)
+        {
+            Quarry = quarry.Id;
+            Set(136, quarry.Get(134));
+            quarry.Chaser = Id;
+        }
+        public void StopChasing() => Quarry = 0;
+
         public void Create()
         {
             Record.Clear();
@@ -224,6 +235,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>It comes with an army, and is not of the city.</summary>
         public void Oppose() => Record[13] = 0;
+        public bool IsOpposed => Record[13] == 0;
 
         public void Delete() => Record.Clear();
 

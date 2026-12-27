@@ -273,6 +273,43 @@ namespace Pharaoh.Core.Simulation
             return closest;
         }
 
+        // ---- Who goes after whom
+
+        /// <summary>The one that a figure is after, while it lives.</summary>
+        public Figure? QuarryOf(Figure figure) =>
+            figure.Quarry is > 0 and var id && _city.Figure(id) is var quarry && IsAlive(quarry) && AreHostile(ModelOf(figure).Side, ModelOf(quarry).Side) ? quarry : null;
+
+        /// <summary>
+        /// Chooses someone of a side to go after, so that each takes a different one: whoever is already chased counts as twice
+        /// as far, or comes after all the others. In the original any number may go after the same one, but only two can hit
+        /// them, so here the others keep their places, unless they shoot.
+        /// </summary>
+        public Figure? Choose(Figure figure, FigureSide side, bool isChasedLast, Func<Figure, bool> suits)
+        {
+            const int last = 10000;
+            var fights = CellsOfFights(figure.IsOpposed);
+            bool shoots = ModelOf(figure).MissileAttack > 0;
+            var chasers = _city.Figures().Where(each => each.Quarry != 0 && each.Id != figure.Id && IsAlive(each) && each.IsOpposed == figure.IsOpposed).ToLookup(each => each.Quarry);
+            Figure? best = null;
+            int shortest = int.MaxValue;
+            foreach (var other in _city.Figures())
+            {
+                if (!IsAlive(other) || IsShip(other) || ModelOf(other).Side != side) continue;
+                int distance = Distance(other.At, figure.At);
+                if (distance >= shortest || fights.Contains(other.At) || !suits(other)) continue;
+                int others = chasers[other.Id].Count();
+                if (others >= MostFoes && !shoots) continue;
+                if (others > 0) distance = isChasedLast ? distance + last : 2 * distance;
+                if (distance < shortest) (best, shortest) = (other, distance);
+            }
+            if (best is { } quarry) figure.Chase(quarry);
+            return best;
+        }
+
+        /// <summary>Where someone of the army that attacks, or of the city, is fighting. Their own walk around these cells.</summary>
+        public HashSet<(int X, int Y)> CellsOfFights(bool ofThoseWhoAttack) =>
+            _city.Figures().Where(figure => figure.Action == Fighting && figure.IsOpposed == ofThoseWhoAttack).Select(figure => figure.At).ToHashSet();
+
         public static int Distance((int X, int Y) one, (int X, int Y) other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
 
         /// <summary>An archer looks for someone within reach, and shoots. True while it stands doing it.</summary>

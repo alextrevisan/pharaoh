@@ -39,15 +39,15 @@ namespace Pharaoh.Core.Simulation
         public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, bool onRoads = false, Crossing by = Crossing.None) =>
             DistancesFrom(map, from, (x, y) => CanWalk(map, x, y, onRoads, by));
 
-        /// <summary>The same through the cells that whoever walks can pass.</summary>
-        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, Func<int, int, bool> canPass)
+        /// <summary>The same through the cells that whoever walks can pass, no farther than some cell if it is given.</summary>
+        public static int[,] DistancesFrom(CityMap map, (int X, int Y) from, Func<int, int, bool> canPass, (int X, int Y)? until = null)
         {
             var distances = new int[map.Size, map.Size];
             if (!map.Contains(from.X, from.Y)) return distances;
 
             distances[from.X, from.Y] = 1;
             var queue = new Queue<(int X, int Y)>([from]);
-            while (queue.TryDequeue(out var at))
+            while (queue.TryDequeue(out var at) && at != until)
                 for (int side = 0; side < Directions.Length; side += 2)
                 {
                     var (x, y) = (at.X + Directions[side].X, at.Y + Directions[side].Y);
@@ -68,7 +68,29 @@ namespace Pharaoh.Core.Simulation
 
         public static byte[]? Find(CityMap map, (int X, int Y) from, (int X, int Y) to, Func<int, int, bool> canPass)
         {
-            var distances = DistancesFrom(map, from, canPass);
+            return Retrace(map, DistancesFrom(map, from, canPass, until: to), from, to);
+        }
+
+        /// <summary>The same, when some cells take longer to pass than others. The cost of a cell is at least 1, or null if it cannot be passed.</summary>
+        public static byte[]? FindCheapest(CityMap map, (int X, int Y) from, (int X, int Y) to, Func<int, int, int?> costOf)
+        {
+            if (!map.Contains(from.X, from.Y)) return null;
+            var distances = new int[map.Size, map.Size];
+            var queue     = new PriorityQueue<(int X, int Y), int>([(from, 1)]);
+            distances[from.X, from.Y] = 1;
+            while (queue.TryDequeue(out var at, out _) && at != to)
+                for (int side = 0; side < Directions.Length; side += 2)
+                {
+                    var (x, y) = (at.X + Directions[side].X, at.Y + Directions[side].Y);
+                    if (!map.Contains(x, y) || distances[x, y] != 0 || costOf(x, y) is not { } cost) continue;
+                    distances[x, y] = distances[at.X, at.Y] + cost;
+                    queue.Enqueue((x, y), distances[x, y]);
+                }
+            return Retrace(map, distances, from, to);
+        }
+
+        private static byte[]? Retrace(CityMap map, int[,] distances, (int X, int Y) from, (int X, int Y) to)
+        {
             if (!map.Contains(to.X, to.Y) || distances[to.X, to.Y] == 0) return null;
 
             var path = new List<byte>();

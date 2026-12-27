@@ -189,6 +189,55 @@ public class InvasionTests
         Assert.True(company.Count > 0);
     }
 
+    [Theory]
+    [InlineData(Forts.Infantry, Army.Infantryman, Formation.Nearby)]
+    [InlineData(Forts.Infantry, Army.Infantryman, Formation.MopUp)]
+    [InlineData(Forts.Charioteers, Army.Charioteer, Formation.MopUp)]
+    public void ThoseWhoFightSpreadOverTheirEnemies(int fort, int soldier, Formation order)
+    {
+        Add(29, 8, 11, 2);
+        var company = Garrison(fort, soldier);
+        Plan(ArmyKind.Bedouin, 50, 0);
+        company.Form(order);
+        Assert.True(company.Send(18, 14));
+
+        var (spread, fights) = (0.0, 0);
+        for (int i = 0; i < 3 * StepsPerMonth; i++)
+        {
+            Pass(1);
+            var people = _city.Figures().Where(f => !f.IsHidden && f.Action != Combat.Dying && (Army.IsSoldier(f.Type) || Fighters.IsEnemy(f.Type))).ToArray();
+            foreach (var chasers in people.Where(f => f.Quarry != 0 && f.Type != Army.Charioteer).GroupBy(f => f.Quarry)) Assert.InRange(chasers.Count(), 1, 2);
+            var ours = people.Where(f => Army.IsSoldier(f.Type)).ToArray();
+            if (ours.Length < 4 || !ours.Any(f => f.Action == Combat.Fighting)) continue;
+            spread += (double)ours.Select(f => f.At).Distinct().Count() / ours.Length;
+            fights++;
+        }
+
+        Assert.True(fights > 0);
+        Assert.InRange(spread / fights, 0.5, 1); // it was 0.29 when all of them went after the same one
+    }
+
+    [Theory]
+    [InlineData(4, 9)]  // around it
+    [InlineData(14, 5)] // through it
+    public void AnArmyGoesThroughABuildingOnlyIfTheWayAroundIsLong(int length, int steps)
+    {
+        // A wall of buildings along column 20, from row 20 on each side.
+        bool IsBuilding(int x, int y) => x == 20 && Math.Abs(y - 20) <= length;
+        var way = Paths.FindCheapest(_city.Map, (18, 20), (23, 20), (x, y) => IsBuilding(x, y) ? 11 : 1);
+        Assert.NotNull(way);
+        var at     = (X: 18, Y: 20);
+        bool isThrough = false;
+        foreach (byte side in way)
+        {
+            at = (at.X + Paths.Directions[side].X, at.Y + Paths.Directions[side].Y);
+            isThrough |= IsBuilding(at.X, at.Y);
+        }
+        Assert.Equal((23, 20), at);
+        Assert.Equal(length > 10, isThrough);
+        Assert.InRange(way.Length, 5, steps + 5);
+    }
+
     [Fact]
     public void OnlyChariotsChargeAndThenTheyRest()
     {

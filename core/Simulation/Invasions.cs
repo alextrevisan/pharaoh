@@ -16,8 +16,9 @@ namespace Pharaoh.Core.Simulation
         private const int MostPeople = 150, RandomPoint = 8;
         private const int StepsPerPlace = 10, PlacesPerCompany = 20;
         private const int UsualPace = 12, StepsToLookAgain = 50, StepsToTryAgain = 10;
-        private const int Near = 16, Reckless = 2, ChaseReach = 6;
+        private const int Near = 16, Reckless = 2, SpotReach = 4;
         private const int FirstRuns = 32, OldAge = 45, MostLost = 48;
+        private const int CostOfBuilding = 10, CostOfWall = 40; // for the way of an army, in cells
         private const int StepsPerHit = 4, HitsToTear = 10, HitsForWall = 200, HitsForTower = 400;
         private const int RandomKind = 4, AttackKinds = 4;
 
@@ -43,7 +44,11 @@ namespace Pharaoh.Core.Simulation
         ];
 
         // Where the companies that came together walk, from the first one.
-        private static readonly (int X, int Y)[] Waves = [(0, 0), (-3, 0), (3, 0), (-8, 0), (8, 0), (-3, 8), (3, 8)];
+        // They keep to the side of the first one and behind it: for a horde and for lines, that go north and that go south.
+        private static readonly (int X, int Y)[][] HordeWaves =
+            [[(0, 0), (-3, 0), (3, 0), (-8, 0), (8, 0), (-3, 8), (3, 8)], [(0, 0), (-3, 0), (3, 0), (-8, 0), (8, 0), (-3, -8), (3, -8)]];
+        private static readonly (int X, int Y)[][] LineWaves =
+            [[(0, 0), (-6, 0), (6, 0), (-6, 2), (6, 2), (-2, 4), (4, 6)], [(0, 0), (-6, 0), (6, 0), (-6, -2), (6, -2), (-4, -6), (4, -6)]];
 
         private readonly SavedCity _city = scene.City;
 
@@ -173,10 +178,25 @@ namespace Pharaoh.Core.Simulation
         private static Building? Tearable(Building building) =>
             !building.InUse || Lasting.Contains(building.Type) || building.Type is Forts.Fort or Forts.Ground ? null : building;
 
-        /// <summary>The way there, around everything if there is one, and through the buildings if not.</summary>
-        private byte[]? WayTo((int X, int Y) from, (int X, int Y) to, int target) =>
-            Paths.Find(scene.Map, from, to, (x, y) => Passage((x, y)) == 0 || target != 0 && _city.BuildingAt(x, y) == target)
-            ?? Paths.Find(scene.Map, from, to, (x, y) => Passage((x, y)) != null);
+        /// <summary>
+        /// The way there, through the buildings only if going around them takes much longer, and around the cells where their own
+        /// fight. If there is none, through everything.
+        /// </summary>
+        private byte[]? WayTo((int X, int Y) from, (int X, int Y) to)
+        {
+            var fights = combat.CellsOfFights(ofThoseWhoAttack: true);
+            return Paths.FindCheapest(scene.Map, from, to, CostOf) ?? (fights.Contains(to) ? null : Paths.Find(scene.Map, from, to, (x, y) => Passage((x, y)) != null));
+
+            int? CostOf(int x, int y) => fights.Contains((x, y)) || IsFort((x, y)) ? null : Passage((x, y)) switch
+            {
+                null => null,
+                1    => 1 + CostOfBuilding,
+                3    => 1 + CostOfWall,
+                _    => 1,
+            };
+        }
+
+        private bool IsFort((int X, int Y) at) => _city.BuildingAt(at.X, at.Y) is not 0 and var id && _city.Building(id).Type is Forts.Ground or Forts.Fort;
 
         // ---- Companies
 
@@ -226,8 +246,8 @@ namespace Pharaoh.Core.Simulation
                 bool isReady = company.Age < FirstRuns || isReckless || Marches(company, threat != null);
                 if (company.MissileHalt > 0 || !isReady) company.Goal = company.Post;
                 else if (company.MissileAlert > 0 && company.ShotBy > 0 && _city.Company(company.ShotBy) is { InUse: true } shooters) company.Goal = shooters.Post;
-                else if (threat is { } soldiers) company.Goal = Beside(soldiers.Post, company.Wave);
-                else if (target is { } building) company.Goal = company.Wave == 0 ? (building.X, building.Y) : Beside((building.X, building.Y), company.Wave);
+                else if (threat is { } soldiers) company.Goal = Beside(soldiers.Post, company);
+                else if (target is { } building) company.Goal = company.Wave == 0 ? (building.X, building.Y) : Beside((building.X, building.Y), company);
                 else company.Goal = company.Post;
             }
         }
@@ -239,11 +259,22 @@ namespace Pharaoh.Core.Simulation
             return company.Age % (advance + halt) < advance;
         }
 
-        private (int X, int Y) Beside((int X, int Y) at, int wave)
+        private (int X, int Y) Beside((int X, int Y) at, Company company)
         {
-            var place = Waves[wave % Waves.Length];
-            var beside = (at.X + place.X, at.Y + place.Y);
-            return Passage(beside) == 0 ? beside : at;
+            int side   = company.Side / 2 % 4;
+            var places = (company.Formation == Formation.Horde ? HordeWaves : LineWaves)[side / 2];
+            var place  = places[company.Wave % places.Length];
+            if (side % 2 != 0) place = (place.Y, place.X);
+            return ClosestTo((at.X + place.X, at.Y + place.Y), cell => Passage(cell) == 0) ?? at;
+        }
+
+        private static (int X, int Y)? ClosestTo((int X, int Y) at, Func<(int X, int Y), bool> suits)
+        {
+            for (int reach = 0; reach <= SpotReach; reach++)
+                for (int y = -reach; y <= reach; y++)
+                    for (int x = -reach; x <= reach; x++)
+                        if (Math.Max(Math.Abs(x), Math.Abs(y)) == reach && suits((at.X + x, at.Y + y))) return (at.X + x, at.Y + y);
+            return null;
         }
 
         /// <summary>What it goes for already, if it is still there.</summary>
@@ -278,7 +309,7 @@ namespace Pharaoh.Core.Simulation
             {
                 figure.Action = Fleeing;
                 _city.ClearRoute(figure);
-                if (!Head(figure, _city.Scenario.Exit, 0) && !Head(figure, company.Home, 0))
+                if (!Head(figure, _city.Scenario.Exit) && !Head(figure, company.Home))
                 {
                     _city.DeleteFigure(figure);
                     return;
@@ -294,6 +325,7 @@ namespace Pharaoh.Core.Simulation
                     return;
                 }
                 Decide(figure, company);
+                if (Combat.IsFighting(figure)) return;
             }
 
             int pace = combat.ModelOf(figure).Pace, step = _city.CurrentStep;
@@ -331,21 +363,30 @@ namespace Pharaoh.Core.Simulation
                 figure.Wait--;
                 return;
             }
-            // Soldiers nearby come first.
-            var foe = company.FightHalt > 0 ? combat.ClosestFoe(figure, figure.At, ChaseReach, FigureSide.Soldier) : null;
-            if (foe is { } soldier)
+            // In a fight soldiers come first, and each one goes after a different one.
+            if (company.FightHalt > 0)
             {
-                if (figure.Action == Chasing && figure.Destination == soldier.At && figure.RouteStep < figure.RouteLength) return;
-                if (soldier.At != figure.At && Head(figure, soldier.At, 0)) figure.Action = Chasing;
-                else Rest(figure);
-                return;
+                var known = combat.QuarryOf(figure);
+                if ((known ?? combat.Choose(figure, FigureSide.Soldier, isChasedLast: true, _ => true)) is { } soldier)
+                {
+                    if (known != null && figure.Action == Chasing && figure.RouteStep < figure.RouteLength) return;
+                    if (soldier.At == figure.At) combat.Meet(figure);
+                    if (Combat.IsFighting(figure)) return;
+                    if (soldier.At != figure.At && Head(figure, soldier.At)) figure.Action = Chasing;
+                    else
+                    {
+                        figure.StopChasing();
+                        Rest(figure);
+                    }
+                    return;
+                }
             }
+            figure.StopChasing();
 
             var place = Formations.PlaceOf(company.Formation, company.SoldierType, figure.PlaceInCompany);
             var spot  = (X: company.Goal.X + place.X, Y: company.Goal.Y + place.Y);
-            if (Passage(spot) != 0) spot = company.Goal;
             bool isAttacking = company.TargetBuilding > 0 && company.Goal != company.Post;
-            if (isAttacking && _city.Building(company.TargetBuilding) is { InUse: true } building && Combat.Distance(figure.At, company.Goal) <= Near) spot = (building.X, building.Y);
+            spot = ClosestTo(spot, cell => isAttacking ? Passage(cell) != null : Passage(cell) == 0) ?? company.Goal;
             if (figure.Action == Marching && figure.Destination == spot && figure.RouteStep < figure.RouteLength && ++figure.RoamLength < StepsToLookAgain) return;
             figure.RoamLength = 0;
             if (figure.At == spot)
@@ -353,12 +394,12 @@ namespace Pharaoh.Core.Simulation
                 Rest(figure);
                 return;
             }
-            if (Head(figure, spot, company.TargetBuilding) || spot != company.Goal && figure.At != company.Goal && Head(figure, company.Goal, company.TargetBuilding)) figure.Action = Marching;
+            if (Head(figure, spot) || spot != company.Goal && figure.At != company.Goal && Head(figure, company.Goal)) figure.Action = Marching;
             else Rest(figure);
         }
 
-        private bool Head(Figure figure, (int X, int Y) to, int target) =>
-            scene.Map.Contains(to.X, to.Y) && WayTo(figure.At, to, target) is { } way && walking.Follow(figure, to, way);
+        private bool Head(Figure figure, (int X, int Y) to) =>
+            scene.Map.Contains(to.X, to.Y) && WayTo(figure.At, to) is { } way && walking.Follow(figure, to, way);
 
         /// <summary>Hits what is in the way until it falls. False if nothing is.</summary>
         private bool Tear(Figure figure)

@@ -275,7 +275,16 @@ namespace Pharaoh.Core.Simulation
                 Formation.Charge when !IsCharging(company) => NearbyReach,
                 _ => 0,
             };
-            var foe   = reach > 0 ? combat.ClosestFoe(soldier, company.Goal, reach, FigureSide.Enemy) : null;
+            // Whoever is on the way to the standard gets there first. Then each one goes after a different enemy.
+            bool isNew = false;
+            Figure? foe = null;
+            if (reach > 0 && (soldier.Action == AtStandard || soldier.Quarry != 0))
+            {
+                bool Suits(Figure enemy) => Combat.Distance(enemy.At, soldier.At) <= reach && (reach == FarReach || Combat.Distance(enemy.At, spot) <= reach);
+                foe = combat.QuarryOf(soldier) is { } quarry && (reach == FarReach || Suits(quarry)) ? quarry : null;
+                if (foe == null) (foe, isNew) = (combat.Choose(soldier, FigureSide.Enemy, isChasedLast: false, Suits), true);
+            }
+            if (foe == null) soldier.StopChasing();
             // Those who shoot stay, unless the enemy is too far.
             bool isWithinReach = foe is { } near && combat.ModelOf(soldier) is { MissileAttack: > 0 } model && Combat.Distance(near.At, soldier.At) <= model.Range;
             if ((isWithinReach || soldier.At == spot || soldier.FightFrame > 0) && combat.Shoot(soldier, FigureSide.Enemy))
@@ -286,6 +295,8 @@ namespace Pharaoh.Core.Simulation
             var to = foe is { } enemy && !isWithinReach ? enemy.At : foe != null ? soldier.At : spot;
             if (soldier.At == to)
             {
+                if (foe != null) combat.Meet(soldier); // when they are in the same cell
+                if (Combat.IsFighting(soldier)) return;
                 if (IsCharging(company)) company.Formation = Formation.Nearby; // the first who arrives ends the charge
                 soldier.Action = AtStandard;
                 soldier.Stand();
@@ -297,9 +308,11 @@ namespace Pharaoh.Core.Simulation
                 soldier.Wait--;
                 return;
             }
-            bool isOnTheWay = soldier.Action == ToStandard && soldier.Destination == to && soldier.RouteStep < soldier.RouteLength;
-            if (!isOnTheWay && !walking.Head(soldier, to))
+            // They go to where the enemy was, and only then look for them again.
+            bool isOnTheWay = soldier.Action == ToStandard && soldier.RouteStep < soldier.RouteLength && (foe != null ? !isNew : soldier.Destination == to);
+            if (!isOnTheWay && !HeadAroundFights(soldier, to))
             {
+                soldier.StopChasing();
                 (soldier.Action, soldier.Wait) = (AtStandard, StepsToTryAgain);
                 soldier.Stand();
                 Show(soldier, isMoving: false);
@@ -307,6 +320,12 @@ namespace Pharaoh.Core.Simulation
             }
             soldier.Action = ToStandard;
             Show(soldier, Advance(soldier, isCharging: IsCharging(company)));
+        }
+
+        private bool HeadAroundFights(Figure soldier, (int X, int Y) to)
+        {
+            var fights = combat.CellsOfFights(ofThoseWhoAttack: false);
+            return walking.Head(soldier, to, (x, y) => Paths.CanWalk(scene.Map, x, y, by: Paths.CrossingOf(soldier.Type)) && !fights.Contains((x, y)));
         }
 
         private static bool IsCharging(Company company) => company is { Formation: Formation.Charge, IsWinded: true, SoldierType: Charioteer };
@@ -398,6 +417,7 @@ namespace Pharaoh.Core.Simulation
                 (soldier.IsAtRest, soldier.Wait, soldier.FightFrame) = (isAtRest, 0, soldier.Action == Combat.Fighting ? soldier.FightFrame : (byte)0);
                 if (soldier.Action == Combat.Fighting) soldier.ActionBefore = action;
                 else soldier.Action = action;
+                soldier.StopChasing();
                 // They turn back in the middle of the next cell.
                 soldier.RouteLength = soldier.RouteStep;
             }
