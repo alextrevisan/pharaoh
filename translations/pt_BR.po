@@ -188,6 +188,10 @@ msgstr "Você paga {0}"
 msgid "You receive {0}"
 msgstr "Você recebe {0}"
 
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr "Exército"
+
 #: Scripts/Core/GameLauncher.cs
 msgid "Map not available"
 msgstr "Mapa não disponível"
@@ -978,7 +982,7 @@ msgstr "Parabéns."
 
 #: Ui/options_dialog.tscn
 msgid "Display mode"
-msgstr "Modo de exibição"
+msgstr "Modo de tela"
 
 #: Ui/options_dialog.tscn
 msgid "Window"
@@ -1006,7 +1010,7 @@ msgstr "Filtro anti-faixas nos vídeos"
 
 #: Ui/options_dialog.tscn
 msgid "Sharper videos (FSR 1)"
-msgstr "Vídeos mais nítidos (FSR 1)"
+msgstr "Vídeos nítidos (FSR 1)"
 
 #: Ui/options_dialog.tscn
 msgid "The videos are small. This enlarges them with sharper edges"

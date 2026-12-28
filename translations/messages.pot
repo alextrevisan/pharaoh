@@ -196,6 +196,10 @@ msgstr ""
 msgid "You receive {0}"
 msgstr ""
 
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr ""
+
 #: Scripts/Core/GameLauncher.cs
 msgid "Map not available"
 msgstr ""

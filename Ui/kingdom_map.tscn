@@ -408,6 +408,7 @@ offset_left = -84.0
 offset_top = -108.0
 offset_right = -20.0
 offset_bottom = -84.0
+grow_horizontal = 0
 tooltip_text = "Shows or hides the list of cities"
 focus_mode = 0
 toggle_mode = true

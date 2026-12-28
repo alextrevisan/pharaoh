@@ -29,7 +29,7 @@ public partial class TroopsPanel : Control
 	public override void _Ready()
 	{
 		Visible = false;
-		GetNode<Label>("%Title").Text = GameText.Get(61, 10, "Military").Trim();
+		GetNode<Label>("%Title").Text = GameText.Own("Military");
 		for (int i = 0; i < GetNode("%Orders").GetChildCount(); i++)
 		{
 			int order = i;

@@ -8,7 +8,7 @@ namespace pharaoh.Scripts.View;
 /// <summary>Chooses the kinds of messages that only say so at the top of the city. Cancel changes nothing.</summary>
 public partial class PopupMessages : Control
 {
-	private const int Texts = 310, FirstKind = 2;
+	private const int Texts = 310, FirstKind = 2, Margin = 16;
 
 	public override void _Ready()
 	{
@@ -16,6 +16,8 @@ public partial class PopupMessages : Control
 		var chosen   = settings.OnlyAtTop;
 		GetNode<Label>("%Title").Text       = GameText.Get(Texts, 0, "Popup Messages");
 		GetNode<Label>("%Explanation").Text = GameText.Get(Texts, 1, "Selected messages appear at top of screen only");
+		var panel = GetNode<Control>("Panel"); // in some languages the explanation is longer
+		panel.Size = new Vector2(Mathf.Max(panel.Size.X, GetNode<Label>("%Explanation").GetMinimumSize().X + Margin * 2), panel.Size.Y);
 		foreach (var node in GetNode("%Kinds").GetChildren())
 		{
 			var button = (Button)node;
