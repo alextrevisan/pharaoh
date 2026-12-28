@@ -43,7 +43,7 @@ public partial class EnterFamilyName : Control
 
 		if (!SaveManager.Instance.AddFamily(name))
 		{
-			GetNode<Label>("%Title").Text = "This name is already being used.";
+			GetNode<Label>("%Title").Text = GameText.Own("This name is already being used.");
 			_nameInput.GrabFocus();
 			return;
 		}

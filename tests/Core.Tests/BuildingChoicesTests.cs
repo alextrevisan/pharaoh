@@ -78,7 +78,7 @@ public class BuildingChoicesTests
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
         life.Choose(Overlay.Employment);
         int employees = CityLifeTests.CityModels[BuildingCatalog.GoldMine].Employees;
-        Assert.Equal($"{mine.Workers} of {employees} employees", life.TipAt(5, 8)?.Words);
+        Assert.Equal([mine.Workers, employees], life.TipAt(5, 8)!.Value.Values);
         Assert.Null(life.TipAt(8, 11));
         life.Choose(Overlay.Efficiency);
         Assert.StartsWith("Working at", life.TipAt(5, 8)?.Words);
@@ -106,7 +106,7 @@ public class BuildingChoicesTests
         Pass(life, 48);
         Assert.InRange(Share(), 1, before - 1);
 
-        int Share() => int.Parse(string.Concat(life.TipAt(5, 8)!.Value.Words!.Where(char.IsDigit)));
+        int Share() => (int)life.TipAt(5, 8)!.Value.Values.Single();
     }
 
     /// <summary>Without food there is a line of text instead of the first row, and without traders there is nothing else.</summary>

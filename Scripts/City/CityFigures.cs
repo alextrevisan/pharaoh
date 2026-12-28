@@ -70,7 +70,7 @@ public partial class CityFigures : Node2D
 			sprite.ZIndex   = figure.Height > 0 ? 1 : 0; // on a bridge, over everything
 			if (figure.Standard is { Flag: 0 }) sprite.Offset = new Vector2(-image.Texture.GetWidth() / 2, sprite.Offset.Y); // only an emblem, over a ship
 			if (figure.Standard is { } standard) ShowStandard(sprite, standard);
-			else ShowCart(sprite, figure.Cart);
+			else ShowCart(sprite, figure.Cart, image.Foot);
 			sprite.Modulate = ColorOf(figure.Company);
 			if (figure.Company != 0) _companies[figure.Id] = figure.Company;
 			else _companies.Remove(figure.Id);
@@ -83,7 +83,8 @@ public partial class CityFigures : Node2D
 		}
 	}
 
-	private void ShowCart(Sprite2D figure, VisibleCart? cart)
+	/// <summary>Horses have their place from the image of the chariot, and carts from the ground.</summary>
+	private void ShowCart(Sprite2D figure, VisibleCart? cart, Vector2I foot)
 	{
 		var sprite = figure.GetChildCount() > 0 ? figure.GetChild<Sprite2D>(0) : null;
 		if (cart is not { } shown || Find(shown.Image, $"Data/{shown.Archive}.sg3") is not { } image)
@@ -93,9 +94,9 @@ public partial class CityFigures : Node2D
 		}
 		if (sprite == null) figure.AddChild(sprite = new Sprite2D { Centered = false });
 		sprite.Texture          = image.Texture;
-		sprite.Offset           = Foot - image.Foot;
+		sprite.Offset           = Foot - (shown.IsHarnessed ? foot : image.Foot);
 		sprite.Position         = new Vector2(shown.X, shown.Y);
-		sprite.ShowBehindParent = shown.Y < 0;
+		sprite.ShowBehindParent = shown.IsBehind;
 		sprite.Show();
 	}
 

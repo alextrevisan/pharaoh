@@ -28,8 +28,9 @@ namespace Pharaoh.Core.Simulation
 
         private static PersonReport About(CityScene scene, Figure figure)
         {
-            var report = new PersonReport(figure.Type, figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength);
-            var type   = new GameTextLine(Types, figure.Type);
+            int role   = Celebrants.RoleOf(figure);
+            var report = new PersonReport(role, figure.Fine.X / (float)Figure.CellLength, figure.Fine.Y / (float)Figure.CellLength) { God = GodOf(scene, figure) };
+            var type   = new GameTextLine(Types, role);
             if (figure.Type is >= FirstAnimal and <= LastAnimal || Beasts.Contains(figure.Type)) return report with { Lines = [new ReportLine(type)] };
             if (figure.Type is Caravans.Leader or Caravans.Donkey or Ships.Ship) return AboutTrader(scene, figure, report, type);
 
@@ -73,13 +74,13 @@ namespace Pharaoh.Core.Simulation
         }
 
         private static int? GodOf(CityScene scene, Figure figure) =>
-            figure is { Type: Priest, Building: > 0 } ? BuildingCatalog.GodOf(scene.City.Building(figure.Building).Type) : null;
+            Celebrants.RoleOf(figure) == Priest && figure.Building > 0 ? BuildingCatalog.GodOf(scene.City.Building(figure.Building).Type) : null;
 
         // Each person keeps the same name for as long as they are in the city.
         private static GameTextLine NameOf(CityScene scene, Figure figure)
         {
             if (GodOf(scene, figure) is { } god) return new GameTextLine(FirstGodNames + god, figure.Id % GodNames);
-            var (section, count) = figure.Type switch
+            var (section, count) = Celebrants.RoleOf(figure) switch
             {
                 Food.Trader or Food.Buyer => Women,
                 Food.Boy                  => Boys,

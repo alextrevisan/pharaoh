@@ -83,6 +83,10 @@ namespace Pharaoh.Core.Simulation
             && _commerce.TradedWith(city, resource) < _commerce.QuotaOf(city, resource)
             && storage.StockOf(resource) < LevelOf(resource) * Commerce.Load;
 
+        /// <summary>Whole loads of it that the city may still sell, without going over what is wanted.</summary>
+        public int LoadsToSell(TradeCity city, int resource) => Math.Max(0, Math.Min(_commerce.QuotaOf(city, resource) - _commerce.TradedWith(city, resource),
+            (LevelOf(resource) * Commerce.Load - storage.StockOf(resource)) / Commerce.Load));
+
         /// <summary>The city buys a load from the yard.</summary>
         public void Buy(Figure trader, TradeCity city, Building yard, int resource)
         {

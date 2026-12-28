@@ -31,7 +31,7 @@ public partial class ChooseGameFolder : Control
 	{
 		if (!GameFolder.TrySet(directory))
 		{
-			_status.Text = $"Pharaoh was not found in:\n{directory}";
+			_status.Text = GameText.Own("Pharaoh was not found in:\n{0}", directory);
 			return;
 		}
 

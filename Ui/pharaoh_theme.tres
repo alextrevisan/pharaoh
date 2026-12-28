@@ -352,9 +352,31 @@ axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 region_rect = Rect2(0, 0, 48, 32)
 
+[sub_resource type="StyleBoxTexture" id="window"]
+texture = ExtResource("panel")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+expand_margin_left = 16.0
+expand_margin_top = 44.0
+expand_margin_right = 16.0
+expand_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxEmpty" id="window_inside"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
 [resource]
 default_font = ExtResource("font_normal")
 default_font_size = 16
+AcceptDialog/constants/buttons_min_height = 25
+AcceptDialog/constants/buttons_min_width = 160
+AcceptDialog/styles/panel = SubResource("window_inside")
 BaseButton/sounds/pressed_sound = ExtResource("click")
 BlueLabel/base_type = &"Label"
 BlueLabel/fonts/font = ExtResource("font_blue")
@@ -428,9 +450,10 @@ InsetContainer/base_type = &"PanelContainer"
 InsetContainer/styles/panel = SubResource("inset")
 InsetPanel/base_type = &"Panel"
 InsetPanel/styles/panel = SubResource("inset")
-ItemList/colors/font_color = Color(0.25, 0.25, 0.25, 1)
-ItemList/colors/font_hovered_color = Color(0.6, 0.6, 0.6, 1)
-ItemList/colors/font_selected_color = Color(1, 1, 1, 1)
+ItemList/colors/font_color = Color(1, 1, 1, 1)
+ItemList/colors/font_hovered_color = Color(1, 0.93, 0.7, 1)
+ItemList/colors/font_hovered_selected_color = Color(1, 0.82, 0.35, 1)
+ItemList/colors/font_selected_color = Color(1, 0.82, 0.35, 1)
 ItemList/colors/guide_color = Color(0, 0, 0, 0)
 ItemList/constants/v_separation = 0
 ItemList/fonts/font = ExtResource("font_white")
@@ -555,3 +578,10 @@ MapRegion/colors/font_shadow_color = Color(0, 0, 0, 1)
 MapRegion/constants/shadow_offset_x = 1
 MapRegion/constants/shadow_offset_y = 1
 MapRegion/fonts/font = ExtResource("font_small")
+Window/colors/title_color = Color(1, 1, 1, 1)
+Window/constants/close_h_offset = 20
+Window/constants/close_v_offset = 28
+Window/constants/title_height = 36
+Window/fonts/title_font = ExtResource("font_title")
+Window/styles/embedded_border = SubResource("window")
+Window/styles/embedded_unfocused_border = SubResource("window")

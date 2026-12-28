@@ -188,9 +188,14 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Hurts someone, who may die of it. The company that did it learns, and the other one loses heart.</summary>
         private void Hurt(Figure figure, int damage, int byCompany)
         {
-            if (IsShip(figure))
+            if (IsShip(figure) || figure.Type == Fishing.Boat)
             {
                 figure.Life = Math.Max(0, figure.Life - Math.Max(0, damage)); // and it sinks in its next step
+                return;
+            }
+            if (figure.Type == Ships.Ship)
+            {
+                if (damage > 0) (figure.Action, figure.Wait) = (Dying, 0); // those of the merchants take no blow at all
                 return;
             }
             int total = figure.Damage + Math.Max(0, damage);
@@ -333,10 +338,7 @@ namespace Pharaoh.Core.Simulation
             return archer.FightFrame > 0;
         }
 
-        /// <summary>A ship throws a spear at a soldier within reach, now and then, without stopping.</summary>
-        public void Throw(Figure ship) => Throw(ship, () => ClosestFoe(ship, ship.At, ModelOf(ship).Range, FigureSide.Soldier));
-
-        /// <summary>The same with who each ship chooses. Those of the city shoot arrows.</summary>
+        /// <summary>A ship shoots at whoever it chooses, now and then, without stopping. Those of the city shoot arrows, and the others spears.</summary>
         public void Throw(Figure ship, Func<Figure?> choose)
         {
             if (++ship.ShotDelay <= ModelOf(ship).Rate) return;
@@ -369,7 +371,7 @@ namespace Pharaoh.Core.Simulation
                 bool isFlying = ++missile.Wait <= LongestFlight && walking.Approach(missile);
                 foreach (var each in _city.FiguresAt(missile.At.X, missile.At.Y).ToArray())
                 {
-                    if (!IsAlive(each) || !enemies.Contains(ModelOf(each).Side)) continue;
+                    if (!IsAlive(each) || !enemies.Contains(ModelOf(each).Side) && !(missile.Type == Fighters.Spear && each.Type is Fishing.Boat or Ships.Ship)) continue;
                     int attack = Models.For(missile.Resource, Nation).MissileAttack, armor = Math.Clamp(ModelOf(each).MissileArmor, 0, MostArmor);
                     Hurt(each, (MostArmor - armor) * attack / MostArmor, missile.Company);
                     if (CompanyOf(each) is { } company) (company.MissileAlert, company.ShotBy) = (MissileHalt, missile.Company);

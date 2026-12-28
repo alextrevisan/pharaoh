@@ -282,7 +282,7 @@ namespace Pharaoh.Core.Simulation
         public bool CanAnswer(ScenarioEvent request) => StockFor(request) >= AmountOf(request);
 
         /// <summary>What the city has of what is asked for: deben, or what is in the storage yards.</summary>
-        public int StockFor(ScenarioEvent request) => request.Item == EventItems.Deben ? _city.Funds : storage.StockOf(request.Item);
+        public int StockFor(ScenarioEvent request) => request.Item == EventItems.Deben ? _city.Funds : storage.StockFor(StoreUsers.Requests, request.Item);
 
         public static int AmountOf(ScenarioEvent request) => request.Item == EventItems.Deben ? request.Amount : request.Amount * Commerce.Load;
 
@@ -354,7 +354,7 @@ namespace Pharaoh.Core.Simulation
                 _city.Accounts.Add(Entry.Requests, amount);
             }
             else
-                storage.TakeFromYards(request.Item, amount);
+                storage.TakeFromYards(StoreUsers.Requests, request.Item, amount);
             request.State      = request.IsOverdue ? EventState.SentLate : EventState.Sent;
             request.MonthsLeft = scene.Random.Next(LongestTravel) + 1;
             return true;

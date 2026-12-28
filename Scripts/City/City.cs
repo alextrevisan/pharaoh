@@ -175,7 +175,7 @@ public partial class City : Node2D
 		_interface.BuildingPicked += type =>
 		{
 			_builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
-			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasInYards(BuildingCatalog.Sandstone)) return;
+			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasForMonuments(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));
 			if (!_life.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
 		};
@@ -389,6 +389,7 @@ public partial class City : Node2D
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
 		_life.StoresStartClosed   = settings.StoresStartClosed;
+		_life.StoresChooseUsers   = settings.StoresChooseUsers;
 		_life.TellsReadyAtOnce    = settings.SendsFromMessages;
 		_construction.ClearsTrees = settings.ClearsTrees;
 		if (_separatesThousands == settings.SeparatesThousands) return;
@@ -555,7 +556,7 @@ public partial class City : Node2D
 			var cell = _terrain.CellAt(_camera.Position);
 			if (!Map.Contains(cell.X, cell.Y)) return;
 			Game.SetBookmark(number, cell.X, cell.Y);
-			_interface.Warn($"Bookmark {number + 1} is here");
+			_interface.Warn(GameText.Own("Bookmark {0} is here", number + 1));
 		}
 		else if (Shortcuts.Is(shortcut, Shortcuts.Overseer, out number)) _interface.Visit(number);
 		else if (Shortcuts.Is(shortcut, Shortcuts.Category, out number)) _interface.SelectIfOpen(number);
@@ -571,15 +572,15 @@ public partial class City : Node2D
 	private async void QuickSave()
 	{
 		bool isSaved = await CitySaves.QuickSave(Game);
-		if (IsInstanceValid(this) && IsInsideTree()) _interface.Warn(isSaved ? "Game saved" : "The game could not be saved");
+		if (IsInstanceValid(this) && IsInsideTree()) _interface.Warn(isSaved ? GameText.Own("Game saved") : GameText.Own("The game could not be saved"));
 	}
 
 	private void QuickLoad()
 	{
 		Errands.Finish(); // it may still be on its way to the disk
 		string path = CitySaves.QuickPath;
-		if (!System.IO.File.Exists(path)) _interface.Warn("There is no quick save");
-		else _interface.Ask("Quick load", "Go back to the last quick save?", isYes =>
+		if (!System.IO.File.Exists(path)) _interface.Warn(GameText.Own("There is no quick save"));
+		else _interface.Ask(GameText.Own("Quick load"), GameText.Own("Go back to the last quick save?"), isYes =>
 		{
 			if (isYes) GameLauncher.Start(this, new LoadSave(path));
 		});
@@ -589,7 +590,7 @@ public partial class City : Node2D
 	{
 		if (_isStill) return;
 		_isStill = true;
-		_interface.Warn("Taking a picture of the city...");
+		_interface.Warn(GameText.Own("Taking a picture of the city..."));
 		string path = await CityPicture.Take(this, _terrain.Bounds);
 		if (!IsInstanceValid(this) || !IsInsideTree()) return;
 		_isStill = false;
@@ -604,7 +605,7 @@ public partial class City : Node2D
 
 	private void TellPicture(string path)
 	{
-		_interface.Warn(path == null ? "The picture could not be taken" : $"Picture saved in {path}");
+		_interface.Warn(path == null ? GameText.Own("The picture could not be taken") : GameText.Own("Picture saved in {0}", path));
 	}
 
 	/// <summary>The cell of the city under the mouse, or null over the panels.</summary>
@@ -629,7 +630,7 @@ public partial class City : Node2D
 	{
 		if (CellUnderMouse() is not { } at || _life.IsClosedAt(at.X, at.Y) is not { } isClosed) return;
 		CloseAt(at, !isClosed);
-		_interface.Warn(isClosed ? "The building is enabled" : "The building is disabled");
+		_interface.Warn(isClosed ? GameText.Own("The building is enabled") : GameText.Own("The building is disabled"));
 	}
 
 	private void CloseAt(Vector2I at, bool isClosed)

@@ -62,8 +62,9 @@ namespace Pharaoh.Core.Simulation
                     if (++leader.Wait <= StepsPerLoad) return;
                     leader.Wait = 0;
                     var yard = _city.Building(leader.Target);
-                    bool bought = yard is { InUse: true, Type: BuildingCatalog.StorageYard } && Buy(leader, city, yard);
-                    bool sold   = yard is { InUse: true, Type: BuildingCatalog.StorageYard } && Sell(leader, city, yard);
+                    bool isOpen = yard is { InUse: true, Type: BuildingCatalog.StorageYard } && storage.Lets(yard, StoreUsers.Caravans);
+                    bool bought = isOpen && Buy(leader, city, yard);
+                    bool sold   = isOpen && Sell(leader, city, yard);
                     if (!bought && !sold) GoOn(leader, city);
                     break;
                 default:
@@ -95,7 +96,7 @@ namespace Pharaoh.Core.Simulation
             const int perLoadToBuy = 4, perEmptySpace = 16, perSharedSpace = 8;
             Building? best = null;
             int shortest   = int.MaxValue;
-            foreach (var yard in _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard && b.HasRoad))
+            foreach (var yard in _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard && b.HasRoad && storage.Lets(b, StoreUsers.Caravans)))
             {
                 if (leader.Action == Trading && yard.Id == leader.Target) continue;
                 var toSell = Wares(leader, city, yard).ToArray();

@@ -64,10 +64,49 @@ public static class PharaohFont
 			.Select((character, i) => (character, image: SGImageLoader.LoadPixels(PharaohFiles.Fonts, source.First + i)))
 			.Where(g => g.image != null)
 			.ToArray();
+		var letters = glyphs.ToDictionary(g => g.character, g => g.image);
+		int drop    = DropOf(letters);
+		glyphs = [.. glyphs, .. Missing(letters, drop)];
 		if (stencil)
 			foreach (var (_, image) in glyphs) PaintWhite(image);
-		return glyphs.Length == 0 ? null : Build(glyphs, stencil ? StencilSpacing : 0);
+		return glyphs.Length == 0 ? null : Build(glyphs, stencil ? StencilSpacing : 0, drop);
 	}
+
+	// Letters that the font does not have, made with the mark that another one has over or under a plain letter.
+	private static readonly (char Letter, char Plain, char Marked, char Unmarked)[] Made =
+		[('ã', 'a', 'ñ', 'n'), ('õ', 'o', 'ñ', 'n'), ('Ã', 'A', 'Ñ', 'N'), ('Õ', 'O', 'Ñ', 'N'), ('Ç', 'C', 'ç', 'c')];
+
+	private static IEnumerable<(char, Image)> Missing(Dictionary<char, Image> letters, int drop)
+	{
+		foreach (var (letter, plain, marked, unmarked) in Made)
+			if (!letters.ContainsKey(letter) && letters.TryGetValue(plain, out var body) && letters.TryGetValue(marked, out var from) && letters.TryGetValue(unmarked, out var without))
+				yield return (letter, Mark(body, from, without, drop));
+	}
+
+	/// <param name="body">The plain letter.</param>
+	/// <param name="marked">The one with the mark, which is lower in its drawing.</param>
+	/// <param name="unmarked">The same without it.</param>
+	/// <param name="drop">How much lower.</param>
+	private static Image Mark(Image body, Image marked, Image unmarked, int drop)
+	{
+		Rect2I letter = body.GetUsedRect(), usual = unmarked.GetUsedRect(), whole = marked.GetUsedRect();
+		int top = usual.Position.Y + drop, bottom = usual.End.Y + drop; // of the plain letter, where the other one is
+		bool isOver = top - whole.Position.Y > whole.End.Y - bottom;
+		var rows = isOver ? new Rect2I(0, whole.Position.Y, marked.GetWidth(), top - whole.Position.Y) : new Rect2I(0, bottom, marked.GetWidth(), whole.End.Y - bottom);
+		var ink  = marked.GetRegion(rows).GetUsedRect(); // the mark is narrower than its letter
+		var mark = new Rect2I(rows.Position + ink.Position, ink.Size);
+		int x = Math.Max(0, letter.Position.X + (letter.Size.X - mark.Size.X) / 2);
+		int y = Math.Max(0, mark.Position.Y + (isOver ? letter.Position.Y - usual.Position.Y : letter.End.Y - usual.End.Y));
+
+		var made = Image.CreateEmpty(Math.Max(body.GetWidth(), x + mark.Size.X), Math.Max(body.GetHeight() + drop, y + mark.Size.Y), false, Image.Format.Rgba8);
+		made.BlitRect(body, new Rect2I(Vector2I.Zero, body.GetSize()), new Vector2I(0, drop));
+		made.BlendRect(marked, mark, new Vector2I(x, y));
+		return made;
+	}
+
+	/// <summary>The drawings of the letters that are not in <see cref="BasicCharacters"/> start higher over the line than the others, to have room for their marks.</summary>
+	private static int DropOf(Dictionary<char, Image> letters) => letters.TryGetValue('á', out var marked) && letters.TryGetValue('a', out var plain)
+		? marked.GetUsedRect().End.Y - plain.GetUsedRect().End.Y : 0;
 
 	private static void PaintWhite(Image image)
 	{
@@ -76,7 +115,7 @@ public static class PharaohFont
 				image.SetPixel(x, y, new Color(1, 1, 1, image.GetPixel(x, y).A));
 	}
 
-	private static FontFile Build((char Character, Image Image)[] glyphs, int spacing)
+	private static FontFile Build((char Character, Image Image)[] glyphs, int spacing, int drop)
 	{
 		int height = glyphs.Max(g => g.Image.GetHeight());
 		var atlas  = Image.CreateEmpty(glyphs.Sum(g => g.Image.GetWidth()), height, false, Image.Format.Rgba8);
@@ -96,7 +135,7 @@ public static class PharaohFont
 		{
 			var area = new Rect2I(x, 0, image.GetSize());
 			atlas.BlitRect(image, new Rect2I(Vector2I.Zero, area.Size), area.Position);
-			AddGlyph(font, size, character, area, area.Size.X + spacing, height);
+			AddGlyph(font, size, character, area, area.Size.X + spacing, height + (BasicCharacters.Contains(character) ? 0 : drop));
 			x += area.Size.X;
 		}
 		AddGlyph(font, size, ' ', new Rect2I(), height > NormalHeight ? 8 : 6, height);

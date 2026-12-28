@@ -39,7 +39,9 @@ public static class Shortcuts
 	];
 	private static readonly Key[] MarkKeys = [Key.F1, Key.F2, Key.F3, Key.F4];
 
-	private static KeyAction[] _all;
+	private static KeyAction[] _all; // in the current language
+
+	static Shortcuts() => Language.Changed += () => _all = null;
 
 	/// <summary>All that a key can do, in groups.</summary>
 	public static IReadOnlyList<KeyAction> All => _all ??= [.. OfGame(), .. OfMap(), .. OfBuilding(), .. OfOverlays(), .. OfOverseers(), .. OfBuildings()];
@@ -53,8 +55,8 @@ public static class Shortcuts
 	];
 
 	private static IEnumerable<KeyAction> OfMap() =>
-		MarkKeys.Select((key, i) => new KeyAction($"{GoTo}{i}", "Map", $"Go to bookmark {i + 1}", key))
-			.Concat(MarkKeys.Select((key, i) => new KeyAction($"{Mark}{i}", "Map", $"Set bookmark {i + 1}", Control | key, Alt | key)))
+		MarkKeys.Select((key, i) => new KeyAction($"{GoTo}{i}", "Map", GameText.Own("Go to bookmark {0}", i + 1), key))
+			.Concat(MarkKeys.Select((key, i) => new KeyAction($"{Mark}{i}", "Map", GameText.Own("Set bookmark {0}", i + 1), Control | key, Alt | key)))
 			.Append(new KeyAction(TurnLeft, "Map", "Turn the view counter-clockwise", Key.Home)).Append(new KeyAction(TurnRight, "Map", "Turn the view clockwise", Key.End)).Append(new KeyAction(North, "Map", "Look from the north"))
 			.Append(new KeyAction(Kingdom, "Map", "Map of the kingdom")).Append(new KeyAction(Grid, "Map", "Show or hide the grid"));
 

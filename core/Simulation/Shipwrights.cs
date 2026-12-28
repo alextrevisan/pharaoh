@@ -61,7 +61,8 @@ namespace Pharaoh.Core.Simulation
         public const int BoatProgress = 160, WoodPerShip = 100;
         /// <summary>What an order has besides the type of the boat, or the number of the ship.</summary>
         internal const int ToBuild = 0x1000, ToRepair = 0x2000;
-        private const int Ordered = 0xfff, FishingBoatLife = 50;
+        internal const int Ordered = 0xfff;
+        private const int FishingBoatLife = 50;
 
         // In the order they are built.
         private static readonly (int Wharf, int Boat)[] Boats =

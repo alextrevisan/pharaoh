@@ -19,7 +19,7 @@ public partial class HousingReport : Control
 	{
 		var columns = new[] { "%Humble", "%Wealthy" }.Select(path => GetNode(path)).ToArray();
 		int half    = (levels.Count + 1) / columns.Length;
-		foreach (var column in columns) Add(column, "", "Houses", "People", "Room", false);
+		foreach (var column in columns) Add(column, "", GameText.Own("Houses"), GameText.Own("People"), GameText.Own("Room"), false);
 		foreach (var level in levels)
 			Add(columns[level.Level / half], GameText.Get(LevelNames, level.Level, $"Level {level.Level + 1}").Trim(), $"{level.Houses}", $"{level.People}", $"{level.Room}", level.Houses == 0);
 	}

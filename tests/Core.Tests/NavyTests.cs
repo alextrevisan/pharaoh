@@ -126,6 +126,22 @@ public class NavyTests
         Assert.False(Until(() => Ships.Length > 1, days: 30));
     }
 
+    /// <summary>The boat is seen while someone works on it.</summary>
+    [Fact]
+    public void TheBoatIsOnTheSlipWhileItIsBuilt()
+    {
+        BuildPort();
+        IEnumerable<ShoreWork> OnSlip() => _life.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
+        Assert.Empty(OnSlip());
+        Assert.True(Until(() => Shipwright.Order != 0));
+        Assert.Equal(new ShoreWork(2538, 1, 12, 85, 20), OnSlip().Single());
+        var shipwright = Shipwright;
+        shipwright.Goods = 0;
+        Assert.Empty(OnSlip());
+        shipwright.Order = Shipwrights.ToBuild | Fishing.Boat;
+        Assert.Equal(2741, OnSlip().Single().First);
+    }
+
     [Fact]
     public void FishingBoatsComeFirstAndTakeNoWood()
     {
@@ -221,6 +237,54 @@ public class NavyTests
         var invasion = new Invasions(scene, walking, new Combat(scene, walking, FigureModels.Default), new Fires(scene, walking));
         invasion.Land(ArmyKind.Foreign, 16, (Ship.At.X + 4, 15), 0, 0);
         Assert.True(Until(() => _city.Figures().Any(f => f.Type == Fighters.Arrow), days: 6));
+    }
+
+    /// <summary>The images of a ship that moves and of one that stands still are not in the same place, so it cannot change at every step.</summary>
+    [Fact]
+    public void AShipBesideItsPreyStandsStill()
+    {
+        Moored();
+        var (x, y) = Ship.At;
+        Enemy(Fleets.Transport, x + 4, y, life: 5000);
+        Assert.True(Until(() => _life.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
+        var images = new List<int>();
+        for (int i = 0; i < 60; i++)
+        {
+            _life.Advance();
+            images.Add(Ship.Image);
+        }
+        Assert.InRange(images.Zip(images.Skip(1)).Count(pair => pair.First != pair.Second), 0, 6);
+    }
+
+    private void Hunter(int x, int y)
+    {
+        var enemy = Enemy(Fleets.Warship, x, y, life: 5000);
+        (enemy.Action, enemy.Wait, enemy.IsHidden) = (Fleets.Hunting, 0, false);
+    }
+
+    [Fact]
+    public void EnemyWarshipsThrowSpearsAtTheBoats()
+    {
+        var orders = Moored();
+        orders.Give(ShipOrder.Hold);
+        Hunter(Ship.At.X + 6, Ship.At.Y);
+        int life = Ship.Life;
+        Assert.True(Until(() => _city.Figures().Any(f => f.Type == Fighters.Spear), days: 6));
+        Assert.True(Until(() => Ship.Life < life, days: 6));
+    }
+
+    [Fact]
+    public void AMerchantShipThatIsHitSinks()
+    {
+        Moored();
+        var merchant = _city.NewFigure()!.Value;
+        (merchant.Type, merchant.Action) = (Pharaoh.Core.Simulation.Ships.Ship, Pharaoh.Core.Simulation.Ships.Moored);
+        _city.MoveFigure(merchant, (40, 28));
+        merchant.Fine = (40 * Figure.CellLength + 7, 28 * Figure.CellLength + 7);
+        int id = merchant.Id;
+        Hunter(44, 28);
+        Assert.True(Until(() => _city.Figure(id).Action == Combat.Dying, days: 6));
+        Assert.True(Until(() => !_city.Figure(id).InUse, days: 6));
     }
 
     [Fact]

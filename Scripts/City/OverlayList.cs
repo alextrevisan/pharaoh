@@ -81,5 +81,5 @@ public partial class OverlayList : Control
 		Picked?.Invoke(overlay);
 	}
 
-	public static string NameOf(Overlay overlay) => OverlayMenu.NameOf((int)overlay) ?? GameText.Get(OverlayMenu.Names, (int)overlay, $"{overlay}");
+	public static string NameOf(Overlay overlay) => OverlayMenu.NameOf((int)overlay) is { } name ? GameText.Own(name) : GameText.Get(OverlayMenu.Names, (int)overlay, $"{overlay}");
 }

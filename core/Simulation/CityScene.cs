@@ -23,6 +23,8 @@ namespace Pharaoh.Core.Simulation
         public CityMap Map { get; } = city.Map;
         public BuildingModels Models { get; set; } = models;
         public Random Random { get; } = random;
+        /// <summary>A choice of the player. See <see cref="Storage.Lets"/>.</summary>
+        public bool StoresChooseUsers { get; set; }
         /// <summary>How pleasant each cell is, from -100 to 100.</summary>
         public int[,] Pleasantness { get; } = new int[city.Map.Size, city.Map.Size];
 

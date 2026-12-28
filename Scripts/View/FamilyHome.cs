@@ -9,7 +9,7 @@ public partial class FamilyHome : Control
 
 	public override void _Ready()
 	{
-		GetNode<Label>("%Title").Text = $"{FamilyName} family";
+		GetNode<Label>("%Title").Text = GameText.Own("{0} family", FamilyName);
 		UpdateSaveButtons();
 
 		GetNode<Button>("%ResumeFamilyHistory").Pressed    += () => ExploreHistory(locked: true);
@@ -28,7 +28,7 @@ public partial class FamilyHome : Control
 	private void UpdateSaveButtons()
 	{
 		bool hasSaves = SaveManager.FamilyHasSaves(FamilyName);
-		GetNode<Button>("%ResumeFamilyHistory").Text = hasSaves ? "Resume Family History" : "Begin Family History";
+		GetNode<Button>("%ResumeFamilyHistory").Text = hasSaves ? GameText.Own("Resume Family History") : GameText.Own("Begin Family History");
 		GetNode<Button>("%LoadSavedGame").Visible    = hasSaves;
 	}
 
@@ -44,8 +44,8 @@ public partial class FamilyHome : Control
 		if (SaveManager.FamilyHasSaves(FamilyName))
 			ExploreHistory(locked: false);
 		else
-			ConfirmDialog.Ask(this, "No Missions Won By Family",
-				"Please 'Begin Family History' if you are new to Pharaoh.  Continue to choose mission?",
+			ConfirmDialog.Ask(this, GameText.Own("No Missions Won By Family"),
+				GameText.Own("Please 'Begin Family History' if you are new to Pharaoh.  Continue to choose mission?"),
 				() => ExploreHistory(locked: false));
 	}
 

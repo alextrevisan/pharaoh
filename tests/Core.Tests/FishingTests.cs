@@ -158,6 +158,24 @@ public class FishingTests
         Assert.Equal(Terrain.Water, _city.Map.TerrainAt(12, 20) & (Terrain.Water | Terrain.Building));
     }
 
+    /// <summary>It goes down, and the bubbles over it open in rings, of which the last one stays.</summary>
+    [Fact]
+    public void ThereAreBubblesWhereABoatSank()
+    {
+        BuildPort();
+        Pass(60, until: () => Boats.Length > 0);
+        var boat = Boats[0];
+        boat.Wait = 0;
+        var images = new List<(string, int)>();
+        for (int i = 0; i < Fleets.StepsToSink; i++)
+        {
+            Fleets.Sink(boat, 7800);
+            images.Add(Fighters.Find(boat.Image, 0));
+        }
+        Assert.All(images.Take(32), image => Assert.Equal("SprMain", image.Item1));
+        Assert.Equal(Enumerable.Range(214, 23).Select(index => ("SprAmbient", index)), images.Skip(32).Distinct());
+    }
+
     [Fact]
     public void ThePanelTellsWhatTheBoatIsDoing()
     {

@@ -280,10 +280,8 @@ namespace Pharaoh.Core.Simulation
 
         private bool Seek(Figure ship)
         {
-            if (ship.Mode == Chasing) return Chase(ship);
-            if (Choose(ship, Anywhere) is not { } foe) return Cruise(ship);
-            GoAfter(ship, foe, Chasing);
-            return true;
+            if (ship.Mode == Chasing && Chase(ship)) return true;
+            return Choose(ship, Anywhere) is { } foe ? GoAfter(ship, foe, Chasing) : Cruise(ship);
         }
 
         private bool Attack(Figure ship)
@@ -297,11 +295,10 @@ namespace Pharaoh.Core.Simulation
                 else (ship.Action, ship.Mode) = (ship.ActionBefore is Seeking or ToWharf ? ship.ActionBefore : Holding, Looking);
                 return false;
             }
-            if (ship.Mode == Chasing) return Chase(ship);
-            GoAfter(ship, prey, Chasing);
-            return true;
+            return ship.Mode == Chasing && Chase(ship) || GoAfter(ship, prey, Chasing);
         }
 
+        /// <summary>False when it is where the other was, and has to look again.</summary>
         private bool Chase(Figure ship)
         {
             var prey = _city.Figure(ship.Prey);
@@ -314,36 +311,30 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Goes after those who get close to the place it guards, and then back there.</summary>
         private bool Engage(Figure ship)
         {
-            if (ship.Mode != Defending)
+            bool wasDefending = ship.Mode == Defending;
+            if (wasDefending)
             {
-                if (Choose(ship, combat.ModelOf(ship).Range, foe => Combat.Distance(foe.At, ship.GuardedPlace) < GuardReach) is not { } foe) return Cruise(ship);
-                GoAfter(ship, foe, Defending);
-                return true;
+                var prey = _city.Figure(ship.Prey);
+                if (WorthOf(prey) > 0 && IsInRange(ship, prey) && Combat.Distance(ship.At, ship.GuardedPlace) < GuardReach)
+                {
+                    combat.Throw(ship, () => prey);
+                    if (Charge(ship)) return true;
+                }
             }
-            var prey = _city.Figure(ship.Prey);
-            if (WorthOf(prey) > 0 && IsInRange(ship, prey) && Combat.Distance(ship.At, ship.GuardedPlace) < GuardReach)
-            {
-                combat.Throw(ship, () => prey);
-                if (Charge(ship)) return true;
-            }
+            if (Choose(ship, combat.ModelOf(ship).Range, foe => Combat.Distance(foe.At, ship.GuardedPlace) < GuardReach) is { } next) return GoAfter(ship, next, Defending);
             ship.Mode = OnGuard;
-            Head(ship, ship.GuardedPlace);
-            return false;
+            if (wasDefending) Head(ship, ship.GuardedPlace);
+            return Cruise(ship);
         }
 
         private bool IsInRange(Figure ship, Figure other) => Combat.Distance(ship.At, other.At) <= combat.ModelOf(ship).Range;
 
-        private void GoAfter(Figure ship, Figure foe, int mode)
+        /// <summary>False if it does not have to move: the other is beside it, or on land, where it only shoots.</summary>
+        private bool GoAfter(Figure ship, Figure foe, int mode)
         {
             (ship.Mode, ship.Prey) = (mode, foe.Id);
-            if (Fleets.Has(foe.Type)) Head(ship, foe.At);
-            else Stop(ship, foe); // on land it only shoots
-        }
-
-        private void Stop(Figure ship, Figure foe)
-        {
-            Stop(ship);
-            ship.Prey = foe.Id;
+            Head(ship, Fleets.Has(foe.Type) ? foe.At : ship.At);
+            return ship.Route != 0;
         }
 
         /// <summary>Rows at full speed and rams whoever is ahead. A blow without a straight run before is much weaker.</summary>
@@ -359,7 +350,7 @@ namespace Pharaoh.Core.Simulation
             bool isFull = ship.StraightRun >= combat.ModelOf(ship).Run;
             other.Life   -= Fleets.Soften(isFull ? ship.Attack : ship.WeakAttack, ship, other);
             ship.BlowWait = Fleets.StepsBetweenBlows;
-            Stop(ship);
+            Head(ship, ship.At);
             return moves;
         }
 

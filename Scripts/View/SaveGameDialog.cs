@@ -56,7 +56,7 @@ public partial class SaveGameDialog : Control
 			return;
 		}
 		_name.ReleaseFocus(); // or Enter would ask again
-		ConfirmDialog.Ask(this, "Replace saved game", "There is a game with this name. Replace it?", () => Write(path));
+		ConfirmDialog.Ask(this, GameText.Own("Replace saved game"), GameText.Own("There is a game with this name. Replace it?"), () => Write(path));
 	}
 
 	private void Write(string path)
@@ -68,7 +68,7 @@ public partial class SaveGameDialog : Control
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
-			ConfirmDialog.ShowNotice(this, "Game not saved", "The file could not be written.");
+			ConfirmDialog.ShowNotice(this, GameText.Own("Game not saved"), GameText.Own("The file could not be written."));
 		}
 	}
 }

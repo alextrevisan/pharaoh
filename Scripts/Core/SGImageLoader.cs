@@ -77,14 +77,14 @@ namespace Pharaoh.Scripts.Core
 
 		/// <summary>The same for the images whose frames are in another archive, where the image says only how many and how slow. Each frame has
 		/// its own size and point of support, which all go to the same place, so here they come with the size of the largest. Those of people who look to
-		/// several sides are a <paramref name="step"/> apart.</summary>
-		public static (Texture2D[] Frames, Vector2I At, int Pace)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I place, int step = 1)
+		/// several sides are a <paramref name="step"/> apart. After the <paramref name="most"/> that there are, the last one stays.</summary>
+		public static (Texture2D[] Frames, Vector2I At, int Pace)? LoadAnimation(string sgPath, int imageIndex, string framesPath, int first, Vector2I place, int step = 1, int most = int.MaxValue)
 		{
 			lock (_sgFileCache)
 			{
 				if (LoadPixelsLocked(sgPath, imageIndex) == null) return null;
 				var image  = _sgFileCache[sgPath].Images[imageIndex];
-				var frames = Enumerable.Range(0, image.AnimationFrames).Select(frame => first + frame * step).Select(index => (Index: index, Pixels: LoadPixelsLocked(framesPath, index)))
+				var frames = Enumerable.Range(0, image.AnimationFrames).Select(frame => first + Math.Min(frame, most - 1) * step).Select(index => (Index: index, Pixels: LoadPixelsLocked(framesPath, index)))
 					.Where(frame => frame.Pixels != null)
 					.Select(frame => (frame.Pixels, Area: new Rect2I(-FootOf(_sgFileCache[framesPath].Images[frame.Index]), frame.Pixels.GetSize()))).ToArray();
 				if (frames.Length == 0) return null;

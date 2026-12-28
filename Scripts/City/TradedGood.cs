@@ -23,7 +23,7 @@ public static class TradedGood
 		if (SettingsManager.Instance.ListsPartners)
 		{
 			var (buyer, seller) = commerce.PriceOf(resource);
-			icon.TooltipText += city.Sells(resource) ? $"\nYou pay {buyer}" : $"\nYou receive {seller}";
+			icon.TooltipText += city.Sells(resource) ? "\n" + GameText.Own("You pay {0}", buyer) : "\n" + GameText.Own("You receive {0}", seller);
 		}
 		icon.AddThemeConstantOverride("separation", 0);
 		icon.AddChild(Picture(CommerceReport.IconOf(resource)));

@@ -38,7 +38,7 @@ public partial class CitySummary : PanelContainer
 		set
 		{
 			GetNode<TextureButton>("%Pause").TextureNormal = value ? ResumeIcon : PauseIcon;
-			GetNode<Control>("%Pause").TooltipText = value ? "Continue (P)" : "Pause (P)";
+			GetNode<Control>("%Pause").TooltipText = value ? GameText.Own("Continue (P)") : GameText.Own("Pause (P)");
 		}
 	}
 
@@ -95,7 +95,7 @@ public partial class CitySummary : PanelContainer
 	{
 		int missing = _city.MissingWorkers;
 		Write("%EmploymentValue", $"{_city.Unemployment}% ({_city.Unemployed - missing})", missing > 0);
-		GetNode<Control>("%EmploymentValue").TooltipText = $"Unemployed: {_city.Unemployed}\nWorkers missing: {missing}";
+		GetNode<Control>("%EmploymentValue").TooltipText = GameText.Own("Unemployed: {0}\nWorkers missing: {1}", _city.Unemployed, missing);
 	}
 
 	private void ShowGods()
@@ -116,7 +116,7 @@ public partial class CitySummary : PanelContainer
 		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Monument, goals.Monument);
 		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Kingdom, goals.Kingdom);
 		Fill("%People", GameText.Get(6, 1, "Pop"), _city.Population, goals.Population);
-		Write("%Room", $"Room for {_city.Room}", _city.Room < _city.MissingWorkers);
+		Write("%Room", GameText.Own("Room for {0}", _city.Room), _city.Room < _city.MissingWorkers);
 
 		void Fill(string path, string name, int value, int? goal)
 		{
@@ -163,8 +163,8 @@ public partial class CitySummary : PanelContainer
 		time.ThemeTypeVariation = months <= FewMonths ? Bad : Usual;
 
 		bool isMoney = request.Item == EventItems.Deben, isKept = !request.IsForTroops && !isMoney && _city.Commerce.IsStockpiled(request.Item);
-		answer.Text        = request.IsForTroops ? "Send troops" : isDone || isMoney ? "Send" : isKept ? "Stop storing" : "Stockpile";
-		answer.TooltipText = isDone || isMoney ? string.Empty : isKept ? "Let the city use and trade it again" : "Nobody uses or trades it, until there is enough to send";
+		answer.Text        = request.IsForTroops ? GameText.Own("Send troops") : isDone || isMoney ? GameText.Own("Send") : isKept ? GameText.Own("Stop storing") : GameText.Own("Stockpile");
+		answer.TooltipText = isDone || isMoney ? string.Empty : isKept ? GameText.Own("Let the city use and trade it again") : GameText.Own("Nobody uses or trades it, until there is enough to send");
 		answer.Disabled    = isMoney && !isDone;
 	}
 

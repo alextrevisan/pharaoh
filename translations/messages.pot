@@ -1,0 +1,1222 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. The name of your language, in your language.
+msgid "English"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "Bookmark {0} is here"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "Game saved"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "The game could not be saved"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "There is no quick save"
+msgstr ""
+
+#: Scripts/City/City.cs
+#: Scripts/Core/Shortcuts.cs
+msgid "Quick load"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "Go back to the last quick save?"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "Taking a picture of the city..."
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "The picture could not be taken"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "Picture saved in {0}"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "The building is enabled"
+msgstr ""
+
+#: Scripts/City/City.cs
+msgid "The building is disabled"
+msgstr ""
+
+#: Scripts/City/CityInterface.cs
+msgid "Not available yet"
+msgstr ""
+
+#: Scripts/City/CityInterface.cs
+msgid "This part of the game does not exist yet."
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Needed: {0}"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+#: Scripts/City/CitySummary.cs
+msgid "Room for {0}"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Health"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a lavish gift"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a generous gift"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a modest gift"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+msgid "Not enough for a gift"
+msgstr ""
+
+#: Scripts/City/CityStatus.cs
+#: Ui/city_status.tscn
+msgid "Savings"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Continue (P)"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Pause (P)"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Unemployed: {0}\nWorkers missing: {1}"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Send troops"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+#: Ui/message_window.tscn
+msgid "Send"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Stop storing"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+#: Ui/summary_request.tscn
+msgid "Stockpile"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Let the city use and trade it again"
+msgstr ""
+
+#: Scripts/City/CitySummary.cs
+msgid "Nobody uses or trades it, until there is enough to send"
+msgstr ""
+
+#: Scripts/City/CompanyPanel.cs
+#: Ui/company_panel.tscn
+msgid "Recall all companies"
+msgstr ""
+
+#: Scripts/City/CompanyPanel.cs
+msgid "Send all out again"
+msgstr ""
+
+#: Scripts/City/HousingReport.cs
+#: Ui/housing_row.tscn
+#: Ui/population_report.tscn
+msgid "Houses"
+msgstr ""
+
+#: Scripts/City/HousingReport.cs
+msgid "People"
+msgstr ""
+
+#: Scripts/City/HousingReport.cs
+#: Ui/housing_row.tscn
+msgid "Room"
+msgstr ""
+
+#: Scripts/City/InfoPanel.cs
+msgid "Enable"
+msgstr ""
+
+#: Scripts/City/InfoPanel.cs
+#: Ui/info_panel.tscn
+msgid "Disable"
+msgstr ""
+
+#: Scripts/City/KingdomCities.cs
+msgid "Any product"
+msgstr ""
+
+#: Scripts/City/KingdomCities.cs
+#: Ui/kingdom_cities.tscn
+msgid "By water"
+msgstr ""
+
+#: Scripts/City/KingdomCities.cs
+#: Ui/kingdom_cities.tscn
+#: Ui/kingdom_city.tscn
+msgid "By land"
+msgstr ""
+
+#: Scripts/City/KingdomCities.cs
+msgid "Profit this year: {0}"
+msgstr ""
+
+#: Scripts/City/RatingsReport.cs
+msgid "Today's houses allow {0}."
+msgstr ""
+
+#: Scripts/City/TradedGood.cs
+msgid "You pay {0}"
+msgstr ""
+
+#: Scripts/City/TradedGood.cs
+msgid "You receive {0}"
+msgstr ""
+
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr ""
+
+#: Scripts/Core/GameLauncher.cs
+msgid "Map not available"
+msgstr ""
+
+#: Scripts/Core/GameLauncher.cs
+msgid "This saved game could not be read."
+msgstr ""
+
+#: Scripts/Core/GameLauncher.cs
+msgid "The map of this mission could not be read."
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Go to bookmark {0}"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Set bookmark {0}"
+msgstr ""
+
+#: Scripts/View/ChooseGameFolder.cs
+msgid "Pharaoh was not found in:\n{0}"
+msgstr ""
+
+#: Scripts/View/CustomMissions.cs
+msgid "No maps were found in the Maps folder of your Pharaoh installation."
+msgstr ""
+
+#: Scripts/View/CustomMissions.cs
+msgid "This map file could not be read."
+msgstr ""
+
+#: Scripts/View/EnterFamilyName.cs
+msgid "This name is already being used."
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Not found in the Pharaoh folder: {0}"
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+#: Scripts/View/FamilyHome.cs
+msgid "{0} family"
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Play this mission"
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Begin"
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Play"
+msgstr ""
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Continue"
+msgstr ""
+
+#: Scripts/View/FamilyHome.cs
+msgid "Resume Family History"
+msgstr ""
+
+#: Scripts/View/FamilyHome.cs
+msgid "Begin Family History"
+msgstr ""
+
+#: Scripts/View/FamilyHome.cs
+msgid "No Missions Won By Family"
+msgstr ""
+
+#: Scripts/View/FamilyHome.cs
+msgid "Please 'Begin Family History' if you are new to Pharaoh.  Continue to choose mission?"
+msgstr ""
+
+#: Scripts/View/LoadGameDialog.cs
+msgid "Delete {0}?"
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "The language can be changed from the main menu"
+msgstr ""
+
+#: Scripts/View/OptionsDialog.cs
+msgid "CRT Color {0}%"
+msgstr ""
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "Replace saved game"
+msgstr ""
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "There is a game with this name. Replace it?"
+msgstr ""
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "Game not saved"
+msgstr ""
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "The file could not be written."
+msgstr ""
+
+#: Scripts/View/ShortcutsDialog.cs
+msgid "Press a key..."
+msgstr ""
+
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr ""
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+#: Ui/game_settings.tscn
+msgid "More overlays"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+msgid "Efficiency"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+msgid "Employment"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+msgid "Mood"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+msgid "Food stocks"
+msgstr ""
+
+#: core/Simulation/Overlay.cs
+msgid "Disabled buildings"
+msgstr ""
+
+#: core/Simulation/Overlays.cs
+msgid "Working at {0}% of what it could"
+msgstr ""
+
+#: core/Simulation/Overlays.cs
+msgid "Disabled"
+msgstr ""
+
+#: core/Simulation/Overlays.cs
+msgid "Mood: {0} of 100"
+msgstr ""
+
+#: core/Simulation/Overlays.cs
+msgid "No food"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Game"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+#: Ui/game_settings.tscn
+msgid "Map"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+#: Ui/game_settings.tscn
+msgid "Building"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Overlays"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Overseers"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Construction menus"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Buildings"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Pause"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Faster"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Slower"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Quick save"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Save game"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Load game"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Full screen or window"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the screen"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the whole city"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the map of the city"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn the view counter-clockwise"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn the view clockwise"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Look from the north"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Map of the kingdom"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Show or hide the grid"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Build another of what is under the mouse"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Disable or enable the building under the mouse"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Undo"
+msgstr ""
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Last overlay, or the whole city"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Where is Pharaoh installed?"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "This game uses the files of your own copy of Pharaoh + Cleopatra. Choose the installation folder, the one that contains the Data folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Choose folder..."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Pharaoh installation folder"
+msgstr ""
+
+#: Ui/city_interface.tscn
+msgid "Game paused"
+msgstr ""
+
+#: Ui/city_summary.tscn
+msgid "More people that fit in the houses"
+msgstr ""
+
+#: Ui/company_row.tscn
+#: Ui/warship_row.tscn
+msgid "Abroad"
+msgstr ""
+
+#: Ui/defeat.tscn
+msgid "The city is lost."
+msgstr ""
+
+#: Ui/diversions_report.tscn
+msgid "Jugglers"
+msgstr ""
+
+#: Ui/diversions_report.tscn
+msgid "Musicians"
+msgstr ""
+
+#: Ui/diversions_report.tscn
+msgid "Dancers"
+msgstr ""
+
+#: Ui/diversions_report.tscn
+#: Ui/health_report.tscn
+#: Ui/learning_report.tscn
+msgid "Advice"
+msgstr ""
+
+#: Ui/game_settings.tscn
+#: Ui/options_dialog.tscn
+msgid "Game settings"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Every building with a road gets workers, with no houses nearby and nobody out recruiting."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Global labor pool"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Those who leave a building to serve the streets go all the way around its block instead of wandering. A roadblock on the way around does not stop them, but one that closes a street does. Recruiters still wander, and every roadblock stops them."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Forced walkers"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "While you choose its place: green is more pleasant, red is less, and blue is where water gets."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Show the reach of a building"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The roads where those who leave a building pass, darker where they pass more often, while you choose its place or look at it. The overlays show those of all the buildings that they are about. They come out at the green cell and go back in at the red one, or at the pink one if it is the same."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Show the paths of walkers"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Clear trees when building"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "How many cells houses, roads, gardens and clearing take, by the mouse."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Show the size of what you drag"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The lines between the cells, on all the ground that has nothing on it."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Grid over the map"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The lines between the cells, only near the mouse and while you choose the place of something."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Grid around what you build"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The panel of each workplace has a button that sends its workers away until you enable it again. In the original game it opens by itself."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Disable buildings"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "What you are about to clear stays in place, in red, until you release the button."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Show in red what you clear"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "While its panel is open."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Highlight the building you look at"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Birds, ostriches and antelopes that rest under the building that you hold walk out of its place. Time has to go on. Dangerous animals stay."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Harmless animals make room"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Beside the price of each workplace in the menu of buildings."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Show what each building makes"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "New granaries and storage yards refuse everything until you say in their special orders what to take."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "New stores accept nothing"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The special orders have buttons to copy them to other granaries, storage yards or bazaars."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Copy special orders"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "City summary in the control panel"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The ratings with their goals, the health of the city and the savings of your family, if they fit in the window. A click on any of them, or on the funds and the population, goes to its overseer."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "More information in the top bar"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Efficiency, employment, mood, food stocks and disabled buildings."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "How many houses there are of each kind, with the overseer of the granaries, and how far prosperity can go with them, with that of the ratings."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "More details from the overseers"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The older ones have a number after their name, from 1 for the most recent of them."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Keep the last 5 autosaves"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "What comes by itself tells its title at the top of the city and time goes on. A click opens it, and the right button sends it away. Lessons, and what waits for an answer, still open."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Messages do not open by themselves"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "You are told on the day that there is enough of what was asked for, and not only when the month turns. The messages about a request say how much is asked and have a button to send it."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Send what is asked for from its message"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "31,665 instead of 31665, for money and people."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Separate thousands"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "A click on a company shows it in the control panel, over the buttons of the buildings, with the orders that it may take, until it goes somewhere. Time goes on."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Command companies in the control panel"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The speed goes down to 30% when an army arrives, if it was higher. It does not go up again by itself."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Slow down when an army arrives"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "A click with the right button on the city sends away the short warnings at its top. The messages that wait there stay."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Right button dismisses warnings"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "When a year starts, those that came five years before or earlier are deleted, read or not. Lessons stay."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Delete messages after 5 years"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "A saved game at the start of each year, apart from the others: the last 5 years are kept."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Save every year in its own file"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Those that go with the size of the city, in any order."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Random order of the city music"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The mouse at the edge of the window does not move the city, nor the map of the kingdom. The arrow keys and dragging still do."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Do not scroll at the edge of the window"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The view goes where the mouse goes, instead of the ground."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Drag the map the other way"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The middle button still does."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Do not drag the map with the right button"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Beside the map of the kingdom: all the cities to trade with, what they sell and buy, what was traded this year, the funds and the prices. They can be sorted and filtered, and routes can be opened there."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "List of cities in the map of the kingdom"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Something goes along the open trade routes, in the map of the kingdom."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Animate trade routes"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "The soldiers of the company under the mouse, or of its fort, and those of the one that waits for orders."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Highlight the whole company"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "With none of these the game is like the original."
+msgstr ""
+
+#: Ui/game_settings.tscn
+#: Ui/shortcuts_dialog.tscn
+msgid "Reset defaults"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Apply"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Workers"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Walkers"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Stores"
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Interface"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Nobody works in a disabled building"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "What each product costs you, and what you get for it"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Prices"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "What comes first"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "By name"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "By exports"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "By imports"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "By route cost"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "By profit"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Reversed"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Which routes to show"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "All routes"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Open routes"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Closed routes"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Which ways to show"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Land and water"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "What the city does with the product"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Buys or sells"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "Only the cities that trade it"
+msgstr ""
+
+#: Ui/kingdom_cities.tscn
+msgid "No city is like that"
+msgstr ""
+
+#: Ui/kingdom_map.tscn
+msgid "Shows or hides the list of cities"
+msgstr ""
+
+#: Ui/kingdom_map.tscn
+msgid "Cities"
+msgstr ""
+
+#: Ui/learning_report.tscn
+msgid "Schools"
+msgstr ""
+
+#: Ui/load_game_dialog.tscn
+msgid "Delete"
+msgstr ""
+
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr ""
+
+#: Ui/military_report.tscn
+msgid "You have no companies"
+msgstr ""
+
+#: Ui/mission_results.tscn
+msgid "Well done!"
+msgstr ""
+
+#: Ui/mission_results.tscn
+msgid "Congratulations."
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Display mode"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Window"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Exclusive full screen"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Language"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in backgrounds"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in the game"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in videos"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "CRT Color"
+msgstr ""
+
+#: Ui/orders_panel.tscn
+msgid "Remember these orders for other buildings of this kind"
+msgstr ""
+
+#: Ui/orders_panel.tscn
+msgid "Copy"
+msgstr ""
+
+#: Ui/orders_panel.tscn
+msgid "Give the orders that you copied"
+msgstr ""
+
+#: Ui/orders_panel.tscn
+msgid "Paste"
+msgstr ""
+
+#: Ui/population_report.tscn
+msgid "How many houses there are of each kind, and how many more people they can hold"
+msgstr ""
+
+#: Ui/shortcut_row.tscn
+msgid "Click, then press the new key. Delete leaves it without any."
+msgstr ""
+
+#: Ui/shortcuts_dialog.tscn
+msgid "Hotkeys"
+msgstr ""
+
+#: Ui/shortcuts_dialog.tscn
+msgid "The keys that the game starts with."
+msgstr ""
+
+#: Ui/treasury_report.tscn
+msgid "Incomes"
+msgstr ""
+
+#: Ui/treasury_report.tscn
+msgid "Spent"
+msgstr ""
+
+#: Ui/troops_panel.tscn
+msgid "List of companies"
+msgstr ""
+
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr ""
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
+msgstr ""
+
+#: Ui/warship_row.tscn
+msgid "Crew"
+msgstr ""
+
+#: Ui/workers_report.tscn
+msgid "Employed"
+msgstr ""
+
+#: Ui/workers_report.tscn
+msgid "Unemployed"
+msgstr ""
+
+#: Ui/workers_report.tscn
+msgid "Payroll"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Path:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Favorites:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Recent:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Directories & Files:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "File:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Cancel"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Select Current Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Select This Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to previous folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to next folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to parent folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Refresh files."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "(Un)favorite current folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Create a new folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of hidden files."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a grid of thumbnails."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a list."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of the filter for file names."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort files"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Filename Filter:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Create Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Name:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Could not create folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Ascending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Descending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Ascending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Descending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Newest First)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Oldest First)"
+msgstr ""

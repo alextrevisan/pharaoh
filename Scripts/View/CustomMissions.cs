@@ -27,7 +27,7 @@ public partial class CustomMissions : Control
 		if (_maps.Length == 0)
 		{
 			GetNode<Control>("%Objectives").Visible = false;
-			GetNode<Label>("%Notice").Text = "No maps were found in the Maps folder of your Pharaoh installation.";
+			GetNode<Label>("%Notice").Text = GameText.Own("No maps were found in the Maps folder of your Pharaoh installation.");
 		}
 		_list.Select(0);
 	}
@@ -45,7 +45,7 @@ public partial class CustomMissions : Control
 
 		GetNode<ObjectivesPanel>("%Objectives").ShowScenario(map.Name, scenario?.Subtitle ?? map.Title, scenario);
 		GetNode<TextureRect>("%MapImage").Texture = scenario == null ? null : ScenarioText.Picture(scenario);
-		GetNode<Label>("%Notice").Text    = scenario == null ? "This map file could not be read." : string.Empty;
+		GetNode<Label>("%Notice").Text    = scenario == null ? GameText.Own("This map file could not be read.") : string.Empty;
 		GetNode<BaseButton>("%Play").Disabled = scenario == null;
 	}
 

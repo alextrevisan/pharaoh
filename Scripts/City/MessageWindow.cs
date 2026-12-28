@@ -36,7 +36,8 @@ public partial class MessageWindow : Control
 	private bool _hasDate, _hasSite, _hasRequest;
 	private bool _mustAnswer;
 
-	private static Dictionary<int, CampaignParser.MmBriefing> _messages;
+	private static Dictionary<int, CampaignParser.MmBriefing> _messages; // in the current language
+	static MessageWindow() => Language.Changed += () => _messages = null;
 	private static Dictionary<int, CampaignParser.MmBriefing> Messages => _messages ??= CampaignParser.ParseMmFile(PharaohFiles.Briefings);
 	internal static void Prepare() => _ = Messages;
 
@@ -236,9 +237,9 @@ public partial class MessageWindow : Control
 		var label = GetNode<RichTextLabel>("%Text");
 		label.Clear();
 		// Splitting by a pattern with a group also gives what the group caught, in the odd places.
-		string[] parts = Regex.Split(marked.Replace("\n", string.Empty), @"@G(\d+)");
+		string[] parts = Regex.Split(marked, @"@G(\d+)");
 		for (int i = 0; i < parts.Length; i++)
-			if (i % 2 == 0) WriteLinks(label, WithoutMarks(parts[i]));
+			if (i % 2 == 0) WriteLinks(label, MessageMarks.ToLines(parts[i]));
 			else
 			{
 				label.PushParagraph(HorizontalAlignment.Center);
@@ -265,12 +266,4 @@ public partial class MessageWindow : Control
 	}
 
 	private static Texture2D PictureOf(int number) => GD.Load<Texture2D>($"vfs://Pharaoh_Unloaded.sg3/{FirstPicture + number}.png");
-
-	/// <summary>The links keep theirs.</summary>
-	private static string WithoutMarks(string marked)
-	{
-		string text = marked.Replace("@L", "\n").Replace("@P", "\n        ");
-		// The marks often come together, but the text never has more than one blank line.
-		return Regex.Replace(string.Join("\n", text.Split('\n').Select(line => line.TrimEnd())), "\n{3,}", "\n\n").Trim('\n');
-	}
 }

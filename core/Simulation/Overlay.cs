@@ -57,6 +57,8 @@ namespace Pharaoh.Core.Simulation
         public const int Section = 66;
         /// <summary>What an overlay that the original does not have tells, instead of the lines.</summary>
         public string? Words { get; init; }
+        /// <summary>What goes in the {0} and {1} of the words.</summary>
+        public IReadOnlyList<object> Values { get; init; } = [];
         /// <summary>The resources that there are, after the words.</summary>
         public IReadOnlyList<(int Resource, int Amount)> Stock { get; init; } = [];
     }

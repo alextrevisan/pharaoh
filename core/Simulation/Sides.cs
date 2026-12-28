@@ -32,12 +32,14 @@ namespace Pharaoh.Core.Simulation
             return Combat.IsFighting(figure) && (Beasts.Has(figure.Type) || Fighters.FightOf(figure.Type, 0) != null) ? figure.FightSide : figure.Facing % Count;
         }
 
+        public static bool IsChariot(Figure figure) => figure.Type is Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer;
+
         /// <summary>What someone pushes or pulls, or the chariot that takes him.</summary>
         public static (int Image, int X, int Y) CartOf(Figure figure, int turn)
         {
             var (image, at) = (figure.CartImage, figure.CartOffset);
             if (turn == 0) return (image, at.X, at.Y);
-            bool isChariot = figure.Type is Army.Charioteer or Fighters.EgyptianCharioteer or Fighters.ForeignCharioteer;
+            bool isChariot = IsChariot(figure);
             var places     = isChariot ? Army.ChariotOffsets : Carts.Offsets;
             int place      = Array.IndexOf(places, at);
             if (place < 0) return (image, at.X, at.Y);

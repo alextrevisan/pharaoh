@@ -119,7 +119,7 @@ namespace Pharaoh.Core.Simulation
                 if (!_city.Accepts(bazaar, resource) || _city.Commerce.IsStockpiled(resource)) continue;
                 bool isImported = _city.Commerce.OrderOf(resource) is TradeOrder.Import or TradeOrder.ImportAsNeeded;
                 var stores = _city.Buildings().Where(b => (b.Type == BuildingCatalog.StorageYard && (!areFoods || isImported) || areFoods && b.Type == BuildingCatalog.Granary)
-                    && Math.Max(Math.Abs(b.X - from.X), Math.Abs(b.Y - from.Y)) < FarthestStore && storage.StockOf(b, resource) >= Load);
+                    && Math.Max(Math.Abs(b.X - from.X), Math.Abs(b.Y - from.Y)) < FarthestStore && storage.Lets(b, StoreUsers.Bazaars) && storage.StockOf(b, resource) >= Load);
                 if (scene.Nearest(from.Road, stores) is { } store) found[resource] = store;
             }
             return found;
@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (ItemOf(buyer, i) is not { } resource) continue;
                 areFoods |= resource <= Building.FoodKinds;
-                if (!Storage.Has(store) || !store.InUse || _city.Commerce.IsStockpiled(resource)) continue;
+                if (!Storage.Has(store) || !store.InUse || !storage.Lets(store, StoreUsers.Bazaars) || _city.Commerce.IsStockpiled(resource)) continue;
                 int missing = Missing(buyer, bazaar, i), most = resource <= Building.FoodKinds ? MostFoodLoads : MostGoodsLoads;
                 int loads   = missing < 1 ? 0 : Math.Min(Math.Min(storage.StockOf(store, resource) / Load, most), missing / Load + 1);
                 if (loads == 0) continue;

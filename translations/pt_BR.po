@@ -1,0 +1,1209 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. The name of your language, in your language.
+msgid "English"
+msgstr "Português (Brasil)"
+
+#: Scripts/City/City.cs
+msgid "Bookmark {0} is here"
+msgstr "O marcador {0} é aqui"
+
+#: Scripts/City/City.cs
+msgid "Game saved"
+msgstr "Jogo gravado"
+
+#: Scripts/City/City.cs
+msgid "The game could not be saved"
+msgstr "Não foi possível gravar o jogo"
+
+#: Scripts/City/City.cs
+msgid "There is no quick save"
+msgstr "Não há gravação rápida"
+
+#: Scripts/City/City.cs Scripts/Core/Shortcuts.cs
+msgid "Quick load"
+msgstr "Carga rápida"
+
+#: Scripts/City/City.cs
+msgid "Go back to the last quick save?"
+msgstr "Voltar à última gravação rápida?"
+
+#: Scripts/City/City.cs
+msgid "Taking a picture of the city..."
+msgstr "Tirando uma foto da cidade..."
+
+#: Scripts/City/City.cs
+msgid "The picture could not be taken"
+msgstr "Não foi possível tirar a foto"
+
+#: Scripts/City/City.cs
+msgid "Picture saved in {0}"
+msgstr "Foto gravada em {0}"
+
+#: Scripts/City/City.cs
+msgid "The building is enabled"
+msgstr "A construção está ativada"
+
+#: Scripts/City/City.cs
+msgid "The building is disabled"
+msgstr "A construção está desativada"
+
+#: Scripts/City/CityInterface.cs
+msgid "Not available yet"
+msgstr "Ainda não disponível"
+
+#: Scripts/City/CityInterface.cs
+msgid "This part of the game does not exist yet."
+msgstr "Esta parte do jogo ainda não existe."
+
+#: Scripts/City/CityStatus.cs
+msgid "Needed: {0}"
+msgstr "Necessário: {0}"
+
+#: Scripts/City/CityStatus.cs Scripts/City/CitySummary.cs
+msgid "Room for {0}"
+msgstr "Vagas para {0}"
+
+#: Scripts/City/CityStatus.cs
+msgid "Health"
+msgstr "Saúde"
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a lavish gift"
+msgstr "Suficiente para um presente suntuoso"
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a generous gift"
+msgstr "Suficiente para um presente generoso"
+
+#: Scripts/City/CityStatus.cs
+msgid "Enough for a modest gift"
+msgstr "Suficiente para um presente modesto"
+
+#: Scripts/City/CityStatus.cs
+msgid "Not enough for a gift"
+msgstr "Insuficiente para um presente"
+
+#: Scripts/City/CityStatus.cs Ui/city_status.tscn
+msgid "Savings"
+msgstr "Economias"
+
+#: Scripts/City/CitySummary.cs
+msgid "Continue (P)"
+msgstr "Continuar (P)"
+
+#: Scripts/City/CitySummary.cs
+msgid "Pause (P)"
+msgstr "Pausar (P)"
+
+#: Scripts/City/CitySummary.cs
+msgid ""
+"Unemployed: {0}\n"
+"Workers missing: {1}"
+msgstr ""
+"Desempregados: {0}\n"
+"Trabalhadores em falta: {1}"
+
+#: Scripts/City/CitySummary.cs
+msgid "Send troops"
+msgstr "Enviar tropas"
+
+#: Scripts/City/CitySummary.cs Ui/message_window.tscn
+msgid "Send"
+msgstr "Enviar"
+
+#: Scripts/City/CitySummary.cs
+msgid "Stop storing"
+msgstr "Parar de estocar"
+
+#: Scripts/City/CitySummary.cs Ui/summary_request.tscn
+msgid "Stockpile"
+msgstr "Estocar"
+
+#: Scripts/City/CitySummary.cs
+msgid "Let the city use and trade it again"
+msgstr "Deixa a cidade usar e comerciar de novo"
+
+#: Scripts/City/CitySummary.cs
+msgid "Nobody uses or trades it, until there is enough to send"
+msgstr "Ninguém usa nem comercia, até haver o suficiente para enviar"
+
+#: Scripts/City/CompanyPanel.cs Ui/company_panel.tscn
+msgid "Recall all companies"
+msgstr "Chamar todas as companhias"
+
+#: Scripts/City/CompanyPanel.cs
+msgid "Send all out again"
+msgstr "Enviar todas de novo"
+
+#: Scripts/City/HousingReport.cs Ui/housing_row.tscn Ui/population_report.tscn
+msgid "Houses"
+msgstr "Casas"
+
+#: Scripts/City/HousingReport.cs
+msgid "People"
+msgstr "Pessoas"
+
+#: Scripts/City/HousingReport.cs Ui/housing_row.tscn
+msgid "Room"
+msgstr "Vagas"
+
+#: Scripts/City/InfoPanel.cs
+msgid "Enable"
+msgstr "Ativar"
+
+#: Scripts/City/InfoPanel.cs Ui/info_panel.tscn
+msgid "Disable"
+msgstr "Desativar"
+
+#: Scripts/City/KingdomCities.cs
+msgid "Any product"
+msgstr "Qualquer produto"
+
+#: Scripts/City/KingdomCities.cs Ui/kingdom_cities.tscn
+msgid "By water"
+msgstr "Por água"
+
+#: Scripts/City/KingdomCities.cs Ui/kingdom_cities.tscn Ui/kingdom_city.tscn
+msgid "By land"
+msgstr "Por terra"
+
+#: Scripts/City/KingdomCities.cs
+msgid "Profit this year: {0}"
+msgstr "Lucro neste ano: {0}"
+
+#: Scripts/City/RatingsReport.cs
+msgid "Today's houses allow {0}."
+msgstr "As casas de hoje permitem {0}."
+
+#: Scripts/City/TradedGood.cs
+msgid "You pay {0}"
+msgstr "Você paga {0}"
+
+#: Scripts/City/TradedGood.cs
+msgid "You receive {0}"
+msgstr "Você recebe {0}"
+
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr "Exército"
+
+#: Scripts/Core/GameLauncher.cs
+msgid "Map not available"
+msgstr "Mapa não disponível"
+
+#: Scripts/Core/GameLauncher.cs
+msgid "This saved game could not be read."
+msgstr "Não foi possível ler este jogo gravado."
+
+#: Scripts/Core/GameLauncher.cs
+msgid "The map of this mission could not be read."
+msgstr "Não foi possível ler o mapa desta missão."
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Go to bookmark {0}"
+msgstr "Ir para o marcador {0}"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Set bookmark {0}"
+msgstr "Definir o marcador {0}"
+
+#: Scripts/View/ChooseGameFolder.cs
+msgid ""
+"Pharaoh was not found in:\n"
+"{0}"
+msgstr ""
+"O Faraó não foi encontrado em:\n"
+"{0}"
+
+#: Scripts/View/CustomMissions.cs
+msgid "No maps were found in the Maps folder of your Pharaoh installation."
+msgstr "Nenhum mapa foi encontrado na pasta Maps da sua instalação do Faraó."
+
+#: Scripts/View/CustomMissions.cs
+msgid "This map file could not be read."
+msgstr "Não foi possível ler este arquivo de mapa."
+
+#: Scripts/View/EnterFamilyName.cs
+msgid "This name is already being used."
+msgstr "Este nome já está em uso."
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Not found in the Pharaoh folder: {0}"
+msgstr "Não encontrado na pasta do Faraó: {0}"
+
+#: Scripts/View/ExploreHistory.cs Scripts/View/FamilyHome.cs
+msgid "{0} family"
+msgstr "Família {0}"
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Play this mission"
+msgstr "Jogar esta missão"
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Begin"
+msgstr "Começar"
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Play"
+msgstr "Jogar"
+
+#: Scripts/View/ExploreHistory.cs
+msgid "Continue"
+msgstr "Continuar"
+
+#: Scripts/View/FamilyHome.cs
+msgid "Resume Family History"
+msgstr "Retomar a história da família"
+
+#: Scripts/View/FamilyHome.cs
+msgid "Begin Family History"
+msgstr "Começar a história da família"
+
+#: Scripts/View/FamilyHome.cs
+msgid "No Missions Won By Family"
+msgstr "A família não venceu nenhuma missão"
+
+#: Scripts/View/FamilyHome.cs
+msgid "Please 'Begin Family History' if you are new to Pharaoh.  Continue to choose mission?"
+msgstr "Escolha 'Começar a história da família' se você é novo no Faraó.  Continuar e escolher uma missão?"
+
+#: Scripts/View/LoadGameDialog.cs
+msgid "Delete {0}?"
+msgstr "Apagar {0}?"
+
+#: Scripts/View/OptionsDialog.cs
+msgid "The language can be changed from the main menu"
+msgstr "O idioma pode ser mudada no menu principal"
+
+#: Scripts/View/OptionsDialog.cs
+msgid "CRT Color {0}%"
+msgstr "Cor do CRT {0}%"
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "Replace saved game"
+msgstr "Substituir jogo gravado"
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "There is a game with this name. Replace it?"
+msgstr "Já existe um jogo com este nome. Substituir?"
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "Game not saved"
+msgstr "Jogo não gravado"
+
+#: Scripts/View/SaveGameDialog.cs
+msgid "The file could not be written."
+msgstr "Não foi possível escrever o arquivo."
+
+#: Scripts/View/ShortcutsDialog.cs
+msgid "Press a key..."
+msgstr "Pressione uma tecla..."
+
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr "Nenhuma família chegou a este vídeo ainda"
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
+msgstr "Este vídeo não está pronto: ele precisa do ffmpeg e leva alguns minutos na primeira vez"
+
+#: core/Simulation/Overlay.cs Ui/game_settings.tscn
+msgid "More overlays"
+msgstr "Mais mapas"
+
+#: core/Simulation/Overlay.cs
+msgid "Efficiency"
+msgstr "Eficiência"
+
+#: core/Simulation/Overlay.cs
+msgid "Employment"
+msgstr "Emprego"
+
+#: core/Simulation/Overlay.cs
+msgid "Mood"
+msgstr "Humor"
+
+#: core/Simulation/Overlay.cs
+msgid "Food stocks"
+msgstr "Estoque de comida"
+
+#: core/Simulation/Overlay.cs
+msgid "Disabled buildings"
+msgstr "Construções desativadas"
+
+#: core/Simulation/Overlays.cs
+msgid "Working at {0}% of what it could"
+msgstr "Trabalha a {0}% do que poderia"
+
+#: core/Simulation/Overlays.cs
+msgid "Disabled"
+msgstr "Desativada"
+
+#: core/Simulation/Overlays.cs
+msgid "Mood: {0} of 100"
+msgstr "Humor: {0} de 100"
+
+#: core/Simulation/Overlays.cs
+msgid "No food"
+msgstr "Sem comida"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Game"
+msgstr "Jogo"
+
+#: Scripts/Core/Shortcuts.cs Ui/game_settings.tscn
+msgid "Map"
+msgstr "Mapa"
+
+#: Scripts/Core/Shortcuts.cs Ui/game_settings.tscn
+msgid "Building"
+msgstr "Construção"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Overlays"
+msgstr "Mapas de informação"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Overseers"
+msgstr "Conselheiros"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Construction menus"
+msgstr "Menus de construção"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Buildings"
+msgstr "Construções"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Pause"
+msgstr "Pausar"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Faster"
+msgstr "Mais rápido"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Slower"
+msgstr "Mais devagar"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Quick save"
+msgstr "Gravação rápida"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Save game"
+msgstr "Gravar jogo"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Load game"
+msgstr "Carregar jogo"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Full screen or window"
+msgstr "Tela cheia ou janela"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the screen"
+msgstr "Foto da tela"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the whole city"
+msgstr "Foto da cidade inteira"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Picture of the map of the city"
+msgstr "Foto do mapa da cidade"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn the view counter-clockwise"
+msgstr "Girar a vista no sentido anti-horário"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn the view clockwise"
+msgstr "Girar a vista no sentido horário"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Look from the north"
+msgstr "Olhar do norte"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Map of the kingdom"
+msgstr "Mapa do reino"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Show or hide the grid"
+msgstr "Mostrar ou esconder a grade"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Turn"
+msgstr "Girar"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Build another of what is under the mouse"
+msgstr "Construir outra igual à que está sob o mouse"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Disable or enable the building under the mouse"
+msgstr "Desativar ou ativar a construção sob o mouse"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Undo"
+msgstr "Desfazer"
+
+#: Scripts/Core/Shortcuts.cs
+msgid "Last overlay, or the whole city"
+msgstr "Último mapa de informação, ou a cidade inteira"
+
+#: Ui/choose_game_folder.tscn
+msgid "Where is Pharaoh installed?"
+msgstr "Onde o Faraó está instalado?"
+
+#: Ui/choose_game_folder.tscn
+msgid "This game uses the files of your own copy of Pharaoh + Cleopatra. Choose the installation folder, the one that contains the Data folder."
+msgstr "Este jogo usa os arquivos da sua própria cópia de Faraó + Cleópatra. Escolha a pasta da instalação, aquela que contém a pasta Data."
+
+#: Ui/choose_game_folder.tscn
+msgid "Choose folder..."
+msgstr "Escolher pasta..."
+
+#: Ui/choose_game_folder.tscn
+msgid "Pharaoh installation folder"
+msgstr "Pasta de instalação do Faraó"
+
+#: Ui/city_interface.tscn
+msgid "Game paused"
+msgstr "Jogo em pausa"
+
+#: Ui/city_summary.tscn
+msgid "More people that fit in the houses"
+msgstr "Mais pessoas que cabem nas casas"
+
+#: Ui/company_row.tscn Ui/warship_row.tscn
+msgid "Abroad"
+msgstr "Fora"
+
+#: Ui/defeat.tscn
+msgid "The city is lost."
+msgstr "A cidade está perdida."
+
+#: Ui/diversions_report.tscn
+msgid "Jugglers"
+msgstr "Malabaristas"
+
+#: Ui/diversions_report.tscn
+msgid "Musicians"
+msgstr "Músicos"
+
+#: Ui/diversions_report.tscn
+msgid "Dancers"
+msgstr "Dançarinas"
+
+#: Ui/diversions_report.tscn Ui/health_report.tscn Ui/learning_report.tscn
+msgid "Advice"
+msgstr "Conselho"
+
+#: Ui/game_settings.tscn Ui/options_dialog.tscn
+msgid "Game settings"
+msgstr "Opções do jogo"
+
+#: Ui/game_settings.tscn
+msgid "Every building with a road gets workers, with no houses nearby and nobody out recruiting."
+msgstr "Toda construção com estrada recebe trabalhadores, sem casas por perto e sem ninguém recrutando na rua."
+
+#: Ui/game_settings.tscn
+msgid "Global labor pool"
+msgstr "Mão de obra global"
+
+#: Ui/game_settings.tscn
+msgid "Those who leave a building to serve the streets go all the way around its block instead of wandering. A roadblock on the way around does not stop them, but one that closes a street does. Recruiters still wander, and every roadblock stops them."
+msgstr "Quem sai de uma construção para atender as ruas dá a volta completa no quarteirão em vez de vagar. Um bloqueio nessa volta não o detém, mas um que fecha uma rua detém. Os recrutadores continuam vagando, e todo bloqueio os detém."
+
+#: Ui/game_settings.tscn
+msgid "Forced walkers"
+msgstr "Caminhantes com rota fixa"
+
+#: Ui/game_settings.tscn
+msgid "While you choose its place: green is more pleasant, red is less, and blue is where water gets."
+msgstr "Enquanto você escolhe o lugar: verde é mais agradável, vermelho é menos, e azul é onde a água chega."
+
+#: Ui/game_settings.tscn
+msgid "Show the reach of a building"
+msgstr "Mostrar o alcance de uma construção"
+
+#: Ui/game_settings.tscn
+msgid "The roads where those who leave a building pass, darker where they pass more often, while you choose its place or look at it. The overlays show those of all the buildings that they are about. They come out at the green cell and go back in at the red one, or at the pink one if it is the same."
+msgstr "As estradas por onde passa quem sai de uma construção, mais escuras onde passa mais vezes, enquanto você escolhe o lugar dela ou a examina. Os mapas de informação mostram as de todas as construções de que tratam. Eles saem pela célula verde e voltam pela vermelha, ou pela rosa se for a mesma."
+
+#: Ui/game_settings.tscn
+msgid "Show the paths of walkers"
+msgstr "Mostrar os caminhos dos caminhantes"
+
+#: Ui/game_settings.tscn
+msgid "Buildings, roads and houses may go over trees. Clearing them is paid along with the building."
+msgstr "Construções, estradas e casas podem ocupar o lugar de árvores. A limpeza é paga junto com a construção."
+
+#: Ui/game_settings.tscn
+msgid "Clear trees when building"
+msgstr "Remover árvores ao construir"
+
+#: Ui/game_settings.tscn
+msgid "How many cells houses, roads, gardens and clearing take, by the mouse."
+msgstr "Quantas células ocupam casas, estradas, jardins e limpeza, ao lado do mouse."
+
+#: Ui/game_settings.tscn
+msgid "Show the size of what you drag"
+msgstr "Mostrar o tamanho do que você arrasta"
+
+#: Ui/game_settings.tscn
+msgid "The lines between the cells, on all the ground that has nothing on it."
+msgstr "As linhas entre as células, em todo o chão que não tem nada em cima."
+
+#: Ui/game_settings.tscn
+msgid "Grid over the map"
+msgstr "Grade sobre o mapa"
+
+#: Ui/game_settings.tscn
+msgid "The lines between the cells, only near the mouse and while you choose the place of something."
+msgstr "As linhas entre as células, só perto do mouse e enquanto você escolhe o lugar de algo."
+
+#: Ui/game_settings.tscn
+msgid "Grid around what you build"
+msgstr "Grade em volta do que você constrói"
+
+#: Ui/game_settings.tscn
+msgid "The panel of each workplace has a button that sends its workers away until you enable it again. In the original game it opens by itself."
+msgstr "O painel de cada local de trabalho tem um botão que dispensa os trabalhadores até você ativá-lo de novo. No jogo original ele abre sozinho."
+
+#: Ui/game_settings.tscn
+msgid "Disable buildings"
+msgstr "Desativar construções"
+
+#: Ui/game_settings.tscn
+msgid "What you are about to clear stays in place, in red, until you release the button."
+msgstr "O que você está para limpar continua no lugar, em vermelho, até você soltar o botão."
+
+#: Ui/game_settings.tscn
+msgid "Show in red what you clear"
+msgstr "Mostrar em vermelho o que será limpo"
+
+#: Ui/game_settings.tscn
+msgid "While its panel is open."
+msgstr "Enquanto o painel dela está aberto."
+
+#: Ui/game_settings.tscn
+msgid "Highlight the building you look at"
+msgstr "Destacar a construção que você examina"
+
+#: Ui/game_settings.tscn
+msgid "Birds, ostriches and antelopes that rest under the building that you hold walk out of its place. Time has to go on. Dangerous animals stay."
+msgstr "Aves, avestruzes e antílopes que descansam sob a construção que você segura saem do lugar. O tempo precisa estar correndo. Animais perigosos ficam."
+
+#: Ui/game_settings.tscn
+msgid "Harmless animals make room"
+msgstr "Animais inofensivos abrem espaço"
+
+#: Ui/game_settings.tscn
+msgid "Beside the price of each workplace in the menu of buildings."
+msgstr "Ao lado do preço de cada local de trabalho, no menu de construções."
+
+#: Ui/game_settings.tscn
+msgid "Show what each building makes"
+msgstr "Mostrar o que cada construção produz"
+
+#: Ui/game_settings.tscn
+msgid "New granaries and storage yards refuse everything until you say in their special orders what to take."
+msgstr "Celeiros e pátios de armazenagem novos recusam tudo até você dizer nas ordens especiais o que aceitar."
+
+#: Ui/game_settings.tscn
+msgid "New stores accept nothing"
+msgstr "Armazéns novos não aceitam nada"
+
+#: Ui/game_settings.tscn
+msgid "The special orders have buttons to copy them to other granaries, storage yards or bazaars."
+msgstr "As ordens especiais têm botões para copiá-las para outros celeiros, pátios ou bazares."
+
+#: Ui/game_settings.tscn
+msgid "Copy special orders"
+msgstr "Copiar ordens especiais"
+
+#: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr "Os painéis dos celeiros e pátios de armazenagem têm botões para barrar bazares, caravanas, navios, construtores de monumentos e outros."
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr "Escolher quem pode usar cada depósito"
+
+#: Ui/game_settings.tscn
+msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
+msgstr "Sob os botões do painel de controle: velocidade, emprego, ameaças, deuses, pedidos e, se a barra superior não as tiver, avaliações. Uma janela pequena mostra só os primeiros."
+
+#: Ui/game_settings.tscn
+msgid "City summary in the control panel"
+msgstr "Resumo da cidade no painel de controle"
+
+#: Ui/game_settings.tscn
+msgid "The ratings with their goals, the health of the city and the savings of your family, if they fit in the window. A click on any of them, or on the funds and the population, goes to its overseer."
+msgstr "As avaliações com suas metas, a saúde da cidade e as economias da sua família, se couberem na janela. Um clique em qualquer uma, ou nos fundos e na população, leva ao conselheiro."
+
+#: Ui/game_settings.tscn
+msgid "More information in the top bar"
+msgstr "Mais informações na barra superior"
+
+#: Ui/game_settings.tscn
+msgid "Efficiency, employment, mood, food stocks and disabled buildings."
+msgstr "Eficiência, emprego, humor, estoque de comida e construções desativadas."
+
+#: Ui/game_settings.tscn
+msgid "How many houses there are of each kind, with the overseer of the granaries, and how far prosperity can go with them, with that of the ratings."
+msgstr "Quantas casas há de cada tipo, com o conselheiro dos celeiros, e até onde a prosperidade pode ir com elas, com o das avaliações."
+
+#: Ui/game_settings.tscn
+msgid "More details from the overseers"
+msgstr "Mais detalhes dos conselheiros"
+
+#: Ui/game_settings.tscn
+msgid "The older ones have a number after their name, from 1 for the most recent of them."
+msgstr "As mais antigas têm um número depois do nome, a partir de 1 para a mais recente delas."
+
+#: Ui/game_settings.tscn
+msgid "Keep the last 5 autosaves"
+msgstr "Manter as últimas 5 gravações automáticas"
+
+#: Ui/game_settings.tscn
+msgid "What comes by itself tells its title at the top of the city and time goes on. A click opens it, and the right button sends it away. Lessons, and what waits for an answer, still open."
+msgstr "O que chega sozinho mostra o título no alto da cidade e o tempo continua. Um clique abre, e o botão direito dispensa. Lições, e o que espera uma resposta, ainda se abrem."
+
+#: Ui/game_settings.tscn
+msgid "Messages do not open by themselves"
+msgstr "As mensagens não se abrem sozinhas"
+
+#: Ui/game_settings.tscn
+msgid "You are told on the day that there is enough of what was asked for, and not only when the month turns. The messages about a request say how much is asked and have a button to send it."
+msgstr "Você é avisado no dia em que há o suficiente do que foi pedido, e não só na virada do mês. As mensagens sobre um pedido dizem quanto é pedido e têm um botão para enviar."
+
+#: Ui/game_settings.tscn
+msgid "Send what is asked for from its message"
+msgstr "Enviar o que foi pedido pela mensagem"
+
+#: Ui/game_settings.tscn
+msgid "31,665 instead of 31665, for money and people."
+msgstr "31,665 em vez de 31665, para dinheiro e pessoas."
+
+#: Ui/game_settings.tscn
+msgid "Separate thousands"
+msgstr "Separar milhares"
+
+#: Ui/game_settings.tscn
+msgid "A click on a company shows it in the control panel, over the buttons of the buildings, with the orders that it may take, until it goes somewhere. Time goes on."
+msgstr "Um clique em uma companhia a mostra no painel de controle, sobre os botões das construções, com as ordens que pode receber, até ela ir a algum lugar. O tempo continua."
+
+#: Ui/game_settings.tscn
+msgid "Command companies in the control panel"
+msgstr "Comandar companhias no painel de controle"
+
+#: Ui/game_settings.tscn
+msgid "The speed goes down to 30% when an army arrives, if it was higher. It does not go up again by itself."
+msgstr "A velocidade cai para 30% quando um exército chega, se era maior. Ela não volta a subir sozinha."
+
+#: Ui/game_settings.tscn
+msgid "Slow down when an army arrives"
+msgstr "Desacelerar quando um exército chega"
+
+#: Ui/game_settings.tscn
+msgid "A click with the right button on the city sends away the short warnings at its top. The messages that wait there stay."
+msgstr "Um clique com o botão direito na cidade dispensa os avisos curtos no alto. As mensagens que esperam ali ficam."
+
+#: Ui/game_settings.tscn
+msgid "Right button dismisses warnings"
+msgstr "Botão direito dispensa avisos"
+
+#: Ui/game_settings.tscn
+msgid "When a year starts, those that came five years before or earlier are deleted, read or not. Lessons stay."
+msgstr "Quando um ano começa, as que chegaram há cinco anos ou mais são apagadas, lidas ou não. As lições ficam."
+
+#: Ui/game_settings.tscn
+msgid "Delete messages after 5 years"
+msgstr "Apagar mensagens depois de 5 anos"
+
+#: Ui/game_settings.tscn
+msgid "A saved game at the start of each year, apart from the others: the last 5 years are kept."
+msgstr "Um jogo gravado no início de cada ano, separado dos outros: os últimos 5 anos são mantidos."
+
+#: Ui/game_settings.tscn
+msgid "Save every year in its own file"
+msgstr "Gravar cada ano em um arquivo próprio"
+
+#: Ui/game_settings.tscn
+msgid "Those that go with the size of the city, in any order."
+msgstr "As que combinam com o tamanho da cidade, em qualquer ordem."
+
+#: Ui/game_settings.tscn
+msgid "Random order of the city music"
+msgstr "Ordem aleatória das músicas da cidade"
+
+#: Ui/game_settings.tscn
+msgid "The mouse at the edge of the window does not move the city, nor the map of the kingdom. The arrow keys and dragging still do."
+msgstr "O mouse na borda da janela não move a cidade nem o mapa do reino. As setas do teclado e o arrasto ainda movem."
+
+#: Ui/game_settings.tscn
+msgid "Do not scroll at the edge of the window"
+msgstr "Não rolar na borda da janela"
+
+#: Ui/game_settings.tscn
+msgid "The view goes where the mouse goes, instead of the ground."
+msgstr "A vista vai para onde o mouse vai, em vez do chão."
+
+#: Ui/game_settings.tscn
+msgid "Drag the map the other way"
+msgstr "Arrastar o mapa ao contrário"
+
+#: Ui/game_settings.tscn
+msgid "The middle button still does."
+msgstr "O botão do meio ainda arrasta."
+
+#: Ui/game_settings.tscn
+msgid "Do not drag the map with the right button"
+msgstr "Não arrastar o mapa com o botão direito"
+
+#: Ui/game_settings.tscn
+msgid "Beside the map of the kingdom: all the cities to trade with, what they sell and buy, what was traded this year, the funds and the prices. They can be sorted and filtered, and routes can be opened there."
+msgstr "Ao lado do mapa do reino: todas as cidades com que se pode comerciar, o que vendem e compram, o que foi comerciado neste ano, os fundos e os preços. Podem ser ordenadas e filtradas, e as rotas podem ser abertas ali."
+
+#: Ui/game_settings.tscn
+msgid "List of cities in the map of the kingdom"
+msgstr "Lista de cidades no mapa do reino"
+
+#: Ui/game_settings.tscn
+msgid "Something goes along the open trade routes, in the map of the kingdom."
+msgstr "Algo percorre as rotas comerciais abertas, no mapa do reino."
+
+#: Ui/game_settings.tscn
+msgid "Animate trade routes"
+msgstr "Animar rotas comerciais"
+
+#: Ui/game_settings.tscn
+msgid "The soldiers of the company under the mouse, or of its fort, and those of the one that waits for orders."
+msgstr "Os soldados da companhia sob o mouse, ou do seu forte, e os da que espera ordens."
+
+#: Ui/game_settings.tscn
+msgid "Highlight the whole company"
+msgstr "Destacar a companhia inteira"
+
+#: Ui/game_settings.tscn
+msgid "With none of these the game is like the original."
+msgstr "Sem nenhuma destas opções o jogo é como o original."
+
+#: Ui/game_settings.tscn Ui/shortcuts_dialog.tscn
+msgid "Reset defaults"
+msgstr "Restaurar padrões"
+
+#: Ui/game_settings.tscn
+msgid "Apply"
+msgstr "Aplicar"
+
+#: Ui/game_settings.tscn
+msgid "Workers"
+msgstr "Trabalhadores"
+
+#: Ui/game_settings.tscn
+msgid "Walkers"
+msgstr "Caminhantes"
+
+#: Ui/game_settings.tscn
+msgid "Stores"
+msgstr "Armazéns"
+
+#: Ui/game_settings.tscn
+msgid "Interface"
+msgstr "Interface"
+
+#: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr "Bazares, que compram para as casas"
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr "Caravanas, que comerciam por terra"
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr "Navios, que comerciam pelas docas"
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr "Recrutadores, que precisam de armas e carros de guerra"
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr "Oficinas e outros que precisam de materiais, e celeiros que precisam de comida"
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr "Monumentos, com seus trenós, obeliscos e arenito"
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr "Outros pátios e celeiros que buscam mercadorias"
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr "Grandes festivais, que precisam de cerveja"
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr "Provisões funerárias para as tumbas"
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr "Pedidos de outras cidades e do Faraó"
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
+msgstr "Liberar todos ou ninguém"
+
+#: Ui/info_panel.tscn
+msgid "Nobody works in a disabled building"
+msgstr "Ninguém trabalha em uma construção desativada"
+
+#: Ui/kingdom_cities.tscn
+msgid "What each product costs you, and what you get for it"
+msgstr "Quanto cada produto custa a você, e quanto você recebe por ele"
+
+#: Ui/kingdom_cities.tscn
+msgid "Prices"
+msgstr "Preços"
+
+#: Ui/kingdom_cities.tscn
+msgid "What comes first"
+msgstr "O que vem primeiro"
+
+#: Ui/kingdom_cities.tscn
+msgid "By name"
+msgstr "Por nome"
+
+#: Ui/kingdom_cities.tscn
+msgid "By exports"
+msgstr "Por exportações"
+
+#: Ui/kingdom_cities.tscn
+msgid "By imports"
+msgstr "Por importações"
+
+#: Ui/kingdom_cities.tscn
+msgid "By route cost"
+msgstr "Por custo da rota"
+
+#: Ui/kingdom_cities.tscn
+msgid "By profit"
+msgstr "Por lucro"
+
+#: Ui/kingdom_cities.tscn
+msgid "Reversed"
+msgstr "Invertido"
+
+#: Ui/kingdom_cities.tscn
+msgid "Which routes to show"
+msgstr "Quais rotas mostrar"
+
+#: Ui/kingdom_cities.tscn
+msgid "All routes"
+msgstr "Todas as rotas"
+
+#: Ui/kingdom_cities.tscn
+msgid "Open routes"
+msgstr "Rotas abertas"
+
+#: Ui/kingdom_cities.tscn
+msgid "Closed routes"
+msgstr "Rotas fechadas"
+
+#: Ui/kingdom_cities.tscn
+msgid "Which ways to show"
+msgstr "Quais caminhos mostrar"
+
+#: Ui/kingdom_cities.tscn
+msgid "Land and water"
+msgstr "Terra e água"
+
+#: Ui/kingdom_cities.tscn
+msgid "What the city does with the product"
+msgstr "O que a cidade faz com o produto"
+
+#: Ui/kingdom_cities.tscn
+msgid "Buys or sells"
+msgstr "Compra ou vende"
+
+#: Ui/kingdom_cities.tscn
+msgid "Only the cities that trade it"
+msgstr "Só as cidades que o comerciam"
+
+#: Ui/kingdom_cities.tscn
+msgid "No city is like that"
+msgstr "Nenhuma cidade é assim"
+
+#: Ui/kingdom_map.tscn
+msgid "Shows or hides the list of cities"
+msgstr "Mostra ou esconde a lista de cidades"
+
+#: Ui/kingdom_map.tscn
+msgid "Cities"
+msgstr "Cidades"
+
+#: Ui/learning_report.tscn
+msgid "Schools"
+msgstr "Escolas"
+
+#: Ui/load_game_dialog.tscn
+msgid "Delete"
+msgstr "Apagar"
+
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr "Vídeos"
+
+#: Ui/military_report.tscn
+msgid "You have no companies"
+msgstr "Você não tem companhias"
+
+#: Ui/mission_results.tscn
+msgid "Well done!"
+msgstr "Muito bem!"
+
+#: Ui/mission_results.tscn
+msgid "Congratulations."
+msgstr "Parabéns."
+
+#: Ui/options_dialog.tscn
+msgid "Display mode"
+msgstr "Modo de tela"
+
+#: Ui/options_dialog.tscn
+msgid "Window"
+msgstr "Janela"
+
+#: Ui/options_dialog.tscn
+msgid "Exclusive full screen"
+msgstr "Tela cheia exclusiva"
+
+#: Ui/options_dialog.tscn
+msgid "Language"
+msgstr "Idioma"
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in backgrounds"
+msgstr "Filtro anti-faixas nos fundos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in the game"
+msgstr "Filtro CRT no jogo"
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in videos"
+msgstr "Filtro anti-faixas nos vídeos"
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr "Vídeos nítidos (FSR 1)"
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
+msgstr "Os vídeos são pequenos. Isto os amplia com contornos mais nítidos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
+msgstr "Filtro CRT nos vídeos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT Color"
+msgstr "Cor do CRT"
+
+#: Ui/orders_panel.tscn
+msgid "Remember these orders for other buildings of this kind"
+msgstr "Guarda estas ordens para outras construções deste tipo"
+
+#: Ui/orders_panel.tscn
+msgid "Copy"
+msgstr "Copiar"
+
+#: Ui/orders_panel.tscn
+msgid "Give the orders that you copied"
+msgstr "Dá as ordens que você copiou"
+
+#: Ui/orders_panel.tscn
+msgid "Paste"
+msgstr "Colar"
+
+#: Ui/population_report.tscn
+msgid "How many houses there are of each kind, and how many more people they can hold"
+msgstr "Quantas casas há de cada tipo, e quantas pessoas a mais elas comportam"
+
+#: Ui/shortcut_row.tscn
+msgid "Click, then press the new key. Delete leaves it without any."
+msgstr "Clique e pressione a nova tecla. Delete deixa sem nenhuma."
+
+#: Ui/shortcuts_dialog.tscn
+msgid "Hotkeys"
+msgstr "Teclas de atalho"
+
+#: Ui/shortcuts_dialog.tscn
+msgid "The keys that the game starts with."
+msgstr "As teclas com que o jogo começa."
+
+#: Ui/treasury_report.tscn
+msgid "Incomes"
+msgstr "Receitas"
+
+#: Ui/treasury_report.tscn
+msgid "Spent"
+msgstr "Gastos"
+
+#: Ui/troops_panel.tscn
+msgid "List of companies"
+msgstr "Lista de companhias"
+
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr "Introdução"
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
+msgstr "Final"
+
+#: Ui/warship_row.tscn
+msgid "Crew"
+msgstr "Tripulação"
+
+#: Ui/workers_report.tscn
+msgid "Employed"
+msgstr "Empregados"
+
+#: Ui/workers_report.tscn
+msgid "Unemployed"
+msgstr "Desempregados"
+
+#: Ui/workers_report.tscn
+msgid "Payroll"
+msgstr "Folha de pagamento"
+
+#: Ui/choose_game_folder.tscn
+msgid "Path:"
+msgstr "Caminho:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Favorites:"
+msgstr "Favoritos:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Recent:"
+msgstr "Recentes:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Directories & Files:"
+msgstr "Pastas e arquivos:"
+
+#: Ui/choose_game_folder.tscn
+msgid "File:"
+msgstr "Arquivo:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: Ui/choose_game_folder.tscn
+msgid "Select Current Folder"
+msgstr "Escolher esta pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Select This Folder"
+msgstr "Escolher a pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to previous folder."
+msgstr "Ir para a pasta anterior."
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to next folder."
+msgstr "Ir para a próxima pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to parent folder."
+msgstr "Ir para a pasta acima."
+
+#: Ui/choose_game_folder.tscn
+msgid "Refresh files."
+msgstr "Atualizar os arquivos."
+
+#: Ui/choose_game_folder.tscn
+msgid "(Un)favorite current folder."
+msgstr "Pôr esta pasta nos favoritos ou tirar."
+
+#: Ui/choose_game_folder.tscn
+msgid "Create a new folder."
+msgstr "Criar uma pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of hidden files."
+msgstr "Mostrar ou esconder os arquivos ocultos."
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a grid of thumbnails."
+msgstr "Ver em grade."
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a list."
+msgstr "Ver em lista."
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of the filter for file names."
+msgstr "Mostrar ou esconder o filtro de nomes."
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort files"
+msgstr "Ordenar os arquivos"
+
+#: Ui/choose_game_folder.tscn
+msgid "Filename Filter:"
+msgstr "Filtro de nomes:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Create Folder"
+msgstr "Criar pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Name:"
+msgstr "Nome:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Could not create folder."
+msgstr "Não foi possível criar a pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Ascending)"
+msgstr "Por nome (A a Z)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Descending)"
+msgstr "Por nome (Z a A)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Ascending)"
+msgstr "Por tipo (A a Z)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Descending)"
+msgstr "Por tipo (Z a A)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Newest First)"
+msgstr "Por data (mais novos primeiro)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Oldest First)"
+msgstr "Por data (mais antigos primeiro)"

@@ -84,7 +84,7 @@ public partial class LoadGameDialog : Control
 		if (Selected is not { } save) return;
 
 		ConfirmDialog.AskDelete(this, GameText.Get(43, 6, "Delete a file"),
-			$"Delete {Path.GetFileNameWithoutExtension(save)}?", () =>
+			GameText.Own("Delete {0}?", Path.GetFileNameWithoutExtension(save)), () =>
 			{
 				File.Delete(save);
 				Populate();

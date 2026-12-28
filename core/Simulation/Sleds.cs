@@ -17,7 +17,7 @@ namespace Pharaoh.Core.Simulation
         public Building? YardFor((int X, int Y) entry, int material)
         {
             if (_city.Commerce.IsStockpiled(material)) return null;
-            var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.StockOf(b, material) >= Units).ToArray();
+            var yards = _city.Buildings().Where(b => b is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.Lets(b, StoreUsers.Monuments) && storage.StockOf(b, material) >= Units).ToArray();
             return yards.Length == 0 ? null : yards.MinBy(yard => Math.Abs(yard.X - entry.X) + Math.Abs(yard.Y - entry.Y));
         }
 
@@ -25,7 +25,7 @@ namespace Pharaoh.Core.Simulation
         public bool Load(Figure leader, (int X, int Y) entry, int material)
         {
             var yard = _city.Building(leader.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || storage.StockOf(yard, material) < Units) return false;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || !storage.Lets(yard, StoreUsers.Monuments) || storage.StockOf(yard, material) < Units) return false;
             if (!walking.Head(leader, entry)) return false;
             leader.Amount = storage.Take(yard, material, Units);
             leader.Action = Monuments.Hauling;

@@ -35,6 +35,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>A festival took place, told by the message with this number.</summary>
         internal event Action<int>? Held;
+        /// <summary>The same with the size, also for the one that Bast gives.</summary>
+        internal event Action<int>? Celebrated;
 
         /// <summary>The size of the festival being prepared, or none.</summary>
         public FestivalSize Preparing => (FestivalSize)Math.Min((int)FestivalSize.Grand, this[FestivalFact.Size]);
@@ -58,7 +60,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The beer for a grand festival.</summary>
         public int Beer => (_city.Population / PeoplePerJar + 1) * JarOfBeer;
-        public bool HasBeer => _storage.StockOf(Building.Beer) >= Beer;
+        public bool HasBeer => _storage.StockFor(StoreUsers.Festivals, Building.Beer) >= Beer;
 
         /// <summary>The longest that the festival being prepared may take when no other one delays it.</summary>
         public int UsualMonths => Preparing == FestivalSize.None ? 0 : Prices[(int)Preparing - 1].Months;
@@ -83,7 +85,7 @@ namespace Pharaoh.Core.Simulation
             _city.Funds -= cost;
             _city.Accounts.Add(Entry.Requests, cost);
             if (size == FestivalSize.Grand)
-                _storage.TakeFromYards(Building.Beer, beer);
+                _storage.TakeFromYards(StoreUsers.Festivals, Building.Beer, beer);
             return true;
         }
 
@@ -118,6 +120,7 @@ namespace Pharaoh.Core.Simulation
             this[FestivalFact.Size]       = 0;
             this[FestivalFact.MonthsLeft] = 0;
             if (size != Gift) Held?.Invoke(FirstMessage + size - 1);
+            Celebrated?.Invoke(size);
         }
 
         private void Please(int size, int god, (int Joy, int Kindness) gain)

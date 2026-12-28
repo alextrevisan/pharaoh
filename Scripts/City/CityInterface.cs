@@ -182,7 +182,7 @@ public partial class CityInterface : Control
 		ShowFunds(funds);
 		GetNode<Label>("%Population").Text = $"{GameText.Get(6, 1, "Pop")}{Gap}{Numbers.Of(population)}";
 		GetNode<Label>("%Date").Text       = GameText.Get(25, month, string.Empty);
-		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : "  ");
+		GetNode<Label>("%Year").Text       = ScenarioText.Year(year).Replace(" ", IsNarrow ? "" : Language.Current == Language.English ? "  " : " ");
 		_status.Refresh();
 	}
 
@@ -197,6 +197,7 @@ public partial class CityInterface : Control
 		Place("%Population", IsNarrow ? 46 : 133);
 		foreach (string box in new[] { "%FundsBox", "%PopulationBox" }) _status.GetNode<Control>(box).Visible = !IsNarrow;
 		var when = GetNode<HBoxContainer>("When");
+		when.GrowHorizontal = GrowDirection.Begin; // dates are longer in some languages
 		when.OffsetLeft = IsNarrow ? -144 : -140;
 		when.AddThemeConstantOverride("separation", IsNarrow ? 0 : 11);
 
@@ -514,6 +515,7 @@ public partial class CityInterface : Control
 		};
 		if (closing is { } offer && report.People.Count == 0) panel.OfferClosing(offer.IsClosed, offer.Change);
 		if (report.Orders is not { } text || instructions == null) return;
+		if (instructions.Users.Count > 0 && SettingsManager.Instance.StoresChooseUsers) panel.OfferUsers(instructions);
 		panel.OfferOrders(text, onClosed =>
 		{
 			var orders = GD.Load<PackedScene>("res://Ui/orders_panel.tscn").Instantiate<OrdersPanel>();
@@ -854,7 +856,7 @@ public partial class CityInterface : Control
 	/// <summary>A question about the city, that does nothing if the answer is no.</summary>
 	public void Ask(string title, string message, Action<bool> answer) => ConfirmDialog.Ask(_dialogs, title, message, () => answer(true), () => answer(false));
 
-	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, "Not available yet", "This part of the game does not exist yet.");
+	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, GameText.Own("Not available yet"), GameText.Own("This part of the game does not exist yet."));
 
 	/// <summary>Opens a window over the city, by the name of its scene.</summary>
 	public void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());

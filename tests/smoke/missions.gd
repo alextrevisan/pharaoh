@@ -130,6 +130,7 @@ func run() -> void:
 	check("difficulty stops at Very hard", difficulty.get_node("%Level").text == "Difficulty Level Very hard")
 	missions.Select(27)
 	s = await press(s, "Play")
+	check("the briefing has no marks of the file", not "@" in s.get_node("%Description").text)
 	check("the briefing keeps the difficulty", s.get_node("%Difficulty").get_node("%Level").text == "Difficulty Level Very hard")
 	check("the briefing shows the six goals", goals(s) == ["Population of 7500", "6 Stately Manors", "Culture rating of 60",
 		"Prosperity rating of 60", "Monument rating of 33", "Kingdom rating of 85"] and not s.get_node("%Hint").visible)
@@ -140,8 +141,10 @@ func run() -> void:
 		and s.get_node("%Subtitle").text == "A Village is Born" and s.get_node("%Description").text != "")
 	check("the Nubt briefing shows the goal and the hint", goals(s) == ["6 Meager Shanties"]
 		and s.get_node("%Hint/Text").text == "Create an area of housing, and watch immigrants arrive")
+	root.get_node("SettingsManager").GameSpeed = 30
 	s = await press(s, "Continue")
 	check("Continue opens the city", s.name == "City")
+	check("a mission starts at the usual speed", root.get_node("SettingsManager").GameSpeed == 70)
 	s = await goto("mission_briefing")
 	s = await right_click()
 	check("the right button returns to Explore History", s.name == "ExploreHistory")

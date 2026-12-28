@@ -41,7 +41,7 @@ public partial class KingdomCities : PanelContainer
 		if (!_goods.Contains(_choice.Good)) _choice.Good = 0;
 
 		var goods = GetNode<OptionButton>("%Good");
-		goods.AddItem("Any product", 0);
+		goods.AddItem(GameText.Own("Any product"), 0);
 		foreach (int good in _goods) goods.AddItem(CommerceReport.NameOf(good), good);
 
 		SetUp("%Order", (int)_choice.Order, chosen => _choice.Order = (Order)chosen);
@@ -136,7 +136,7 @@ public partial class KingdomCities : PanelContainer
 		var card = Card.Instantiate<Control>();
 		card.Name = $"City{city.Number}";
 		card.GetNode<Label>("%Name").Text = NameOf(city);
-		card.GetNode<Label>("%Way").Text  = city.IsBySea ? "By water" : "By land";
+		card.GetNode<Label>("%Way").Text  = city.IsBySea ? GameText.Own("By water") : GameText.Own("By land");
 		card.GuiInput += @event =>
 		{
 			if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) CityChosen?.Invoke(city);
@@ -147,7 +147,7 @@ public partial class KingdomCities : PanelContainer
 		var profit = card.GetNode<Label>("%Profit");
 		int earned = city.IsOpen ? _city.Commerce.ProfitWith(city) : 0;
 		profit.Visible = city.IsOpen;
-		profit.Text    = $"Profit this year: {Numbers.Of(earned)}";
+		profit.Text    = GameText.Own("Profit this year: {0}", Numbers.Of(earned));
 		profit.ThemeTypeVariation = earned < 0 ? "YellowLabel" : "WhiteLabel";
 
 		var open = card.GetNode<Button>("%Open");
