@@ -16,18 +16,8 @@ public static class CampaignParser
     public static readonly string[] PharaohSections    = ["PREDYNASTIC_PERIOD", "ARCHAIC_PERIOD", "OLD_KINGDOM", "MIDDLE_KINGDOM", "NEW_KINGDOM"];
     public static readonly string[] CleopatraSections  = ["VALLEY_OF_THE_KINGS", "RAMSES_II", "ANCIENT_CONQUERORS", "CLEOPATRAS_ALEXANDRIA"];
 
-    private static readonly Dictionary<string, string> DisplayNames = new()
-    {
-        ["PREDYNASTIC_PERIOD"]   = "Predynastic Period",
-        ["ARCHAIC_PERIOD"]       = "Archaic Period",
-        ["OLD_KINGDOM"]          = "Old Kingdom",
-        ["MIDDLE_KINGDOM"]       = "Middle Kingdom",
-        ["NEW_KINGDOM"]          = "New Kingdom",
-        ["VALLEY_OF_THE_KINGS"]  = "Valley of the Kings",
-        ["RAMSES_II"]            = "Ramses II",
-        ["ANCIENT_CONQUERORS"]   = "Ancient Conquerors",
-        ["CLEOPATRAS_ALEXANDRIA"] = "Cleopatra's Capital",
-    };
+    // The texts of each campaign: its name, the line under it, what it is about and why it cannot be played yet.
+    private const int CampaignTexts = 294, TextsOfEach = 4;
 
     /// <summary>Main text without the marks, and as in the file.</summary>
     public record MmBriefing(string Title, string Caption, string MainText, string Marked, int Kind)
@@ -41,7 +31,6 @@ public static class CampaignParser
         /// <summary>The number of the drawing that takes the top half of the window, or 0. Others have videos that are not in every copy of the game.</summary>
         public int Drawing { get; init; }
     }
-    public record CampaignTextInfo(string Name, string Subtitle, string Description, string SelectionText);
 
     // --- Public API -------------------------------------------------------
 
@@ -69,7 +58,6 @@ public static class CampaignParser
         CampaignSection[] sections,
         string[] sectionKeys,
         MissionDef[] missions,
-        Dictionary<string, CampaignTextInfo> campaignTexts,
         ref int nextId)
     {
         var result = new List<CampaignDef>();
@@ -84,82 +72,12 @@ public static class CampaignParser
             foreach (var step in section.Steps)
                 if (step.Mission is { } mission && seen.Add(mission)) missionIds.Add(mission);
 
-            var displayName = DisplayNames.GetValueOrDefault(key, key);
-            
-            // Try to find the localized texts
-            string subtitle = string.Empty;
-            string desc = string.Empty;
-            string selection = string.Empty;
+            int first = Array.IndexOf([.. PharaohSections, .. CleopatraSections], key) * TextsOfEach;
+            result.Add(new CampaignDef(nextId++, key, Text(0, key), Text(1), Text(2), Text(3), [.. missionIds]));
 
-            if (campaignTexts.TryGetValue(displayName, out var info))
-            {
-                subtitle = info.Subtitle;
-                desc = info.Description;
-                selection = info.SelectionText;
-            }
-            else
-            {
-                // Fallback: Use the first mission's description as the campaign teaser
-                desc = missionIds.Count > 0 ? missions[missionIds[0]].Description : string.Empty;
-            }
-
-            result.Add(new CampaignDef(nextId++, key, displayName, subtitle, desc, selection, [.. missionIds]));
+            string Text(int line, string fallback = "") => GameText.Get(CampaignTexts, first + line, fallback).Trim();
         }
         return [.. result];
-    }
-
-    // --- Pharaoh_Text.txt parser ------------------------------------------
-
-    public static Dictionary<string, CampaignTextInfo> ParseCampaignDescriptions(string path)
-    {
-        var result = new Dictionary<string, CampaignTextInfo>();
-        var lines = ReadLinesLatin1(path);
-        if (lines.Length == 0) return result;
-
-        bool inCampaigns = false;
-        
-        for (int i = 0; i < lines.Length; i++)
-        {
-            var line = lines[i].Trim();
-            if (line.StartsWith("*294"))
-            {
-                inCampaigns = true;
-                continue;
-            }
-
-            if (!inCampaigns) continue;
-
-            // Stop if we hit another section marker
-            if (line.StartsWith('*') && !line.StartsWith("*294"))
-                break;
-
-            if (string.IsNullOrWhiteSpace(line) || line == "Begin") continue;
-
-            // Each campaign has exactly 4 lines in the text file:
-            // 1. Name
-            // 2. Short Summary/Subtitle
-            // 3. Main Description (Long)
-            // 4. Warning/Status text
-            
-            string name = line;
-            string subtitle  = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
-            string desc      = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
-            string selection = (i + 1 < lines.Length) ? lines[++i].Trim() : "";
-
-            result[name] = new CampaignTextInfo(name, subtitle, desc, selection);
-            
-            // If we reached the end of the campaign blocks
-            if (selection == "Cleopatra") break;
-        }
-
-        return result;
-    }
-
-    private static bool IsKnownCampaignName(string name)
-    {
-        foreach (var dn in DisplayNames.Values)
-            if (dn == name) return true;
-        return false;
     }
 
     // --- Pharaoh_MM.txt parser --------------------------------------------
@@ -179,8 +97,11 @@ public static class CampaignParser
 
         void CommitSection()
         {
-            if (section >= 0)
-                result[section] = new MmBriefing(title, caption, CleanText(mainBuf.ToString()), mainBuf.ToString(), kind) { Layout = layout };
+            if (section < 0) return;
+            string text = Translated(2, mainBuf.ToString());
+            result[section] = new MmBriefing(Translated(0, title), Translated(1, caption), MessageMarks.ToLines(text), text, kind) { Layout = layout };
+
+            string Translated(int part, string english) => english.Length == 0 ? english : OriginalTexts.Of(TextPlace.OfMessage(section, part)) ?? english;
         }
 
         foreach (var line in lines)
@@ -279,13 +200,5 @@ public static class CampaignParser
         s = s[1..];
         if (s.EndsWith('"')) s = s[..^1];
         return s;
-    }
-
-    private static string CleanText(string text)
-    {
-        return text
-            .Replace("@P", "\n")
-            .TrimStart('\n')
-            .Trim();
     }
 }

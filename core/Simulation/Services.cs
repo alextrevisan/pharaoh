@@ -15,6 +15,11 @@ namespace Pharaoh.Core.Simulation
         internal const int WellReach = 2;
         public const byte Full = 96;
         public const int Priest = 27, Herbalist = 33;
+        internal const int TeacherImage = 4275;
+        // Those of each god dress their own way.
+        private static readonly int[] PriestImages = [10079, 10799, 9559, 9871, 10695];
+
+        internal static int PriestImage(int god) => PriestImages[god];
         private const int FullTaxCoverage = 50;
 
         /// <summary>Someone who patrols from a kind of building. The actions and images are those of the original.</summary>
@@ -52,7 +57,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, Pace.Patrol, _ => { }) { Cure = CalmDown, CuresByCell = true },
             new(BuildingCatalog.Courthouse, 89, FigureAction.RoamingOnDuty, 10903, 640, Pace.Patrol, house => { if (house.IsHouse) house.Magistrate = Full; })
                 { Cure = CalmDown, CuresByCell = true },
-            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, 4283, 384, Pace.Scholar, house => { if (house.IsHouse) house.School = Full; })
+            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, TeacherImage, 384, Pace.Scholar, house => { if (house.IsHouse) house.School = Full; })
                 { Material = 10 },
             new(BuildingCatalog.Library, 30, FigureAction.Roaming, 10287, 384, Pace.Scholar, house => { if (house.IsHouse) house.Library = Full; }) { Material = 20 },
             new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
@@ -60,7 +65,7 @@ namespace Pharaoh.Core.Simulation
             new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = Full; }) { Material = 20 },
             new(BuildingCatalog.Zoo, Entertainment.Zookeeper, Entertainment.Performing, Entertainment.ZookeeperImage, 512, Pace.Player, house => { if (house.IsHouse) house.Zookeeper = Full; }) { Material = 20, OtherMaterial = 20 },
             .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, Priest,
-                FigureAction.Roaming, 10695, 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); }))),
+                FigureAction.Roaming, PriestImage(god), 384, Pace.Priest, house => { if (house.IsHouse) house.Worship(god, Full); }))),
         ];
         private static void CalmDown(Building house, int amount, HouseModel model) => house.CrimeRisk = Math.Max(model.LeastCrime, house.CrimeRisk - amount);
 

@@ -100,11 +100,11 @@ namespace Pharaoh.Core.Simulation
                 && now - (each.Year * SavedCity.MonthsPerYear + each.Month) is >= 0 and var months && months <= each.Months);
         }
 
-        private static int? SectionOf(SavedCity city, Figure figure) => figure.Type switch
+        private static int? SectionOf(SavedCity city, Figure figure) => Celebrants.RoleOf(figure) switch
         {
             Priest when BuildingCatalog.GodOf(city.Building(figure.Building).Type) is { } god => FirstGodSection + god,
             Hunting.Hunter => Hunting.QuarryOf(city) switch { Hunting.Ostrich => OstrichSection, Hunting.Antelope => AntelopeSection, _ => GameSection },
-            _              => Sections.TryGetValue(figure.Type, out int section) ? section : null,
+            _              => Sections.TryGetValue(Celebrants.RoleOf(figure), out int section) ? section : null,
         };
 
         /// <summary>The line about what it is doing, or null, and who knows more.</summary>
@@ -146,6 +146,7 @@ namespace Pharaoh.Core.Simulation
                 case Ships.Ship:       return (LineOfShip(city, figure), trade);
                 case Caravans.Leader or Caravans.Donkey:
                     return (figure.Action == Caravans.Leaving && city.TraderLoads(figure.Trader) == (0, 0) ? 0 : 2 + NextOf(figure, 2), trade);
+                case Celebrants.Celebrant: return (10, Overseer.Temples);
                 case Priest:       return LineOfPriest(scene, figure);
                 case Physician:    return (city.Health < 40 ? 10 : null, Overseer.Health);
                 case Embalmer:     return (city.Health < 30 ? 10 : null, Overseer.Health);

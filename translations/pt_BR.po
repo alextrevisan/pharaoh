@@ -188,6 +188,10 @@ msgstr "Você paga {0}"
 msgid "You receive {0}"
 msgstr "Você recebe {0}"
 
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr "Exército"
+
 #: Scripts/Core/GameLauncher.cs
 msgid "Map not available"
 msgstr "Mapa não disponível"
@@ -299,6 +303,14 @@ msgstr "Não foi possível escrever o arquivo."
 #: Scripts/View/ShortcutsDialog.cs
 msgid "Press a key..."
 msgstr "Pressione uma tecla..."
+
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr "Nenhuma família chegou a este vídeo ainda"
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
+msgstr "Este vídeo não está pronto: ele precisa do ffmpeg e leva alguns minutos na primeira vez"
 
 #: core/Simulation/Overlay.cs Ui/game_settings.tscn
 msgid "More overlays"
@@ -621,6 +633,14 @@ msgid "Copy special orders"
 msgstr "Copiar ordens especiais"
 
 #: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr "Os painéis dos celeiros e pátios de armazenagem têm botões para barrar bazares, caravanas, navios, construtores de monumentos e outros."
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr "Escolher quem pode usar cada depósito"
+
+#: Ui/game_settings.tscn
 msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 msgstr "Sob os botões do painel de controle: velocidade, emprego, ameaças, deuses, pedidos e, se a barra superior não as tiver, avaliações. Uma janela pequena mostra só os primeiros."
 
@@ -805,6 +825,50 @@ msgid "Interface"
 msgstr "Interface"
 
 #: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr "Bazares, que compram para as casas"
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr "Caravanas, que comerciam por terra"
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr "Navios, que comerciam pelas docas"
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr "Recrutadores, que precisam de armas e carros de guerra"
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr "Oficinas e outros que precisam de materiais, e celeiros que precisam de comida"
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr "Monumentos, com seus trenós, obeliscos e arenito"
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr "Outros pátios e celeiros que buscam mercadorias"
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr "Grandes festivais, que precisam de cerveja"
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr "Provisões funerárias para as tumbas"
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr "Pedidos de outras cidades e do Faraó"
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
+msgstr "Liberar todos ou ninguém"
+
+#: Ui/info_panel.tscn
 msgid "Nobody works in a disabled building"
 msgstr "Ninguém trabalha em uma construção desativada"
 
@@ -853,12 +917,12 @@ msgid "All routes"
 msgstr "Todas as rotas"
 
 #: Ui/kingdom_cities.tscn
-msgid "Open"
-msgstr "Aberta"
+msgid "Open routes"
+msgstr "Rotas abertas"
 
 #: Ui/kingdom_cities.tscn
-msgid "Closed"
-msgstr "Fechada"
+msgid "Closed routes"
+msgstr "Rotas fechadas"
 
 #: Ui/kingdom_cities.tscn
 msgid "Which ways to show"
@@ -900,6 +964,10 @@ msgstr "Escolas"
 msgid "Delete"
 msgstr "Apagar"
 
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr "Vídeos"
+
 #: Ui/military_report.tscn
 msgid "You have no companies"
 msgstr "Você não tem companhias"
@@ -914,7 +982,7 @@ msgstr "Parabéns."
 
 #: Ui/options_dialog.tscn
 msgid "Display mode"
-msgstr "Modo de exibição"
+msgstr "Modo de tela"
 
 #: Ui/options_dialog.tscn
 msgid "Window"
@@ -929,12 +997,28 @@ msgid "Language"
 msgstr "Idioma"
 
 #: Ui/options_dialog.tscn
-msgid "Use Debanding Shader"
-msgstr "Usar filtro anti-faixas"
+msgid "Debanding in backgrounds"
+msgstr "Filtro anti-faixas nos fundos"
 
 #: Ui/options_dialog.tscn
-msgid "Use CRT Shader"
-msgstr "Usar filtro CRT"
+msgid "CRT shader in the game"
+msgstr "Filtro CRT no jogo"
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in videos"
+msgstr "Filtro anti-faixas nos vídeos"
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr "Vídeos nítidos (FSR 1)"
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
+msgstr "Os vídeos são pequenos. Isto os amplia com contornos mais nítidos"
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
+msgstr "Filtro CRT nos vídeos"
 
 #: Ui/options_dialog.tscn
 msgid "CRT Color"
@@ -984,6 +1068,14 @@ msgstr "Gastos"
 msgid "List of companies"
 msgstr "Lista de companhias"
 
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr "Introdução"
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
+msgstr "Final"
+
 #: Ui/warship_row.tscn
 msgid "Crew"
 msgstr "Tripulação"
@@ -999,3 +1091,119 @@ msgstr "Desempregados"
 #: Ui/workers_report.tscn
 msgid "Payroll"
 msgstr "Folha de pagamento"
+
+#: Ui/choose_game_folder.tscn
+msgid "Path:"
+msgstr "Caminho:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Favorites:"
+msgstr "Favoritos:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Recent:"
+msgstr "Recentes:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Directories & Files:"
+msgstr "Pastas e arquivos:"
+
+#: Ui/choose_game_folder.tscn
+msgid "File:"
+msgstr "Arquivo:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: Ui/choose_game_folder.tscn
+msgid "Select Current Folder"
+msgstr "Escolher esta pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Select This Folder"
+msgstr "Escolher a pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to previous folder."
+msgstr "Ir para a pasta anterior."
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to next folder."
+msgstr "Ir para a próxima pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to parent folder."
+msgstr "Ir para a pasta acima."
+
+#: Ui/choose_game_folder.tscn
+msgid "Refresh files."
+msgstr "Atualizar os arquivos."
+
+#: Ui/choose_game_folder.tscn
+msgid "(Un)favorite current folder."
+msgstr "Pôr esta pasta nos favoritos ou tirar."
+
+#: Ui/choose_game_folder.tscn
+msgid "Create a new folder."
+msgstr "Criar uma pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of hidden files."
+msgstr "Mostrar ou esconder os arquivos ocultos."
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a grid of thumbnails."
+msgstr "Ver em grade."
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a list."
+msgstr "Ver em lista."
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of the filter for file names."
+msgstr "Mostrar ou esconder o filtro de nomes."
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort files"
+msgstr "Ordenar os arquivos"
+
+#: Ui/choose_game_folder.tscn
+msgid "Filename Filter:"
+msgstr "Filtro de nomes:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Create Folder"
+msgstr "Criar pasta"
+
+#: Ui/choose_game_folder.tscn
+msgid "Name:"
+msgstr "Nome:"
+
+#: Ui/choose_game_folder.tscn
+msgid "Could not create folder."
+msgstr "Não foi possível criar a pasta."
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Ascending)"
+msgstr "Por nome (A a Z)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Descending)"
+msgstr "Por nome (Z a A)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Ascending)"
+msgstr "Por tipo (A a Z)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Descending)"
+msgstr "Por tipo (Z a A)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Newest First)"
+msgstr "Por data (mais novos primeiro)"
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Oldest First)"
+msgstr "Por data (mais antigos primeiro)"

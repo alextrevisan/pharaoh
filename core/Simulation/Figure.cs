@@ -151,6 +151,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Of an enemy ship: the month it came, the boat it is after, and how long until it can ram again.</summary>
         public byte MonthHere { get => Record[128]; set => Record[128] = value; }
         public int Prey       { get => (ushort)Get(130); set => Set(130, value); }
+        /// <summary>Of a celebrant, in the same place as the wait of a ship.</summary>
+        public int TripsLeft  { get => BlowWait; set => BlowWait = value; }
         public int BlowWait   { get => ReadInt32LittleEndian(Record[356..]); set => WriteInt32LittleEndian(Record[356..], value); }
         /// <summary>Of a transport: where its soldiers go, if they are still in it, and how many for which army, which nation, what for and by which event.</summary>
         public (int X, int Y) Landing { get => GetPair(48); set => SetPair(48, value); }

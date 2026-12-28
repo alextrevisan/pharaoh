@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
 
         public const FigureAction Choosing = (FigureAction)8, Arriving = (FigureAction)9, Moored = (FigureAction)10,
             GoingToQueue = (FigureAction)11, InQueue = (FigureAction)12, Leaving = (FigureAction)13;
-        private const int SailingImage = 7229, StillImage = 7272, StepsPerImage = 3, Frames = 12;
+        private const int SailingImage = 7229, SinkingImage = 7261, StillImage = 7272, StepsPerImage = 3, Frames = 12;
         private const int DaysBetween = 30, FirstWait = 10, StepsToChoose = 20, StepsInQueue = 40, IdleSteps = 10, LongestQueue = 2;
         // The side a ship looks to at each dock, and in the queue.
         private static readonly byte[] SideAtDock = [2, 4, 6, 0];
@@ -57,6 +57,11 @@ namespace Pharaoh.Core.Simulation
         {
             switch (ship.Action)
             {
+                case Combat.Dying:
+                    if (ship.Wait == 0) LeaveDock(ship);
+                    Fleets.Sink(ship, SinkingImage);
+                    if (ship.Wait >= Fleets.StepsToSink) trade.Dismiss(ship);
+                    break;
                 case Choosing:
                     if (++ship.Wait > StepsToChoose) GoOn(ship);
                     break;

@@ -160,9 +160,27 @@ public class DocksTests
         Assert.True(wasMoored);
         Assert.False(ship.InUse && ship.Action != Ships.Leaving);
         Assert.Equal(200, _storage.StockOf(Papyrus));
-        Assert.InRange(_storage.StockOf(Bricks), 600, 1200); // the three dockers may be on the way at once
+        Assert.Equal(600, _storage.StockOf(Bricks)); // although the three dockers were on the way at once
         Assert.Equal(funds + 8 * 80 - _storage.StockOf(Bricks), _city.Funds);
         Assert.Equal(8, _city.Commerce.TradedWith(_city.Commerce.Cities.Single(), Papyrus));
+    }
+
+    [Theory]
+    [InlineData(StoreUsers.Ships, 1000, 0)]
+    [InlineData(StoreUsers.Caravans, 200, 600)]
+    public void ShipsOnlyTradeWithTheYardsThatLetThemIn(StoreUsers barred, int papyrus, int bricks)
+    {
+        Build(BuildingCatalog.Dock, 20, North - 2);
+        OpenRoute();
+        _life.StoresChooseUsers = true;
+        _city.OrdersOf(_yard)!.Barred = barred;
+        _storage.Add(_yard, Papyrus, 1000);
+        _city.Commerce.SetOrder(Papyrus, TradeOrder.Export);
+        _city.Commerce.SetLevel(Papyrus, 2);
+        _city.Commerce.SetOrder(Bricks, TradeOrder.Import);
+        _city.Commerce.SetLevel(Bricks, 6);
+        Pass(60);
+        Assert.Equal((papyrus, bricks), (_storage.StockOf(Papyrus), _storage.StockOf(Bricks)));
     }
 
     [Fact]

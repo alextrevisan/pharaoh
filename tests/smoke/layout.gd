@@ -3,6 +3,7 @@ extends SceneTree
 
 const PANELS := {
 	"main_menu": "%Quit",
+	"video_gallery": "%Back",
 	"options_dialog": "%Panel",
 	"sound_options": "%Panel",
 	"speed_options": "%Panel",

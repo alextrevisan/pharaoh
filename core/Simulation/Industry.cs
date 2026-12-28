@@ -207,11 +207,11 @@ namespace Pharaoh.Core.Simulation
             var stock = Enumerable.Range(1, StorageOrders.Resources - 1).Where(resource => storage.StockOf(store, resource) > 0).ToArray();
             if (store.Type == BuildingCatalog.StorageYard)
             {
-                foreach (int food in stock.Where(resource => resource <= Building.FoodKinds))
+                foreach (int food in stock.Where(resource => resource <= Building.FoodKinds && storage.Lets(store, StoreUsers.Workshops)))
                     if (orders?[food] != StorageOrder.Get && TakeToStore(store, food, b => b.Type == BuildingCatalog.Granary)) return;
                 // What the first workshop of the city that lacks something needs, but the one with the least of it gets it.
-                foreach (int material in _city.Buildings().SelectMany(b => stock.Where(resource => Needs(b, resource))).Distinct().ToArray())
-                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, material)), near => ShortestOf(near, material)) is { } workshop
+                foreach (int material in _city.Buildings().SelectMany(b => stock.Where(resource => Needs(b, resource) && Serves(b))).Distinct().ToArray())
+                    if (scene.Nearest(store.Road, _city.Buildings().Where(b => Needs(b, material) && Serves(b)), near => ShortestOf(near, material)) is { } workshop
                         && Take(store, material, Carts.Load, workshop))
                     {
                         workshop.Expect(material, 1);
@@ -220,13 +220,15 @@ namespace Pharaoh.Core.Simulation
             }
             foreach (int resource in stock)
                 if (orders?[resource] == StorageOrder.Empty && TakeToStore(store, resource, Storage.Has)) return;
+
+            bool Serves(Building workshop) => storage.Lets(store, workshop.Type == BuildingCatalog.Recruiter ? StoreUsers.Recruiters : StoreUsers.Workshops);
         }
 
         /// <summary>Someone goes empty to the closest store that can spare the resource.</summary>
         private bool Fetch(Building store, int resource)
         {
             var others = _city.Buildings().Where(b => Storage.Has(b) && b.Id != store.Id && storage.StockOf(b, resource) >= Carts.Load
-                && _city.OrdersOf(b)?[resource] != StorageOrder.Get);
+                && _city.OrdersOf(b)?[resource] != StorageOrder.Get && storage.Lets(b, StoreUsers.Stores));
             return scene.Nearest(store.Road, others) is { } source
                 && Start(store, source, resource, resource <= Building.FoodKinds ? ToGetFood : ToGetGoods) != null;
         }
@@ -291,7 +293,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Pick(Figure man, Building store, Building source)
         {
-            if (source.InUse && Storage.Has(source))
+            if (source.InUse && Storage.Has(source) && storage.Lets(source, StoreUsers.Stores))
                 man.Amount = storage.Take(source, man.Resource, Math.Min(MostMoved, storage.RoomFor(store, man.Resource)));
         }
 

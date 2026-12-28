@@ -28,8 +28,8 @@ namespace Pharaoh.Core.Simulation
         // The ships of each nation: four images of 8 sides sailing, those of sinking, and 8 standing still.
         private static readonly int[] TransportsAt = [497, 433, 465, 497, 457, 457, 425, 457, 497, 473, 433, 465];
         private const int WarshipsNext = 51, EgyptianTransports = 59, ToSinking = 32, ToStill = 43;
-        /// <summary>First image of what is left of a boat that sinks.</summary>
-        public const int Wreck = Ambient + 2647;
+        /// <summary>First image of the bubbles over a boat that went down.</summary>
+        public const int Bubbles = Ambient + 214;
 
         private static int ShipOf(int type, int nation) => type switch
         {

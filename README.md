@@ -52,6 +52,7 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **Grid**, over the map or only around what you build, and the **size of the area** that you drag
 - **Disable buildings** without demolishing them, also with `X`
 - **Copy special orders** from a granary, storage yard or bazaar to others
+- **Choose who may use each store**: bazaars, caravans, ships, recruiters, workshops, monuments, festivals, tombs, requests and other stores, each with a button in the panel of the storage yard or granary
 - **More information in the top bar**: ratings with their goals, health of the city and family savings. A click leads to the overseer
 - **More overlays**: efficiency, employment, mood, food stocks and disabled buildings
 - **More details from the overseers**: the houses of each level, and how far prosperity can go with them
@@ -73,7 +74,8 @@ Each of these can be turned on in *Game settings*. With none of them, the game i
 - **City music in random order**
 - **City summary** in the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings
 
-And in the display options, smoother gradients and the look of an old CRT monitor.
+And in the display options, smoother gradients and the look of an old CRT monitor, both apart for the game and for the
+videos, and sharper videos with AMD FSR 1. The videos that your families have come to can be seen again from the main menu.
 
 ## Saved games
 

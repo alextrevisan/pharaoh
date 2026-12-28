@@ -14,6 +14,18 @@ Each `.po` file here is a language of the game. It shows up in *Options* by itse
 
 Only the texts of this project. Those of the original game are not, because they are not ours: the game reads them from the player's own copy.
 
+## The texts of the original
+
+The game reads them from the player's own copy, and shows them as they are there. To change them, write a file `languages/<code>.po` in the folder of the saved games, with the code of the language that is chosen in *Options*. Poedit opens it too.
+
+There, each text goes by its place (`msgctxt`), such as `text/19/217` or `message/439/title`: the section and the line of `Pharaoh_Text.txt`, or the number and the part of the message. What is not there shows up as it is in the player's copy.
+
+    msgctxt "text/2/0"
+    msgid "Back"
+    msgstr "Voltar"
+
+If your file has texts copied from an edition of the original, please do not send it here. Translations of your own can go in `original/<code>.po`, where the place is the `msgid`.
+
 ## After changing texts of the game
 
     PHARAOH_DIR=/path/to/Pharaoh translations/update.py

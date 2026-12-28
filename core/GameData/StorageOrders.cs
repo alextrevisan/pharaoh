@@ -7,6 +7,13 @@ namespace Pharaoh.Core.GameData
     /// <summary>What a storage yard, granary or bazaar does with a resource. A bazaar only knows the first two.</summary>
     public enum StorageOrder : byte { Accept, Refuse, Get, Empty }
 
+    /// <summary>Those who take things from a storage yard or granary. Traders bring some too.</summary>
+    [Flags]
+    public enum StoreUsers
+    {
+        None = 0, Bazaars = 1, Caravans = 2, Ships = 4, Recruiters = 8, Workshops = 16, Monuments = 32, Stores = 64, Festivals = 128, Tombs = 256, Requests = 512,
+    }
+
     /// <summary>The special orders of one building, for each resource it may have.</summary>
     public sealed class StorageOrders
     {
@@ -14,7 +21,7 @@ namespace Pharaoh.Core.GameData
         public const int Capacity = 3200, Quarter = Capacity / 4;
 
         internal const int Size = 196, Count = 200, Resources = 36;
-        private const int BuildingAt = 4, InUseAt = 8, FirstOrder = 10, FirstLimit = 52;
+        private const int BarredAt = 0, BuildingAt = 4, InUseAt = 8, FirstOrder = 10, FirstLimit = 52, BarredSize = 4;
 
         private readonly byte[] _all;
         private readonly int _number;
@@ -45,6 +52,13 @@ namespace Pharaoh.Core.GameData
             set => Record[FirstOrder + resource] = (byte)value;
         }
 
+        /// <summary>Those who may not use the building. The original leaves this part of the record empty.</summary>
+        public StoreUsers Barred
+        {
+            get => (StoreUsers)BinaryPrimitives.ReadInt32LittleEndian(Record[BarredAt..]);
+            set => BinaryPrimitives.WriteInt32LittleEndian(Record[BarredAt..], (int)value);
+        }
+
         /// <summary>The building receives no more than this.</summary>
         public int LimitOf(int resource) => Math.Clamp((int)BinaryPrimitives.ReadInt16LittleEndian(Record[(FirstLimit + resource * 2)..]), Quarter, Capacity);
 
@@ -61,13 +75,14 @@ namespace Pharaoh.Core.GameData
             _                   => StorageOrder.Accept,
         };
 
-        /// <summary>The order and the limit of each resource, to give them to another building.</summary>
-        public byte[] Copy() => [.. Record.Slice(FirstOrder, Resources), .. Record.Slice(FirstLimit, Resources * 2)];
+        /// <summary>The order and the limit of each resource and who may not come, to give them to another building.</summary>
+        public byte[] Copy() => [.. Record.Slice(FirstOrder, Resources), .. Record.Slice(FirstLimit, Resources * 2), .. Record.Slice(BarredAt, BarredSize)];
 
         public void Paste(byte[] orders)
         {
             orders.AsSpan(0, Resources).CopyTo(Record[FirstOrder..]);
             orders.AsSpan(Resources, Resources * 2).CopyTo(Record[FirstLimit..]);
+            orders.AsSpan(Resources * 3, BarredSize).CopyTo(Record[BarredAt..]);
         }
 
         public void RefuseAll()

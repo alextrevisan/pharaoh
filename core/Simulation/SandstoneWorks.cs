@@ -66,7 +66,7 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<Building> All => City.Buildings().Where(b => b.Type == Type && b.Level == 0 && !b.IsInherited);
         /// <summary>The one that still needs work. There is never another.</summary>
         public Building? UnderWay => All.Where(b => !IsDone(b)).Select(b => (Building?)b).FirstOrDefault();
-        public bool HasSandstone => storage.StockOf(BuildingCatalog.Sandstone) >= Sandstone;
+        public bool HasSandstone => storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Sandstone) >= Sandstone;
 
         /// <summary>The first part of the one that a part belongs to.</summary>
         public Building WholeOf(Building part) => City.Building(part.Id - part.Level);
@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Simulation
                 if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                 foreach (var at in CityScene.SquareFrom(part)) City.SetBuildingAt(at.X, at.Y, part.Id);
             }
-            storage.TakeFromYards(BuildingCatalog.Sandstone, Sandstone);
+            storage.TakeFromYards(StoreUsers.Monuments, BuildingCatalog.Sandstone, Sandstone);
             return parts;
         }
 

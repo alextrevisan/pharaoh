@@ -164,7 +164,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (ShipAt(dock) is not { Amount: > 0 } ship || trade.HomeOf(ship) is not { } city) return false;
             if (_city.TraderLoads(ship.Trader).Sold >= Ships.Capacity) return false;
-            if (Next(_city.LastDockImport, resource => trade.MaySell(city, resource)) is not { } resource) return false;
+            if (Next(_city.LastDockImport, resource => trade.MaySell(city, resource) && trade.LoadsToSell(city, resource) > 0) is not { } resource) return false;
             _city.LastDockImport = resource;
             if (YardFor(docker, dock, resource) is not { } yard || Paths.Find(scene.Map, docker.At, yard.Road, onRoads: true, Crossing.Ferry) == null) return false;
 
@@ -206,7 +206,7 @@ namespace Pharaoh.Core.Simulation
 
         private Building? Best(Figure docker, Building dock, Func<Building, int> worth) =>
             (from yard in _city.Buildings()
-             where yard is { Type: BuildingCatalog.StorageYard, HasRoad: true }
+             where yard is { Type: BuildingCatalog.StorageYard, HasRoad: true } && storage.Lets(yard, StoreUsers.Ships)
              let gain = worth(yard)
              where gain > 0
              orderby Math.Max(Math.Abs(yard.X - docker.At.X), Math.Abs(yard.Y - docker.At.Y)) + Math.Abs(yard.EntryDistance - dock.EntryDistance) - gain
@@ -216,11 +216,10 @@ namespace Pharaoh.Core.Simulation
         private int Store(Figure docker, Building dock)
         {
             var yard = _city.Building(docker.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return 0;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || !storage.Lets(yard, StoreUsers.Ships) || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return 0;
             int resource = docker.Resource;
             int carried  = LoadsPerTrip + Math.Min(0, ship.Amount); // the last trip may have less
-            int loads    = Math.Min(carried, Math.Min(storage.RoomFor(yard, resource) / Commerce.Load,
-                _city.Commerce.QuotaOf(city, resource) - _city.Commerce.TradedWith(city, resource)));
+            int loads    = Math.Min(carried, Math.Min(storage.RoomFor(yard, resource) / Commerce.Load, trade.LoadsToSell(city, resource))); // others may have come first
             for (int i = 0; i < loads; i++) trade.Sell(ship, city, yard, resource);
             return Math.Max(0, loads);
         }
@@ -229,7 +228,7 @@ namespace Pharaoh.Core.Simulation
         private bool Fetch(Figure docker, Building dock)
         {
             var yard = _city.Building(docker.Target);
-            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return false;
+            if (yard is not { InUse: true, Type: BuildingCatalog.StorageYard } || !storage.Lets(yard, StoreUsers.Ships) || ShipAt(dock) is not { } ship || trade.HomeOf(ship) is not { } city) return false;
             int resource = docker.Resource;
             int loads    = Math.Min(Math.Min(LoadsPerTrip, Ships.Capacity - _city.TraderLoads(ship.Trader).Bought),
                 Math.Min(storage.StockOf(yard, resource) / Commerce.Load, trade.LoadsToBuy(city, resource)));

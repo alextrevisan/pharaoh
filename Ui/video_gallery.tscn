@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/View/VideoGallery.cs" id="script"]
+[ext_resource type="Theme" path="res://Ui/pharaoh_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://Scripts/View/Background.cs" id="background"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_Unloaded.sg3/291.png" id="background_image"]
+
+[node name="VideoGallery" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Background" type="TextureRect" parent="."]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background_image")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("background")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Intro" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 100.0
+offset_right = 448.0
+offset_bottom = 125.0
+theme_type_variation = &"MenuPlaque"
+text = "Introduction"
+
+[node name="Predynastic" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 140.0
+offset_right = 448.0
+offset_bottom = 165.0
+theme_type_variation = &"MenuPlaque"
+text = "Predynastic Period"
+
+[node name="Archaic" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 180.0
+offset_right = 448.0
+offset_bottom = 205.0
+theme_type_variation = &"MenuPlaque"
+text = "Archaic Period"
+
+[node name="Old" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 220.0
+offset_right = 448.0
+offset_bottom = 245.0
+theme_type_variation = &"MenuPlaque"
+text = "Old Kingdom"
+
+[node name="Middle" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 260.0
+offset_right = 448.0
+offset_bottom = 285.0
+theme_type_variation = &"MenuPlaque"
+text = "Middle Kingdom"
+
+[node name="New" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 300.0
+offset_right = 448.0
+offset_bottom = 325.0
+theme_type_variation = &"MenuPlaque"
+text = "New Kingdom"
+
+[node name="Ending" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 340.0
+offset_right = 448.0
+offset_bottom = 365.0
+theme_type_variation = &"MenuPlaque"
+text = "Ending"
+
+[node name="Back" type="Button" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 192.0
+offset_top = 400.0
+offset_right = 448.0
+offset_bottom = 425.0
+theme_type_variation = &"MenuPlaque"
+text = "Back"

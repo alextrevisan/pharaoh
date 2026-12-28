@@ -196,6 +196,10 @@ msgstr ""
 msgid "You receive {0}"
 msgstr ""
 
+#: Scripts/City/TroopsPanel.cs
+msgid "Military"
+msgstr ""
+
 #: Scripts/Core/GameLauncher.cs
 msgid "Map not available"
 msgstr ""
@@ -303,6 +307,14 @@ msgstr ""
 
 #: Scripts/View/ShortcutsDialog.cs
 msgid "Press a key..."
+msgstr ""
+
+#: Scripts/View/VideoGallery.cs
+msgid "No family has come to this video yet"
+msgstr ""
+
+#: Scripts/View/VideoGallery.cs
+msgid "This video is not ready: it needs ffmpeg, and takes a few minutes the first time"
 msgstr ""
 
 #: core/Simulation/Overlay.cs
@@ -633,6 +645,14 @@ msgid "Copy special orders"
 msgstr ""
 
 #: Ui/game_settings.tscn
+msgid "The panels of granaries and storage yards have buttons to keep out bazaars, caravans, ships, builders of monuments and others."
+msgstr ""
+
+#: Ui/game_settings.tscn
+msgid "Choose who may use each store"
+msgstr ""
+
+#: Ui/game_settings.tscn
 msgid "Under the buttons of the control panel: speed, employment, threats, gods, requests and, if the top bar does not have them, ratings. A small window shows only the first ones."
 msgstr ""
 
@@ -818,6 +838,50 @@ msgid "Interface"
 msgstr ""
 
 #: Ui/info_panel.tscn
+msgid "Bazaars, which buy for the houses"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Caravans, which trade by land"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Ships, which trade through the docks"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Recruiters, who need weapons and chariots"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Workshops and others that need supplies, and granaries that need food"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Monuments, with their sleds, obelisks and sandstone"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Other storage yards and granaries that get goods"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Grand festivals, which need beer"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Burial provisions for the tombs"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Requests from other cities and Pharaoh"
+msgstr ""
+
+#: Ui/info_panel.tscn
+msgid "Let everyone in, or nobody"
+msgstr ""
+
+#: Ui/info_panel.tscn
 msgid "Nobody works in a disabled building"
 msgstr ""
 
@@ -866,11 +930,11 @@ msgid "All routes"
 msgstr ""
 
 #: Ui/kingdom_cities.tscn
-msgid "Open"
+msgid "Open routes"
 msgstr ""
 
 #: Ui/kingdom_cities.tscn
-msgid "Closed"
+msgid "Closed routes"
 msgstr ""
 
 #: Ui/kingdom_cities.tscn
@@ -913,6 +977,10 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: Ui/main_menu.tscn
+msgid "Videos"
+msgstr ""
+
 #: Ui/military_report.tscn
 msgid "You have no companies"
 msgstr ""
@@ -942,11 +1010,27 @@ msgid "Language"
 msgstr ""
 
 #: Ui/options_dialog.tscn
-msgid "Use Debanding Shader"
+msgid "Debanding in backgrounds"
 msgstr ""
 
 #: Ui/options_dialog.tscn
-msgid "Use CRT Shader"
+msgid "CRT shader in the game"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Debanding in videos"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "Sharper videos (FSR 1)"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "The videos are small. This enlarges them with sharper edges"
+msgstr ""
+
+#: Ui/options_dialog.tscn
+msgid "CRT shader in videos"
 msgstr ""
 
 #: Ui/options_dialog.tscn
@@ -997,6 +1081,14 @@ msgstr ""
 msgid "List of companies"
 msgstr ""
 
+#: Ui/video_gallery.tscn
+msgid "Introduction"
+msgstr ""
+
+#: Ui/video_gallery.tscn
+msgid "Ending"
+msgstr ""
+
 #: Ui/warship_row.tscn
 msgid "Crew"
 msgstr ""
@@ -1011,4 +1103,120 @@ msgstr ""
 
 #: Ui/workers_report.tscn
 msgid "Payroll"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Path:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Favorites:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Recent:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Directories & Files:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "File:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Cancel"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Select Current Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Select This Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to previous folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to next folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Go to parent folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Refresh files."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "(Un)favorite current folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Create a new folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of hidden files."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a grid of thumbnails."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "View items as a list."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Toggle the visibility of the filter for file names."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort files"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Filename Filter:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Create Folder"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Name:"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Could not create folder."
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Ascending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Name (Descending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Ascending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Type (Descending)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Newest First)"
+msgstr ""
+
+#: Ui/choose_game_folder.tscn
+msgid "Sort by Modified Time (Oldest First)"
 msgstr ""

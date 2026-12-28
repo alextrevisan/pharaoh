@@ -1,4 +1,6 @@
+using System.Linq;
 using Godot;
+using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
@@ -31,6 +33,11 @@ public partial class MissionResults : Control
 			Line(9, "Score:", Result.Score));
 		GetNode<Label>("%Comment").Text = GameText.Get(Texts, 10, "Congratulations.");
 	}
+
+	/// <summary>Whether the family has won any of the missions that end the last campaign before Cleopatra.</summary>
+	internal static bool HasFinishedPharaoh(byte[] progress) =>
+		MissionData.Paths.Sections.FirstOrDefault(section => section.Key == LastOfPharaoh) is { } campaign
+		&& campaign.Steps.Any(step => step is { Mission: { } mission, Choices.Length: 0 } && campaign.After(step) == null && PlayerDat.IsMissionCompleted(progress, mission));
 
 	private static string Line(int text, string fallback, int value) => $"{GameText.Get(Texts, text, fallback)}  {value}";
 

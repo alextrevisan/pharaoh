@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using Pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
@@ -44,24 +45,25 @@ public partial class CityAnimations : Node2D
 		[new GameImage("Pharaoh_General", 1099)] = [(Dancer, new(64, 0))],
 	};
 
-	private readonly Dictionary<Vector2I, (GameImage Image, int MirroredIn, AnimatedSprite2D[] Sprites)> _shown = new();
+	private readonly Dictionary<Vector2I, (GameImage Image, int MirroredIn, ShoreWork? OnShore, AnimatedSprite2D[] Sprites)> _shown = new();
 	private readonly Dictionary<GameImage, (SpriteFrames Frames, Vector2 Offset)[]> _animations = new();
+	private readonly Dictionary<(GameImage, ShoreWork), (SpriteFrames Frames, Vector2 Offset)[]> _onShore = new();
 
 	/// <summary>Runs the animations of these images, and no others.</summary>
-	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn)> images)
+	public void Show(CityTerrain terrain, IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn, ShoreWork? OnShore)> images)
 	{
 		var gone = _shown.Keys.ToHashSet();
-		foreach (var ((x, y), image, hasWorkers, mirroredIn) in images)
+		foreach (var ((x, y), image, hasWorkers, mirroredIn, onShore) in images)
 		{
 			var cell = new Vector2I(x, y);
-			if (Find(image, hasWorkers) is not { Length: > 0 } animations) continue;
-			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image && shown.MirroredIn == mirroredIn && shown.Sprites.Length == animations.Length)
+			if ((onShore is { } work ? Find(image, work) : Find(image, hasWorkers)) is not { Length: > 0 } animations) continue;
+			if (_shown.TryGetValue(cell, out var shown) && shown.Image == image && shown.MirroredIn == mirroredIn && shown.OnShore == onShore && shown.Sprites.Length == animations.Length)
 			{
 				gone.Remove(cell);
 				continue;
 			}
 			if (gone.Remove(cell)) Free(shown.Sprites);
-			_shown[cell] = (image, mirroredIn, animations.Select(animation => Play(animation, terrain.CenterOf(cell), x * 7 + y * 3, mirroredIn)).ToArray());
+			_shown[cell] = (image, mirroredIn, onShore, animations.Select(animation => Play(animation, terrain.CenterOf(cell), x * 7 + y * 3, mirroredIn)).ToArray());
 		}
 		foreach (var cell in gone)
 		{
@@ -109,6 +111,13 @@ public partial class CityAnimations : Node2D
 		}
 		if (Workers.ContainsKey(image)) return _animations[image] = LoadWorkers(image, archive).ToArray();
 		return _animations[image] = SGImageLoader.LoadAnimation(archive, image.Index) is { } found ? [Make(found.Frames, found.Pace, CornerOf(found.Size) + found.At)] : [];
+	}
+
+	private (SpriteFrames Frames, Vector2 Offset)[] Find(GameImage image, ShoreWork work)
+	{
+		if (_onShore.TryGetValue((image, work), out var known)) return known;
+		var found = SGImageLoader.LoadAnimation($"Data/{image.Archive}.sg3", image.Index, People, work.First, new Vector2I(work.X, work.Y), work.Step, work.Most);
+		return _onShore[(image, work)] = found is { } animation ? [Make(animation.Frames, animation.Pace, SingleCell + animation.At)] : [];
 	}
 
 	/// <summary>What stands over an image even with nobody there, and its corner from the middle of the cell. Null for the others.</summary>

@@ -19,10 +19,20 @@ public partial class SettingsManager : Node
     /// <summary>See <see cref="Core.Language"/>.</summary>
     public string Language { get; set; } = Core.Language.English;
 
+    /// <summary>The gradients of the backgrounds are smoother.</summary>
     public bool UseDebanding { get; set; } = true;
 
-    /// <summary>The picture looks like that of an old monitor.</summary>
+    /// <summary>The same for the videos, with a shader of their own.</summary>
+    public bool DebandsVideos { get; set; }
+
+    /// <summary>The game and its menus look as on an old monitor.</summary>
     public bool UseCrt { get; set; }
+
+    /// <summary>The same for the videos.</summary>
+    public bool UseCrtInVideos { get; set; }
+
+    /// <summary>The videos are enlarged with AMD FSR 1.</summary>
+    public bool SharpensVideos { get; set; }
 
     /// <summary>How strong the colours of that monitor are, as a percentage of what they would be by themselves.</summary>
     public int CrtColor { get; set; } = UsualCrtColor;
@@ -75,6 +85,9 @@ public partial class SettingsManager : Node
 
     /// <summary>The special orders of a store may be given to others of its kind.</summary>
     public bool CopiesOrders { get; set; }
+
+    /// <summary>The panels of storage yards and granaries have buttons to choose who may use them. See <see cref="CityLife.StoresChooseUsers"/>.</summary>
+    public bool StoresChooseUsers { get; set; }
 
     /// <summary>The menu of overlays also has those of <see cref="OverlayMenu.Others"/>.</summary>
     public bool ShowsMoreOverlays { get; set; }
@@ -217,11 +230,11 @@ public partial class SettingsManager : Node
     {
         var data = new SettingsData
         {
-            Language = Language, UseDebanding = UseDebanding, UseCrt = UseCrt, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
+            Language = Language, UseDebanding = UseDebanding, UseCrt = UseCrt, UseCrtInVideos = UseCrtInVideos, SharpensVideos = SharpensVideos, DebandsVideos = DebandsVideos, CrtColor = CrtColor, Difficulty = Difficulty, Sound = Sound, GameSpeed = GameSpeed, ScrollSpeed = ScrollSpeed,
             ForcedWalkers = ForcedWalkers, GlobalLaborPool = GlobalLaborPool, ShowsReach = ShowsReach, ShowsRounds = ShowsRounds, ClearsTrees = ClearsTrees, StoresStartClosed = StoresStartClosed, ShowsSummary = ShowsSummary, ShowsWarnings = ShowsWarnings,
             OnlyAtTop = OnlyAtTop, UsesClassicalNames = UsesClassicalNames, Autosaves = Autosaves, GodsMayBuild = GodsMayBuild, MouseHelp = MouseHelp,
             ShowsCityStatus = ShowsCityStatus, ShowsAreaSize = ShowsAreaSize, ShowsGrid = ShowsGrid, ShowsGridAround = ShowsGridAround, ClosesBuildings = ClosesBuildings,
-            CopiesOrders = CopiesOrders, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
+            CopiesOrders = CopiesOrders, StoresChooseUsers = StoresChooseUsers, ShowsMoreOverlays = ShowsMoreOverlays, ShowsMoreReports = ShowsMoreReports, KeepsAutosaves = KeepsAutosaves,
             AlertsOnly = AlertsOnly, SendsFromMessages = SendsFromMessages, SeparatesThousands = SeparatesThousands, MarksCleared = MarksCleared, LightsSelected = LightsSelected, StaysAtEdge = StaysAtEdge, DragsBackwards = DragsBackwards, KeepsRightButton = KeepsRightButton,
             ListsPartners = ListsPartners, AnimatesRoutes = AnimatesRoutes,
             MovesGame = MovesGame, ShowsTroops = ShowsTroops, SlowsForAttacks = SlowsForAttacks, LightsCompany = LightsCompany, ShowsProducts = ShowsProducts, DismissesWarnings = DismissesWarnings, DeletesOldMessages = DeletesOldMessages, ShufflesMusic = ShufflesMusic, KeepsYears = KeepsYears,
@@ -246,6 +259,9 @@ public partial class SettingsManager : Node
                 Language = data.Language ?? Core.Language.English;
                 UseDebanding = data.UseDebanding;
                 UseCrt = data.UseCrt;
+                UseCrtInVideos = data.UseCrtInVideos ?? data.UseCrt;
+                SharpensVideos = data.SharpensVideos;
+                DebandsVideos = data.DebandsVideos;
                 CrtColor = data.CrtColor;
                 Difficulty = data.Difficulty;
                 Sound = data.Sound ?? new SoundSettings();
@@ -270,6 +286,7 @@ public partial class SettingsManager : Node
                 ShowsGridAround = data.ShowsGridAround;
                 ClosesBuildings = data.ClosesBuildings;
                 CopiesOrders = data.CopiesOrders;
+                StoresChooseUsers = data.StoresChooseUsers;
                 ShowsMoreOverlays = data.ShowsMoreOverlays;
                 ShowsMoreReports = data.ShowsMoreReports;
                 KeepsAutosaves = data.KeepsAutosaves;
@@ -307,6 +324,9 @@ public partial class SettingsManager : Node
         public string Language { get; set; } = Core.Language.English;
         public bool UseDebanding { get; set; }
         public bool UseCrt { get; set; }
+        public bool? UseCrtInVideos { get; set; } // it used to be the same option
+        public bool SharpensVideos { get; set; }
+        public bool DebandsVideos { get; set; }
         public int CrtColor { get; set; } = UsualCrtColor;
         public int Difficulty { get; set; } = Core.Difficulty.Normal;
         public SoundSettings Sound { get; set; } = new();
@@ -332,6 +352,7 @@ public partial class SettingsManager : Node
         public bool ShowsGridAround { get; set; }
         public bool ClosesBuildings { get; set; }
         public bool CopiesOrders { get; set; }
+        public bool StoresChooseUsers { get; set; }
         public bool ShowsMoreOverlays { get; set; }
         public bool ShowsMoreReports { get; set; }
         public bool KeepsAutosaves { get; set; }

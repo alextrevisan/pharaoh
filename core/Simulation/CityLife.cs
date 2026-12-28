@@ -10,8 +10,8 @@ namespace Pharaoh.Core.Simulation
 
     public enum Disaster { Fire, Collapse, Disease, Plague, Malaria }
 
-    /// <summary>What a figure pushes. The position is in pixels from the figure, and behind it if it is above.</summary>
-    public readonly record struct VisibleCart(int Image, int X, int Y, string Archive = "SprMain");
+    /// <summary>What a figure pushes, or the horses that pull it. The position is in pixels from the figure.</summary>
+    public readonly record struct VisibleCart(int Image, int X, int Y, string Archive = "SprMain", bool IsBehind = false, bool IsHarnessed = false);
 
     public enum FarmWork { Tilling, Sowing, Reaping }
 
@@ -79,6 +79,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Shipwrights _shipwrights;
         private readonly Navy _navy;
         private readonly Docks _docks;
+        private readonly Celebrants _celebrants;
         private readonly Ferries _ferries;
         private readonly Ratings _ratings;
         private readonly Events _events;
@@ -149,6 +150,8 @@ namespace Pharaoh.Core.Simulation
         public bool ForcesWalkers { get => _walking.ForcesWalkers; set => _walking.ForcesWalkers = value; }
         /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
         public bool StoresStartClosed { get; set; }
+        /// <summary>Storage yards and granaries only serve those whom the player lets in.</summary>
+        public bool StoresChooseUsers { get => _scene.StoresChooseUsers; set => _scene.StoresChooseUsers = value; }
 
         /// <summary>It is told on the same day that there is enough to answer a request, and not only when the month turns.</summary>
         public bool TellsReadyAtOnce { get; set; }
@@ -251,6 +254,8 @@ namespace Pharaoh.Core.Simulation
             _events.AnnouncedAt += (message, place) => AnnouncedAt?.Invoke(message, place);
             Festivals    = new Festivals(city, _storage);
             Festivals.Held += message => Announced?.Invoke(message);
+            _celebrants  = new Celebrants(_scene, walking);
+            Festivals.Celebrated += _celebrants.Gather;
             _health      = new Health(_scene, walking);
             _health.Struck += (disaster, type, place) => Struck?.Invoke(disaster, type, place);
             _health.Killed += () => Teach(Lesson.Health);
@@ -438,7 +443,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     case var fleet when Fleets.Has(fleet): _fleets.Move(figure); break;
                     case var ship when Navy.Has(ship): _navy.Move(figure); break;
-                    case var fighter when !Hunting.IsAnimal(fighter) && fighter != Fishing.Boat && Combat.IsFighting(figure): _combat.Continue(figure); break;
+                    case var fighter when !Hunting.IsAnimal(fighter) && fighter is not (Fishing.Boat or Ships.Ship) && Combat.IsFighting(figure): _combat.Continue(figure); break;
                     case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
                     case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
                     case Crime.Thief: _crime.Move(figure); break;
@@ -473,6 +478,7 @@ namespace Pharaoh.Core.Simulation
                     case Figure.Emigrant: _immigration.MoveAway(figure); break;
                     case Figure.Homeless: _immigration.MoveHomeless(figure); break;
                     case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
+                    case Celebrants.Celebrant: _celebrants.Move(figure); break;
                     case Health.Plagued: _health.Move(figure); break;
                     case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
                     case var type when Services.Has(type): _services.Move(figure); break;
@@ -651,7 +657,8 @@ namespace Pharaoh.Core.Simulation
         {
             var (image, x, y)    = Sides.CartOf(figure, Turn);
             var (archive, index) = Fighters.Find(image, _city.Scenario.Enemy);
-            return new VisibleCart(index, x, y, archive);
+            return Sides.IsChariot(figure) ? new VisibleCart(index, x, y, archive, IsBehind: y < 0, IsHarnessed: true)
+                : new VisibleCart(index, x - Carts.Left, y - Carts.Raised, archive, IsBehind: Turning.Direction(figure.Facing % Paths.Directions.Length, Turn) != Carts.InFront);
         }
 
         /// <summary>
@@ -749,12 +756,15 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The images whose animation is running: fires, and the buildings where someone is at work.</summary>
         /// <remarks>MirroredIn is the size of the building if it is seen as in a mirror, or zero.</remarks>
-        public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn)> MovingImages() =>
+        public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn, ShoreWork? OnShore)> MovingImages() =>
             from building in _city.Buildings()
             where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
             from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
-            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn), building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0);
+            let image = Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn)
+            let onShore = ShoreWork.Of(_city, building, image)
+            where onShore != null || !ShoreWork.Has(building.Type)
+            select (Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), image, building.Workers > 0, _map.IsMirrored(at.X, at.Y) ? building.Size : 0, onShore);
 
         private bool IsMoving(Building building) => !BuildingCatalog.IsOfMonument(building.Type)
             && (Venues.Has(building.Type) ? HasShow(building)
@@ -864,14 +874,14 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<MonumentStanding> MonumentsAsked => _monuments.Standing();
 
         /// <summary>The most loads of a burial provision that can be sent now.</summary>
-        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockOf(resource) / Carts.Load);
+        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockFor(StoreUsers.Tombs, resource) / Carts.Load);
 
         /// <summary>Sends loads of a burial provision from the storage yards to the tombs. False if there is nothing to send.</summary>
         public bool Bury(int resource, int loads) => Changing(() =>
         {
             loads = Math.Min(loads, MostToBury(resource));
             if (loads <= 0) return false;
-            _storage.TakeFromYards(resource, loads * Carts.Load);
+            _storage.TakeFromYards(StoreUsers.Tombs, resource, loads * Carts.Load);
             _city.Provisions.Add(resource, loads);
             _tombs.FinishAll();
             _monuments.Rate();
@@ -895,8 +905,8 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, CanMake).WarningsAbout(type);
         public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, CanMake).WarningsAboutHouses();
 
-        /// <summary>There is some of it in the storage yards.</summary>
-        public bool HasInYards(int resource) => _storage.StockOf(resource) > 0;
+        /// <summary>There is some of it in the storage yards for the monuments.</summary>
+        public bool HasForMonuments(int resource) => _storage.StockFor(StoreUsers.Monuments, resource) > 0;
 
         /// <summary>What there is to know about a cell.</summary>
         public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);

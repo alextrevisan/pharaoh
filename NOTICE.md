@@ -32,6 +32,12 @@ it are listed in <https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## AMD FidelityFX Super Resolution 1.0
+
+The shaders that enlarge the videos follow the algorithm of
+[FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR), Copyright (c) 2021 Advanced Micro Devices, Inc., under the
+MIT License. Its text is the same as above, from "Permission is hereby granted" on.
+
 ## .NET
 
 The builds contain the [.NET runtime](https://github.com/dotnet/runtime), Copyright (c) .NET Foundation and

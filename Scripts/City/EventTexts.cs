@@ -15,8 +15,12 @@ public static class EventTexts
 	// These are counted one by one, and the others in loads of a hundred.
 	private static readonly int[] Whole = [EventItems.Deben, EventItems.Troops, 10, 24, 25, 26, 28, 30];
 
-	private static EventPhrases _phrases;
-	public static EventPhrases Phrases => _phrases ??= EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases));
+	private static EventPhrases _phrases; // in the current language
+
+	static EventTexts() => Language.Changed += () => _phrases = null;
+
+	public static EventPhrases Phrases => _phrases ??=
+		EventPhrases.Parse(GameFolder.ReadText(PharaohFiles.EventPhrases)).In(name => OriginalTexts.Of(TextPlace.OfEvent(name)));
 
 	/// <summary>Reads all that the news need, on any thread. The first ones would stop the city for that, and for longer if the disk is asleep.</summary>
 	public static void Prepare()

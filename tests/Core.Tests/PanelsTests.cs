@@ -48,6 +48,24 @@ public class PanelsTests
         Assert.Equal(113, report.BelowFrom);
     }
 
+    /// <summary>The panels of the shore are too short for a text under the workers.</summary>
+    [Theory]
+    [InlineData(BuildingCatalog.Dock, new[] { 56 })]
+    [InlineData(BuildingCatalog.FishingWharf, new[] { 56 })]
+    [InlineData(BuildingCatalog.Shipwright, new[] { 44, 86 })]
+    [InlineData(BuildingCatalog.TransportWharf, new[] { 76 })]
+    [InlineData(BuildingCatalog.WarshipWharf, new[] { 76 })]
+    public void PanelsOfTheShoreHaveEverythingOverTheWorkers(int type, int[] rows)
+    {
+        var building = _city.NewBuilding()!.Value;
+        building.Create(type, 21, 12, 2, _city.Map);
+        _city.SetBuildingAt(21, 12, building.Id);
+        var report = Reports.About(new CityScene(_city, BuildingModels.Parse($"{type},Shore,{{,50,0,0,0,0,10,0,0,0,0,}}\n"), new Random(1)), 21, 12, []);
+        Assert.Equal((256, rows.Length), (report.Height, report.Text.Count));
+        Assert.Equal(rows, report.Rows);
+        Assert.Empty(report.Below);
+    }
+
     [Fact]
     public void RubbleTellsWhatItWas()
     {

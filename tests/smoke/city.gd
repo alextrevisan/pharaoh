@@ -268,10 +268,29 @@ func run() -> void:
 	var video: CanvasLayer = load("res://Ui/video_screen.tscn").instantiate()
 	root.add_child(video)
 	await settle()
-	var picture: Rect2 = video.get_node("%Player").get_global_rect()
+	var picture: Rect2 = video.get_node("%Picture").get_global_rect()
 	var window := root.get_visible_rect()
 	check("videos fill the window without being cut", window.grow(1).encloses(picture) and (absf(picture.size.x - window.size.x) < 1 or absf(picture.size.y - window.size.y) < 1))
+	check("and they do not look old unless asked for", not crt.visible and not video.get_node("%Sharpen").visible)
+	settings.UseCrtInVideos = true
+	settings.SaveSettings()
+	check("only the videos may look old", crt.visible)
 	video.free()
+	check("and the game does not", not crt.visible)
+	settings.UseCrtInVideos = false
+	settings.SharpensVideos = true
+	video = load("res://Ui/video_screen.tscn").instantiate()
+	root.add_child(video)
+	check("videos may be sharper", video.get_node("%Sharpen").visible and video.get_node("%Picture").material != null and video.get_node("%Player").material == null)
+	video.free()
+	settings.SharpensVideos = false
+	settings.DebandsVideos = true
+	video = load("res://Ui/video_screen.tscn").instantiate()
+	root.add_child(video)
+	check("or have smoother colours", video.get_node("%Player").material != null and video.get_node("%Picture").material == null)
+	video.free()
+	settings.DebandsVideos = false
+	settings.SaveSettings()
 
 	# Each mission in mission1.pak is a complete saved game: it works as a .sav file.
 	var game := FileAccess.get_file_as_string("user://game_folder.txt").strip_edges()

@@ -29,6 +29,7 @@ public partial class GameSettings : Control
 		("%GridAround", settings => settings.ShowsGridAround, (settings, on) => settings.ShowsGridAround = on),
 		("%Closing", settings => settings.ClosesBuildings, (settings, on) => settings.ClosesBuildings = on),
 		("%CopyOrders", settings => settings.CopiesOrders, (settings, on) => settings.CopiesOrders = on),
+		("%StoreUsers", settings => settings.StoresChooseUsers, (settings, on) => settings.StoresChooseUsers = on),
 		("%MoreOverlays", settings => settings.ShowsMoreOverlays, (settings, on) => settings.ShowsMoreOverlays = on),
 		("%MoreReports", settings => settings.ShowsMoreReports, (settings, on) => settings.ShowsMoreReports = on),
 		("%KeepAutosaves", settings => settings.KeepsAutosaves, (settings, on) => settings.KeepsAutosaves = on),

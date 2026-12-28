@@ -17,6 +17,18 @@
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/15.png" id="up"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/14.png" id="up_pressed"]
 [ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/487.png" id="gold"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/991.png" id="for_bazaars"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/3290.png" id="for_caravans"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/6548.png" id="for_ships"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/4003.png" id="for_recruiters"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/2554.png" id="for_workshops"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/8406.png" id="for_monuments"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/4794.png" id="for_stores"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/6703.png" id="for_festivals"]
+[ext_resource type="Texture2D" path="vfs://SprMain.sg3/9294.png" id="for_tombs"]
+[ext_resource type="Texture2D" path="vfs://Pharaoh_General.sg3/460.png" id="for_requests"]
+[ext_resource type="Texture2D" path="res://Ui/cross.svg" id="cross"]
+[ext_resource type="Texture2D" path="res://Ui/check.svg" id="check"]
 
 [sub_resource type="StyleBoxTexture" id="people"]
 content_margin_left = 14.0
@@ -231,6 +243,423 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
+
+[node name="Users" type="MarginContainer" parent="Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/margin_top = 7
+
+[node name="List" type="HBoxContainer" parent="Panel/Rows/Users"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Bazaars" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Bazaars, which buy for the houses"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Bazaars"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_bazaars")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Bazaars"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caravans" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Caravans, which trade by land"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Caravans"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_caravans")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Caravans"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Ships" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Ships, which trade through the docks"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Ships"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_ships")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Ships"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Recruiters" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Recruiters, who need weapons and chariots"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Recruiters"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_recruiters")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Recruiters"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Workshops" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Workshops and others that need supplies, and granaries that need food"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Workshops"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_workshops")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Workshops"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Monuments" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Monuments, with their sleds, obelisks and sandstone"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Monuments"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_monuments")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Monuments"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Stores" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Other storage yards and granaries that get goods"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Stores"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_stores")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Stores"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Festivals" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Grand festivals, which need beer"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Festivals"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_festivals")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Festivals"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tombs" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Burial provisions for the tombs"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Tombs"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_tombs")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Tombs"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Requests" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Requests from other cities and Pharaoh"
+focus_mode = 0
+toggle_mode = true
+theme_type_variation = &"FrameButton"
+
+[node name="Who" type="TextureRect" parent="Panel/Rows/Users/List/Requests"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("for_requests")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Barred" type="TextureRect" parent="Panel/Rows/Users/List/Requests"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Everyone" type="Button" parent="Panel/Rows/Users/List"]
+custom_minimum_size = Vector2(37, 37)
+layout_mode = 2
+tooltip_text = "Let everyone in, or nobody"
+focus_mode = 0
+theme_type_variation = &"FrameButton"
+
+[node name="Close" type="TextureRect" parent="Panel/Rows/Users/List/Everyone"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+mouse_filter = 2
+texture = ExtResource("cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Open" type="TextureRect" parent="Panel/Rows/Users/List/Everyone"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+mouse_filter = 2
+texture = ExtResource("check")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="God" type="TextureRect" parent="Panel/Rows"]
 unique_name_in_owner = true

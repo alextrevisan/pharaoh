@@ -37,11 +37,11 @@ public static class Videos
 	};
 
 	/// <summary>The video ready to play, or null.</summary>
-	public static VideoStream Load(string name)
-	{
-		string path = $"{Cache}/{name}.ogv";
-		return name != null && Godot.FileAccess.FileExists(path) ? new VideoStreamTheora { File = path } : null;
-	}
+	public static VideoStream Load(string name) => IsReady(name) ? new VideoStreamTheora { File = PathOf(name) } : null;
+
+	public static bool IsReady(string name) => name != null && Godot.FileAccess.FileExists(PathOf(name));
+
+	private static string PathOf(string name) => $"{Cache}/{name}.ogv";
 
 	/// <summary>Converts those that are missing, one at a time and without hurry.</summary>
 	public static void Prepare()
