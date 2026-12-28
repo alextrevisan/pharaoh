@@ -15,8 +15,9 @@ What changed in each one is in the [releases](https://github.com/alextrevisan/ph
 
 The aim of this project is to play Pharaoh on current computers as close as possible to the original, with optional
 enhancements to the interface and to the gameplay. It is to Pharaoh what
-[Julius](https://github.com/bvschaik/julius) and [Augustus](https://github.com/Keriew/augustus) are to Caesar 3, the
-projects that inspired it. It shares no code with them.
+[Augustus](https://github.com/Keriew/augustus) is to Caesar 3, the project that inspired it. It shares no code with it.
+
+![A city, with the ratings in the top bar and its summary in the control panel](doc/pictures/city.webp)
 
 **This project requires the original assets (graphics, sounds, texts, maps) from Pharaoh to run.** They are not included,
 and you need your own copy of the game, which is still sold in digital stores.
@@ -24,6 +25,12 @@ and you need your own copy of the game, which is still sold in digital stores.
 It is still in development. Missions of the campaign are being tested one by one, so expect to find bugs in the later ones.
 
 ## Enhancements
+
+| | |
+|---|---|
+| ![A firehouse before it is built](doc/pictures/building.webp)<br>What a building reaches, and the roads that its walkers serve | ![A company of archers](doc/pictures/troops.webp)<br>Companies commanded from the control panel |
+| ![The panel of a storage yard](doc/pictures/stores.webp)<br>Who may use each storage yard and granary | ![The overlay of mood](doc/pictures/overlay.webp)<br>More overlays, such as the mood of the houses |
+| ![The map of the kingdom](doc/pictures/kingdom.webp)<br>The cities beside the map of the kingdom, and animated trade routes | ![The settings of the game](doc/pictures/settings.webp)<br>Each option is turned on by itself. Here, in Brazilian Portuguese |
 
 Always there:
 
