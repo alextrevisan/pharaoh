@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
         private Building? NextRoom(Building whole, RoomStage stage)
         {
             var taken = WorkersOf(whole).Select(f => f.Target).ToHashSet();
-            return RoomsOf(whole).Where(room => room.RoomStage == stage && !taken.Contains(room.Id)).Select(room => (Building?)room).FirstOrDefault();
+            return RoomsOf(whole).Where(room => room.RoomStage == stage && !taken.Contains(room.Id)).FirstOrNull();
         }
 
         /// <summary>Someone comes out of the guild for a room at this stage, if there are lamps for him.</summary>

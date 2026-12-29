@@ -611,7 +611,7 @@ namespace Pharaoh.Core.GameData
             : Enumerable.Range(Simulation.Company.FirstEnemy, CompanyCount - Simulation.Company.FirstEnemy).Select(Company).Where(company => company.IsHerd);
 
         internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
-            : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).Select(company => (Company?)company).FirstOrDefault();
+            : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).FirstOrNull();
 
         private const int VeteransChunk = 175;
         /// <summary>The best soldiers of the mission before who still have no fort here.</summary>
@@ -993,7 +993,7 @@ namespace Pharaoh.Core.GameData
                 else if (building.Level == 0 && AlexandrianMonument.OfType(building.Type) is { } alexandrian) map.ShowStage(alexandrian, building.PartStage);
                 else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces, IsInherited: false } && Mausoleums.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
                     map.ShowSite(building.Level, mausoleum.FileAt(building.Level, Mausoleum.StageOf(building.Stones, (city.Building(building.Id - building.Level).MausoleumWorks & Mausoleum.ScaffoldOf(building.Level)) != 0)));
-            if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).Select(god => (int?)god).FirstOrDefault() is { } god) map.Complex = GameImage.Complexes[god];
+            if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).FirstOrNull() is { } god) map.Complex = GameImage.Complexes[god];
             return city;
         }
 

@@ -12,7 +12,6 @@ namespace Pharaoh.Core.Simulation
     internal class Irrigation(CityScene scene, Flood flood, Farming farming)
     {
         private const int Reach = 2;
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
@@ -58,7 +57,7 @@ namespace Pharaoh.Core.Simulation
                 if (!Ditches.Has(_map, start) || IsWater(start) || !full.Add(start)) return;
                 var queue = new Queue<(int X, int Y)>([start]);
                 while (queue.TryDequeue(out var at))
-                    foreach (var side in Sides)
+                    foreach (var side in Cells.Sides)
                     {
                         var next = (X: at.X + side.X, Y: at.Y + side.Y);
                         if (!_map.Contains(next.X, next.Y)) continue;

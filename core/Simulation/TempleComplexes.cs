@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The first hall, which stands for the whole. There is never another complex.</summary>
-        public Building? Whole => _city.Buildings().Where(b => TempleComplex.Has(b.Type) && b.Previous == 0).Select(b => (Building?)b).FirstOrDefault();
+        public Building? Whole => _city.Buildings().Where(b => TempleComplex.Has(b.Type) && b.Previous == 0).FirstOrNull();
 
         /// <summary>The city has a complex of the god, with this much added to it.</summary>
         public static bool IsOf(SavedCity city, int god, int upgrades = 0) => city.Buildings()

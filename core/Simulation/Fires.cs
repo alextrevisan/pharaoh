@@ -200,7 +200,7 @@ namespace Pharaoh.Core.Simulation
             var ruin = _city.Buildings()
                 .Where(b => b.Type == BuildingCatalog.BurningRuin && b.HasRoad && b.DaysBurning < BurningDays && Distance(marshal, b) <= MarshalSight)
                 .Where(b => b.Marshal == 0 || b.Marshal == marshal.Id || !IsFighting(b.Marshal, b.Id))
-                .OrderBy(b => Distance(marshal, b)).Cast<Building?>().FirstOrDefault();
+                .OrderBy(b => Distance(marshal, b)).FirstOrNull();
             if (ruin is not { } fire || !walking.Head(marshal, fire.Road)) return false;
             marshal.Action = GoingToFire;
             marshal.Target = fire.Id;

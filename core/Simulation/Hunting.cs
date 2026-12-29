@@ -206,7 +206,7 @@ namespace Pharaoh.Core.Simulation
             bool isWaited = hunter is { InUse: true, Type: Hunter, Action: Shooting };
             foreach (int type in new[] { Antelope, Birds, Ostrich })
             {
-                if (_city.FiguresAt(spear.At.X, spear.At.Y).Where(f => f.Type == type).Cast<Figure?>().FirstOrDefault() is not { } prey) continue;
+                if (_city.FiguresAt(spear.At.X, spear.At.Y).Where(f => f.Type == type).FirstOrNull() is not { } prey) continue;
                 if (!IsAlive(prey.Id)) break;
                 _city.ClearRoute(prey);
                 (prey.Action, prey.Wait, prey.Frame) = (Dying, 0, 0);
@@ -420,7 +420,7 @@ namespace Pharaoh.Core.Simulation
 
         private Figure? Closest(Figure animal, int reach, Func<Figure, bool> isIt) =>
             _city.Figures().Where(f => f.Id != animal.Id && !f.IsHidden && Distance(f.At, animal.At) <= reach && isIt(f))
-                .OrderBy(f => Distance(f.At, animal.At)).Cast<Figure?>().FirstOrDefault();
+                .OrderBy(f => Distance(f.At, animal.At)).FirstOrNull();
 
         /// <summary>
         /// Goes to a cell beside it, the first one it can from the side opposite to the danger on. The original looks at that

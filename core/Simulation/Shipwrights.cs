@@ -169,7 +169,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Building? WharfWithout(int wharfType) =>
-            _city.Buildings().Where(b => b.Type == wharfType && !HasBoat(b)).Cast<Building?>().FirstOrDefault();
+            _city.Buildings().Where(b => b.Type == wharfType && !HasBoat(b)).FirstOrNull();
 
         private bool HasBoat(Building wharf) => wharf.OrderedBoat != 0 && IsBoatOf(_city.Figure(wharf.OrderedBoat), wharf);
 
@@ -178,7 +178,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The shipwright at work with the fewest ships waiting and, among those, the closest one. Null if there is none.</summary>
         public Building? BestFor(Figure ship) =>
             _city.Buildings().Where(b => b.Type == BuildingCatalog.Shipwright && b.HasRoad && b.Workers > 0)
-                .OrderBy(WaitingFor).ThenBy(b => (b.X - ship.At.X) * (b.X - ship.At.X) + (b.Y - ship.At.Y) * (b.Y - ship.At.Y)).Cast<Building?>().FirstOrDefault();
+                .OrderBy(WaitingFor).ThenBy(b => (b.X - ship.At.X) * (b.X - ship.At.X) + (b.Y - ship.At.Y) * (b.Y - ship.At.Y)).FirstOrNull();
 
         /// <summary>The ship waits for its turn. False if there is no place for it.</summary>
         public bool Receive(Building shipwright, Figure ship)

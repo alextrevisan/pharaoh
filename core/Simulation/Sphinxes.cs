@@ -19,7 +19,7 @@ namespace Pharaoh.Core.Simulation
         public event Action? Finished;
 
         /// <summary>The piece on the west, which stands for the whole. There is never another.</summary>
-        public Building? Whole => _city.Buildings().Where(b => b.Type == Sphinx.Type && b.Previous == 0).Select(b => (Building?)b).FirstOrDefault();
+        public Building? Whole => _city.Buildings().Where(b => b.Type == Sphinx.Type && b.Previous == 0).FirstOrNull();
         private Building? UnderWay => _city.SphinxStage < Sphinx.Finished ? Whole : null;
 
         /// <summary>From 0 to 100.</summary>
@@ -109,7 +109,7 @@ namespace Pharaoh.Core.Simulation
                 if (--figure.Wait > 0) return true;
                 Finish(_city.Building(figure.Target), figure.Amount);
             }
-            else if (UnderWay is { } whole && FreeTasks(whole).Where(task => FigureFor(task) == figure.Type).Select(task => (int?)task).FirstOrDefault() is { } task)
+            else if (UnderWay is { } whole && FreeTasks(whole).Where(task => FigureFor(task) == figure.Type).FirstOrNull() is { } task)
             {
                 (figure.Amount, figure.Wait) = (task, Sphinx.TimeFor(task));
                 figure.IsHidden = true; // he shows on the stone

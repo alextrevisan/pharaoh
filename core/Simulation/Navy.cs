@@ -210,7 +210,7 @@ namespace Pharaoh.Core.Simulation
              where scene.Map.Contains(x + dx, y + dy)
              from figure in _city.FiguresAt(x + dx, y + dy)
              where WorthOf(figure) > 0
-             select (Figure?)figure).FirstOrDefault();
+             select figure).FirstOrNull();
 
         private void Stop(Figure ship)
         {
@@ -270,7 +270,7 @@ namespace Pharaoh.Core.Simulation
 
         private Figure? NearestWarship(Figure ship) =>
             _city.Figures().Where(other => Fleets.IsWarship(other.Type) && WorthOf(other) > 0 && Combat.Distance(ship.At, other.At) <= TurnReach)
-                .OrderBy(other => Combat.Distance(ship.At, other.At)).Cast<Figure?>().FirstOrDefault();
+                .OrderBy(other => Combat.Distance(ship.At, other.At)).FirstOrNull();
 
         /// <summary>Shoots at the best one in reach while it does something else.</summary>
         private void Shoot(Figure ship)
@@ -358,7 +358,7 @@ namespace Pharaoh.Core.Simulation
         {
             var side = Paths.Directions[ship.Facing];
             return new[] { ship.At, (X: ship.At.X + side.X, Y: ship.At.Y + side.Y) }.Where(at => scene.Map.Contains(at.X, at.Y))
-                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(other => Fleets.Has(other.Type) && WorthOf(other) > 0).Cast<Figure?>().FirstOrDefault();
+                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(other => Fleets.Has(other.Type) && WorthOf(other) > 0).FirstOrNull();
         }
 
         // ---- Ways

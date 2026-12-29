@@ -93,7 +93,7 @@ namespace Pharaoh.Core.Simulation
             var (x, y) = (building.X, building.Y);
             if (building.Type == BuildingCatalog.Gatehouse) return Gatehouse.CellsOf(isTurned: building.Side == 1).Select(cell => (x + cell.X, y + cell.Y)).ToArray();
             int size = building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size;
-            return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
+            return Cells.Square(x, y, size);
         }
 
         /// <summary>The closest one by road, or null if none can be reached. Those that can be reached may be narrowed down first.</summary>

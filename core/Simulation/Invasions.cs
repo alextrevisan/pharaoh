@@ -63,7 +63,7 @@ namespace Pharaoh.Core.Simulation
         public bool AreHere => Armies.Any();
 
         /// <summary>The first company of the last army that an event sent, if it is in the city.</summary>
-        public Company? LastOf(int number) => Armies.Where(company => company.Event == number).OrderByDescending(company => company.Invasion).Select(company => (Company?)company).FirstOrDefault();
+        public Company? LastOf(int number) => Armies.Where(company => company.Event == number).OrderByDescending(company => company.Invasion).FirstOrNull();
 
         // ---- Arrival
 
@@ -227,7 +227,7 @@ namespace Pharaoh.Core.Simulation
             if (companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.SoldierType == Army.Charioteer ? company.Count + company.Count / 2 : company.Count)) _reckless.Add(leader.Invasion);
             bool isReckless = _reckless.Contains(leader.Invasion), isFar = !troops.Any(company => Combat.Distance(company.Post, leader.Post) <= Far);
             var threat = isReckless ? null : troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
-                .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).Select(company => (Company?)company).FirstOrDefault();
+                .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).FirstOrNull();
 
             Building? target = null;
             if (threat == null)
@@ -331,7 +331,7 @@ namespace Pharaoh.Core.Simulation
             var reached = Paths.DistancesFrom(scene.Map, leader.Post, (x, y) => Passage((x, y)) != null);
             var options = _city.Buildings().Where(b => Tearable(b) != null && reached[b.X, b.Y] > 0).ToLookup(b => b.Type);
             foreach (int type in Targets[Math.Clamp(leader.AttackKind, 0, Targets.Length - 1)].Concat(AnyTarget))
-                if (options[type].OrderBy(b => Combat.Distance((b.X, b.Y), leader.Post)).Select(b => (Building?)b).FirstOrDefault() is { } found) return found;
+                if (options[type].OrderBy(b => Combat.Distance((b.X, b.Y), leader.Post)).FirstOrNull() is { } found) return found;
             return null;
         }
 

@@ -56,7 +56,7 @@ namespace Pharaoh.Core.Simulation
             if (kind == null || city.NewCompany(Company.FirstEnemy) is not { } herd) return;
             herd.CreateHerd(kind.Type, place, kind.Size, isOfBeasts);
             for (int i = 0; i < kind.Size; i++)
-                if (FreeSpots(city, kind, place, i).Cast<(int, int)?>().FirstOrDefault() is { } spot) Bear(city, herd, kind, spot, i, random.Next(LongestWait));
+                if (FreeSpots(city, kind, place, i).FirstOrNull() is { } spot) Bear(city, herd, kind, spot, i, random.Next(LongestWait));
         }
 
         private static void Bear(SavedCity city, Company herd, Kind kind, (int X, int Y) at, int number, int wait)
@@ -139,7 +139,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (++herd.Births <= (!herd.IsOfBeasts && TempleComplexes.GivesGame(_city) ? kind.Birth / 2 : kind.Birth)) return;
             herd.Births = 0;
-            if (SpotsFor(_city, kind, herd.Home, scene.Random.Next(Spots.Length)).Cast<(int, int)?>().FirstOrDefault() is { } spot)
+            if (SpotsFor(_city, kind, herd.Home, scene.Random.Next(Spots.Length)).FirstOrNull() is { } spot)
                 Bear(_city, herd, kind, spot, animals, WaitOfNewborn);
         }
 
@@ -151,7 +151,7 @@ namespace Pharaoh.Core.Simulation
             bool isGoingHome = herd.Place != herd.Home && scene.Random.Next(HomeShare) == 0;
             var from  = herd.Place;
             (int X, int Y)? to = isGoingHome ? herd.Home : Ring(from, away).Where(at => CanBe(_city, kind, at) && scene.Pleasantness[at.X, at.Y] == 0 && IsReached(from, at))
-                .Cast<(int, int)?>().FirstOrDefault();
+                .FirstOrNull();
             if (to is not { } place || isGoingHome && !IsReached(from, place)) return;
             herd.Place = place;
             foreach (var each in animals)

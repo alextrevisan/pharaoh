@@ -87,11 +87,7 @@ namespace Pharaoh.Core.Simulation
 
         private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 
-        private static (int X, int Y)[] CellsOf(Building farm)
-        {
-            var (x, y, size) = (farm.X, farm.Y, farm.Size);
-            return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
-        }
+        private static (int X, int Y)[] CellsOf(Building farm) => Cells.Square(farm.X, farm.Y, farm.Size);
 
         /// <summary>Osiris sends locusts, two months before the next flood.</summary>
         public void ExpectLocusts() => _expectsLocusts = true;
@@ -215,7 +211,7 @@ namespace Pharaoh.Core.Simulation
                 && !expected.Contains(b.Id) && DistanceTo(b) <= FarthestFarm).ToArray();
             if (farms.Length == 0) return null;
             var ways = Paths.DistancesFrom(scene.Map, camp.Road, onRoads: true, Crossing.Ferry);
-            return farms.Where(b => ways[b.Road.X, b.Road.Y] > 0).OrderBy(b => DistanceTo(b) + b.DaysOfWork).Select(b => (Building?)b).FirstOrDefault();
+            return farms.Where(b => ways[b.Road.X, b.Road.Y] > 0).OrderBy(b => DistanceTo(b) + b.DaysOfWork).FirstOrNull();
 
             int DistanceTo(Building farm) => Math.Max(Math.Abs(farm.X - camp.Road.X), Math.Abs(farm.Y - camp.Road.Y));
         }

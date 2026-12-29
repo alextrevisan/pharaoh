@@ -65,7 +65,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The first part of each one, which stands for the whole.</summary>
         public IEnumerable<Building> All => City.Buildings().Where(b => b.Type == Type && b.Level == 0 && !b.IsInherited);
         /// <summary>The one that still needs work. There is never another.</summary>
-        public Building? UnderWay => All.Where(b => !IsDone(b)).Select(b => (Building?)b).FirstOrDefault();
+        public Building? UnderWay => All.Where(b => !IsDone(b)).FirstOrNull();
         public bool HasSandstone => storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Sandstone) >= Sandstone;
 
         /// <summary>The first part of the one that a part belongs to.</summary>
@@ -130,7 +130,7 @@ namespace Pharaoh.Core.Simulation
         protected Building? NextFor(Building whole, Func<Building, Building, bool> isNeeded, IEnumerable<Figure> workers)
         {
             var taken = workers.Select(f => f.Target).ToHashSet();
-            return PartsOf(whole).Where(part => isNeeded(part, whole) && !taken.Contains(part.Id)).Select(part => (Building?)part).FirstOrDefault();
+            return PartsOf(whole).Where(part => isNeeded(part, whole) && !taken.Contains(part.Id)).FirstOrNull();
         }
 
         private IEnumerable<Figure> PeasantsOf(Building whole) => City.Figures().Where(f => f.Type == Farming.Peasant && f.Home == whole.Id);
@@ -210,7 +210,7 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case Monuments.Unloading:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Sleds.PullingImage);
-                    else if (MasonsOf(whole).Where(f => f.Action == Expecting && f.Target == peasant.Target).Select(f => (Figure?)f).FirstOrDefault() is { } mason)
+                    else if (MasonsOf(whole).Where(f => f.Action == Expecting && f.Target == peasant.Target).FirstOrNull() is { } mason)
                     {
                         (mason.Action, mason.Wait, mason.Frame) = (Laying, StepsOfWork, 0);
                         City.DeleteFigure(peasant);

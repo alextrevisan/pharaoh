@@ -49,7 +49,7 @@ namespace Pharaoh.Core.Simulation
         {
             var leader = figure;
             for (int i = 0; i < 4 && leader.Type == Caravans.Donkey && leader.Follows > 0; i++) leader = scene.City.Figure(leader.Follows);
-            var city = scene.City.Commerce.Cities.Where(c => c.Number == leader.TradeCity).Select(c => (TradeCity?)c).FirstOrDefault();
+            var city = scene.City.Commerce.Cities.Where(c => c.Number == leader.TradeCity).FirstOrNull();
             var (bought, sold) = scene.City.TraderLoads(leader.Trader);
             const int hasBought = 4, hasSold = 5;
             return report with

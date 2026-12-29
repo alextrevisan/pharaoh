@@ -65,7 +65,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The city that a caravan or a ship comes from, or null.</summary>
         public TradeCity? HomeOf(Figure trader) =>
-            _commerce.Cities.Where(city => city.Number == trader.TradeCity).Select(city => (TradeCity?)city).FirstOrDefault();
+            _commerce.Cities.Where(city => city.Number == trader.TradeCity).FirstOrNull();
 
         /// <summary>Whoever came is gone, and another one may come.</summary>
         public void Dismiss(Figure trader) => _city.DeleteFigure(trader);

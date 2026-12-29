@@ -18,9 +18,6 @@ namespace Pharaoh.Core.GameData
         // By which sides are joined: north 1, east 2, south 4 and west 8.
         private static readonly int[] Joints = [1, 1, 0, 2, 1, 1, 3, 10, 0, 5, 0, 13, 4, 12, 11, 14];
 
-        // North, east, south, west.
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
-
         /// <summary>One alone, without water.</summary>
         public static readonly GameImage Dry = new(Archive, First + ToDry);
 
@@ -51,7 +48,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The image of a ditch that joins what is around it.</summary>
         public static GameImage For(CityMap map, (int X, int Y) at, bool isFull, bool isPaved = false)
         {
-            int joined = Enumerable.Range(0, Sides.Length).Where(side => Joins(map, at, side)).Sum(side => 1 << side);
+            int joined = Enumerable.Range(0, Cells.Sides.Length).Where(side => Joins(map, at, side)).Sum(side => 1 << side);
             bool isMud = (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;
             int shape  = Joints[joined];
             if (HasRoad(map, at))
@@ -83,7 +80,7 @@ namespace Pharaoh.Core.GameData
             bool HasRoadAcross((int X, int Y) road) => HasRoad(map, Beside(road, side + 1)) || HasRoad(map, Beside(road, side + 3));
         }
 
-        private static (int X, int Y) Beside((int X, int Y) at, int side) => (at.X + Sides[side % 4].X, at.Y + Sides[side % 4].Y);
+        private static (int X, int Y) Beside((int X, int Y) at, int side) => (at.X + Cells.Sides[side % 4].X, at.Y + Cells.Sides[side % 4].Y);
 
         private static bool HasRoad(CityMap map, (int X, int Y) at) =>
             map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & (Terrain.Road | Terrain.SunkenRoad)) != 0;
@@ -102,7 +99,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The seen ditches among these cells and beside them that should have another image.</summary>
         public static IEnumerable<((int X, int Y) At, GameImage Image)> Outdated(CityMap map, IEnumerable<(int X, int Y)> cells) =>
-            from at in cells.SelectMany(cell => Enumerable.Range(0, Sides.Length).Select(side => Beside(cell, side)).Append(cell)).Distinct()
+            from at in cells.SelectMany(cell => Enumerable.Range(0, Cells.Sides.Length).Select(side => Beside(cell, side)).Append(cell)).Distinct()
             where IsSeen(map, at)
             let now = map.ImageAt(at.X, at.Y)
             let image = For(map, at, IsFull(now), IsPaved(now))
@@ -130,15 +127,15 @@ namespace Pharaoh.Core.GameData
         public static GameImage ImageOf(int side, bool isByPlain = false, bool works = false) =>
             new(Archive, First + side + (isByPlain ? works ? 2 * Sides : Sides : 0));
 
-        public static bool IsByPlain(CityMap map, int x, int y) => Cells(x, y).Any(at => IsEdge(map, at));
+        public static bool IsByPlain(CityMap map, int x, int y) => Cells.Square(x, y, Size).Any(at => IsEdge(map, at));
 
         /// <summary>The side the lift would have there, or null if there is no straight shore.</summary>
         public static int? SideAt(CityMap map, int x, int y)
         {
             for (int side = 0; side < Sides; side++)
             {
-                var wet = Cells(x, y).Where(at => Shore.IsOnWater(at.X - x, at.Y - y, side, Size)).ToArray();
-                var dry = Cells(x, y).Except(wet);
+                var wet = Cells.Square(x, y, Size).Where(at => Shore.IsOnWater(at.X - x, at.Y - y, side, Size)).ToArray();
+                var dry = Cells.Square(x, y, Size).Except(wet);
                 if ((wet.All(at => IsRiver(map, at)) || wet.All(at => IsEdge(map, at)))
                     && dry.All(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == 0)
                     && Before(x, y, side).All(at => map.Contains(at.X, at.Y) && ((map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) != 0 || IsEdge(map, at))))
@@ -165,8 +162,6 @@ namespace Pharaoh.Core.GameData
             var ends = new[] { (X: mouth[0].X - alongX, Y: mouth[0].Y - alongY), (X: mouth[1].X + alongX, Y: mouth[1].Y + alongY) };
             return mouth.Concat(ends).Concat(ends.Select(end => (end.X + backX, end.Y + backY)));
         }
-
-        private static IEnumerable<(int X, int Y)> Cells(int x, int y) => Enumerable.Range(0, Size * Size).Select(i => (x + i % Size, y + i / Size));
 
         private static bool IsRiver(CityMap map, (int X, int Y) at) => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water;
 

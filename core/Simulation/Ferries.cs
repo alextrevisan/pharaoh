@@ -185,7 +185,7 @@ namespace Pharaoh.Core.Simulation
 
         private int StaffOf(Building building) => building.Workers * 100 / Math.Max(1, scene.Models[building.Type].Employees);
 
-        private FerryLoad? NewLoad() => Enumerable.Range(1, FerryLoad.Count - 1).Select(_city.FerryLoad).Where(load => !load.InUse).Cast<FerryLoad?>().FirstOrDefault();
+        private FerryLoad? NewLoad() => Enumerable.Range(1, FerryLoad.Count - 1).Select(_city.FerryLoad).Where(load => !load.InUse).FirstOrNull();
 
         // ---- Passengers
 

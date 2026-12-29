@@ -189,6 +189,6 @@ namespace Pharaoh.Core.Simulation
                 .Select(_city.Building).Where(other => other.IsHouse).ToArray();
 
         private static (int X, int Y)[] Square((int X, int Y) corner, int size) =>
-            Enumerable.Range(0, size * size).Select(i => (corner.X + i % size, corner.Y + i / size)).ToArray();
+            Cells.Square(corner.X, corner.Y, size);
     }
 }

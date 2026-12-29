@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Simulation
             bool isLowerHalf = !Has(whole, MausoleumWorks.LowerHalf);
             if (!isLowerHalf && !Has(whole, Mausoleum.ScaffoldOf(piece))) return null;
             uint laid = WallOf(whole, piece).Stones, now = isLowerHalf ? Mausoleum.LowerStones : Mausoleum.AllStones;
-            return Mausoleum.StonesFrom(cell.Corner).Where(stone => (now & ~laid & 1u << stone) != 0).Select(stone => (int?)stone).FirstOrDefault();
+            return Mausoleum.StonesFrom(cell.Corner).Where(stone => (now & ~laid & 1u << stone) != 0).FirstOrNull();
         }
 
         /// <summary>The lower half is up, and some of the pieces have no scaffold yet.</summary>
