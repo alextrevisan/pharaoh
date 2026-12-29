@@ -15,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Carving = (FigureAction)10;
 
         protected override int Type      => SunTemple.Type;
-        protected override int PartCount => SunTemple.Parts.Count;
+        protected override int CountOf(Building temple) => SunTemple.Parts.Count;
         protected override int Sandstone => SunTemple.Sandstone;
         public override int Points       => SunTemple.Points;
         public override int NumberOf(Building temple) => SunTemple.Number;
