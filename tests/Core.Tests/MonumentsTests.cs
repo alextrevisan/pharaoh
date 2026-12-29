@@ -624,4 +624,61 @@ public class MonumentsTests
         Assert.True(life.Allows(BuildingCatalog.MediumMonument) && life.Allows(BuildingCatalog.BricklayersGuild));
         Assert.False(life.Allows(BuildingCatalog.Monument));
     }
+
+    /// <summary>He is gone at once, and still counts as sent by the pyramid: the guild keeps all it had, and nobody else is asked.</summary>
+    [Fact]
+    public void ACarpenterWhoFindsNoWayCostsNothing()
+    {
+        const int east = 22, north = 14;
+        var plan = (Pyramid)MonumentPlan.Numbered(8)!;
+        var (city, _, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)plan.Number);
+        city.Map.Monument = plan.Archive;
+        Assert.Equal(BuildResult.Done, Place(construction, plan.Type, east + plan.Handle.X, north + plan.Handle.Y));
+        // The ground is ready and high enough for a ramp.
+        foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.Monument))
+        {
+            var part = each;
+            (part.Stage, part.Height) = ((byte)GroundStage.Laying, 15);
+        }
+        // The road of the guild is a cell with water all around.
+        for (int y = 2; y <= 4; y++)
+            for (int x = 2; x <= 4; x++)
+                if ((x, y) != (3, 3)) city.Map.SetCell(x, y, city.Map.CellAt(x, y) with { Terrain = Terrain.Water });
+        var guild = city.NewBuilding()!.Value;
+        guild.Create(BuildingCatalog.CarpentersGuild, 6, 3, 2, city.Map);
+        (guild.Road, guild.Workers, guild.Progress, guild.Goods) = ((3, 3), 8, Industry.WorkshopProgress, Carts.Load);
+
+        var scene   = new CityScene(city, CityModels, new Random(1));
+        var walking = new Walking(scene);
+        var sleds   = new Sleds(scene, walking, new Storage(scene));
+        var other   = new OtherWorks();
+        var monuments = new Monuments(scene, walking, sleds, new PyramidWorks(scene, walking, sleds), [other]);
+        Assert.True(monuments.Pyramids.Send(guild, Monuments.Carpenter, Monuments.CarpenterImage));
+        monuments.Send(guild);
+
+        Assert.Equal(0, other.Asked);
+        Assert.Equal((Industry.WorkshopProgress, Carts.Load), (guild.Progress, guild.Goods));
+        Assert.DoesNotContain(city.Figures(), f => f.Type == Monuments.Carpenter);
+    }
+
+    /// <summary>A kind of monument that only counts how often someone from a guild is offered to it.</summary>
+    private sealed class OtherWorks : IMonumentWorks
+    {
+        public int Asked { get; private set; }
+        public bool Send(Building guild, int type, int image) => ++Asked > 0;
+
+        public IEnumerable<Building> All => [];
+        public int NumberOf(Building whole) => 0;
+        public int PointsOf(Building whole) => 0;
+        public int ProgressOf(Building whole) => 0;
+        public bool Has(int type) => false;
+        public bool CanBuild(int type) => false;
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells) => false;
+        public void Remove(Building part) { }
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => [];
+        public event Action<string>? Finished { add { } remove { } }
+        public bool Employs(Figure figure) => false;
+        public bool Move(Figure figure, int walkingImage) => false;
+    }
 }
