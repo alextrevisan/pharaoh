@@ -143,6 +143,20 @@ public class MonumentWorksTests
     }
 
     [Fact]
+    public void WhatIsLeftOfADamagedMonumentCanGo()
+    {
+        int type = AlexandrianMonument.Caesareum.Type;
+        var (city, scene, monuments) = CityOf(type);
+        int before = city.Buildings().Count();
+        var cells  = Mark(city, scene, monuments, type);
+        var parts  = city.Buildings().Where(b => b.Type == type).ToArray();
+        parts[0].Type = BuildingCatalog.Well;
+        Assert.True(monuments.Remove(parts[^1]));
+        Assert.Equal(before, city.Buildings().Count());
+        Assert.All(cells, at => Assert.Equal(0, city.BuildingAt(at.X, at.Y)));
+    }
+
+    [Fact]
     public void OtherBuildingsAreNotMonuments()
     {
         var (city, _, monuments) = CityOf(Sphinx.Type);

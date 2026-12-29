@@ -58,6 +58,12 @@ namespace Pharaoh.Core.Simulation
             return true;
         }
 
+        // In a damaged save the first one may be something else.
+        public override void Remove(Building part)
+        {
+            foreach (var each in Enumerable.Range(WholeOf(part).Id, CountOf(part)).Select(City.Building)) Scene.Remove(each);
+        }
+
         // ---- What there is to do.
 
         /// <summary>The cell where the workers come to, by any ground. Null if nobody can get there from outside.</summary>
