@@ -6,8 +6,8 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// What the player tells the city to do, apart from building. It is done at once, and what changes is told in the same way as
-    /// what the time brings.
+    /// What the player tells the city to do, apart from building. It is done at once, but only the answers and the burials tell
+    /// what changes, as the time does. What the other orders change is seen with the time.
     /// </summary>
     public sealed class CityCommands
     {
