@@ -322,18 +322,18 @@ public class FloodplainTests
     public void ThePlantsOfACellStartBeforeThoseOfTheOneBeforeAreGrown()
     {
         var farm = Sow(progress: 700);
-        Assert.Equal([5, 5, 3, 1, 0, 0, 0, 0, 0], _life.VisibleCrops().Select(crop => crop.Image.Index - Floodplain.Crop(farm.Type, 0).Index));
+        Assert.Equal([5, 5, 3, 1, 0, 0, 0, 0, 0], _life.View.VisibleCrops().Select(crop => crop.Image.Index - Floodplain.Crop(farm.Type, 0).Index));
     }
 
     [Fact]
     public void ThePeopleOfAFarmTillItAndThenSowTheCellThatGrows()
     {
         Sow(progress: 300);
-        Assert.Equal((FarmWork.Tilling, (5, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Assert.Equal((FarmWork.Tilling, (5, 12)), (_life.View.VisibleFarmhands().Single().Work, _life.View.VisibleFarmhands().Single().At));
         Sow(progress: 1200);
-        Assert.Equal((FarmWork.Sowing, (6, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Assert.Equal((FarmWork.Sowing, (6, 12)), (_life.View.VisibleFarmhands().Single().Work, _life.View.VisibleFarmhands().Single().At));
         Sow(progress: 1200, workers: 0);
-        Assert.Empty(_life.VisibleFarmhands());
+        Assert.Empty(_life.View.VisibleFarmhands());
     }
 
     [Fact]
@@ -341,7 +341,7 @@ public class FloodplainTests
     {
         while (_city.CurrentMonth != 7 || _city.CurrentDay != 11) _life.Advance();
         Sow(progress: 1200);
-        Assert.Equal(FarmWork.Reaping, _life.VisibleFarmhands().Single().Work);
+        Assert.Equal(FarmWork.Reaping, _life.View.VisibleFarmhands().Single().Work);
     }
 
     private Building Sow(int progress, int workers = 10)
@@ -518,7 +518,7 @@ public class FloodplainTests
         var farm = Only(BuildingCatalog.FigFarm);
         Assert.InRange(farm.Progress, 200, 900);
         Assert.Equal(10, farm.Workers);
-        Assert.Equal(9, _life.VisibleCrops().Count());
+        Assert.Equal(9, _life.View.VisibleCrops().Count());
 
         // The harvest is at cycle 245, on day 120 of the year.
         while (_city.CurrentMonth != 7 || _city.CurrentDay != 14) _life.Advance();
@@ -557,7 +557,7 @@ public class FloodplainTests
         var man = _city.Figure(farm.Walker);
         int load = man.Amount;
         bool IsSunken() => (_city.Map.TerrainAt(man.At.X, man.At.Y) & Terrain.SunkenRoad) != 0;
-        bool IsSeen() => _life.VisibleFigures().Any(figure => figure.Id == man.Id);
+        bool IsSeen() => _life.View.VisibleFigures().Any(figure => figure.Id == man.Id);
 
         Assert.True(!IsSunken() && IsSeen());
         while (!IsSunken()) _life.Advance();

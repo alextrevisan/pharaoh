@@ -131,7 +131,7 @@ public class NavyTests
     public void TheBoatIsOnTheSlipWhileItIsBuilt()
     {
         BuildPort();
-        IEnumerable<ShoreWork> OnSlip() => _life.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
+        IEnumerable<ShoreWork> OnSlip() => _life.View.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
         Assert.Empty(OnSlip());
         Assert.True(Until(() => Shipwright.Order != 0));
         Assert.Equal(new ShoreWork(2538, 1, 12, 85, 20), OnSlip().Single());

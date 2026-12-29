@@ -28,9 +28,9 @@ public class RoundsTests
             construction.Preview(BuildTool.Road, from, to);
             construction.Commit();
         }
-        var shown = life.RoundsOf(Tool(type), 25, 11);
+        var shown = life.View.RoundsOf(Tool(type), 25, 11);
         Assert.Equal(BuildResult.Done, CityLifeTests.Place(construction, type, 25, 11));
-        Assert.Equal(shown, life.RoundsOf(25, 11)); // the same once it is there
+        Assert.Equal(shown, life.View.RoundsOf(25, 11)); // the same once it is there
         int id = city.Buildings().Single(b => b.Type == type).Id;
 
         var passed = new Dictionary<(int, int), int>();
@@ -62,25 +62,25 @@ public class RoundsTests
         var (_, life, construction) = CityLifeTests.Village();
         Assert.Equal(BuildResult.Done, CityLifeTests.Place(construction, BuildingCatalog.Firehouse, 25, 11));
         Assert.Equal(BuildResult.Done, CityLifeTests.Place(construction, BuildingCatalog.Police, 27, 11));
-        life.ForgetRounds();
-        var fire   = life.RoundsOf(25, 11);
-        var police = life.RoundsOf(27, 11);
-        Assert.Empty(life.RoundsOnOverlay());
+        life.View.ForgetRounds();
+        var fire   = life.View.RoundsOf(25, 11);
+        var police = life.View.RoundsOf(27, 11);
+        Assert.Empty(life.View.RoundsOnOverlay());
 
-        life.Choose(Overlay.Fire);
-        Assert.Equal(fire, life.RoundsOnOverlay());
-        Assert.Equal(police, life.RoundsOf(27, 11));
-        Assert.Equal(fire, life.RoundsOf(Tool(BuildingCatalog.Well), 30, 11));
+        life.View.Choose(Overlay.Fire);
+        Assert.Equal(fire, life.View.RoundsOnOverlay());
+        Assert.Equal(police, life.View.RoundsOf(27, 11));
+        Assert.Equal(fire, life.View.RoundsOf(Tool(BuildingCatalog.Well), 30, 11));
         int Total(IEnumerable<PatrolledCell> cells) => cells.Sum(cell => cell.Times);
-        var second = life.RoundsOf(Tool(BuildingCatalog.Firehouse), 30, 11);
+        var second = life.View.RoundsOf(Tool(BuildingCatalog.Firehouse), 30, 11);
         Assert.True(Total(second) > Total(fire));
         Assert.Equal(2, second.Count(cell => cell.IsExit));
-        Assert.Single(life.RoundsOf(Tool(BuildingCatalog.Police), 30, 11), cell => cell.IsExit);
+        Assert.Single(life.View.RoundsOf(Tool(BuildingCatalog.Police), 30, 11), cell => cell.IsExit);
 
-        life.Choose(Overlay.Crime);
-        Assert.Equal(police, life.RoundsOnOverlay());
-        life.Choose(Overlay.Desirability);
-        Assert.Empty(life.RoundsOnOverlay());
+        life.View.Choose(Overlay.Crime);
+        Assert.Equal(police, life.View.RoundsOnOverlay());
+        life.View.Choose(Overlay.Desirability);
+        Assert.Empty(life.View.RoundsOnOverlay());
     }
 
     // Beside the end of a street, one of the sides has only a few cells: they come back past the door and go on.
@@ -111,9 +111,9 @@ public class RoundsTests
     {
         var (city, life, _) = CityLifeTests.Village();
         int people = city.Figures().Count();
-        var cells  = life.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11);
+        var cells  = life.View.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11);
         Assert.NotEmpty(cells);
-        Assert.Equal(cells, life.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11));
+        Assert.Equal(cells, life.View.RoundsOf(Tool(BuildingCatalog.Firehouse), 22, 11));
         Assert.Equal(people, city.Figures().Count());
     }
 
@@ -123,6 +123,6 @@ public class RoundsTests
     public void OthersHaveNone(int type, int x, int y)
     {
         var (_, life, _) = CityLifeTests.Village();
-        Assert.Empty(life.RoundsOf(Tool(type), x, y));
+        Assert.Empty(life.View.RoundsOf(Tool(type), x, y));
     }
 }

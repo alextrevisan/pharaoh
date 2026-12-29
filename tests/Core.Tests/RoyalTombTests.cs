@@ -118,9 +118,9 @@ public class RoyalTombTests
         // The cliff hides it, unless the player hides the cliffs.
         Assert.Equal("Expansion", Look()!.Value.Archive);
         Assert.True(IsPlateau());
-        life.Choose(Overlay.HiddenCliffs);
-        Assert.Equal(tomb.ImageOf(0, RoomStage.Ready, false, true, 0), life.ImageAt(x + 3, y - 6));
-        life.Choose(Overlay.Normal);
+        life.View.Choose(Overlay.HiddenCliffs);
+        Assert.Equal(tomb.ImageOf(0, RoomStage.Ready, false, true, 0), life.View.ImageAt(x + 3, y - 6));
+        life.View.Choose(Overlay.Normal);
 
         // A robber goes in and takes what was buried, so that it opens until there is more.
         life.Warned += warnings.Add;

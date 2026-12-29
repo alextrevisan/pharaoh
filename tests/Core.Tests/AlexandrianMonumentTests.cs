@@ -110,7 +110,7 @@ public class AlexandrianMonumentTests
         {
             for (int i = 0; i < SavedCity.StepsPerDay; i++) Step(hasStone: reports.Contains("26"));
             if (reports.LastOrDefault() != Report()) reports.Add(Report());
-            together = Math.Max(together, life.VisibleFigures().Count(f => f.Perch != null));
+            together = Math.Max(together, life.View.VisibleFigures().Count(f => f.Perch != null));
             foreach (var each in city.Figures().Where(f => f.IsHidden && f.Wait > 10 && f.Target == Whole().Id).ToArray())
             {
                 var worker = each;

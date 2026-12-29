@@ -104,7 +104,7 @@ public partial class CityTerrain : TileMapLayer
 
 	/// <summary>The images that the map needs, with those of the monuments that the scenario asks for, still to be built as tiles. It takes a while, and may be done on any thread.</summary>
 	public static TerrainTiles TilesOf(CityMap map, IEnumerable<int> asked) =>
-		new(Turning.WithTurned(CellsOf(map).Where(cell => map.IsDrawn(cell.X, cell.Y)).Select(cell => map.ImageAt(cell.X, cell.Y)).OfType<GameImage>().Concat(Construction.Images).Concat(CityLife.OverlayImages).Concat(CityLife.PlantImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)).Concat(RoyalTomb.ImagesFor(asked)).Concat(AbuSimbel.ImagesFor(asked)).Concat(AlexandrianMonument.ImagesFor(asked))));
+		new(Turning.WithTurned(CellsOf(map).Where(cell => map.IsDrawn(cell.X, cell.Y)).Select(cell => map.ImageAt(cell.X, cell.Y)).OfType<GameImage>().Concat(Construction.Images).Concat(CityView.OverlayImages).Concat(CityView.PlantImages).Concat(MonumentPlan.ImagesOf(map.Monument)).Concat(Obelisk.ImagesFor(asked)).Concat(SunTemple.ImagesFor(asked)).Concat(Sphinx.ImagesFor(asked)).Concat(Mausoleum.ImagesFor(asked)).Concat(RoyalTomb.ImagesFor(asked)).Concat(AbuSimbel.ImagesFor(asked)).Concat(AlexandrianMonument.ImagesFor(asked))));
 
 	private static Vector2I[] CellsOf(CityMap map) => (from y in Enumerable.Range(0, map.Size)
 		from x in Enumerable.Range(0, map.Size)

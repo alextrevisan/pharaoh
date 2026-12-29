@@ -25,7 +25,7 @@ public class ReachTests
     {
         var (city, life, construction) = CityLifeTests.Village();
         var before   = Measure(city);
-        var expected = life.ReachOf(Tool(type), x, y).ToDictionary(cell => (cell.X, cell.Y), cell => cell.Kind == ReachKind.Pleasant ? cell.Strength : -cell.Strength);
+        var expected = life.View.ReachOf(Tool(type), x, y).ToDictionary(cell => (cell.X, cell.Y), cell => cell.Kind == ReachKind.Pleasant ? cell.Strength : -cell.Strength);
         construction.Preview(Tool(type), (x, y), (x, y));
         construction.Commit();
 
@@ -40,7 +40,7 @@ public class ReachTests
     public void AWellShowsWhereItsWaterGets()
     {
         var (_, life, _) = CityLifeTests.Village();
-        var cells = life.ReachOf(Tool(BuildingCatalog.Well), 24, 15);
+        var cells = life.View.ReachOf(Tool(BuildingCatalog.Well), 24, 15);
         Assert.Equal(24, cells.Count);
         Assert.All(cells, cell => Assert.Equal(ReachKind.Water, cell.Kind));
         Assert.Equal((22, 13, 26, 17), (cells.Min(c => c.X), cells.Min(c => c.Y), cells.Max(c => c.X), cells.Max(c => c.Y)));
@@ -50,8 +50,8 @@ public class ReachTests
     public void RoadsAndHousesHaveNone()
     {
         var (_, life, _) = CityLifeTests.Village();
-        Assert.Empty(life.ReachOf(BuildTool.Road, 24, 15));
-        Assert.Empty(life.ReachOf(BuildTool.House, 24, 15));
+        Assert.Empty(life.View.ReachOf(BuildTool.Road, 24, 15));
+        Assert.Empty(life.View.ReachOf(BuildTool.House, 24, 15));
     }
 
     private static int[,] Measure(SavedCity city)

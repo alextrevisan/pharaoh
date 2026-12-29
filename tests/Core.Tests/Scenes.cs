@@ -297,7 +297,7 @@ internal static class Scenes
             _construction = new Construction(_city.Map, CityModels, _city)
             {
                 FertilityAt = _city.FertilityAt, IsOccupied = _life.IsOccupied, IsIndestructible = _life.IsIndestructible, MonumentAt = _life.MonumentAt, HasBuilding = _life.HasBuilding,
-                LandAt = _life.LandAt, HasAllForts = () => _life.HasAllForts, WhyNoObelisk = _life.WhyNoObelisk, WhyNoSunTemple = _life.WhyNoSunTemple,
+                LandAt = _life.View.LandAt, HasAllForts = () => _life.HasAllForts, WhyNoObelisk = _life.WhyNoObelisk, WhyNoSunTemple = _life.WhyNoSunTemple,
                 HasSandstoneForMausoleum = () => _life.HasSandstoneForMausoleum, Patron = _life.Patron,
             };
             _construction.Settled += _life.OnBuilt;
@@ -341,7 +341,7 @@ internal static class Scenes
 
         public void Draw(int turn)
         {
-            _life.Turn = turn;
+            _life.View.Turn = turn;
             _drawn.AppendData(Encoding.UTF8.GetBytes(Drawing.Of(_life, _city)));
         }
 

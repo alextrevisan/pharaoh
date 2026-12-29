@@ -83,7 +83,7 @@ public class SphinxTests
                 last = city.SphinxStage;
             }
             reports.Add(Report());
-            most = Math.Max(most, life.VisibleFigures().Count(figure => figure.Perch != null));
+            most = Math.Max(most, life.View.VisibleFigures().Count(figure => figure.Perch != null));
             if (city.SphinxStage == 9) halfway = city.Monument;
         }
         Assert.Equal((16, 20, 13), (city.SphinxStage, city.Monument, halfway));

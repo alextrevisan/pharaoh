@@ -59,7 +59,7 @@ public partial class City : Node2D
 		_interface = GetNode<CityInterface>("%Interface");
 
 		_grid = GetNode<CityGrid>("%Grid");
-		_terrain.LayersUnder = (x, y) => _life is { ShowsMonuments: false } ? 0 : CityLife.LayersUnder(Game, x, y);
+		_terrain.LayersUnder = (x, y) => _life is { View.ShowsMonuments: false } ? 0 : CityView.LayersUnder(Game, x, y);
 		Tiles.Build();
 		_terrain.ReversalsOf = turn => Reversals.Of(Game, turn);
 		_terrain.ShowMap(Map, Tiles);
@@ -71,7 +71,7 @@ public partial class City : Node2D
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
 		var hover = GetNode<CityHover>("%Hover");
 		hover.IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
-		hover.TipAt    = at => _terrain.CellUnder(at) is var cell ? _life.TipAt(cell.X, cell.Y) : null;
+		hover.TipAt    = at => _terrain.CellUnder(at) is var cell ? _life.View.TipAt(cell.X, cell.Y) : null;
 		_interface.OverlayPicked  += Show;
 		_interface.NewGame        += Leave;
 		_interface.DifficultyChosen += ChangeDifficulty;
@@ -104,10 +104,10 @@ public partial class City : Node2D
 		_construction.Changed += _ => _builder.ShowDoomed();
 		_construction.Changed += Redraw;
 		_builder.Start(_terrain, _construction, tints.GetNode<CellTint>("Doomed"));
-		_builder.ReachOf = (tool, x, y) => _life.ReachOf(tool, x, y);
-		_builder.RoundsOf = (tool, x, y) => _life.RoundsOf(tool, x, y);
-		_builder.RoundsFrom = (x, y) => _life.RoundsOf(x, y);
-		_builder.RoundsOnOverlay = () => _life.RoundsOnOverlay();
+		_builder.ReachOf = (tool, x, y) => _life.View.ReachOf(tool, x, y);
+		_builder.RoundsOf = (tool, x, y) => _life.View.RoundsOf(tool, x, y);
+		_builder.RoundsFrom = (x, y) => _life.View.RoundsOf(x, y);
+		_builder.RoundsOnOverlay = () => _life.View.RoundsOnOverlay();
 		_builder.Pressed += () => GetNode<AudioStreamPlayer>("%Click").Play();
 		_builder.Built += result =>
 		{
@@ -229,12 +229,12 @@ public partial class City : Node2D
 	{
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
 			taxes: ReadTaxTolerance(), figures: ReadFigureModels());
-		_terrain.ImageOf = _life.ImageAt;
+		_terrain.ImageOf = _life.View.ImageAt;
 		_construction.IsOccupied = _life.IsOccupied;
 		_construction.IsIndestructible = _life.IsIndestructible;
 		_construction.MonumentAt = _life.MonumentAt;
 		_construction.HasBuilding = _life.HasBuilding;
-		_construction.LandAt = _life.LandAt;
+		_construction.LandAt = _life.View.LandAt;
 		_construction.HasAllForts = () => _life.HasAllForts;
 		_construction.WhyNoObelisk = _life.WhyNoObelisk;
 		_construction.WhyNoSunTemple = _life.WhyNoSunTemple;
@@ -292,7 +292,7 @@ public partial class City : Node2D
 		};
 		ShowOverBuildings();
 		ShowFigures();
-		_terrain.ShowCrops(_life.VisibleCrops());
+		_terrain.ShowCrops(_life.View.VisibleCrops());
 	}
 
 	// At full speed there are many steps in a frame, and in a flood each one changes the map.
@@ -323,10 +323,10 @@ public partial class City : Node2D
 		_ramps.Show(_terrain, []);
 		_piles.Show(_terrain, []);
 		_farmhands.Show(_terrain, []);
-		_life.Turn = turn;
+		_life.View.Turn = turn;
 		_terrain.TurnTo(turn);
 		_interface.Minimap.ShowMap(Game, turn);
-		_terrain.ShowCrops(_life.VisibleCrops());
+		_terrain.ShowCrops(_life.View.VisibleCrops());
 		_grid.OnTurned();
 		ShowOverBuildings();
 		ShowFigures();
@@ -338,33 +338,33 @@ public partial class City : Node2D
 	{
 		_terrain.Redraw(Map, cells);
 		_interface.Minimap.Redraw(Game, cells);
-		_life?.ForgetRounds();
+		_life?.View.ForgetRounds();
 		_builder.ForgetMarks();
 		_grid.Forget();
 	}
 
 	private void ShowFigures()
 	{
-		_figures.Show(_terrain, _life.VisibleFigures());
-		_farmhands.Show(_terrain, _life.VisibleFarmhands());
-		_interface.Minimap.Mark(_life.MinimapMarks());
+		_figures.Show(_terrain, _life.View.VisibleFigures());
+		_farmhands.Show(_terrain, _life.View.VisibleFarmhands());
+		_interface.Minimap.Mark(_life.View.MinimapMarks());
 	}
 
 	private void ShowOverBuildings()
 	{
-		_animations.Show(_terrain, _life.MovingImages());
-		_ramps.Show(_terrain, _life.VisibleRamps());
-		_piles.Show(_terrain, _life.VisiblePiles());
+		_animations.Show(_terrain, _life.View.MovingImages());
+		_ramps.Show(_terrain, _life.View.VisibleRamps());
+		_piles.Show(_terrain, _life.View.VisiblePiles());
 	}
 
 	private void Show(Overlay overlay)
 	{
-		if (overlay == _life.Overlay) return;
-		_lastOverlay = overlay == Overlay.Normal ? _life.Overlay : Overlay.Normal;
-		_terrain.Redraw(Map, _life.Choose(overlay));
+		if (overlay == _life.View.Overlay) return;
+		_lastOverlay = overlay == Overlay.Normal ? _life.View.Overlay : Overlay.Normal;
+		_terrain.Redraw(Map, _life.View.Choose(overlay));
 		_builder.Overlay = overlay;
 		_interface.ShowOverlay(overlay);
-		_terrain.ShowCrops(_life.VisibleCrops());
+		_terrain.ShowCrops(_life.View.VisibleCrops());
 		ShowOverBuildings();
 		ShowFigures();
 	}
@@ -438,8 +438,8 @@ public partial class City : Node2D
 		ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
 		{
-			_terrain.ShowCrops(_life.VisibleCrops());
-			_terrain.Redraw(Map, _life.TakeOverlayChanges());
+			_terrain.ShowCrops(_life.View.VisibleCrops());
+			_terrain.Redraw(Map, _life.View.TakeOverlayChanges());
 			ShowOverBuildings();
 		}
 		ShowFigures();
@@ -495,8 +495,8 @@ public partial class City : Node2D
 		int pointer = _builder.Pointer;
 		if (cell is { } at)
 		{
-			if (_company is { Exists: true } company) pointer = (int)_life.PointerFor(company, at.X, at.Y);
-			else if (_ship is { Exists: true } ship) pointer = (int)_life.PointerFor(ship, at.X, at.Y);
+			if (_company is { Exists: true } company) pointer = (int)_life.View.PointerFor(company, at.X, at.Y);
+			else if (_ship is { Exists: true } ship) pointer = (int)_life.View.PointerFor(ship, at.X, at.Y);
 		}
 		GameCursor.Instance.Use(pointer);
 		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
@@ -566,7 +566,7 @@ public partial class City : Node2D
 		}
 		else if (_company != null || _ship != null) return; // for them the keys of the overlays are orders
 		else if (shortcut == Shortcuts.LastOverlay) Show(_lastOverlay);
-		else if (Shortcuts.Is(shortcut, Shortcuts.Overlay, out number)) Show(_life.Overlay == (Overlay)number ? Overlay.Normal : (Overlay)number);
+		else if (Shortcuts.Is(shortcut, Shortcuts.Overlay, out number)) Show(_life.View.Overlay == (Overlay)number ? Overlay.Normal : (Overlay)number);
 	}
 
 	private async void QuickSave()
@@ -636,7 +636,7 @@ public partial class City : Node2D
 	private void CloseAt(Vector2I at, bool isClosed)
 	{
 		_life.CloseAt(at.X, at.Y, isClosed);
-		_terrain.Redraw(Map, _life.TakeOverlayChanges());
+		_terrain.Redraw(Map, _life.View.TakeOverlayChanges());
 		ShowOverBuildings();
 	}
 
@@ -678,7 +678,7 @@ public partial class City : Node2D
 		bool isLit = SettingsManager.Instance.LightsSelected;
 		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
-			_audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
+			_audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
 			_asked = company;
 			_interface.Inform(company, () => _asked = null);
 			Light();
@@ -687,8 +687,8 @@ public partial class City : Node2D
 		else
 		{
 			var report = _life.ReportOn(cell.X, cell.Y);
-			if (report.People.Count == 0) _audio.Play(_life.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityLife.AnimalSound(person.Type)),
+			if (report.People.Count == 0) _audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
+			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityView.AnimalSound(person.Type)),
 				SettingsManager.Instance.ClosesBuildings && _life.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);
 			_builder.Inspect(cell);
 			if (report.People.Count == 0) Light();
