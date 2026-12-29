@@ -18,6 +18,7 @@ namespace Pharaoh.Core.GameData
         bool? HasBuilding(int type) => null;
         /// <summary>The army has all the forts it may have.</summary>
         bool HasAllForts => false;
+        /// <summary>The city has all the docks it may have.</summary>
         bool HasAllDocks => false;
         /// <summary>There is no room for the warships of another wharf.</summary>
         bool HasAllWarshipWharves => false;
@@ -38,6 +39,6 @@ namespace Pharaoh.Core.GameData
     /// <summary>The rules before the city lives, when all that may be known is how fertile its land is.</summary>
     public sealed class BareCity(SavedCity? city = null) : ICityRules
     {
-        public int? FertilityAt(int x, int y) => city?.FertilityAt(x, y);
+        int? ICityRules.FertilityAt(int x, int y) => city?.FertilityAt(x, y);
     }
 }
