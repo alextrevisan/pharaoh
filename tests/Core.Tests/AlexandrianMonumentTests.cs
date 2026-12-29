@@ -71,8 +71,8 @@ public class AlexandrianMonumentTests
                     BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)Terrain.Rock);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, IsIndestructible = life.IsIndestructible, MonumentAt = life.MonumentAt };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied, IsIndestructible = life.Site.IsIndestructible, MonumentAt = life.Site.MonumentAt };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
@@ -82,12 +82,12 @@ public class AlexandrianMonumentTests
         Building Whole() => works.All.Single();
         string Report() => string.Join(",", life.Records.ReportOn(Whole().X, Whole().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         if (kind.IsOnRock) Assert.Equal(BuildResult.NotInCliff, Place(construction, type, 8, 13));
         Assert.Equal(BuildResult.Done, Place(construction, type, x, y));
-        Assert.Equal((kind.Parts.Count + (kind.OwnsDoor ? 1 : 0), false), (city.Buildings().Count(b => b.Type == type), life.Allows(type)));
+        Assert.Equal((kind.Parts.Count + (kind.OwnsDoor ? 1 : 0), false), (city.Buildings().Count(b => b.Type == type), life.Site.Allows(type)));
         construction.Undo();
-        Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == type), life.Allows(type)));
+        Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == type), life.Site.Allows(type)));
         Assert.Equal(BuildResult.Done, Place(construction, type, x, y));
         construction.Preview(BuildTool.Clear, (x, y), (x, y));
         Assert.Equal(kind.IsOnRock ? BuildResult.Indestructible : BuildResult.Done, kind.IsOnRock ? construction.Commit() : BuildResult.Done);

@@ -15,7 +15,7 @@ public class DemolitionTests
     public DemolitionTests()
     {
         (_city, _life, _construction) = Village();
-        _construction.MonumentAt = _life.MonumentAt;
+        _construction.MonumentAt = _life.Site.MonumentAt;
     }
 
     private int Count(int type) => _city.Buildings().Count(b => b.Type == type);

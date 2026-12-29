@@ -20,8 +20,8 @@ public class BurialTests
         Set(896, 1);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        construction.Settled += life.Site.OnBuilt;
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
         var space = city.Buildings().First(b => b.Type == BuildingCatalog.StorageSpace);
         (space.Stored, space.Goods) = (Building.Beer, 350);

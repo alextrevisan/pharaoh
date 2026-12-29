@@ -231,10 +231,10 @@ public class HerdsTests
         for (int i = 0; i < 30; i++) life.Advance();
         var site = Enumerable.Range(0, 9).Select(i => (X: 27 + i % 3, Y: 27 + i / 3)).ToArray();
         Assert.Contains(animal.At, site);
-        life.MakeRoom(site);
-        life.MakeRoom([hyena.At]);
+        life.Site.MakeRoom(site);
+        life.Site.MakeRoom([hyena.At]);
         for (int i = 0; i < 60; i++) life.Advance();
-        Assert.DoesNotContain(site, at => life.IsOccupied(at.X, at.Y));
+        Assert.DoesNotContain(site, at => life.Site.IsOccupied(at.X, at.Y));
         Assert.InRange(Combat.Distance(animal.At, (28, 28)), 2, 2);
     }
 

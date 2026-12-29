@@ -49,7 +49,7 @@ public class FloodplainTests
         (_city.Funds, _city.Health) = (9000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 

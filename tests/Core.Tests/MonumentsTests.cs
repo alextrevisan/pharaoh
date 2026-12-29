@@ -79,7 +79,7 @@ public class MonumentsTests
         var scene = new CityScene(city, CityModels, new Random(1));
         var ways  = Monuments.Of(scene, new Walking(scene), new Storage(scene)).Pyramids.WaysTo(Paths.DistancesFrom(city.Map, (20, 10)));
         Assert.Equal(Door().Id, Assert.Single(ways).Door.Id);
-        Assert.False(life.Allows(plan.Type));
+        Assert.False(life.Site.Allows(plan.Type));
 
         // Without marshals nor architects the village would not last.
         void SafeDay()
@@ -398,8 +398,8 @@ public class MonumentsTests
         BitConverter.TryWriteBytes(start.File[75].AsSpan(1292), (short)number);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoObelisk = life.WhyNoObelisk };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied, WhyNoObelisk = life.Site.WhyNoObelisk };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
         var news    = new List<string>();
@@ -495,8 +495,8 @@ public class MonumentsTests
         start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoSunTemple = life.WhyNoSunTemple };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied, WhyNoSunTemple = life.Site.WhyNoSunTemple };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
@@ -509,7 +509,7 @@ public class MonumentsTests
         string Report() => string.Join(",", life.Records.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
 
-        Assert.Equal((true, true, true), (life.Allows(SunTemple.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(SunTemple.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NoSandstoneForSunTemple, Mark());
         for (int i = 0; i < 7; i++) Place(construction, BuildingCatalog.StorageYard, 3 + i * 4 % 16, 22 + i / 4 * 4);
         void Fill(int blocks)
@@ -531,7 +531,7 @@ public class MonumentsTests
         construction.Undo();
         Assert.Equal((22000, 0), (Stock(), city.Buildings().Count(b => b.Type == SunTemple.Type)));
         Assert.Equal(BuildResult.Done, Mark());
-        Assert.False(life.Allows(SunTemple.Type));
+        Assert.False(life.Site.Allows(SunTemple.Type));
         Assert.Equal("13", Report());
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 22, 7)); // the others are far from the roads
 
@@ -621,8 +621,8 @@ public class MonumentsTests
         BitConverter.TryWriteBytes(file[75].AsSpan(1288), (short)Mastaba.Medium.Number);
         file[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var life = new CityLife(SavedCity.From(file)!, CityModels, seed: 1);
-        Assert.True(life.Allows(BuildingCatalog.MediumMonument) && life.Allows(BuildingCatalog.BricklayersGuild));
-        Assert.False(life.Allows(BuildingCatalog.Monument));
+        Assert.True(life.Site.Allows(BuildingCatalog.MediumMonument) && life.Site.Allows(BuildingCatalog.BricklayersGuild));
+        Assert.False(life.Site.Allows(BuildingCatalog.Monument));
     }
 
     /// <summary>He is gone at once, and still counts as sent by the pyramid: the guild keeps all it had, and nobody else is asked.</summary>

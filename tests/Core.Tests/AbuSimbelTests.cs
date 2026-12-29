@@ -46,8 +46,8 @@ public class AbuSimbelTests
                 BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)(Terrain.Rock | Terrain.Cliff));
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));
         var works = new AbuSimbelWorks(scene, null!, null!);
@@ -56,10 +56,10 @@ public class AbuSimbelTests
         Building Whole() => works.All.Single();
         string Report() => string.Join(",", life.Records.ReportOn(x, y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(AbuSimbel.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(AbuSimbel.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NotInCliff, Place(construction, AbuSimbel.Type, 28, 26));
         Assert.Equal(BuildResult.Done, Place(construction, AbuSimbel.Type, x, y));
-        Assert.Equal((16, 0, false), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), works.ProgressOf(Whole()), life.Allows(AbuSimbel.Type)));
+        Assert.Equal((16, 0, false), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), works.ProgressOf(Whole()), life.Site.Allows(AbuSimbel.Type)));
         construction.Undo();
         Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), Cliffs.Has(city.Map, x, y)));
         Assert.Equal(BuildResult.Done, Place(construction, AbuSimbel.Type, x, y));

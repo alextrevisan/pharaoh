@@ -205,7 +205,7 @@ public class FamilyTests
     {
         BitConverter.TryWriteBytes(_file[75].AsSpan(1032 + 26 * 2), (short)1);
         var (city, life) = Start(rank: 7, hasMansion: true);
-        Assert.Equal([false, true, false], new[] { 77, 78, 79 }.Select(life.Allows));
-        Assert.True(life.HasBuilding(78)); // any of them counts
+        Assert.Equal([false, true, false], new[] { 77, 78, 79 }.Select(life.Site.Allows));
+        Assert.True(life.Site.HasBuilding(78)); // any of them counts
     }
 }

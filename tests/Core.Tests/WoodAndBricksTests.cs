@@ -43,8 +43,8 @@ public class WoodAndBricksTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.IsOccupied, HasBuilding = _life.HasBuilding };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.Site.IsOccupied, HasBuilding = _life.Site.HasBuilding };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int type, int x, int y)

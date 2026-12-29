@@ -15,6 +15,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city;
         private readonly CityMap _map;
         private readonly CityRecords _records;
+        private readonly CitySite _site;
         private readonly Labor _labor;
         private readonly Storage _storage;
         private readonly Events _events;
@@ -22,19 +23,17 @@ namespace Pharaoh.Core.Simulation
         private readonly WorksByKind _works;
         private readonly Army _army;
         private readonly Navy _navy;
-        private readonly Func<int, bool> _allows;
         private readonly Action<IReadOnlyCollection<(int X, int Y)>> _changed;
         private readonly Action _statusChanged;
 
-        /// <param name="allows">The city may build this type now.</param>
         /// <param name="changed">Tells the cells whose image or terrain changed.</param>
         /// <param name="statusChanged">Tells that there are more or fewer people or money.</param>
-        internal CityCommands(CityScene scene, CityRecords records, Labor labor, Storage storage, Events events, Monuments monuments, WorksByKind works, Army army, Navy navy,
-            Func<int, bool> allows, Action<IReadOnlyCollection<(int X, int Y)>> changed, Action statusChanged)
+        internal CityCommands(CityScene scene, CityRecords records, CitySite site, Labor labor, Storage storage, Events events, Monuments monuments, WorksByKind works, Army army, Navy navy,
+            Action<IReadOnlyCollection<(int X, int Y)>> changed, Action statusChanged)
         {
-            (_scene, _city, _map, _records) = (scene, scene.City, scene.Map, records);
+            (_scene, _city, _map, _records, _site) = (scene, scene.City, scene.Map, records, site);
             (_labor, _storage, _events, _monuments, _works, _army, _navy) = (labor, storage, events, monuments, works, army, navy);
-            (_allows, _changed, _statusChanged) = (allows, changed, statusChanged);
+            (_changed, _statusChanged) = (changed, statusChanged);
         }
 
         /// <summary>Sends what a request asks for. False if there is not enough of it.</summary>
@@ -72,7 +71,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>What builds another of what is in the cell, or null if nothing that the city may have now is there.</summary>
-        public BuildTool? ToolAt(int x, int y) => Copying.ToolAt(_scene, x, y) is { } tool && (tool.Kind is not { } kind || _allows(kind.Type)) ? tool : null;
+        public BuildTool? ToolAt(int x, int y) => Copying.ToolAt(_scene, x, y) is { } tool && (tool.Kind is not { } kind || _site.Allows(kind.Type)) ? tool : null;
 
         /// <summary>Whether the workplace in the cell was closed by the player. Null if there is none, or it cannot be closed.</summary>
         public bool? IsClosedAt(int x, int y) => WorkplaceAt(x, y)?.IsClosed;

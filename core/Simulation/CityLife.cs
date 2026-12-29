@@ -20,7 +20,6 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city;
         private readonly CityMap _map;
         private readonly CityScene _scene;
-        private readonly HouseGrowth _growth;
         private readonly Immigration _immigration;
         private readonly Labor _labor;
         private readonly Services _services;
@@ -45,7 +44,6 @@ namespace Pharaoh.Core.Simulation
         private readonly Monuments _monuments;
         private readonly WorksByKind _works;
         private readonly Sleds _sleds;
-        private readonly TempleComplexes _complexes;
         private readonly Finance _finance;
         private readonly Caravans _caravans;
         private readonly Trade _trade;
@@ -83,6 +81,8 @@ namespace Pharaoh.Core.Simulation
         public CityRecords Records { get; }
         /// <summary>What the player may tell it to do.</summary>
         public CityCommands Commands { get; }
+        /// <summary>What the player may build in it, and where.</summary>
+        public CitySite Site { get; }
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
@@ -93,25 +93,11 @@ namespace Pharaoh.Core.Simulation
         internal FigureMovers Movers => _movers;
         internal DayPlan Day => _day;
 
-        /// <summary>The city has a building of this type.</summary>
-        public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
-
-        public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type)
-            || BuildingCatalog.IsPalace(type) && BuildingCatalog.IsPalace(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
-        /// <summary>The god of the temple complex, or null if there is none.</summary>
-        public int? GodOfComplex => _complexes.Whole is { } complex ? BuildingCatalog.GodOf(complex.Type) : null;
-
-        /// <summary>The god whose statues the gatehouses have, from 0: the patron or, if there is none, the first that people know.</summary>
-        public int Patron => Enumerable.Range(0, BuildingCatalog.Gods).OrderByDescending(god => _city.Permissions.RoleOf(god)).First();
-
-        public bool HasAllForts => _army.HasAllForts;
         /// <summary>A choice of the player: the gods that are fond of the city may help to build its pyramids and mastabas.</summary>
         public bool GodsMayBuild { get; set; }
 
         /// <summary>A choice of the player, which the original does not have. See <see cref="Walking.ForcesWalkers"/>.</summary>
         public bool ForcesWalkers { get => _walking.ForcesWalkers; set => _walking.ForcesWalkers = value; }
-        /// <summary>Another one: new granaries and storage yards take nothing until the player says what.</summary>
-        public bool StoresStartClosed { get; set; }
         /// <summary>Storage yards and granaries only serve those whom the player lets in.</summary>
         public bool StoresChooseUsers { get => _scene.StoresChooseUsers; set => _scene.StoresChooseUsers = value; }
 
@@ -120,9 +106,6 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The same. See <see cref="Labor.IsShared"/>.</summary>
         public bool SharesLabor { get => _labor.IsShared; set => _labor.IsShared = value; }
-
-        public bool HasAllDocks => _city.Buildings().Count(b => b.Type == BuildingCatalog.Dock) >= Shore.MostDocks;
-        public bool HasAllWarshipWharves => _city.Buildings().Count(b => b.Type == BuildingCatalog.WarshipWharf) >= Shore.MostWarshipWharves;
 
         /// <summary>
         /// The table of reasons tells how the news of the events explain each other, and the one of taxes what people think of them.
@@ -134,8 +117,8 @@ namespace Pharaoh.Core.Simulation
             _scene = new CityScene(city, models, seed is { } fixedSeed ? new Random(fixedSeed) : new Random());
             var walking  = new Walking(_scene);
             _walking     = walking;
-            _growth      = new HouseGrowth(_scene);
-            _immigration = new Immigration(_scene, walking, _growth);
+            var growth   = new HouseGrowth(_scene);
+            _immigration = new Immigration(_scene, walking, growth);
             _immigration.Warned += line => Warned?.Invoke(line);
             _mood        = new Mood(_scene, taxes ?? TaxTolerance.None);
             _mood.Warned += line => Warned?.Invoke(line);
@@ -155,7 +138,7 @@ namespace Pharaoh.Core.Simulation
             _desirability = new Desirability(_scene);
             _desirability.Measure(); // a save tells it only for the buildings
             _surroundings = new Surroundings(_scene);
-            _evolution   = new Evolution(_scene, _growth);
+            _evolution   = new Evolution(_scene, growth);
             city.CountTeams();
             city.ForgetLostTraders();
             city.MendCells();
@@ -175,7 +158,7 @@ namespace Pharaoh.Core.Simulation
             _sleds       = new Sleds(_scene, walking, _storage);
             _works       = new WorksByKind(new PyramidWorks(_scene, walking, _sleds), new Obelisks(_scene, walking, _storage), new SunTemples(_scene, walking, _storage, _sleds),
                 new Mausoleums(_scene, walking, _storage, _sleds), new RoyalTombs(_scene, walking, _sleds), new AbuSimbelWorks(_scene, walking, _sleds), new AlexandrianWorks(_scene, walking, _sleds), new Sphinxes(_scene, walking));
-            _complexes   = new TempleComplexes(_scene);
+            var complexes = new TempleComplexes(_scene);
             _monuments   = new Monuments(_scene, walking, _sleds, _works.Pyramids,
                 [_works.Obelisks, _works.SunTemples, _works.Mausoleums, _works.Tombs, _works.AbuSimbel, _works.Alexandria, _works.Sphinxes]);
             _robbers     = new TombRobbers(_scene, walking, _works.Pyramids, _works.Tombs);
@@ -205,7 +188,7 @@ namespace Pharaoh.Core.Simulation
             _ratings     = new Ratings(_scene, _finance);
             _events      = new Events(_scene, _storage, _ratings, _fires, _flood, _crime, _invasions, _fleets, _army, _navy, reasons);
             _fleets.Landed += _events.Disembark;
-            _quakes      = new Earthquakes(_scene, _fires) { IsOfMonument = (x, y) => MonumentAt(x, y) != null };
+            _quakes      = new Earthquakes(_scene, _fires) { IsOfMonument = (x, y) => _monuments.CellsAt(x, y) != null };
             _quakes.Began  += _events.TellQuake;
             _quakes.Opened += place => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _events.Announced += message => Announced?.Invoke(message);
@@ -260,9 +243,10 @@ namespace Pharaoh.Core.Simulation
             };
             _movers = MoversOfFigures();
             _day    = PlanOfTheDay();
-            View    = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, _flood, walking);
-            Records = new CityRecords(_scene, _storage, _trade, _finance, _ratings, _flood, _events, _monuments, _army, _navy);
-            Commands = new CityCommands(_scene, Records, _labor, _storage, _events, _monuments, _works, _army, _navy, Allows, cells => Changed?.Invoke(cells), () => StatusChanged?.Invoke());
+            View     = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, _flood, walking);
+            Records  = new CityRecords(_scene, _storage, _trade, _finance, _ratings, _flood, _events, _monuments, _army, _navy);
+            Site     = new CitySite(_scene, Records, _monuments, _works, complexes, growth, _immigration, _entertainment, _storage, _farming, _ferries, _hunting, _army, () => StatusChanged?.Invoke());
+            Commands = new CityCommands(_scene, Records, Site, _labor, _storage, _events, _monuments, _works, _army, _navy, cells => Changed?.Invoke(cells), () => StatusChanged?.Invoke());
         }
 
         // In this order: of the rules that serve a figure, the first one wins.
@@ -569,126 +553,8 @@ namespace Pharaoh.Core.Simulation
             _combat.Models = figures;
         }
 
-        /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
-        public bool Allows(int type) => _city.Permissions.Allows(type) && _monuments.Allows(type) && _complexes.Allows(type);
-
-        /// <summary>What keeps the city from building this obelisk now, or null.</summary>
-        public BuildResult? WhyNoObelisk(Obelisk obelisk) => _works.Obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
-            : _works.Obelisks.HasGraniteFor(obelisk) ? null : obelisk == Obelisk.Small ? BuildResult.NoGraniteForSmallObelisk : BuildResult.NoGraniteForLargeObelisk;
-
-        /// <summary>What keeps the city from building a sun temple now, or null.</summary>
-        public BuildResult? WhyNoSunTemple() => _works.SunTemples.UnderWay != null ? BuildResult.SunTempleUnderWay : _works.SunTemples.HasSandstone ? null : BuildResult.NoSandstoneForSunTemple;
-        public bool HasSandstoneForMausoleum => _works.Mausoleums.HasSandstone;
-        /// <summary>Lines of the section of warnings about what a building that was just placed will not get.</summary>
-        public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, Records.CanMake).WarningsAbout(type);
-        public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, Records.CanMake).WarningsAboutHouses();
-
-        /// <summary>There is some of it in the storage yards for the monuments.</summary>
-        public bool HasForMonuments(int resource) => _storage.StockFor(StoreUsers.Monuments, resource) > 0;
-
-        /// <summary>The corner of the ferry landing in the cell, if it has none on the other bank.</summary>
-        public (int X, int Y)? LoneFerryAt(int x, int y) => _ferries.AloneAt(x, y);
-        /// <summary>The landings in these cells are for one another from now on.</summary>
-        public void JoinFerries((int X, int Y) one, (int X, int Y) other) => _ferries.Join(one, other);
-
         /// <summary>There are enemies in the city.</summary>
         public bool IsUnderAttack => _invasions.AreHere;
-
-        /// <summary>Someone stands in the cell, or is walking into it.</summary>
-        public bool IsOccupied(int x, int y) => _city.FiguresAt(x, y).Any();
-
-        /// <summary>The game that rests in these cells walks out of them. The original leaves it in the way.</summary>
-        public void MakeRoom(IReadOnlyCollection<(int X, int Y)> cells) => _hunting.MakeRoom(cells);
-        public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
-
-        /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
-        public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y) => _monuments.CellsAt(x, y);
-
-        /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
-        public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
-        {
-            if (placed != null && _monuments.Build(placed.Type, cells)) return;
-            int before = _city.Population;
-            bool changesRiver = false;
-            bool losesMonument = false;
-            foreach (var (x, y) in cells.OrderBy(at => at.Y).ThenBy(at => at.X))
-            {
-                changesRiver |= (_map.TerrainAt(x, y) & Terrain.Water) != 0;
-                bool built = (_map.TerrainAt(x, y) & Terrain.Building) != 0;
-                int id     = _city.BuildingAt(x, y);
-                if (id != 0 && !built)
-                {
-                    losesMonument |= _monuments.Counts(_city.Building(id));
-                    Demolish(_city.Building(id));
-                }
-                if (id != 0 || !built) continue;
-
-                if (_map.ImageAt(x, y) == Construction.Lot) _growth.Create(x, y);
-                else if (Venues.Find(_map, x, y) is { Type: not BuildingCatalog.FestivalSquare } venue) _entertainment.Build(venue);
-                else if (TempleComplex.Find(_map, x, y) is { } complex) _complexes.Build(complex);
-                else if (Gatehouse.Find(_map, x, y) is { } gate) CreateGatehouse(gate);
-                else if (_map.CellAt(x, y) is { PieceX: 0, PieceY: 0 } && BuildingCatalog.DrawnWith(_map.ImageAt(x, y)) is { } kind)
-                    Create((BuildingCatalog.IsFarm(kind.Type) || Forts.Has(kind.Type)) && placed != null ? placed : kind, x, y);
-            }
-            _complexes.Look();
-            if (losesMonument) _monuments.Rate();
-            if (changesRiver) _ferries.Update();
-            if (_city.Population != before) StatusChanged?.Invoke();
-        }
-
-        /// <summary>The people of a house go to look for another one.</summary>
-        private void Demolish(Building building)
-        {
-            if (building.IsHouse) _immigration.Evict(building, building.Population);
-            if (!_monuments.Remove(building)) _scene.Remove(building);
-        }
-
-        private void Create(BuildingKind kind, int x, int y)
-        {
-            if (Forts.Has(kind.Type))
-            {
-                _army.Build(kind, x, y);
-                return;
-            }
-            if (_city.NewBuilding() is not { } building) return;
-            if (kind.Type == BuildingCatalog.StorageYard)
-            {
-                building.Create(kind.Type, x, y, 1, _map);
-                _city.SetBuildingAt(x, y, building.Id);
-                _storage.Build(building);
-                GiveOrders(building);
-                return;
-            }
-            building.Create(kind.Type, x, y, kind.Size, _map);
-            if (kind.Type == BuildingCatalog.FestivalSquare)
-            {
-                _city.Square = (x, y);
-                _entertainment.Locate(building, x, y);
-            }
-            if (Obelisk.OfType(kind.Type) != null) _works.Obelisks.Start(building);
-            GiveOrders(building);
-            if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, _farming.LookOf(building));
-            for (int row = 0; row < kind.Size; row++)
-                for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
-        }
-
-        private void CreateGatehouse((int X, int Y, bool IsTurned) gate)
-        {
-            if (_city.NewBuilding() is not { } building) return;
-            building.Create(BuildingCatalog.Gatehouse, gate.X, gate.Y, Gatehouse.TowerSize, _map);
-            building.Side = gate.IsTurned ? 1 : 0;
-            foreach (var at in CityScene.SquareFrom(building)) _city.SetBuildingAt(at.X, at.Y, building.Id);
-        }
-
-        /// <summary>Granaries and storage yards take what the mission makes and what other cities may sell.</summary>
-        private void GiveOrders(Building building)
-        {
-            if (building.Type == BuildingCatalog.Bazaar) _city.AddOrders(building, null);
-            if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
-            _city.AddOrders(building, Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource) || Records.CanMake(resource))
-                .Where(resource => resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
-            if (StoresStartClosed) _city.OrdersOf(building)?.RefuseAll();
-        }
 
         private void FindRoads()
         {
@@ -701,7 +567,7 @@ namespace Pharaoh.Core.Simulation
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)
                     : TempleComplex.Has(building.Type) ? Paths.RoadAlong(_map, TempleComplex.AroundOf((building.X, building.Y), building.Side == TempleComplex.Standing), networks)
                     : Paths.RoadBeside(_map, building.X, building.Y, building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size, networks);
-                bool isFlooded = BuildingCatalog.Find(building.Type)?.Site is not (Site.Shore or Site.Bank) && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
+                bool isFlooded = BuildingCatalog.Find(building.Type)?.Site is not (GameData.Site.Shore or GameData.Site.Bank) && (_map.TerrainAt(building.X, building.Y) & Terrain.Water) != 0;
                 building.EntryDistance = road is { } at && !isFlooded ? distances[at.X, at.Y] : 0;
                 building.Road          = building.EntryDistance > 0 ? road!.Value : (0, 0);
                 if (building.Type == BuildingCatalog.StorageYard) _storage.ShareRoad(building);

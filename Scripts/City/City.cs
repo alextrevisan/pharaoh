@@ -70,7 +70,7 @@ public partial class City : Node2D
 		ShowStatus();
 		if (Request is StartMission mission) _interface.Introduce(mission.MissionId);
 		var hover = GetNode<CityHover>("%Hover");
-		hover.IsPalace = at => _terrain.CellUnder(at) is var cell && _life.HasPalaceAt(cell.X, cell.Y);
+		hover.IsPalace = at => _terrain.CellUnder(at) is var cell && _life.Site.HasPalaceAt(cell.X, cell.Y);
 		hover.TipAt    = at => _terrain.CellUnder(at) is var cell ? _life.View.TipAt(cell.X, cell.Y) : null;
 		_interface.OverlayPicked  += Show;
 		_interface.NewGame        += Leave;
@@ -116,9 +116,9 @@ public partial class City : Node2D
 		_builder.Built += result =>
 		{
 			if (result is BuildResult.Done or BuildResult.NoRoad && _builder.Tool?.Kind?.Type is { } built)
-				foreach (int line in _life.WarningsAbout(built)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
+				foreach (int line in _life.Site.WarningsAbout(built)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result is BuildResult.Done or BuildResult.PlotsTooFar && _builder.Tool == BuildTool.House)
-				foreach (int line in _life.WarningsAboutHouses()) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
+				foreach (int line in _life.Site.WarningsAboutHouses()) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
 			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
 			if (result == BuildResult.NoRoad) _interface.Warn(_builder.Tool?.Kind is { IsShrine: true }
@@ -175,9 +175,9 @@ public partial class City : Node2D
 		_interface.BuildingPicked += type =>
 		{
 			_builder.Tool = BuildTool.For(BuildingCatalog.Find(type));
-			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.HasForMonuments(BuildingCatalog.Sandstone)) return;
+			if (type != SunTemple.Type && Mausoleum.OfType(type) == null || _life.Site.HasForMonuments(BuildingCatalog.Sandstone)) return;
 			_interface.Warn(GameText.Get(Warnings, 162, "This monument needs sandstone"));
-			if (!_life.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
+			if (!_life.Site.HasBuilding(BuildingCatalog.SandstoneQuarry)) _interface.Warn(GameText.Get(Warnings, 163, "Build a Sandstone Quarry"));
 		};
 		_interface.Undo += () =>
 		{
@@ -209,7 +209,7 @@ public partial class City : Node2D
 		_interface.Warn(GameText.Get(Warnings, line, fallback));
 	}
 
-	private void Offer() => _interface.Offer(_life.Allows, type => _models[type].Cost, _life.GodOfComplex);
+	private void Offer() => _interface.Offer(_life.Site.Allows, type => _models[type].Cost, _life.Site.GodOfComplex);
 
 	// Each level of difficulty has its own tables.
 	private static BuildingModels ReadModels() => BuildingModels.Parse(GameFolder.ReadText(BuildingModels.FileFor(Game.Difficulty)));
@@ -230,19 +230,19 @@ public partial class City : Node2D
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
 			taxes: ReadTaxTolerance(), figures: ReadFigureModels());
 		_terrain.ImageOf = _life.View.ImageAt;
-		_construction.IsOccupied = _life.IsOccupied;
-		_construction.IsIndestructible = _life.IsIndestructible;
-		_construction.MonumentAt = _life.MonumentAt;
-		_construction.HasBuilding = _life.HasBuilding;
+		_construction.IsOccupied = _life.Site.IsOccupied;
+		_construction.IsIndestructible = _life.Site.IsIndestructible;
+		_construction.MonumentAt = _life.Site.MonumentAt;
+		_construction.HasBuilding = _life.Site.HasBuilding;
 		_construction.LandAt = _life.View.LandAt;
-		_construction.HasAllForts = () => _life.HasAllForts;
-		_construction.WhyNoObelisk = _life.WhyNoObelisk;
-		_construction.WhyNoSunTemple = _life.WhyNoSunTemple;
-		_construction.HasSandstoneForMausoleum = () => _life.HasSandstoneForMausoleum;
-		_construction.HasAllDocks = () => _life.HasAllDocks;
-		_construction.HasAllWarshipWharves = () => _life.HasAllWarshipWharves;
-		_construction.LoneFerryAt = _life.LoneFerryAt;
-		_construction.Patron      = _life.Patron;
+		_construction.HasAllForts = () => _life.Site.HasAllForts;
+		_construction.WhyNoObelisk = _life.Site.WhyNoObelisk;
+		_construction.WhyNoSunTemple = _life.Site.WhyNoSunTemple;
+		_construction.HasSandstoneForMausoleum = () => _life.Site.HasSandstoneForMausoleum;
+		_construction.HasAllDocks = () => _life.Site.HasAllDocks;
+		_construction.HasAllWarshipWharves = () => _life.Site.HasAllWarshipWharves;
+		_construction.LoneFerryAt = _life.Site.LoneFerryAt;
+		_construction.Patron      = _life.Site.Patron;
 		_construction.RiverEntry  = Game.Scenario.HasRiver ? Game.Scenario.RiverEntry : null;
 		_interface.Report(Game, _life);
 		EventTexts.Enemy = Game.Scenario.Enemy;
@@ -276,10 +276,10 @@ public partial class City : Node2D
 		_farmhands  = GetNode<CityFarmhands>("%Farmhands");
 		_ramps = GetNode<CityRamps>("%Ramps");
 		_piles = GetNode<CityPiles>("%Piles");
-		_construction.FerriesJoined += _life.JoinFerries;
+		_construction.FerriesJoined += _life.Site.JoinFerries;
 		_construction.Settled += (cells, kind) =>
 		{
-			_life.OnBuilt(cells, kind);
+			_life.Site.OnBuilt(cells, kind);
 			_interface.Minimap.Redraw(Game, cells); // only now the cells know what is on them
 			Offer(); // building or undoing a monument changes what is left to build
 			ShowOverBuildings(); // the roof of a storage yard does not wait for tomorrow
@@ -388,7 +388,7 @@ public partial class City : Node2D
 		_life.ForcesWalkers       = settings.ForcedWalkers;
 		_life.SharesLabor         = settings.GlobalLaborPool;
 		_life.GodsMayBuild        = settings.GodsMayBuild;
-		_life.StoresStartClosed   = settings.StoresStartClosed;
+		_life.Site.StoresStartClosed = settings.StoresStartClosed;
 		_life.StoresChooseUsers   = settings.StoresChooseUsers;
 		_life.TellsReadyAtOnce    = settings.SendsFromMessages;
 		_construction.ClearsTrees = settings.ClearsTrees;
@@ -433,7 +433,7 @@ public partial class City : Node2D
 			}
 			isAnotherDay |= passed != TimePassed.Step;
 		}
-		if (SettingsManager.Instance.MovesGame && _builder.Site is { Length: > 0 } site) _life.MakeRoom(site);
+		if (SettingsManager.Instance.MovesGame && _builder.Site is { Length: > 0 } site) _life.Site.MakeRoom(site);
 		_builder.LookAgain();
 		ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
@@ -562,7 +562,7 @@ public partial class City : Node2D
 		else if (Shortcuts.Is(shortcut, Shortcuts.Category, out number)) _interface.SelectIfOpen(number);
 		else if (Shortcuts.Is(shortcut, Shortcuts.Build, out number))
 		{
-			if (_life.Allows(number)) _interface.Pick(number);
+			if (_life.Site.Allows(number)) _interface.Pick(number);
 		}
 		else if (_company != null || _ship != null) return; // for them the keys of the overlays are orders
 		else if (shortcut == Shortcuts.LastOverlay) Show(_lastOverlay);

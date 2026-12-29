@@ -39,8 +39,8 @@ public class MausoleumTests
         }
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, HasSandstoneForMausoleum = () => life.HasSandstoneForMausoleum };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied, HasSandstoneForMausoleum = () => life.Site.HasSandstoneForMausoleum };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
@@ -54,7 +54,7 @@ public class MausoleumTests
         string Look(SavedCity of) => string.Join(" ", Enumerable.Range(0, 4).Select(i => of.Map.ImageAt(x + 2 + 4 * i, y + 5)).Select(image => $"{image?.Archive}.{image?.Index}"));
         string Report() => string.Join(",", life.Records.ReportOn(x + 7, y + 3).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, false, true, true), (life.Allows(type), life.Allows(Mausoleum.Numbered(25)!.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, false, true, true), (life.Site.Allows(type), life.Site.Allows(Mausoleum.Numbered(25)!.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NoSandstoneForMausoleum, Mark());
         for (int i = 0; i < 8; i++) Place(construction, BuildingCatalog.StorageYard, 3 + i * 4 % 16, 22 + i / 4 * 4);
         foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.StorageSpace).Take(60))
@@ -66,10 +66,10 @@ public class MausoleumTests
         Assert.Equal(BuildResult.Done, Mark());
         Assert.Equal((0, 116, 1, 4), (Stock(), city.Buildings().Count(b => b.Type == BuildingCatalog.Mausoleum), (int)Whole().MonumentSize, works.ProgressOf(Whole())));
         Assert.Equal("maus1_1a.201 maus1_1b.201 maus1_1c.201 maus1_1d.201", Look(city));
-        Assert.False(life.Allows(type));
+        Assert.False(life.Site.Allows(type));
         // Undoing it gives the sandstone back.
         construction.Undo();
-        Assert.Equal((24000, 0, true), (Stock(), city.Buildings().Count(b => b.Type == BuildingCatalog.Mausoleum), life.Allows(type)));
+        Assert.Equal((24000, 0, true), (Stock(), city.Buildings().Count(b => b.Type == BuildingCatalog.Mausoleum), life.Site.Allows(type)));
         Assert.Equal(BuildResult.Done, Mark());
 
         Assert.Equal("13", Report());

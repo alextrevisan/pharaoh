@@ -296,11 +296,11 @@ internal static class Scenes
             _life  = new CityLife(_city, CityModels, seed: 1);
             _construction = new Construction(_city.Map, CityModels, _city)
             {
-                FertilityAt = _city.FertilityAt, IsOccupied = _life.IsOccupied, IsIndestructible = _life.IsIndestructible, MonumentAt = _life.MonumentAt, HasBuilding = _life.HasBuilding,
-                LandAt = _life.View.LandAt, HasAllForts = () => _life.HasAllForts, WhyNoObelisk = _life.WhyNoObelisk, WhyNoSunTemple = _life.WhyNoSunTemple,
-                HasSandstoneForMausoleum = () => _life.HasSandstoneForMausoleum, Patron = _life.Patron,
+                FertilityAt = _city.FertilityAt, IsOccupied = _life.Site.IsOccupied, IsIndestructible = _life.Site.IsIndestructible, MonumentAt = _life.Site.MonumentAt, HasBuilding = _life.Site.HasBuilding,
+                LandAt = _life.View.LandAt, HasAllForts = () => _life.Site.HasAllForts, WhyNoObelisk = _life.Site.WhyNoObelisk, WhyNoSunTemple = _life.Site.WhyNoSunTemple,
+                HasSandstoneForMausoleum = () => _life.Site.HasSandstoneForMausoleum, Patron = _life.Site.Patron,
             };
-            _construction.Settled += _life.OnBuilt;
+            _construction.Settled += _life.Site.OnBuilt;
             _life.Changed         += _construction.Forget;
 
             _life.Sounded       += _ => Events++;
