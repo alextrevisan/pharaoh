@@ -27,6 +27,7 @@ public class MonumentWorksTests
     }
 
     public static TheoryData<int> Types => new(Kinds.Select(row => (int)row[0]));
+    public static TheoryData<int> TypesInParts => new(Kinds.Select(row => (int)row[0]).Where(type => Obelisk.OfType(type) == null));
 
     private static int NumberOf(int type) => Obelisk.OfType(type)?.Number ?? Mausoleum.OfType(type)?.Number ?? RoyalTomb.OfType(type)?.Number ?? AlexandrianMonument.OfType(type)?.Number
         ?? type switch { SunTemple.Type => SunTemple.Number, AbuSimbel.Type => AbuSimbel.Number, _ => Sphinx.Number };
@@ -43,8 +44,8 @@ public class MonumentWorksTests
 
     private static IMonumentWorks WorksOn(Monuments monuments, int type) => monuments.Works.Single(each => each.Has(type));
 
-    /// <summary>Puts the monument on the map, as when the player builds it, and gives its cells.</summary>
-    private static HashSet<(int X, int Y)> Mark(SavedCity city, CityScene scene, Monuments monuments, int type)
+    /// <summary>Marks the ground of the monument on the map and gives its cells.</summary>
+    private static HashSet<(int X, int Y)> MarkGround(SavedCity city, int type)
     {
         var cells = Construction.CellsOf(BuildTool.For(BuildingCatalog.Find(type)!), X, Y).ToHashSet();
         var mark  = AlexandrianMonument.OfType(type) is { FirstStage: > 0 } ? Terrain.OpenSite : Terrain.Building;
@@ -56,6 +57,13 @@ public class MonumentWorksTests
         // Nobody goes through this one, and it is no part of the ground to build on.
         if (AlexandrianMonument.OfType(type) is { OwnsDoor: true, Door: var door })
             city.Map.SetCell(X + door.X, Y + door.Y, city.Map.CellAt(X + door.X, Y + door.Y) with { Terrain = Terrain.Building | Terrain.OpenSite });
+        return cells;
+    }
+
+    /// <summary>Puts the monument on the map, as when the player builds it, and gives its cells.</summary>
+    private static HashSet<(int X, int Y)> Mark(SavedCity city, CityScene scene, Monuments monuments, int type)
+    {
+        var cells = MarkGround(city, type);
         // An obelisk is the only one that is made like any other building.
         Assert.Equal(Obelisk.OfType(type) == null, monuments.Build(type, cells));
         if (Obelisk.OfType(type) is not { } obelisk) return cells;
@@ -76,6 +84,40 @@ public class MonumentWorksTests
             Assert.Equal(isMonument ? 1 : 0, works.Count(each => each.Has(kind.Type)) + (MonumentPlan.OfType(kind.Type) != null ? 1 : 0));
         });
         Assert.Equal(BuildingCatalog.All.Where(kind => works.Any(each => each.Has(kind.Type))).Select(kind => kind.Type).Order(), Kinds.Select(row => (int)row[0]).Order());
+    }
+
+    /// <summary>The guilds and the camps look for something to do in this order.</summary>
+    [Fact]
+    public void TheKindsOfWorksHaveAnOrder() =>
+        Assert.Equal([typeof(Obelisks), typeof(SunTemples), typeof(Mausoleums), typeof(RoyalTombs), typeof(AbuSimbelWorks), typeof(AlexandrianWorks), typeof(Sphinxes)],
+            CityOf(Sphinx.Type).Monuments.Works.Select(works => works.GetType()));
+
+    [Theory, MemberData(nameof(TypesInParts))]
+    public void NothingIsMadeOnCellsThatDoNotMatch(int type)
+    {
+        var (city, _, monuments) = CityOf(type);
+        var cells  = MarkGround(city, type);
+        // The way in of some is no part of the ground to build on.
+        var ground = cells.First(at => city.Map.TerrainAt(at.X, at.Y) != (Terrain.Building | Terrain.OpenSite));
+        AssertNothingIsMade(city, monuments, type, cells.Where(at => at != ground).ToArray());
+    }
+
+    [Theory, MemberData(nameof(TypesInParts))]
+    public void NothingIsMadeWithoutRoomForAllTheParts(int type)
+    {
+        var (city, _, monuments) = CityOf(type);
+        var cells = MarkGround(city, type);
+        Building? last = null;
+        while (city.NewBuilding() is { } building) last = building;
+        last!.Value.Delete();
+        AssertNothingIsMade(city, monuments, type, cells);
+    }
+
+    private static void AssertNothingIsMade(SavedCity city, Monuments monuments, int type, IReadOnlyCollection<(int X, int Y)> cells)
+    {
+        var before = city.File.Copy();
+        Assert.True(monuments.Build(type, cells));
+        for (int chunk = 0; chunk < before.Count; chunk++) Assert.True(before[chunk].AsSpan().SequenceEqual(city.File[chunk]), $"chunk {chunk} changed");
     }
 
     [Theory, MemberData(nameof(Types))]
@@ -141,20 +183,34 @@ public class MonumentWorksTests
             works.Move(worker, 0);
             city.DeleteFigure(worker);
         }
+        // Work that changes nothing must fail, and not go on for ever.
+        static void Until(Func<bool> isDone, Action work)
+        {
+            const int most = 1000;
+            for (int step = 0; !isDone(); step++)
+            {
+                Assert.True(step < most, "the monument is never done");
+                work();
+            }
+        }
 
         switch (works)
         {
             case Obelisks:
-                while (whole.Stage < Obelisk.Carved) Work(Obelisks.WorkerFor(whole), Working);
+                Until(() => whole.Stage >= Obelisk.Carved, () => Work(Obelisks.WorkerFor(whole), Working));
                 break;
             case Sphinxes:
-                while (city.SphinxStage < Sphinx.Finished)
+                Until(() => city.SphinxStage >= Sphinx.Finished, () =>
+                {
                     foreach (int task in Sphinx.TasksOf(city.SphinxStage).ToArray()) Work(Sphinx.IsForCarpenter(task) ? Monuments.Carpenter : Monuments.Stonemason, Working, task);
+                });
                 break;
             case AbuSimbelWorks:
-                while (!AbuSimbelWorks.IsDone(whole))
+                Until(() => AbuSimbelWorks.IsDone(whole), () =>
+                {
                     if (AbuSimbelWorks.Needs(whole, Monuments.Carpenter)) Work(Monuments.Carpenter, Working);
                     else Work(Monuments.Stonemason, Cutting);
+                });
                 break;
             case AlexandrianWorks:
                 foreach (var each in Parts())
@@ -162,7 +218,7 @@ public class MonumentWorksTests
                     var part = each;
                     part.PartStage = (byte)Math.Max(part.PartStage, AlexandrianWorks.KindOf(whole).FirstStage);
                 }
-                while (!AlexandrianWorks.IsDone(whole)) Work(AlexandrianWorks.Needs(whole, Monuments.Stonemason) ? Monuments.Stonemason : Monuments.Carpenter, Cutting);
+                Until(() => AlexandrianWorks.IsDone(whole), () => Work(AlexandrianWorks.Needs(whole, Monuments.Stonemason) ? Monuments.Stonemason : Monuments.Carpenter, Cutting));
                 break;
             case RoyalTombs tombs:
                 foreach (var each in Parts().Take(RoyalTombs.PlanOf(whole).Rooms))

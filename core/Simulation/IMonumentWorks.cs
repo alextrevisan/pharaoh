@@ -18,7 +18,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>This type, of a building or of the menu, is one of its monuments.</summary>
         bool Has(int type);
-        /// <summary>The scenario still has room for one of this type, which is one of its own.</summary>
+        /// <summary>There may be another of this type, which is one of its own: as many as the scenario asks for, or only one of some kinds.</summary>
         bool CanBuild(int type);
         /// <summary>Makes the parts of one that was just put on the map, if the cells are those of a new one. False if it is made like any other building.</summary>
         bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells);
