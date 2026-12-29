@@ -135,7 +135,7 @@ namespace Pharaoh.Core.GameData
                 {
                     if (map[at] is not (cityMark or regionMark) || map[at + 1] == 0) continue;
                     int number = at / size;
-                    var city   = map[at] == cityMark ? Cities.Where(each => each.MapObject == number).Select(each => (TradeCity?)each).FirstOrDefault() : null;
+                    var city   = map[at] == cityMark ? Cities.Where(each => each.MapObject == number).FirstOrNull() : null;
                     if (map[at] == cityMark && city == null) continue;
                     yield return new MapMark(ReadInt16LittleEndian(map.AsSpan(at + 4)), ReadInt16LittleEndian(map.AsSpan(at + 6)),
                         CityImage(ReadInt16LittleEndian(map.AsSpan(at + 12))), map[at + 19], map[at + 25], city);

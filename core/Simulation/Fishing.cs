@@ -123,7 +123,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Building? FreeWharfFor(Figure boat) =>
-            _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && (b.Ship == 0 || b.Ship == boat.Id)).Cast<Building?>().FirstOrDefault();
+            _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && (b.Ship == 0 || b.Ship == boat.Id)).FirstOrNull();
 
         private void Moor(Figure boat, Building? to)
         {

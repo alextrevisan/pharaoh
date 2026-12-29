@@ -147,7 +147,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The road that is in the largest network, among the cells around something.</summary>
         public static (int X, int Y)? RoadAlong(CityMap map, IEnumerable<(int X, int Y)> around, int[,] networks) =>
             around.Where(at => CanWalk(map, at.X, at.Y, onRoads: true) && !map.IsRoadblock(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Water) == 0)
-                .OrderByDescending(at => networks[at.X, at.Y]).Select(at => ((int X, int Y)?)at).FirstOrDefault();
+                .OrderByDescending(at => networks[at.X, at.Y]).FirstOrNull();
 
         /// <summary>For each road, how many cells can be reached from it by road, itself included. Zero for everything else.</summary>
         public static int[,] RoadNetworks(CityMap map)

@@ -266,7 +266,7 @@ namespace Pharaoh.Core.Simulation
         private void Punish()
         {
             if (_city.Kingdom > 0) return;
-            if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).Select(each => (ScenarioEvent?)each).FirstOrDefault() is not { } army
+            if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).FirstOrNull() is not { } army
                 || List.Add(army.Number) is not { } copy) return;
             copy.CopyFrom(army);
             copy.Roll(scene.Random);
@@ -581,7 +581,7 @@ namespace Pharaoh.Core.Simulation
         // ---- Trade
 
         private TradeCity? CityOf(ScenarioEvent each) => each.Route <= 0 ? null
-            : _city.Commerce.Cities.Where(city => city.InUse && city.Kind != CityKind.Ours && city.Route == each.Route).Select(city => (TradeCity?)city).FirstOrDefault();
+            : _city.Commerce.Cities.Where(city => city.InUse && city.Kind != CityKind.Ours && city.Route == each.Route).FirstOrNull();
 
         /// <summary>A city trades more or less of something in a year. Only those with an open route tell.</summary>
         private void ChangeDemand(ScenarioEvent each)
@@ -651,7 +651,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>One of these buildings is lost. Returns where it was, or null if there was none.</summary>
         private (int X, int Y)? LoseOne(int type)
         {
-            if (_city.Buildings().Where(b => b.InUse && b.Type == type).Select(b => (Building?)b).FirstOrDefault() is not { } building) return null;
+            if (_city.Buildings().Where(b => b.InUse && b.Type == type).FirstOrNull() is not { } building) return null;
             var place = (building.X, building.Y);
             fires.Raze(building);
             return place;

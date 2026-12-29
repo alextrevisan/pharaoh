@@ -191,7 +191,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Goes around the resources, so that every one has its turn.</summary>
         private static int? Next(int last, Func<int, bool> isGood) => Enumerable.Range(1, Commerce.Resources - 1).Where(isGood)
-            .OrderBy(resource => resource <= last).ThenBy(resource => resource).Select(resource => (int?)resource).FirstOrDefault();
+            .OrderBy(resource => resource <= last).ThenBy(resource => resource).FirstOrNull();
 
         /// <summary>The closest yard where at least a whole load fits, better if it has more room.</summary>
         private Building? YardFor(Figure docker, Building dock, int resource)
@@ -210,7 +210,7 @@ namespace Pharaoh.Core.Simulation
              let gain = worth(yard)
              where gain > 0
              orderby Math.Max(Math.Abs(yard.X - docker.At.X), Math.Abs(yard.Y - docker.At.Y)) + Math.Abs(yard.EntryDistance - dock.EntryDistance) - gain
-             select (Building?)yard).FirstOrDefault();
+             select yard).FirstOrNull();
 
         /// <summary>Returns how many loads the yard took.</summary>
         private int Store(Figure docker, Building dock)

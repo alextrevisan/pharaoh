@@ -189,7 +189,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>One with all its teachers.</summary>
         private Building? ClosestAcademy(Building fort) =>
             _city.Buildings().Where(b => b.Type == BuildingCatalog.Academy && b.HasRoad && b.Workers >= scene.Models[BuildingCatalog.Academy].Employees)
-                .OrderBy(b => Distance(b, fort)).Select(b => (Building?)b).FirstOrDefault();
+                .OrderBy(b => Distance(b, fort)).FirstOrNull();
 
         private static int Distance(Building one, Building other) => Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y));
 

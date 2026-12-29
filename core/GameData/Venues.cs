@@ -33,8 +33,6 @@ namespace Pharaoh.Core.GameData
             [BuildingCatalog.FestivalSquare] = ["00000", "00000", "00100", "00000", "00000"],
         };
 
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
-
         public static IEnumerable<GameImage> Images => All.SelectMany(venue => Enumerable.Range(venue.Floor, venue.Size * venue.Size))
             .Concat([BoothStage, UprightBand - 1, UprightBand, LyingBand, LyingBand + 1, DanceFloor]).Concat(Enumerable.Range(FirstGarden, Gardens)).Select(At);
 
@@ -113,8 +111,8 @@ namespace Pharaoh.Core.GameData
             if (!hasRoad(at.X, at.Y)) return false;
             int[] lengths = [at.Y, size - 1 - at.X, size - 1 - at.Y, at.X];
             int sides = 0, inside = 0, missing = 0;
-            for (int side = 0; side < Sides.Length; side++)
-                if (Enumerable.Range(1, Math.Max(1, lengths[side])).All(i => hasRoad(at.X + Sides[side].X * i, at.Y + Sides[side].Y * i)))
+            for (int side = 0; side < Cells.Sides.Length; side++)
+                if (Enumerable.Range(1, Math.Max(1, lengths[side])).All(i => hasRoad(at.X + Cells.Sides[side].X * i, at.Y + Cells.Sides[side].Y * i)))
                 {
                     sides++;
                     if (lengths[side] > 0) inside++;
@@ -130,7 +128,7 @@ namespace Pharaoh.Core.GameData
         public static IEnumerable<(int X, int Y)> CellsOf(int type)
         {
             int size = All.First(venue => venue.Type == type).Size;
-            return Enumerable.Range(0, size * size).Select(i => (i % size, i / size));
+            return Cells.Square(0, 0, size);
         }
 
         /// <summary>The whole venue the cell belongs to, or null. Its floor tells where it starts.</summary>

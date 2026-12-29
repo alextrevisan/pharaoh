@@ -44,7 +44,7 @@ namespace Pharaoh.Core.Simulation
             var scene = new CityScene(city, new BuildingModels(), new Random());
             foreach (var (type, heirloom) in _all.Where(each => IsIn(each.Key, heritage, city.File.Mission)).OrderBy(each => each.Key).ToArray())
             {
-                var cells = heirloom.Parts.SelectMany(part => Enumerable.Range(0, part.Size * part.Size).Select(i => (X: part.X + i % part.Size, Y: part.Y + i / part.Size))).ToArray();
+                var cells = heirloom.Parts.SelectMany(part => Cells.Square(part.X, part.Y, part.Size)).ToArray();
                 if (cells.Any(at => !city.Map.Contains(at.X, at.Y) || city.BuildingAt(at.X, at.Y) != 0) || city.NewBuildings(heirloom.Parts.Length) is not { } parts) continue;
                 new Construction(city.Map, scene.Models, city).Prepare(cells);
                 for (int i = 0; i < parts.Length; i++)

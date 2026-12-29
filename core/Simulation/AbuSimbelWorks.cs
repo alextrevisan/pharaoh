@@ -105,7 +105,7 @@ namespace Pharaoh.Core.Simulation
             Monuments.Carpenter   => f.Action is Going or Scaffolding,
             Monuments.Stonemason  => f.Action is Going or Cutting,
             _                     => false,
-        }).Select(f => (Figure?)f).FirstOrDefault();
+        }).FirstOrNull();
 
         public bool SendPeasant(Building camp) => false;
         public bool HasPeasant(Figure peasant) => false;

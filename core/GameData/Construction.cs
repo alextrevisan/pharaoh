@@ -71,9 +71,6 @@ namespace Pharaoh.Core.GameData
         private static readonly int[] Roads =
             [1017, 1013, 1014, 1009, 1015, 1005, 1010, 1018, 1016, 1012, 1006, 1021, 1011, 1020, 1019, 1022];
 
-        // North, east, south, west.
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
-
         // Rocks with metal.
         private const int FirstOre = 563, LastOre = 576;
 
@@ -633,7 +630,7 @@ namespace Pharaoh.Core.GameData
         private static bool IsPaved(GameImage? image) =>
             Ditches.IsPaved(image) || image is { Archive: "Pharaoh_Terrain", Index: >= FirstRoad + ToPavedRoad and <= LastRoad + ToPavedRoad };
 
-        private bool HasRoadBeside((int X, int Y) at) => Sides.Any(side =>
+        private bool HasRoadBeside((int X, int Y) at) => Cells.Sides.Any(side =>
             _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & (Terrain.Road | Terrain.Water)) == Terrain.Road);
 
         /// <summary>Gardens fill the free cells of a rectangle, and plazas its paved roads.</summary>
@@ -984,7 +981,7 @@ namespace Pharaoh.Core.GameData
                 .Concat(Enumerable.Range(north, south - north + 1).Reverse().Select(y => (X: west - 1, Y: y)))
                 .Concat(Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: north - 1)))
                 .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
-            if (around.Where(at => IsFree(_tool, at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault() is not { } entry) return;
+            if (around.Where(at => IsFree(_tool, at.X, at.Y)).FirstOrNull() is not { } entry) return;
 
             if (causeway is { } start)
             {
@@ -1108,12 +1105,12 @@ namespace Pharaoh.Core.GameData
             : BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
 
         private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
-            : Floodplain.Soil(Enumerable.Range(0, kind.Size * kind.Size).Select(i => (X: north.X + i % kind.Size, Y: north.Y + i / kind.Size))
+            : Floodplain.Soil(Cells.Square(north.X, north.Y, kind.Size)
                 .Select(at => _map.Contains(at.X, at.Y) ? FertilityAt?.Invoke(at.X, at.Y) ?? 100 : 100).ToArray());
 
         /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
         internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>
-            Enumerable.Range(0, size * size).Select(i => (X: north.X + i % size, Y: north.Y + i / size)).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
+            Cells.Square(north.X, north.Y, size).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
 
         private bool IsOre((int X, int Y) at) => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0
             && _map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain", Index: >= FirstOre and <= LastOre };
@@ -1162,12 +1159,12 @@ namespace Pharaoh.Core.GameData
             while (queue.Count > 0 && !steps.ContainsKey(to))
             {
                 var at = queue.Dequeue();
-                foreach (var next in Sides.Select(side => (at.X + side.X, at.Y + side.Y)))
+                foreach (var next in Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)))
                     if (CanCross(next) && CanStep(at, next) && steps.TryAdd(next, steps[at] + 1)) queue.Enqueue(next);
             }
             if (!steps.ContainsKey(to)) return path;
 
-            var order = SidesToward(from.X - to.X, from.Y - to.Y).Select(side => Sides[side]).ToArray();
+            var order = SidesToward(from.X - to.X, from.Y - to.Y).Select(side => Cells.Sides[side]).ToArray();
             path.Add(to);
             for (var at = to; at != from; path.Add(at))
                 at = order.Select(side => (at.X + side.X, at.Y + side.Y))
@@ -1272,7 +1269,7 @@ namespace Pharaoh.Core.GameData
 
         private void JoinRoads()
         {
-            var near = _before.Keys.SelectMany(at => Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
+            var near = _before.Keys.SelectMany(at => Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
                 .Distinct().Where(IsPlainRoad).ToArray();
             foreach (var at in near) SetImage(at, RoadFor(_map, at));
         }
@@ -1323,9 +1320,9 @@ namespace Pharaoh.Core.GameData
             if (Ditches.Has(map, at)) return Ditches.For(map, at, Ditches.IsFull(map.ImageAt(at.X, at.Y)), isPaved);
             if (PlainEdge.RoadAt(map, at) is { } crossing) return crossing;
             int joined = 0;
-            for (int side = 0; side < Sides.Length; side++)
+            for (int side = 0; side < Cells.Sides.Length; side++)
             {
-                var (x, y) = (at.X + Sides[side].X, at.Y + Sides[side].Y);
+                var (x, y) = (at.X + Cells.Sides[side].X, at.Y + Cells.Sides[side].Y);
                 if (map.Contains(x, y) && ((map.TerrainAt(x, y) & Terrain.Road) != 0 || map.IsLanding(x, y))) joined |= 1 << side;
             }
             bool isOverMud = (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;

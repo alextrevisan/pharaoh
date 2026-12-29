@@ -76,7 +76,7 @@ namespace Pharaoh.Core.Simulation
             for (int i = 0; i < thieves; i++)
             {
                 var worst = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0, CrimeRisk: > 0 } && !HasThief(b))
-                    .OrderByDescending(b => b.CrimeRisk).Select(b => (Building?)b).FirstOrDefault();
+                    .OrderByDescending(b => b.CrimeRisk).FirstOrNull();
                 if (worst is not { } house) return;
                 SendThief(house, HaveRobbersWork);
             }

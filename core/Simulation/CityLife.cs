@@ -747,7 +747,7 @@ namespace Pharaoh.Core.Simulation
             where building.InUse && _overlays.IsKept(building)
             let piles = _map.IsMirrored(building.X, building.Y) ? Piles.Of(building, Turn).Select(pile => pile with { MirroredIn = building.Size }).ToArray() : Piles.Of(building, Turn)
             where piles.Count > 0
-            from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
+            from at in Cells.Square(building.X, building.Y, building.Size)
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y)
             select (At: Turning.LeftOf(at.X, at.Y, _map.PieceSize(at.X, at.Y), Turn), Piles: piles)).Concat(_overlays.Marks()).GroupBy(each => each.At)
                 .Select(group => (group.Key, (IReadOnlyList<Pile>)group.SelectMany(each => each.Piles).ToArray()));
@@ -757,7 +757,7 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<((int X, int Y) At, GameImage Image, bool HasWorkers, int MirroredIn, ShoreWork? OnShore)> MovingImages() =>
             from building in _city.Buildings()
             where building.InUse && !building.IsHouse && IsMoving(building) && _overlays.IsKept(building)
-            from at in Enumerable.Range(0, building.Size * building.Size).Select(i => (X: building.X + i % building.Size, Y: building.Y + i / building.Size))
+            from at in Cells.Square(building.X, building.Y, building.Size)
             where _map.Contains(at.X, at.Y) && _map.IsDrawn(at.X, at.Y) && _map.ImageAt(at.X, at.Y) != null
             let image = Turning.Of(_map.ImageAt(at.X, at.Y)!.Value, Turn)
             let onShore = ShoreWork.Of(_city, building, image)

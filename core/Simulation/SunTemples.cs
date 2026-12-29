@@ -125,7 +125,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Figure? WorkerOf(Building temple) => City.Figures().Where(f => f.Type is Monuments.Carpenter or Monuments.Stonemason && f.Target == temple.Id
-            && f.Action == Carving && f.Wait > 0).Select(f => (Figure?)f).FirstOrDefault();
+            && f.Action == Carving && f.Wait > 0).FirstOrNull();
 
         /// <summary>The one on the scaffold, seen from the cell on the left of the obelisk.</summary>
         public ScaffoldWorker? OnScaffold()

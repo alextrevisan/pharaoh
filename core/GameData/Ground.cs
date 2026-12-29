@@ -28,7 +28,6 @@ namespace Pharaoh.Core.GameData
         // The pieces of sand, from the largest: how wide, where their images start, and how many like it there are.
         private static readonly (int Size, int First, int Count)[] Pieces = [(4, 42, 1), (3, 24, 2), (2, 8, 4)];
         private const int SandMargin = 3;
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
         private static readonly (int X, int Y)[] Around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
@@ -80,7 +79,7 @@ namespace Pharaoh.Core.GameData
             }
             return ground;
 
-            bool Fits((int X, int Y) at, int size) => Square(at, size).All(cell => bare.Contains(cell) && Sides.All(side =>
+            bool Fits((int X, int Y) at, int size) => Square(at, size).All(cell => bare.Contains(cell) && Cells.Sides.All(side =>
                 map.Contains(cell.X + side.X * SandMargin, cell.Y + side.Y * SandMargin)));
 
             void Put((int X, int Y) at, int size, int image)
@@ -96,7 +95,7 @@ namespace Pharaoh.Core.GameData
         }
 
         private static IEnumerable<(int X, int Y)> Square((int X, int Y) at, int size) =>
-            Enumerable.Range(0, size * size).Select(i => (at.X + i % size, at.Y + i / size));
+            Cells.Square(at.X, at.Y, size);
 
         private static IEnumerable<(int X, int Y)> Near(CityMap map, IEnumerable<(int X, int Y)> cells, int reach) =>
             cells.SelectMany(at => Square((at.X - reach, at.Y - reach), 2 * reach + 1)).Distinct().Where(at => map.Contains(at.X, at.Y));

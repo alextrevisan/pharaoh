@@ -121,7 +121,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Who works there or is on the way.</summary>
         private Figure? WorkerOf(Building whole) => _city.Figures().Where(f => f.Type is Monuments.Carpenter or Monuments.Stonemason && f.Target == whole.Id
-            && f.Action is Going or Expecting or Raising).Select(f => (Figure?)f).FirstOrDefault();
+            && f.Action is Going or Expecting or Raising).FirstOrNull();
         private Figure? WaitingMason(Building whole) => WorkerOf(whole) is { Type: Monuments.Stonemason, Action: Expecting } mason ? mason : null;
 
         /// <summary>What a mason waits for, or null if none does.</summary>
@@ -153,7 +153,7 @@ namespace Pharaoh.Core.Simulation
         private Building? NextToClear(Building whole)
         {
             var taken = _city.Figures().Where(f => f.Type == Farming.Peasant && f.Home == whole.Id && f.Action is GoingToClear or Clearing).Select(f => f.Target).ToHashSet();
-            return PartsOf(whole).Where(part => part.PartStage < Cleared && !taken.Contains(part.Id)).Select(part => (Building?)part).FirstOrDefault();
+            return PartsOf(whole).Where(part => part.PartStage < Cleared && !taken.Contains(part.Id)).FirstOrNull();
         }
 
         private IEnumerable<Figure> PeasantsOf(Building whole) => _city.Figures().Where(f => f.Type == Farming.Peasant && f.Home == whole.Id && (f.Action == Monuments.ToYard || IsHauling(f)));

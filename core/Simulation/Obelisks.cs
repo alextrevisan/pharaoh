@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
 
         public IEnumerable<Building> All => _city.Buildings().Where(b => Obelisk.OfType(b.Type) != null);
         /// <summary>The one that still needs work. There is never another.</summary>
-        public Building? UnderWay => All.Where(b => b.Stage < Obelisk.Carved).Select(b => (Building?)b).FirstOrDefault();
+        public Building? UnderWay => All.Where(b => b.Stage < Obelisk.Carved).FirstOrNull();
 
         /// <summary>The scenario asks for one more like it than there are.</summary>
         public bool CanBuild(Obelisk obelisk) => All.Count(b => b.Type == obelisk.Type) < _city.Scenario.Monuments.Count(monument => monument == obelisk.Number);
@@ -60,7 +60,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Figure? WorkerOf(Building building) =>
-            _city.Figures().Where(f => f.Type is Monuments.Carpenter or Monuments.Stonemason && f.Target == building.Id && f.Action == Working && f.Wait > 0).Select(f => (Figure?)f).FirstOrDefault();
+            _city.Figures().Where(f => f.Type is Monuments.Carpenter or Monuments.Stonemason && f.Target == building.Id && f.Action == Working && f.Wait > 0).FirstOrNull();
 
         /// <summary>Someone comes out of the guild if there is something to do. False if not.</summary>
         public bool Send(Building guild, int type, int image)

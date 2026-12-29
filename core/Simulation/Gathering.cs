@@ -140,7 +140,7 @@ namespace Pharaoh.Core.Simulation
             var distances = Paths.DistancesFrom(scene.Map, from, by: Crossing.Ferry);
             var chosen    = Chosen();
             return _cells.Where(at => distances[at.X, at.Y] > 0 && !chosen.Contains(at) && CanCut(at)).OrderBy(at => distances[at.X, at.Y])
-                .Select(at => ((int X, int Y)?)at).FirstOrDefault();
+                .FirstOrNull();
         }
 
         /// <summary>

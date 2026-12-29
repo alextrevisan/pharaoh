@@ -23,7 +23,7 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>The fort first, and then the ground, from the north corner of the fort.</summary>
         internal static IEnumerable<(int X, int Y)> Cells =>
-            Square((0, 0), Size).Concat(Square(ToGround, GroundSize));
+            GameData.Cells.Square(0, 0, Size).Concat(GameData.Cells.Square(ToGround.X, ToGround.Y, GroundSize));
 
         /// <summary>The north corner of the fort that the cell belongs to, or null.</summary>
         internal static (int X, int Y)? Find(CityMap map, int x, int y)
@@ -33,8 +33,5 @@ namespace Pharaoh.Core.GameData
             var (left, top) = (x - cell.PieceX, y - cell.PieceY);
             return image == Image ? (left, top) : (left - ToGround.X, top - ToGround.Y);
         }
-
-        private static IEnumerable<(int X, int Y)> Square((int X, int Y) north, int size) =>
-            Enumerable.Range(0, size * size).Select(i => (north.X + i % size, north.Y + i / size));
     }
 }
