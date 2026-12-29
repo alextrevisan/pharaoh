@@ -210,7 +210,6 @@ namespace Pharaoh.Core.Simulation
 
             bool IsEdge((int X, int Y) way) => !_map.Contains(x + way.X, y + way.Y) || BuildingOn(x + way.X, y + way.Y) is not { } beside || FirstOf(beside).Id != FirstOf(building).Id;
             static int PartOf(bool isLeft, bool isRight) => (isLeft, isRight) switch { (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 3 };
-            return new GameImage(Land, (building.IsHouse ? FlatHouse : Flat) + part);
         }
 
         private Building FirstOf(Building part)

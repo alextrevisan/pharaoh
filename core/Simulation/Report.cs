@@ -640,7 +640,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noGranite = 25, noMarble = 26, noCopper = 29, marbleIsKept = 101, graniteIsKept = 102, copperIsKept = 104, noWay = 149;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
-            var works = new AlexandrianWorks(scene, walking, storage, new Sleds(scene, walking, storage));
+            var works = new AlexandrianWorks(scene, walking, new Sleds(scene, walking, storage));
             var whole = works.WholeOf(part);
             var kind  = AlexandrianWorks.KindOf(whole);
             int stage = whole.PartStage;
@@ -700,7 +700,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int noCamp = 13, noMasonsGuild = 14, noPeasants = 17, noMasons = 18, noArtisansGuild = 105, noArtisans = 106, noLamps = 143, working = 144, noProvisions = 145, ready = 146, lamps = 147, noWay = 148;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
-            var tombs    = new RoyalTombs(scene, walking, storage, new Sleds(scene, walking, storage));
+            var tombs    = new RoyalTombs(scene, walking, new Sleds(scene, walking, storage));
             var whole    = tombs.WholeOf(part);
             int progress = tombs.ProgressOf(whole);
             bool needsMasons = tombs.HasRooms(whole, RoomStage.Digging), needsArtisans = tombs.HasRooms(whole, RoomStage.Plastering) || tombs.HasRooms(whole, RoomStage.Painting);

@@ -3,7 +3,7 @@ using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
-using Pharaoh.Scripts.Core;
+using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 

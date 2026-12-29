@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using Godot;
 using Pharaoh.Core.Vfs;
 using pharaoh.Scripts.Core;
-using Pharaoh.Scripts.Core;
 
 namespace Pharaoh.VFS;
 

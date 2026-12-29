@@ -41,8 +41,7 @@ public class RoyalTombTests
         construction.Settled += life.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
-        var storage = new Storage(scene);
-        var works   = new RoyalTombs(scene, null!, storage, null!);
+        var works   = new RoyalTombs(scene, null!, null!);
         var news    = new List<string>();
         var warnings = new List<int>();
         life.Told += each => news.Add(each.Text);
