@@ -95,6 +95,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Sentries _sentries;
         private readonly Fleets _fleets;
         private readonly FigureMovers _movers;
+        private readonly DayPlan _day;
         private int _monthsWithoutComplaint;
 
         private static readonly int[] Milestones = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000];
@@ -107,6 +108,7 @@ namespace Pharaoh.Core.Simulation
         internal Crime Crime => _crime;
         public Festivals Festivals { get; }
         internal FigureMovers Movers => _movers;
+        internal DayPlan Day => _day;
 
         /// <summary>What the people eat, how many places they have and whether they come or leave.</summary>
         public PopulationStanding Population => Simulation.Population.Of(_scene);
@@ -302,6 +304,7 @@ namespace Pharaoh.Core.Simulation
                 if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
             _movers = MoversOfFigures();
+            _day    = PlanOfTheDay();
         }
 
         // In this order: of the rules that serve a figure, the first one wins.
@@ -351,6 +354,70 @@ namespace Pharaoh.Core.Simulation
             movers.On(Entertainment.IsPerformer, "Entertainment.Move", _entertainment.Move, when: Entertainment.IsGoing);
             movers.On(Services.Has, "Services.Move", _services.Move);
             return movers;
+        }
+
+        // Within a step, the works are done in the order given here.
+        private DayPlan PlanOfTheDay()
+        {
+            var day = new DayPlan();
+            day.At(GodsStep, "gods", _gods.Update);
+            day.At(GodsStep, "mood", () =>
+            {
+                if (_city.CurrentDay is Mood.FirstDay or Mood.SecondDay) _mood.Update();
+            });
+            day.At(GodsStep, "crime", _crime.Grow);
+            day.At(GodsStep, "entertainment lesson", () =>
+            {
+                if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
+            });
+            day.At(DebtStep, "debt", _finance.HelpInDebt);
+            day.At(FirstCommandStep, "give up", _combat.GiveUp);
+            foreach (int step in (int[])[FirstCommandStep, SecondCommandStep])
+            {
+                day.At(step, "command", _army.Command);
+                day.At(step, "invasions", _invasions.Update);
+            }
+            day.At(ForgetStep, "forget houses", _labor.ForgetHouses);
+            day.At(RoadStep, "roads", FindRoads);
+            day.At(RoadStep, "river", _docks.FindRiver);
+            day.At(HouseStep, "houses", _immigration.UpdateHouses);
+            day.At(WorkStep, "workers", ShareWorkers);
+            day.At(WorkStep, "ferries", _ferries.Update);
+            day.At(WaterStep, "wells", _services.ReachWells);
+            day.At(WaterStep, "irrigation", _irrigation.Flow);
+            day.At(SendStep, "mines", _mining.Work);
+            day.At(SendStep, "industry", _industry.Work);
+            day.At(SendStep, "wharves", _fishing.Work);
+            day.At(SendStep, "efficiency", _efficiency.Measure);
+            day.At(SendStep, "shipwrights", _shipwrights.Work);
+            day.At(SendStep, "ferries", _ferries.Work);
+            day.At(SendStep, "farms", _farming.Grow);
+            day.At(SendStep, "reeds", _reeds.Grow);
+            day.At(SendStep, "trees", _wood.Grow);
+            day.At(SendStep, "army", _army.Update);
+            day.At(SendStep, "walkers", SendWalkers);
+            day.At(MoneyStep, "money", _crime.ShareMoney);
+            day.At(DecayStep, "decay", _services.Decay);
+            day.At(DecayStep, "entertainment", _entertainment.Update);
+            day.At(DesirabilityStep, "desirability", _desirability.Update);
+            day.At(EvolutionStep, "evolution", _evolution.Update);
+            day.At(EvolutionStep, "goods", () =>
+            {
+                if (_city.CurrentDay is FirstDayOfGoods or SecondDayOfGoods) _food.UseGoods(_city.CurrentDay == FirstDayOfGoods);
+            });
+            day.At(EvolutionStep, "education lesson", () =>
+            {
+                if (_city.Permissions.WillGive(Lesson.Education) && _city.Buildings().Any(b => b.Type == Permissions.HouseToTeach)) Teach(Lesson.Education);
+            });
+            day.At(EvolutionStep, "monuments lesson", () =>
+            {
+                if (_city.Permissions.WillGive(Lesson.Monuments) && _storage.StockOf(Permissions.Bricks) >= Permissions.BricksToBuild) Teach(Lesson.Monuments);
+            });
+            day.At(MergeStep, "merge houses", _immigration.MergeHouses);
+            day.At(MergeStep, "fires", _fires.Burn);
+            day.At(RiskStep, "fire risk", _fires.Update);
+            day.At(CrimeStep, "break-ins", _crime.Break);
+            return day;
         }
 
         private static readonly string[] GodNames = ["Osiris", "Ra", "Ptah", "Seth", "Bast"]; // in the phrases of the events
@@ -420,38 +487,51 @@ namespace Pharaoh.Core.Simulation
             int people = _city.Population, funds = _city.Funds;
             var passed = _city.AdvanceClock();
             if (_city.HasNewVeterans) TellVeterans();
-            if (passed is TimePassed.Month or TimePassed.Year)
-            {
-                _city.ArrivalsThisMonth = 0;
-                _city.ForgetRobberies();
-                _finance.TurnMonth();
-                if (passed is TimePassed.Year)
-                {
-                    _finance.TurnYear();
-                    _city.Commerce.TurnYear();
-                    _ratings.TurnYear();
-                    _fires.TurnYear();
-                }
-                _ratings.TurnMonth();
-                _monuments.Rate();
-                _army.TurnMonth();
-                _events.TurnMonth();
-                _monthsWithoutComplaint--;
-                Simulation.Population.TurnMonth(_city);
-            }
+            if (passed is TimePassed.Month or TimePassed.Year) TurnMonth(passed);
+            BeginStep();
+            MoveFigures();
+            _quakes.Advance();
+            _day.Run(_city.CurrentStep);
+            EndStep(people, funds);
+            return passed;
+        }
 
+        private void TurnMonth(TimePassed passed)
+        {
+            _city.ArrivalsThisMonth = 0;
+            _city.ForgetRobberies();
+            _finance.TurnMonth();
+            if (passed is TimePassed.Year)
+            {
+                _finance.TurnYear();
+                _city.Commerce.TurnYear();
+                _ratings.TurnYear();
+                _fires.TurnYear();
+            }
+            _ratings.TurnMonth();
+            _monuments.Rate();
+            _army.TurnMonth();
+            _events.TurnMonth();
+            _monthsWithoutComplaint--;
+            Simulation.Population.TurnMonth(_city);
+        }
+
+        // What comes before the figures move.
+        private void BeginStep()
+        {
             if (_city.CurrentStep == 0 && _city.CurrentDay == 0) _food.Eat();
             _flood.Advance();
             _farming.Suffer();
             _herds.Advance();
-            if (_city.CurrentStep == TradeStep)
-            {
-                if (TellsReadyAtOnce) _events.TellReady();
-                _trade.CountRoutes();
-                _caravans.Update();
-                _ships.Update();
-            }
+            if (_city.CurrentStep != TradeStep) return;
+            if (TellsReadyAtOnce) _events.TellReady();
+            _trade.CountRoutes();
+            _caravans.Update();
+            _ships.Update();
+        }
 
+        private void MoveFigures()
+        {
             foreach (var figure in _city.Figures())
             {
                 if (_ferries.Holds(figure)) continue;
@@ -462,69 +542,11 @@ namespace Pharaoh.Core.Simulation
                 _combat.Meet(figure);
                 if (figure.InUse) _health.Meet(figure);
             }
+        }
 
-            _quakes.Advance();
-            switch (_city.CurrentStep)
-            {
-                case GodsStep:
-                    _gods.Update();
-                    if (_city.CurrentDay is Mood.FirstDay or Mood.SecondDay) _mood.Update();
-                    _crime.Grow();
-                    if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
-                    break;
-                case DebtStep:   _finance.HelpInDebt(); break;
-                case FirstCommandStep or SecondCommandStep:
-                    if (_city.CurrentStep == FirstCommandStep) _combat.GiveUp();
-                    _army.Command();
-                    _invasions.Update();
-                    break;
-                case ForgetStep: _labor.ForgetHouses(); break;
-                case RoadStep:
-                    FindRoads();
-                    _docks.FindRiver();
-                    break;
-                case HouseStep:  _immigration.UpdateHouses(); break;
-                case WorkStep:
-                    ShareWorkers();
-                    _ferries.Update();
-                    break;
-                case WaterStep:
-                    _services.ReachWells();
-                    _irrigation.Flow();
-                    break;
-                case SendStep:
-                    _mining.Work();
-                    _industry.Work();
-                    _fishing.Work();
-                    _efficiency.Measure();
-                    _shipwrights.Work();
-                    _ferries.Work();
-                    _farming.Grow();
-                    _reeds.Grow();
-                    _wood.Grow();
-                    _army.Update();
-                    SendWalkers();
-                    break;
-                case DecayStep:
-                    _services.Decay();
-                    _entertainment.Update();
-                    break;
-                case DesirabilityStep: _desirability.Update(); break;
-                case EvolutionStep:
-                    _evolution.Update();
-                    if (_city.CurrentDay is FirstDayOfGoods or SecondDayOfGoods) _food.UseGoods(_city.CurrentDay == FirstDayOfGoods);
-                    if (_city.Permissions.WillGive(Lesson.Education) && _city.Buildings().Any(b => b.Type == Permissions.HouseToTeach)) Teach(Lesson.Education);
-                    if (_city.Permissions.WillGive(Lesson.Monuments) && _storage.StockOf(Permissions.Bricks) >= Permissions.BricksToBuild) Teach(Lesson.Monuments);
-                    break;
-                case MergeStep:
-                    _immigration.MergeHouses();
-                    _fires.Burn();
-                    break;
-                case RiskStep:   _fires.Update(); break;
-                case MoneyStep:  _crime.ShareMoney(); break;
-                case CrimeStep:  _crime.Break(); break;
-            }
-
+        // What follows from all that was done, and what is told about it. The people and the funds are those of before the step.
+        private void EndStep(int people, int funds)
+        {
             _monuments.Pyramids.ContinueHelp();
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
@@ -537,7 +559,6 @@ namespace Pharaoh.Core.Simulation
                 _isWon = true;
                 Won?.Invoke();
             }
-            return passed;
         }
 
         private void Lose()
