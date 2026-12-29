@@ -53,8 +53,8 @@ public partial class RatingsReport : OverseerReport
 	/// <summary>The original does not tell how far prosperity can go.</summary>
 	private static string[] AdviceOn(Rating rating, CityLife life)
 	{
-		var advice = life.AdviceOn(rating).Select(line => Texts[line]).ToArray();
-		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += " " + GameText.Own("Today's houses allow {0}.", life.HighestProsperity);
+		var advice = life.Records.AdviceOn(rating).Select(line => Texts[line]).ToArray();
+		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += " " + GameText.Own("Today's houses allow {0}.", life.Records.HighestProsperity);
 		return advice;
 	}
 

@@ -54,7 +54,7 @@ public partial class CommerceReport : OverseerReport
 			old.QueueFree();
 		}
 		var scene = GD.Load<PackedScene>("res://Ui/trade_row.tscn");
-		foreach (int each in _life.Goods)
+		foreach (int each in _life.Records.Goods)
 		{
 			int resource = each;
 			var row = scene.Instantiate<Button>();
@@ -71,7 +71,7 @@ public partial class CommerceReport : OverseerReport
 			}
 			else
 			{
-				row.GetNode<Label>("Stock").Text       = _life.StockOf(resource).ToString();
+				row.GetNode<Label>("Stock").Text       = _life.Records.StockOf(resource).ToString();
 				row.GetNode<Label>("Stockpiled").Text  = _city.Commerce.IsStockpiled(resource) ? Texts[3] : string.Empty;
 				row.GetNode<Label>("Order").Text       = OrderText(resource);
 				row.Pressed += () => Open(resource);

@@ -48,7 +48,7 @@ public partial class BurialDialog : ClosableWindow
 
 	private void Choose(int loads)
 	{
-		_loads = Math.Clamp(loads, 0, _life.MostToBury(_resource));
+		_loads = Math.Clamp(loads, 0, _life.Records.MostToBury(_resource));
 		GetNode<Label>("%Amount").Text = $"{Texts[Amount]} {(MonumentsReport.IsByLoad(_resource) ? _loads : _loads * 100)}";
 	}
 }

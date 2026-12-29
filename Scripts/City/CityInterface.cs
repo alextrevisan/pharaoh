@@ -309,7 +309,7 @@ public partial class CityInterface : Control
 	private void Dispatch(ScenarioEvent request)
 	{
 		// What was kept for this request may be used again, unless another one asks for it.
-		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
+		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Records.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
 		_summary.Refresh();
 	}
 
@@ -710,7 +710,7 @@ public partial class CityInterface : Control
 			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
 			Visit(overseer);
 		};
-		if (SettingsManager.Instance.SendsFromMessages && message is { } about && _city.Messages.RequestOf(about) is { } request && _life.CanAnswer(request))
+		if (SettingsManager.Instance.SendsFromMessages && message is { } about && _city.Messages.RequestOf(about) is { } request && _life.Records.CanAnswer(request))
 			window.OfferToSend(request, () => Dispatch(request));
 		if (message is not { } kept || !MessageWindow.IsAboutPlace(kept.Number) || _city.Messages.PlaceOf(kept) is null) return;
 		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>

@@ -52,7 +52,7 @@ public class MausoleumTests
         Building Whole() => works.All.Single();
         int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
         string Look(SavedCity of) => string.Join(" ", Enumerable.Range(0, 4).Select(i => of.Map.ImageAt(x + 2 + 4 * i, y + 5)).Select(image => $"{image?.Archive}.{image?.Index}"));
-        string Report() => string.Join(",", life.ReportOn(x + 7, y + 3).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x + 7, y + 3).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
         Assert.Equal((true, false, true, true), (life.Allows(type), life.Allows(Mausoleum.Numbered(25)!.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NoSandstoneForMausoleum, Mark());

@@ -13,7 +13,7 @@ public partial class DiversionsReport : ServicesReport
 
 	public override void Show(SavedCity city, CityLife life)
 	{
-		var (services, advice) = life.Diversions;
+		var (services, advice) = life.Records.Diversions;
 		this.Write("%WorkingHeader", $"{Texts[1]}\n{Texts[55]}");
 		this.Write("%ShowsHeader", Texts[2]);
 		this.Write("%PeopleHeader", Texts[3]);

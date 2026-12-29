@@ -81,8 +81,8 @@ public partial class WorkersReport : OverseerReport
 		}
 		this.Write("%Employed", $"{_city.Employed}  {Texts[12]}");
 		this.Write("%Unemployed", $"{_city.Unemployed}  {Texts[13]} {_city.Unemployment}%)");
-		this.Write("%Wages", $"{_city.Wages}  {Texts[15]} {Texts[18]}  {_life.ExpectedWages} )");
-		this.Write("%Payroll", $"{Texts[19]}  {Numbers.Of(_life.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
+		this.Write("%Wages", $"{_city.Wages}  {Texts[15]} {Texts[18]}  {_life.Records.ExpectedWages} )");
+		this.Write("%Payroll", $"{Texts[19]}  {Numbers.Of(_life.Records.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
 	}
 
 }

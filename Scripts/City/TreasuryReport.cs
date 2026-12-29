@@ -49,7 +49,7 @@ public partial class TreasuryReport : OverseerReport
 		void ShowTaxes()
 		{
 			this.Write("%Assets", $"{Texts[city.Funds < 0 ? 3 : 2]}   {Deben(Math.Abs(city.Funds))}");
-			this.Write("%Expected", $"{accounts.TaxRate}%  {Texts[4]}   {Deben(life.ExpectedTaxes)}");
+			this.Write("%Expected", $"{accounts.TaxRate}%  {Texts[4]}   {Deben(life.Records.ExpectedTaxes)}");
 			this.Write("%Registered", $"{accounts.Registered}%  {Texts[5]}     {Numbers.Of(accounts.Uncollected)}{GameText.Get(6, 0, "Db").ToLower()} {Texts[23]}");
 		}
 

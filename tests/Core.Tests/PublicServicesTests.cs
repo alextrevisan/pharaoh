@@ -46,7 +46,7 @@ public class PublicServicesTests
     public void NobodyAsksForAnythingInANewCity()
     {
         AddHouse(0);
-        Assert.Equal((15, 24, 7), (_life.PublicHealth.Advice, _life.Learning.Advice, _life.Diversions.Advice));
+        Assert.Equal((15, 24, 7), (_life.Records.PublicHealth.Advice, _life.Records.Learning.Advice, _life.Records.Diversions.Advice));
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public class PublicServicesTests
     public void WhatMostHousesLackIsTheAdvice(int level, int health, int learning, int diversions)
     {
         AddHouse(level);
-        Assert.Equal((health, learning, diversions), (_life.PublicHealth.Advice, _life.Learning.Advice, _life.Diversions.Advice));
+        Assert.Equal((health, learning, diversions), (_life.Records.PublicHealth.Advice, _life.Records.Learning.Advice, _life.Records.Diversions.Advice));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class PublicServicesTests
         AddHouse(3);
         var served = AddHouse(3);
         served.Dentist = 50;
-        Assert.Equal(10, _life.PublicHealth.Advice);
+        Assert.Equal(10, _life.Records.PublicHealth.Advice);
     }
 
     [Fact]
@@ -75,12 +75,12 @@ public class PublicServicesTests
     {
         var house = AddHouse(1);
         house.Entertainment = 5;
-        Assert.Equal(9, _life.Diversions.Advice);
+        Assert.Equal(9, _life.Records.Diversions.Advice);
         var booth = Add(BuildingCatalog.Booth);
-        Assert.Equal(11, _life.Diversions.Advice);
+        Assert.Equal(11, _life.Records.Diversions.Advice);
         booth.DaysOfJugglers = 5;
         Add(BuildingCatalog.SenetHouse);
-        Assert.Equal(14, _life.Diversions.Advice);
+        Assert.Equal(14, _life.Records.Diversions.Advice);
     }
 
     [Fact]
@@ -89,12 +89,12 @@ public class PublicServicesTests
         Add(BuildingCatalog.Booth).DaysOfJugglers = 3;
         Add(BuildingCatalog.Booth);
         Add(BuildingCatalog.Booth, workers: 0);
-        Assert.Equal(new ServiceStanding(2, 1, 800, 80), _life.Diversions.Services[0]);
+        Assert.Equal(new ServiceStanding(2, 1, 800, 80), _life.Records.Diversions.Services[0]);
         Add(BuildingCatalog.Library);
-        Assert.Equal(new ServiceStanding(1, 0, 800, 80), _life.Learning.Services[1]);
+        Assert.Equal(new ServiceStanding(1, 0, 800, 80), _life.Records.Learning.Services[1]);
         AddHouse(0).Physician = 50;
         Add(BuildingCatalog.Physician);
-        Assert.Equal(new ServiceStanding(1, 0, 100, 10), _life.PublicHealth.Services[0]);
+        Assert.Equal(new ServiceStanding(1, 0, 100, 10), _life.Records.PublicHealth.Services[0]);
     }
 
     [Fact]
@@ -102,8 +102,8 @@ public class PublicServicesTests
     {
         AddHouse(0).AddFood(2, 10);
         Add(BuildingCatalog.Granary, workers: 5).AddToGranary(3, 400);
-        Assert.Equal(1, _life.PublicHealth.Foods);
+        Assert.Equal(1, _life.Records.PublicHealth.Foods);
         Add(BuildingCatalog.Granary, workers: 6).AddToGranary(4, 400);
-        Assert.Equal(2, _life.PublicHealth.Foods);
+        Assert.Equal(2, _life.Records.PublicHealth.Foods);
     }
 }

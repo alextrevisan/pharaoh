@@ -29,14 +29,14 @@ public class BurialTests
         city.Monument = 50;
         Assert.Equal([Building.Beer], city.Provisions.Asked);
         Assert.False(Victory.IsWon(city));
-        Assert.Equal(3, life.MostToBury(Building.Beer));
+        Assert.Equal(3, life.Records.MostToBury(Building.Beer));
         Assert.True(life.Bury(Building.Beer, 9));
-        Assert.Equal((3, 2, 50), (city.Provisions.Sent(Building.Beer), city.Provisions.Missing(Building.Beer), life.StockOf(Building.Beer)));
+        Assert.Equal((3, 2, 50), (city.Provisions.Sent(Building.Beer), city.Provisions.Missing(Building.Beer), life.Records.StockOf(Building.Beer)));
         Assert.False(life.Bury(Building.Beer, 1));
 
         (space.Stored, space.Goods) = (Building.Beer, 400);
         Assert.True(life.Bury(Building.Beer, 4));
-        Assert.Equal((5, 200), (BitConverter.ToInt32(scenario, Sent + Building.Beer * 4), life.StockOf(Building.Beer)));
+        Assert.Equal((5, 200), (BitConverter.ToInt32(scenario, Sent + Building.Beer * 4), life.Records.StockOf(Building.Beer)));
         Assert.True(city.Provisions.AreComplete);
         city.Monument = 50;
         Assert.True(Victory.IsWon(city));
@@ -63,6 +63,6 @@ public class BurialTests
         var (start, _, _) = Village();
         BitConverter.TryWriteBytes(start.File[75].AsSpan(1288), (short)Sphinx.Number);
         var life = new CityLife(SavedCity.From(start.File)!, CityModels, seed: 1);
-        Assert.Equal([new MonumentStanding(Sphinx.Number, null, default)], life.MonumentsAsked);
+        Assert.Equal([new MonumentStanding(Sphinx.Number, null, default)], life.Records.MonumentsAsked);
     }
 }

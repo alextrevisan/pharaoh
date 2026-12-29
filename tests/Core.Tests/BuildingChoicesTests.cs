@@ -123,7 +123,7 @@ public class BuildingChoicesTests
         foreach (int food in Enumerable.Range(1, Building.FoodKinds)) bazaar.AddToBazaar(food, 100);
         Assert.Equal((0, 2, true), Shape());
 
-        (int, int, bool) Shape() => life.ReportOn(12, 8) is var report ? (report.Text.Count, report.Stocks.Count, report.IsBazaar) : default;
+        (int, int, bool) Shape() => life.Records.ReportOn(12, 8) is var report ? (report.Text.Count, report.Stocks.Count, report.IsBazaar) : default;
     }
 
     [Fact]
@@ -145,9 +145,9 @@ public class BuildingChoicesTests
     public void TheHousesOfEachLevelAddUp()
     {
         var (city, life, _) = CityLifeTests.Village();
-        Assert.Equal(city.Population, life.Houses.Sum(each => each.People));
-        Assert.Equal(city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 }), life.Houses.Sum(each => each.Houses));
-        Assert.InRange(life.HighestProsperity, 0, 100);
+        Assert.Equal(city.Population, life.Records.Houses.Sum(each => each.People));
+        Assert.Equal(city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 }), life.Records.Houses.Sum(each => each.Houses));
+        Assert.InRange(life.Records.HighestProsperity, 0, 100);
     }
 
     [Fact]

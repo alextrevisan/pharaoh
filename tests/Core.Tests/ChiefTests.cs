@@ -26,12 +26,12 @@ public class ChiefTests
     {
         get
         {
-            var (text, urgency, advice, expert) = _life.Review.Matters[matter];
+            var (text, urgency, advice, expert) = _life.Records.Review.Matters[matter];
             return (((GameTextLine)text.Parts[0]).Line, urgency, advice, expert);
         }
     }
 
-    private object[] Parts(int matter) => _life.Review.Matters[matter].Text.Parts;
+    private object[] Parts(int matter) => _life.Records.Review.Matters[matter].Text.Parts;
 
     [Theory]
     [InlineData(100, 31, Urgency.None, null, Expert.None)]
@@ -130,6 +130,6 @@ public class ChiefTests
         _city.SetRiver(River.Next, next);
         _city.SetRiver(River.Season, 165); // the second half of June
         Assert.Equal((line, urgency, line + 6, Expert.Granaries), this[Nilometer]);
-        Assert.Equal(date, _life.Review.Flood?.Line);
+        Assert.Equal(date, _life.Records.Review.Flood?.Line);
     }
 }

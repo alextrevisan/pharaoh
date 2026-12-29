@@ -162,7 +162,7 @@ public class ArmyTests
         Build(fort, 5, 20);
         var record = _city.OwnCompanies().Single();
         record.Formation = formation;
-        var company = _life.Companies.Single();
+        var company = _life.Records.Companies.Single();
         Assert.Equal(overGround, _life.View.PointerFor(company, 30, 30));
         var enemy = _city.NewFigure()!.Value;
         enemy.Type = Fighters.Bedouin;
@@ -178,7 +178,7 @@ public class ArmyTests
         var record = _city.OwnCompanies().Single();
         record.Enlist(_city.NewFigure()!.Value, 1);
         record.Morale = 100;
-        var company = _life.Companies.Single();
+        var company = _life.Records.Companies.Single();
         Assert.False(company.CanGoBack);
         Assert.True(company.Send(30, 30));
         Assert.False(company.CanGoBack);
@@ -350,11 +350,11 @@ public class ArmyTests
 
         Pass(StepsPerMonth);
         Assert.Contains("egyptian_city_attacked_initial_announcement_C", news);
-        Assert.Equal(request.Number, Assert.Single(_life.Battles).Number);
-        Assert.Equal(3, _life.MonthsToLeave(request)); // of the four, one is of the way
+        Assert.Equal(request.Number, Assert.Single(_life.Records.Battles).Number);
+        Assert.Equal(3, _life.Records.MonthsToLeave(request)); // of the four, one is of the way
         Assert.False(_life.SendTroops()); // nobody was chosen
 
-        var company = Assert.Single(_life.Companies);
+        var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
         Assert.True(_life.SendTroops());
         Assert.True(company.IsAway);
@@ -373,7 +373,7 @@ public class ArmyTests
         Assert.Contains(287, messages);
         Assert.False(company.IsAway);
         Assert.All(Soldiers(), soldier => Assert.True(!soldier.IsHidden && soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
-        Assert.Empty(_life.Battles);
+        Assert.Empty(_life.Records.Battles);
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public class ArmyTests
     {
         var request = AskForTroops(40, months: 3);
         Pass(StepsPerMonth);
-        var company = Assert.Single(_life.Companies);
+        var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
         Assert.True(_life.SendTroops());
 
@@ -397,7 +397,7 @@ public class ArmyTests
     {
         var request = AskForTroops(40, months: 3);
         Pass(StepsPerMonth);
-        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.Single(_life.Records.Companies).IsChosen = true;
         Assert.True(_life.SendTroops());
         _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
 
@@ -414,7 +414,7 @@ public class ArmyTests
         _life.Announced += messages.Add;
         var request = AskForTroops(1, months: 8, monthsOfWay: 6);
         Pass(6 * StepsPerMonth);
-        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.Single(_life.Records.Companies).IsChosen = true;
         Assert.True(_life.SendTroops());
 
         Pass(4 * StepsPerMonth);

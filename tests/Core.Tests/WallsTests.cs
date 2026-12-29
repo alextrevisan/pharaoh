@@ -182,9 +182,9 @@ public class WallsTests
         var tower     = _city.Buildings().Single(b => b.Type == BuildingCatalog.Tower);
         var recruiter = AddRecruiter(5);
 
-        Assert.Contains(_life.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 2)));
+        Assert.Contains(_life.Records.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 2)));
         Pass(StepsPerMonth, tower, recruiter);
-        Assert.Contains(_life.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 3)));
+        Assert.Contains(_life.Records.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 3)));
         var guard = Assert.Single(Guards());
         Assert.Equal((tower.Id, guard.Id), (guard.Building, tower.Walker));
 

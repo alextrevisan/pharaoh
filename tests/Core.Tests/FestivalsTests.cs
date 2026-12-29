@@ -140,7 +140,7 @@ public class FestivalsTests
         Assert.Equal((4500, (18, 8)), (_city.Funds, _city.Square!.Value));
         var square = Assert.Single(_city.Buildings());
         Assert.Equal((BuildingCatalog.FestivalSquare, 5), (square.Type, square.Size));
-        Assert.True(_life.ReportOn(19, 9).IsFestivalSquare);
+        Assert.True(_life.Records.ReportOn(19, 9).IsFestivalSquare);
         for (int i = 0; i < 25; i++)
         {
             var (x, y) = (18 + i % 5, 8 + i / 5);
@@ -263,9 +263,9 @@ public class FestivalsTests
     public void PriestsWarnAboutTheAngriestGod()
     {
         const int tooEarly = 13, aboutPtah = 17;
-        Assert.Equal(tooEarly, _life.WorshipAdvice);
+        Assert.Equal(tooEarly, _life.Records.WorshipAdvice);
         _city.SetDivine(Divine.Anger, Gods.Ptah, 5);
-        Assert.Equal(aboutPtah, _life.WorshipAdvice);
-        Assert.Equal((Permissions.Patron, 5), (_life.Worship[Gods.Ptah].Role, _life.Worship[Gods.Ptah].Anger));
+        Assert.Equal(aboutPtah, _life.Records.WorshipAdvice);
+        Assert.Equal((Permissions.Patron, 5), (_life.Records.Worship[Gods.Ptah].Role, _life.Records.Worship[Gods.Ptah].Anger));
     }
 }

@@ -192,8 +192,8 @@ public class TransportTests
     private int Call(int amount, bool isBySea)
     {
         int number = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea).Number;
-        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
-        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.True(Until(() => _life.Records.Battles.Any(each => each.Number == number)));
+        Assert.Single(_life.Records.Companies).IsChosen = true;
         return number;
     }
 

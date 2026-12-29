@@ -71,16 +71,16 @@ public class PopulationTests
         AddHouse(0, 7);
         AddHouse(3, 20);
         AddHouse(3, 15);
-        Assert.Equal((20, 7, 35), (_life.PeopleByLevel.Count, _life.PeopleByLevel[0], _life.PeopleByLevel[3]));
+        Assert.Equal((20, 7, 35), (_life.Records.PeopleByLevel.Count, _life.Records.PeopleByLevel[0], _life.Records.PeopleByLevel[3]));
     }
 
     [Fact]
     public void AGranaryNeedsHalfOfItsWorkersToCount()
     {
         Add(BuildingCatalog.Granary, workers: 5).AddToGranary(1, 5000);
-        Assert.Equal((0, 0, 14), (_life.Population.Granaries, _life.Population.MonthsOfFood, _life.Population.Stock));
+        Assert.Equal((0, 0, 14), (_life.Records.Population.Granaries, _life.Records.Population.MonthsOfFood, _life.Records.Population.Stock));
         Add(BuildingCatalog.Granary, workers: 6).AddToGranary(1, 600);
-        Assert.Equal((1, 2, 12), (_life.Population.Granaries, _life.Population.MonthsOfFood, _life.Population.Stock)); // 250 a month
+        Assert.Equal((1, 2, 12), (_life.Records.Population.Granaries, _life.Records.Population.MonthsOfFood, _life.Records.Population.Stock)); // 250 a month
     }
 
     [Theory]
@@ -90,7 +90,7 @@ public class PopulationTests
     public void LessThanAMonthOfFoodHasItsOwnWords(int food, int line)
     {
         Add(BuildingCatalog.Granary, workers: 12).AddToGranary(1, food);
-        Assert.Equal((0, line), (_life.Population.MonthsOfFood, _life.Population.Stock));
+        Assert.Equal((0, line), (_life.Records.Population.MonthsOfFood, _life.Records.Population.Stock));
     }
 
     [Fact]
@@ -98,22 +98,22 @@ public class PopulationTests
     {
         Add(BuildingCatalog.HuntingLodge, workers: 6);
         _city.CountFoodSent(BuildingCatalog.HuntingLodge, 300);
-        Assert.Equal(0, _life.Population.Fed);
+        Assert.Equal(0, _life.Records.Population.Fed);
         Population.TurnMonth(_city);
-        Assert.Equal((1200, 50), (_life.Population.Fed, _life.Population.Balance)); // a fifth more than the people eat, and more people come
+        Assert.Equal((1200, 50), (_life.Records.Population.Fed, _life.Records.Population.Balance)); // a fifth more than the people eat, and more people come
         Population.TurnMonth(_city);
-        Assert.Equal((0, 38), (_life.Population.Fed, _life.Population.Balance));
+        Assert.Equal((0, 38), (_life.Records.Population.Fed, _life.Records.Population.Balance));
     }
 
     [Fact]
     public void TellsWhyPeopleDoNotCome()
     {
-        Assert.Equal((25, 20), (_life.Population.Migration, _life.Population.Reason)); // no room
+        Assert.Equal((25, 20), (_life.Records.Population.Migration, _life.Records.Population.Reason)); // no room
         _city.SetHousing(100, 40);
         _city[PeopleFact.Flow] = 100;
-        Assert.Null(_life.Population.Reason);
+        Assert.Null(_life.Records.Population.Reason);
         (_city[PeopleFact.Flow], _city[PeopleFact.Complaint]) = (50, (int)Complaint.Taxes);
-        Assert.Equal((26, 24), (_life.Population.Migration, _life.Population.Reason));
+        Assert.Equal((26, 24), (_life.Records.Population.Migration, _life.Records.Population.Reason));
     }
 
     private void AddEnemy()
@@ -127,10 +127,10 @@ public class PopulationTests
     {
         for (int i = 0; i < 4; i++)
         {
-            Assert.False(_life.Population.IsAtWar);
+            Assert.False(_life.Records.Population.IsAtWar);
             AddEnemy();
         }
-        Assert.True(_life.Population is { IsAtWar: true, Migration: 26, Reason: null });
+        Assert.True(_life.Records.Population is { IsAtWar: true, Migration: 26, Reason: null });
     }
 
     [Theory]

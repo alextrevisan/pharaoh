@@ -233,12 +233,12 @@ public class DocksTests
         Build(BuildingCatalog.Dock, 20, North - 2);
         OpenRoute();
         Pass(1);
-        Assert.Equal(new GameTextLine(101, 9), Assert.IsType<GameTextLine>(_life.ReportOn(21, North - 1).Text.Single().Parts[0]));
+        Assert.Equal(new GameTextLine(101, 9), Assert.IsType<GameTextLine>(_life.Records.ReportOn(21, North - 1).Text.Single().Parts[0]));
         _storage.Add(_yard, Papyrus, 2000);
         _city.Commerce.SetOrder(Papyrus, TradeOrder.Export);
         for (int day = 0; day < 40 && !FiguresOf(Ships.Ship).Any(Ships.IsAt); day++) Pass(1);
-        Assert.Equal(new GameTextLine(101, 5), Assert.IsType<GameTextLine>(_life.ReportOn(21, North - 1).Text.Single().Parts[0]));
+        Assert.Equal(new GameTextLine(101, 5), Assert.IsType<GameTextLine>(_life.Records.ReportOn(21, North - 1).Text.Single().Parts[0]));
         var at = FiguresOf(Ships.Ship).Single(Ships.IsAt).At;
-        Assert.Contains(new GameTextLine(129, 7), _life.ReportOn(at.X, at.Y).People[0].Lines.SelectMany(line => line.Parts).OfType<GameTextLine>());
+        Assert.Contains(new GameTextLine(129, 7), _life.Records.ReportOn(at.X, at.Y).People[0].Lines.SelectMany(line => line.Parts).OfType<GameTextLine>());
     }
 }

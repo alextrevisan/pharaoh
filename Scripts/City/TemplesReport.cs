@@ -31,14 +31,14 @@ public partial class TemplesReport : OverseerReport
 		this.Write("%MoodHeader", Texts[3]);
 		var rows  = GetNode("%Gods");
 		var scene = GD.Load<PackedScene>("res://Ui/god_row.tscn");
-		foreach (var (god, standing) in life.Worship.Select((standing, god) => (god, standing)))
+		foreach (var (god, standing) in life.Records.Worship.Select((standing, god) => (god, standing)))
 		{
 			var row = scene.Instantiate<Button>();
 			Fill(row, god, standing);
 			row.Pressed += () => OverseerNote.Open(this, Texts[FirstGod + god], GrayHeight, NoteHeight);
 			rows.AddChild(row);
 		}
-		this.Write("%Advice", Texts[life.WorshipAdvice]);
+		this.Write("%Advice", Texts[life.Records.WorshipAdvice]);
 		var festival = GetNode<FestivalBox>("Festival");
 		festival.Paid += () => Paid?.Invoke();
 		festival.Open(city, life, this);

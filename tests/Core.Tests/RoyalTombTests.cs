@@ -47,7 +47,7 @@ public class RoyalTombTests
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
         int Count() => city.Buildings().Count(b => b.Type == tomb.Type);
-        string Report() => string.Join(",", life.ReportOn(x + 3, y - 7).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x + 3, y - 7).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         GameImage? Look() => city.Map.ImageAt(x + 3, y - 6);
         bool IsPlateau() => Cliffs.IsTop(city.Map.ImageAt(x, y - 11)!.Value);
         void Fill(int from, int resource)

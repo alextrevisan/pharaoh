@@ -11,7 +11,7 @@ public partial class LearningReport : ServicesReport
 
 	public override void Show(SavedCity city, CityLife life)
 	{
-		var (services, advice) = life.Learning;
+		var (services, advice) = life.Records.Learning;
 		this.Write("%WorkingHeader", Texts[1]);
 		this.Write("%PeopleHeader", Texts[2]);
 		this.Write("%CoverageHeader", Texts[3]);

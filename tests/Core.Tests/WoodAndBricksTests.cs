@@ -126,7 +126,7 @@ public class WoodAndBricksTests
 
         Assert.Equal(3, mostOut);
         Assert.True(wasCutting);
-        Assert.True(_life.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.StockOf(BuildingCatalog.Wood)}");
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.Records.StockOf(BuildingCatalog.Wood)}");
         // The trees remain, but have to grow again.
         Assert.Equal(25, Trees().Count());
         Assert.Contains(Trees(), at => _city.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
@@ -195,7 +195,7 @@ public class WoodAndBricksTests
         Days(48);
         Assert.Equal((100, 75), (works.Goods, works.OtherGoods));
         Days(20);
-        Assert.True(_life.StockOf(BuildingCatalog.Bricks) >= 100);
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Bricks) >= 100);
     }
 
 
@@ -213,7 +213,7 @@ public class WoodAndBricksTests
         Days(48);
         Assert.Equal((100, 0), (maker.Goods, maker.OtherGoods));
         Days(20);
-        Assert.True(_life.StockOf(BuildingCatalog.Lamps) >= 100);
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Lamps) >= 100);
         Assert.Contains(_city.Buildings(), b => b.Stored == BuildingCatalog.Lamps && StorageImages.For(b.Stored, b.Goods) == new GameImage("Expansion", 255));
     }
     [Fact]
@@ -258,7 +258,7 @@ public class WoodAndBricksTests
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Academy, 4, 11));
         Assert.Equal(BuildResult.OnlyOne, Build(BuildingCatalog.Academy, 12, 11));
         Days(1);
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(135, 3)));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(135, 3)));
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class WoodAndBricksTests
         Assert.NotEqual(0, farm.StrawMan);
 
         Days(20);
-        Assert.Equal(100, _life.StockOf(BuildingCatalog.Straw));
+        Assert.Equal(100, _life.Records.StockOf(BuildingCatalog.Straw));
         Assert.Equal(0, farm.StrawMan);
     }
 
@@ -305,7 +305,7 @@ public class WoodAndBricksTests
 
         Days(12);
         Assert.Equal(100, Only(BuildingCatalog.CattleRanch).Goods);
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(23, BuildingCatalog.Straw)));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(23, BuildingCatalog.Straw)));
 
         Days(40);
         Assert.Equal(0, Only(BuildingCatalog.CattleRanch).Goods);
@@ -324,9 +324,9 @@ public class WoodAndBricksTests
 
         Days(25);
 
-        Assert.Equal(100, _life.StockOf(stone));
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(section, 2)));
-        Assert.Equal(2, _life.ReportOn(4, 11).Text.Count);
+        Assert.Equal(100, _life.Records.StockOf(stone));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(section, 2)));
+        Assert.Equal(2, _life.Records.ReportOn(4, 11).Text.Count);
     }
 
     [Theory]

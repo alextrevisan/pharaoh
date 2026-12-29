@@ -175,13 +175,13 @@ public class FamilyTests
         city.Funds = 0;
         Pass(life, 12);
         Assert.Equal(46, city.Kingdom);
-        Assert.Equal([40], life.AdviceOn(Rating.Kingdom));
+        Assert.Equal([40], life.Records.AdviceOn(Rating.Kingdom));
         Pass(life, 12);
         Assert.Equal(40, city.Kingdom);
-        Assert.Equal([37], life.AdviceOn(Rating.Kingdom));
+        Assert.Equal([37], life.Records.AdviceOn(Rating.Kingdom));
         Pass(life, 12);
         Assert.Equal(31, city.Kingdom);
-        Assert.Equal([34], life.AdviceOn(Rating.Kingdom));
+        Assert.Equal([34], life.Records.AdviceOn(Rating.Kingdom));
         city.Funds = 1000;
         Pass(life, 12);
         Assert.Equal(30, city.Kingdom);

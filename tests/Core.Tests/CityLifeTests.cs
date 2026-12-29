@@ -623,7 +623,7 @@ public class CityLifeTests
     {
         Build(BuildTool.House, (12, 9), (12, 9));
         Days(10);
-        Assert.Equal((10, 71), (Only(10).Type, ((GameTextLine)_life.ReportOn(12, 9).Text[0].Parts[0]).Line));
+        Assert.Equal((10, 71), (Only(10).Type, ((GameTextLine)_life.Records.ReportOn(12, 9).Text[0].Parts[0]).Line));
 
         BitConverter.TryWriteBytes(_city.File[10].AsSpan(((8 + Border) * CityMap.GridSize + 14 + Border) * 4), (int)Terrain.Groundwater);
         var city = SavedCity.From(_city.File)!; // the map now has grass where the well goes
@@ -777,11 +777,11 @@ public class CityLifeTests
         Build(BuildTool.House, (12, 9), (15, 9));
         Days(20);
         Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
-        Assert.Equal((70, 16), At(_life.ReportOn(5, 10).Title));
-        Assert.Equal(HelpTopics.Roads, _life.ReportOn(5, 10).Help);
-        Assert.Equal((70, 46), Told(_life.ReportOn(5, 5).Below[0]));
-        Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
-        var firehouse = _life.ReportOn(10, 9);
+        Assert.Equal((70, 16), At(_life.Records.ReportOn(5, 10).Title));
+        Assert.Equal(HelpTopics.Roads, _life.Records.ReportOn(5, 10).Help);
+        Assert.Equal((70, 46), Told(_life.Records.ReportOn(5, 5).Below[0]));
+        Assert.Equal((29, 0), At(_life.Records.ReportOn(12, 9).Title));
+        var firehouse = _life.Records.ReportOn(10, 9);
         Assert.Equal(((28, 167), (164, 9), (164, 1)), (At(firehouse.Title), Told(Assert.Single(firehouse.Text)), Told(firehouse.Below[0])));
         Assert.Equal([0, new GameTextLine(8, 13), "(6", new GameTextLine(69, 0)], firehouse.Inset[0].Parts);
 
@@ -793,10 +793,10 @@ public class CityLifeTests
     public void ReportsShowWhoIsNearTheCell()
     {
         Animal((5, 5));
-        var animal = Assert.Single(_life.ReportOn(6, 5).People);
+        var animal = Assert.Single(_life.Records.ReportOn(6, 5).People);
         Assert.Equal((69, null), (animal.Type, animal.Name));
         Assert.Equal(new GameTextLine(64, 69), animal.Lines[0].Parts[0]);
-        Assert.Empty(_life.ReportOn(8, 5).People);
+        Assert.Empty(_life.Records.ReportOn(8, 5).People);
     }
 
     [Fact]
@@ -1397,7 +1397,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.PapyrusMaker, 21, 17));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
         city.RemoveOrders(city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard)); // the empty mission would let nothing in
-        for (int day = 0; day < 16 * 6 && life.StockOf(23) == 0; day++)
+        for (int day = 0; day < 16 * 6 && life.Records.StockOf(23) == 0; day++)
         {
             for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
             foreach (var each in city.Buildings())
@@ -1406,7 +1406,7 @@ public class CityLifeTests
                 (building.FireRisk, building.DamageRisk) = (0, 0); // there are no marshals here
             }
         }
-        Assert.Equal(100, life.StockOf(23));
+        Assert.Equal(100, life.Records.StockOf(23));
     }
 
     /// <summary>The number of what is needed does not matter: reeds would never go out while carpenters lack wood.</summary>

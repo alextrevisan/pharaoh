@@ -160,7 +160,7 @@ public class CivicServicesTests
         Assert.Equal([15, 16, Dancer], kinds.Order());
         Assert.Equal(3, most);
         Assert.True(Only(BuildingCatalog.Pavilion).DaysOfDance > 0);
-        var report = _life.ReportOn(13, 9)!; // over the stage of the musicians
+        var report = _life.Records.ReportOn(13, 9)!; // over the stage of the musicians
         Assert.Contains(report.Text, line => line.Parts.Contains(new GameTextLine(74, 3)));
     }
 
