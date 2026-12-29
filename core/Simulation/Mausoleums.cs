@@ -14,7 +14,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Raising = (FigureAction)10; // of a carpenter, for whom the one of the masons means to go home
 
         protected override int Type      => BuildingCatalog.Mausoleum;
-        protected override int PartCount => Mausoleum.Parts.Count;
+        protected override int CountOf(Building whole) => Mausoleum.Parts.Count;
         protected override int Sandstone => Mausoleum.Sandstone;
         public override int Points       => Mausoleum.Points;
         public override int NumberOf(Building whole) => KindOf(whole)?.Number ?? 0;

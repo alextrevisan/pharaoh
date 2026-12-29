@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     /// The works on the temple of Abu Simbel. Only one person works there at a time: a carpenter who puts up or takes down a
     /// scaffold, or a mason who cuts the rock. It takes no stone, and only the wood that the carpenters bring.
     /// </summary>
-    internal class AbuSimbelWorks(CityScene scene, Walking walking, Sleds sleds) : IMonumentWorks
+    internal class AbuSimbelWorks(CityScene scene, Walking walking, Sleds sleds) : MultiPartWorks(scene, walking)
     {
         // The actions are those of the original.
         private const FigureAction Going = (FigureAction)9, Scaffolding = (FigureAction)10, Cutting = (FigureAction)11;
@@ -18,56 +18,33 @@ namespace Pharaoh.Core.Simulation
         // How far from it the cliff changes its shape.
         private const int Margin = 2;
 
-        private readonly SavedCity _city = scene.City;
-
-        /// <summary>The last piece of work is done.</summary>
-        public event Action<string>? Finished;
-
         // ---- The buildings.
 
-        public IEnumerable<Building> All => _city.Buildings().Where(b => b.InUse && b.Type == AbuSimbel.Type && b.Level == 0);
-        public int NumberOf(Building whole) => AbuSimbel.Number;
-        public int PointsOf(Building whole) => AbuSimbel.Points;
-        public int ProgressOf(Building whole) => AbuSimbel.ProgressOf(whole.CliffStage);
+        public override IEnumerable<Building> All => City.Buildings().Where(b => b.InUse && b.Type == AbuSimbel.Type && b.Level == 0);
+        public override int NumberOf(Building whole) => AbuSimbel.Number;
+        public override int PointsOf(Building whole) => AbuSimbel.Points;
+        public override int ProgressOf(Building whole) => AbuSimbel.ProgressOf(whole.CliffStage);
         public static bool IsDone(Building whole) => whole.CliffStage >= AbuSimbel.Finished;
-        /// <summary>The first part of the one that a part belongs to.</summary>
-        public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);
-        private IEnumerable<Building> PartsOf(Building whole) => Enumerable.Range(whole.Id, AbuSimbel.Parts.Count).Select(_city.Building);
+        protected override int CountOf(Building whole) => AbuSimbel.Parts.Count;
 
-        public bool Has(int type) => type == AbuSimbel.Type;
-        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => scene.CellsOfWhole(part);
+        public override bool Has(int type) => type == AbuSimbel.Type;
 
-        public bool CanBuild(int type) => !All.Any();
+        public override bool CanBuild(int type) => !All.Any();
 
         /// <summary>Makes the parts of the one that was just put on the map.</summary>
-        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
+        public override bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
-            var plan   = AbuSimbel.Parts;
-            var ground = cells.Where(at => (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 && _city.BuildingAt(at.X, at.Y) == 0).ToArray();
-            if (ground.Length != plan.Sum(part => part.Size * part.Size)) return true;
-            var (west, north) = (ground.Min(at => at.X) - plan.Min(part => part.X), ground.Min(at => at.Y) - plan.Min(part => part.Y));
-
-            if (_city.NewBuildings(plan.Count) is not { } parts) return true;
-            for (int i = 0; i < parts.Length; i++)
-            {
-                var part = parts[i];
-                part.Create(AbuSimbel.Type, west + plan[i].X, north + plan[i].Y, plan[i].Size, scene.Map);
-                part.Level       = i;
-                part.Sector      = Sector.None;
-                part.IsFireproof = true;
-                if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
-                foreach (var at in CityScene.SquareFrom(part)) _city.SetBuildingAt(at.X, at.Y, part.Id);
-            }
-            ShapeAround(ground);
+            var places = AbuSimbel.Parts.Select(part => (part.X, part.Y, part.Size)).ToArray();
+            var ground = GroundOf(cells, Terrain.Building, Terrain.Building);
+            if (CornerOf(ground, places) is not { } corner) return true;
+            if (CreateParts(AbuSimbel.Type, corner, places, (part, i) => (part.Level, part.Sector, part.IsFireproof) = (i, Sector.None, true)) != null) ShapeAround(ground);
             return true;
         }
 
-        /// <summary>All the parts go together.</summary>
-        public void Remove(Building part)
+        public override void Remove(Building part)
         {
-            var parts = PartsOf(WholeOf(part)).ToArray();
-            var cells = parts.SelectMany(CityScene.SquareFrom).ToArray();
-            foreach (var each in parts) scene.Remove(each);
+            var cells = PartsOf(WholeOf(part)).SelectMany(CityScene.SquareFrom).ToArray();
+            base.Remove(part);
             ShapeAround(cells);
         }
 
@@ -76,18 +53,18 @@ namespace Pharaoh.Core.Simulation
         {
             for (int y = cells.Min(at => at.Y) - Margin; y <= cells.Max(at => at.Y) + Margin; y++)
                 for (int x = cells.Min(at => at.X) - Margin; x <= cells.Max(at => at.X) + Margin; x++)
-                    if (Cliffs.Has(scene.Map, x, y) && scene.Map.NumberOf(Cliffs.ImageAt(scene.Map, x, y, IsCliff)) is var number && scene.Map.CellAt(x, y) is var cell && cell.Image != number)
-                        scene.SetCell((x, y), cell with { Image = number, Edge = CityMap.SingleCell });
+                    if (Cliffs.Has(Scene.Map, x, y) && Scene.Map.NumberOf(Cliffs.ImageAt(Scene.Map, x, y, IsCliff)) is var number && Scene.Map.CellAt(x, y) is var cell && cell.Image != number)
+                        Scene.SetCell((x, y), cell with { Image = number, Edge = CityMap.SingleCell });
         }
 
-        private bool IsCliff(int x, int y) => Cliffs.Has(scene.Map, x, y) || _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == AbuSimbel.Type;
+        private bool IsCliff(int x, int y) => Cliffs.Has(Scene.Map, x, y) || City.BuildingAt(x, y) is not 0 and var id && City.Building(id).Type == AbuSimbel.Type;
 
         /// <summary>The scaffolds that stand there now, each with the part that it is placed from.</summary>
         public IEnumerable<(Building Part, RampImage Ramp)> Scaffolds(int turn = 0)
         {
             foreach (var whole in All)
                 for (int scaffold = 0; scaffold < AbuSimbel.Scaffolds; scaffold++)
-                    if (whole.HasScaffold(scaffold) && AbuSimbel.ScaffoldAt(scaffold, turn) is var (part, image)) yield return (_city.Building(whole.Id + part), image);
+                    if (whole.HasScaffold(scaffold) && AbuSimbel.ScaffoldAt(scaffold, turn) is var (part, image)) yield return (City.Building(whole.Id + part), image);
         }
 
         // ---- The works.
@@ -97,21 +74,21 @@ namespace Pharaoh.Core.Simulation
         {
             var first = AbuSimbel.Parts[0];
             var (x, y) = (whole.X - first.X + AbuSimbel.Door.X, whole.Y - first.Y + AbuSimbel.Door.Y);
-            return Paths.RoadBeside(scene.Map, x, y, 1) ?? Paths.RoadNear(scene.Map, x, y, 1);
+            return Paths.RoadBeside(Scene.Map, x, y, 1) ?? Paths.RoadNear(Scene.Map, x, y, 1);
         }
 
         private static int FigureFor(Building whole) => AbuSimbel.IsForCarpenter(whole.CliffStage) ? Monuments.Carpenter : Monuments.Stonemason;
         /// <summary>This is the trade that it needs now.</summary>
         public static bool Needs(Building whole, int figure) => !IsDone(whole) && FigureFor(whole) == figure;
         /// <summary>Who works there or is on the way.</summary>
-        private Figure? WorkerOf(Building whole) => _city.Figures().Where(f => f.Target == whole.Id && f.Type switch
+        private Figure? WorkerOf(Building whole) => City.Figures().Where(f => f.Target == whole.Id && f.Type switch
         {
             Monuments.Carpenter   => f.Action is Going or Scaffolding,
             Monuments.Stonemason  => f.Action is Going or Cutting,
             _                     => false,
         }).FirstOrNull();
 
-        public bool Send(Building guild, int type, int image)
+        public override bool Send(Building guild, int type, int image)
         {
             foreach (var each in All.Where(whole => Needs(whole, type) && WorkerOf(whole) == null).ToArray())
             {
@@ -123,14 +100,14 @@ namespace Pharaoh.Core.Simulation
             return false;
         }
 
-        public bool Employs(Figure figure) => _city.Building(figure.Target) is { InUse: true, Type: AbuSimbel.Type };
+        public override bool Employs(Figure figure) => City.Building(figure.Target) is { InUse: true, Type: AbuSimbel.Type };
 
-        public bool Move(Figure figure, int walkingImage)
+        public override bool Move(Figure figure, int walkingImage)
         {
-            var whole = _city.Building(figure.Target);
+            var whole = City.Building(figure.Target);
             if (figure.Action == Going)
             {
-                if (walking.Walk(figure)) Walking.Animate(figure, walkingImage);
+                if (Walking.Walk(figure)) Walking.Animate(figure, walkingImage);
                 else if (!Begin(figure, whole)) return false;
                 return true;
             }
@@ -157,16 +134,16 @@ namespace Pharaoh.Core.Simulation
             if (AbuSimbel.ScaffoldOf(stage) is { } change) whole.SetScaffold(change.Scaffold, change.Stands);
             else
             {
-                var part = _city.Building(whole.Id + AbuSimbel.PartOf(stage));
+                var part = City.Building(whole.Id + AbuSimbel.PartOf(stage));
                 part.PartStage++;
-                scene.Show(part, AbuSimbel.ImageOf(part.Level, part.PartStage));
+                Scene.Show(part, AbuSimbel.ImageOf(part.Level, part.PartStage));
             }
-            foreach (var each in PartsOf(whole).ToArray())
+            foreach (var each in PartsOf(whole))
             {
                 var part = each;
                 part.CliffStage = stage + 1;
             }
-            if (IsDone(whole)) Finished?.Invoke("abu_simbel");
+            if (IsDone(whole)) Finish("abu_simbel");
         }
 
         /// <summary>Those who work up there, seen from the cell on the left of the first part.</summary>
