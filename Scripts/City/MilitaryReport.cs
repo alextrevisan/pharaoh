@@ -11,7 +11,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>The companies or the warships of the city, the armies that come for it, and the troops that the kingdom needs.</summary>
 public partial class MilitaryReport : OverseerReport
 {
-	private const int Texts = 51; // section of the game texts
+	internal static readonly TextSection Texts = new(51);
 	private const int Companies = 138, FirstKind = 33, FirstMorale = 37, LastMorale = 20, PerMorale = 5;
 	internal const int Abroad = 29;
 	private const int Units = 8, Soldier = 46, Company = 48;
@@ -39,26 +39,26 @@ public partial class MilitaryReport : OverseerReport
 	public override void Show(SavedCity city, CityLife life)
 	{
 		_life = life;
-		Write("%MoraleHeader", GameText.Get(Companies, FirstMorale - 1, string.Empty));
-		Write("%CompanyHeader", Text(17));
-		Write("%ExperienceHeader", Text(18));
-		Write("%GoHeader", Text(1));
-		Write("%ReturnHeader", Text(3));
-		Write("%GoCompanyHeader", Text(2));
-		Write("%FortHeader", Text(4));
-		Write("%WarshipHeader", Text(WarshipLine));
-		Write("%NavyReturnHeader", Text(3));
-		Write("%WharfHeader", Text(ToWharf));
-		Write("%HullHeader", Text(Hull));
-		Write("%StrengthHeader", Text(Strength));
-		Write("%CrewHeader", Text(Crew));
+		this.Write("%MoraleHeader", GameText.Get(Companies, FirstMorale - 1, string.Empty));
+		this.Write("%CompanyHeader", Texts[17]);
+		this.Write("%ExperienceHeader", Texts[18]);
+		this.Write("%GoHeader", Texts[1]);
+		this.Write("%ReturnHeader", Texts[3]);
+		this.Write("%GoCompanyHeader", Texts[2]);
+		this.Write("%FortHeader", Texts[4]);
+		this.Write("%WarshipHeader", Texts[WarshipLine]);
+		this.Write("%NavyReturnHeader", Texts[3]);
+		this.Write("%WharfHeader", Texts[ToWharf]);
+		this.Write("%HullHeader", Texts[Hull]);
+		this.Write("%StrengthHeader", Texts[Strength]);
+		this.Write("%CrewHeader", Texts[Crew]);
 		GetNode<BaseButton>("%Other").Pressed += () =>
 		{
 			_isNavy = !_isNavy;
 			Refresh();
 		};
 		var dispatch = GetNode<Button>("%Dispatch");
-		dispatch.TooltipText = $"{Text(30)} {Text(31)}";
+		dispatch.TooltipText = $"{Texts[30]} {Texts[31]}";
 		dispatch.Pressed    += () =>
 		{
 			_life.SendTroops();
@@ -85,25 +85,25 @@ public partial class MilitaryReport : OverseerReport
 		var other = GetNode<Button>("%Other");
 		other.Icon        = Image(_isNavy ? ToArmy : ToNavy);
 		other.TooltipText = GameText.Get(Tips, _isNavy ? ToArmyTip : ToNavyTip, string.Empty);
-		Titled?.Invoke(Text(_isNavy ? NavyTitle : 0));
+		Titled?.Invoke(Texts[_isNavy ? NavyTitle : 0]);
 
 		bool canSend = _life.AreTroopsNeeded(isBySea: false) && companies.Any(company => company is { IsChosen: true, IsAboard: false, IsAway: false, Count: > 0 })
 			|| _life.AreTroopsNeeded(isBySea: true) && (companies.Any(company => company is { IsChosen: true, IsAboard: true, IsAway: false, Count: > 0 })
 				|| warships.Any(ship => ship is { IsChosen: true, IsAway: false }));
 		// The header turns into a button.
 		GetNode<CanvasItem>("%Dispatch").Visible = canSend;
-		Write("%KingdomHeader", Text(canSend ? 30 : 5));
-		Write("%ServiceHeader", Text(canSend ? 31 : 6));
+		this.Write("%KingdomHeader", Texts[canSend ? 30 : 5]);
+		this.Write("%ServiceHeader", Texts[canSend ? 31 : 6]);
 
 		int count = _isNavy ? warships.Count : companies.Count, transports = _life.TransportCount;
 		GetNode<CanvasItem>("%None").Visible     = count == 0;
 		GetNode<CanvasItem>("%Size").Visible     = count > 0;
 		GetNode<CanvasItem>("%SizeMark").Visible = count > 0;
-		Write("%None", Text(_isNavy ? NoWarships : 16));
-		Write("%Size", !_isNavy ? $"{Count(companies.Sum(company => company.Count), Soldier)} {Text(7)}  {Count(count, Company)}"
-			: transports == 0 ? Count(count, Warship) : $"{Count(count, Warship)} {Text(And)} {Count(transports, Transport)}");
-		Write("%Threat", Text(NoThreat + (int)_life.Threat));
-		Write("%Service", Text(ServiceLine()));
+		this.Write("%None", Texts[_isNavy ? NoWarships : 16]);
+		this.Write("%Size", !_isNavy ? $"{Count(companies.Sum(company => company.Count), Soldier)} {Texts[7]}  {Count(count, Company)}"
+			: transports == 0 ? Count(count, Warship) : $"{Count(count, Warship)} {Texts[And]} {Count(transports, Transport)}");
+		this.Write("%Threat", Texts[NoThreat + (int)_life.Threat]);
+		this.Write("%Service", Texts[ServiceLine()]);
 	}
 
 	/// <summary>What the troops of the city do for the kingdom. Those on the way back come first, and those on land before those at sea.</summary>
@@ -132,7 +132,7 @@ public partial class MilitaryReport : OverseerReport
 		row.GetNode<Button>("Experience").Icon = Image(FirstExperience + (company.Experience + PerExperience / 2) / PerExperience);
 
 		var abroad = row.GetNode<Label>("Abroad");
-		abroad.Text    = Text(29);
+		abroad.Text    = Texts[29];
 		abroad.Visible = company.IsAway;
 		Button visit = row.GetNode<Button>("Visit"), recall = row.GetNode<Button>("Recall"), serve = row.GetNode<Button>("Serve");
 		visit.Visible = recall.Visible = serve.Visible = !company.IsAway;
@@ -158,12 +158,12 @@ public partial class MilitaryReport : OverseerReport
 		bool isNeeded = _life.AreTroopsNeeded(isBySea: true);
 		var row = ShipRow.Instantiate<Control>();
 		row.GetNode<TextureRect>("Emblem").Texture = Image(WarshipEmblem);
-		row.GetNode<Label>("Name").Text = Text(WarshipLine);
+		row.GetNode<Label>("Name").Text = Texts[WarshipLine];
 		row.GetNode<Label>("Crew").Text = ShipPanel.FatigueOf(ship);
 		row.GetNode<Label>("Hull").Text = ShipPanel.HullOf(ship);
 
 		var abroad = row.GetNode<Label>("Abroad");
-		abroad.Text    = Text(29);
+		abroad.Text    = Texts[29];
 		abroad.Visible = ship.IsAway;
 		Button visit = row.GetNode<Button>("Visit"), recall = row.GetNode<Button>("Recall"), serve = row.GetNode<Button>("Serve");
 		visit.Visible = recall.Visible = serve.Visible = !ship.IsAway;
@@ -199,6 +199,4 @@ public partial class MilitaryReport : OverseerReport
 
 	private static Texture2D Image(int number) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{number}.png");
 	private static string Count(int count, int unit) => $"{count} {GameText.Get(Units, count == 1 ? unit : unit + 1, string.Empty)}";
-	private void Write(string path, string text) => GetNode<Label>(path).Text = text;
-	internal static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

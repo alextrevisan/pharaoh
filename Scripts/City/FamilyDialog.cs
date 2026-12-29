@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>A choice about the money of the family. The right button and the cancel button close it.</summary>
 public abstract partial class FamilyDialog : ClosableWindow
 {
-	private const int Texts = 52;
+	protected static readonly TextSection Texts = new(52);
 
 	/// <summary>The player chose something, and what the family or the city has changed.</summary>
 	public event Action Done;
@@ -34,8 +34,6 @@ public abstract partial class FamilyDialog : ClosableWindow
 		QueueFree();
 	}
 
-	protected void Write(string path, string text) => GetNode<Label>(path).Text = text;
-	protected static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 	protected static string Tip(int line) => GameText.Get(68, line, string.Empty);
 	protected static string Deben(int amount) => $"{Numbers.Of(amount)} {GameText.Get(6, 0, "Db")}";
 }

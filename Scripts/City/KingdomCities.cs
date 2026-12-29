@@ -11,7 +11,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>The cities to trade with, in a list beside the map of the kingdom. The original does not have it.</summary>
 public partial class KingdomCities : PanelContainer
 {
-	private const int Money = 8, Texts = 47, GoodGap = 2;
+	private static readonly TextSection Texts = new(47);
+	private const int Money = 8, GoodGap = 2;
 	private const float GoodWidth = 134;
 	private enum Order { Name, Exports, Imports, Cost, Profit }
 	private enum State { All, Open, Closed }
@@ -159,7 +160,7 @@ public partial class KingdomCities : PanelContainer
 		void Fill(string path, int title, Func<int, bool> trades)
 		{
 			var goods = Enumerable.Range(1, Commerce.Resources - 1).Where(trades).ToArray();
-			card.GetNode<Label>($"{path}Title").Text = Text(title);
+			card.GetNode<Label>($"{path}Title").Text = Texts[title];
 			card.GetNode<CanvasItem>($"{path}Title").Visible = goods.Length > 0;
 			foreach (int good in goods)
 			{
@@ -211,5 +212,4 @@ public partial class KingdomCities : PanelContainer
 	}
 
 	private static string NameOf(TradeCity city) => CityNames.Of(city.Name);
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

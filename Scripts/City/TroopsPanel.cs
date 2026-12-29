@@ -100,8 +100,8 @@ public partial class TroopsPanel : Control
 	}
 
 	private Button ButtonOf(int order) => GetNode("%Orders").GetChild<Button>(order);
-	private static string NameOf(CompanyOrders company) => CompanyPanel.Text(company.Name);
-	private static string TipOf(int line) => $"{MilitaryReport.Text(line)} {MilitaryReport.Text(line + 1)}";
+	private static string NameOf(CompanyOrders company) => CompanyPanel.Texts[company.Name];
+	private static string TipOf(int line) => $"{MilitaryReport.Texts[line]} {MilitaryReport.Texts[line + 1]}";
 
 	private void Serve()
 	{
@@ -123,10 +123,10 @@ public partial class TroopsPanel : Control
 		Write("%Name", NameOf(_company));
 		Write("%Soldiers", $"{_company.Count} {CompanyPanel.KindOf(_company)}");
 		foreach (var (label, line) in new[] { ("%HealthLabel", CompanyPanel.HealthLabel), ("%MoraleLabel", CompanyPanel.MoraleLabel) })
-			Write(label, CompanyPanel.Text(line));
+			Write(label, CompanyPanel.Texts[line]);
 		Write("%Health", CompanyPanel.HealthOf(_company), _company.Health < Low);
 		Write("%Morale", CompanyPanel.MoraleOf(_company), _company.Morale < Low);
-		GetNode<Control>("%Soldiers").TooltipText = $"{CompanyPanel.Text(CompanyPanel.ExperienceLabel)}: {CompanyPanel.ExperienceOf(_company)}";
+		GetNode<Control>("%Soldiers").TooltipText = $"{CompanyPanel.Texts[CompanyPanel.ExperienceLabel]}: {CompanyPanel.ExperienceOf(_company)}";
 
 		GetNode<CanvasItem>("%Previous").Visible = GetNode<CanvasItem>("%Next").Visible = _life.Companies.Count > 1;
 		GetNode<CanvasItem>("%Facts").Visible  = hasSoldiers;
@@ -139,8 +139,8 @@ public partial class TroopsPanel : Control
 		recall.TooltipText = _company.CanGoBack ? CompanyPanel.GoBackLabel : TipOf(ReturnTip);
 		GetNode<Button>("%Serve").Icon  = MilitaryReport.ServiceIcon(_life.AreTroopsNeeded(_company.IsAboard), _company.IsChosen);
 
-		string about = _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? CompanyPanel.Text(CompanyPanel.Cursed)
-			: !hasSoldiers ? CompanyPanel.Text(CompanyPanel.NobodyYet) : string.Empty;
+		string about = _company.IsAway ? MilitaryReport.Texts[MilitaryReport.Abroad] : _company.IsCursed ? CompanyPanel.Texts[CompanyPanel.Cursed]
+			: !hasSoldiers ? CompanyPanel.Texts[CompanyPanel.NobodyYet] : string.Empty;
 		Write("%About", about);
 		GetNode<CanvasItem>("%About").Visible = about.Length > 0;
 	}

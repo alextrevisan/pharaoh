@@ -10,7 +10,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>What a storage yard, a granary or a bazaar should do with each resource. The changes are made at once.</summary>
 public partial class OrdersPanel : ClosableWindow
 {
-	private const int Yard = 99, Granary = 98, Bazaar = 97; // sections of the game texts
+	private static readonly TextSection Yard = new(99), Granary = new(98), Bazaar = new(97); // of the game texts
 	private const int AcceptNone = 7, Refuse = 8, Accept = 18, Get = 19, EmptyFood = 20, Empty = 21, FirstPart = 25, All = 28, OfYard = 29, OfGranary = 30, Fill = 32;
 	private const int Buy = 8, DontBuy = 9;
 
@@ -25,13 +25,13 @@ public partial class OrdersPanel : ClosableWindow
 		_instructions = instructions;
 		GetNode<Label>("%Title").Text = instructions.Type switch
 		{
-			BuildingCatalog.Granary => Text(6, Granary),
-			BuildingCatalog.Bazaar  => Text(7, Bazaar),
-			_                       => Text(3),
+			BuildingCatalog.Granary => Granary[6],
+			BuildingCatalog.Bazaar  => Bazaar[7],
+			_                       => Yard[3],
 		};
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
 		var refuseAll = GetNode<Button>("%RefuseAll");
-		refuseAll.Text       = Text(AcceptNone);
+		refuseAll.Text       = Yard[AcceptNone];
 		refuseAll.Pressed   += () => Change(instructions.Orders.RefuseAll);
 		// The space stays, to keep the check mark in its corner.
 		if (instructions.IsBazaar) (refuseAll.Disabled, refuseAll.Modulate) = (true, Colors.Transparent);
@@ -92,14 +92,12 @@ public partial class OrdersPanel : ClosableWindow
 
 	private string TextOf(StorageOrder order, int quarters)
 	{
-		if (_instructions.IsBazaar) return Text(order == StorageOrder.Accept ? Buy : DontBuy, Bazaar);
+		if (_instructions.IsBazaar) return Bazaar[order == StorageOrder.Accept ? Buy : DontBuy];
 		bool isGranary = _instructions.Type == BuildingCatalog.Granary;
-		if (order == StorageOrder.Refuse) return Text(Refuse);
-		if (order == StorageOrder.Empty) return Text(isGranary ? EmptyFood : Empty);
+		if (order == StorageOrder.Refuse) return Yard[Refuse];
+		if (order == StorageOrder.Empty) return Yard[isGranary ? EmptyFood : Empty];
 		bool isAll = quarters * StorageOrders.Quarter == StorageOrders.Capacity, isGetting = order == StorageOrder.Get;
-		return isAll ? $"{Text(isGetting ? Get : Accept)} {Text(All)}"
-			: $"{Text(isGetting ? Get : Fill)} {Text(FirstPart + quarters - 1)} {Text(isGranary ? OfGranary : OfYard)}";
+		return isAll ? $"{Yard[isGetting ? Get : Accept]} {Yard[All]}"
+			: $"{Yard[isGetting ? Get : Fill]} {Yard[FirstPart + quarters - 1]} {Yard[isGranary ? OfGranary : OfYard]}";
 	}
-
-	private static string Text(int line, int section = Yard) => GameText.Get(section, line, string.Empty).Trim();
 }

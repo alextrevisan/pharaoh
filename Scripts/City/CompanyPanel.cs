@@ -11,7 +11,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>How a company is, and the orders it may take, each with its picture. The right button or the check mark closes it.</summary>
 public partial class CompanyPanel : ClosableWindow
 {
-	private const int Companies = 138; // section of the game texts
+	internal static readonly TextSection Texts = new(138);
 	internal const int SoldiersLabel = 23, HealthLabel = 24, ExperienceLabel = 25, FirstHealth = 26, FirstKind = 33, MoraleLabel = 36, FirstMorale = 37,
 		ReturnLabel = 58, Cursed = 59, FirstRank = 60, NobodyYet = 10, ReturnText = 22;
 	internal const string GoBackLabel = "Return to position";
@@ -32,7 +32,7 @@ public partial class CompanyPanel : ClosableWindow
 		(_life, _company) = (life, company);
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
 		GetNode<BaseButton>("%Help").Pressed  += () => HelpAsked?.Invoke();
-		Show("%Title", Text(company.Name));
+		Show("%Title", Texts[company.Name]);
 		for (int i = 0; i < company.Orders.Count; i++)
 		{
 			var button = ButtonOf(i);
@@ -75,7 +75,7 @@ public partial class CompanyPanel : ClosableWindow
 		bool isBack = companies.Any(IsOut), isAgain = !isBack && companies.Any(each => each.CanGoBack);
 		var button  = GetNode<Button>(path);
 		button.Text        = isAgain ? again : back;
-		button.TooltipText = isAgain ? string.Empty : Text(ReturnText);
+		button.TooltipText = isAgain ? string.Empty : Texts[ReturnText];
 		button.Disabled    = !isBack && !isAgain;
 	}
 
@@ -99,23 +99,23 @@ public partial class CompanyPanel : ClosableWindow
 			("%Experience", ExperienceLabel, ExperienceOf(_company)), ("%Morale", MoraleLabel, MoraleOf(_company)),
 		})
 		{
-			Show(path + "Label", Text(line));
+			Show(path + "Label", Texts[line]);
 			Show(path, value);
 		}
 		GetNode<Control>("%Orders").Visible = hasSoldiers && !_company.IsAway;
 		for (int i = 0; i < _company.Orders.Count; i++) ShowOrder(ButtonOf(i), _company, i);
 		About(_company.Order);
-		Show("%State", _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? Text(Cursed) : string.Empty);
+		Show("%State", _company.IsAway ? MilitaryReport.Texts[MilitaryReport.Abroad] : _company.IsCursed ? Texts[Cursed] : string.Empty);
 
-		ShowTurn("%Recall", [_company], Text(ReturnLabel), GoBackLabel);
+		ShowTurn("%Recall", [_company], Texts[ReturnLabel], GoBackLabel);
 		ShowTurn("%RecallAll", _life.Companies, GameText.Own("Recall all companies"), GameText.Own("Send all out again"));
 	}
 
 	private void About(Formation order)
 	{
 		bool hasSoldiers = _company.Count > 0;
-		Show("%OrderName", hasSoldiers ? Text(LineOf(order)) : string.Empty);
-		Show("%About", Text(hasSoldiers ? LineOf(order) + 1 : NobodyYet));
+		Show("%OrderName", hasSoldiers ? Texts[LineOf(order)] : string.Empty);
+		Show("%About", Texts[hasSoldiers ? LineOf(order) + 1 : NobodyYet]);
 	}
 
 	/// <summary>Line of the name of an order. The next line describes it.</summary>
@@ -141,18 +141,16 @@ public partial class CompanyPanel : ClosableWindow
 		};
 		button.Icon        = GD.Load<Texture2D>($"{Pictures}{picture}.png");
 		button.Disabled    = !canTake;
-		button.TooltipText = Text(LineOf(order));
+		button.TooltipText = Texts[LineOf(order)];
 		button.SetPressedNoSignal(order == company.Order);
 	}
 
-	internal static string KindOf(CompanyOrders company)       => Text(FirstKind + company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 });
-	internal static string HealthOf(CompanyOrders company)     => Text(FirstHealth + MostHurt.Count(most => 100 - company.Health > most));
-	internal static string MoraleOf(CompanyOrders company)     => Text(FirstMorale + Math.Clamp(company.Morale / PerMorale, 0, Morales - 1));
-	internal static string ExperienceOf(CompanyOrders company) => Text(FirstRank + Tier(company.Experience, Ranks));
+	internal static string KindOf(CompanyOrders company)       => Texts[FirstKind + company.Kind switch { SoldierKind.Charioteers => 0, SoldierKind.Infantry => 1, _ => 2 }];
+	internal static string HealthOf(CompanyOrders company)     => Texts[FirstHealth + MostHurt.Count(most => 100 - company.Health > most)];
+	internal static string MoraleOf(CompanyOrders company)     => Texts[FirstMorale + Math.Clamp(company.Morale / PerMorale, 0, Morales - 1)];
+	internal static string ExperienceOf(CompanyOrders company) => Texts[FirstRank + Tier(company.Experience, Ranks)];
 
 	private static int Tier(int percent, int count) => Math.Clamp(percent * count / 101, 0, count - 1);
 
 	private void Show(string path, string text) => GetNode<Label>(path).Text = text;
-
-	internal static string Text(int line) => GameText.Get(Companies, line, string.Empty).Trim();
 }
