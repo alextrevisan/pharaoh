@@ -10,7 +10,7 @@ namespace Pharaoh.Core.Simulation
     /// for the sleds that the peasants bring, and builds; some stages also need a carpenter. The ground of the Library is cleared
     /// by peasants before, each one in some of the parts.
     /// </summary>
-    internal class AlexandrianWorks(CityScene scene, Walking walking, Storage storage, Sleds sleds) : IMonumentWorks
+    internal class AlexandrianWorks(CityScene scene, Walking walking, Sleds sleds) : IMonumentWorks
     {
         // The actions are those of the original.
         private const FigureAction Going = (FigureAction)9, Expecting = (FigureAction)10, Raising = (FigureAction)11, Scaffolding = (FigureAction)10,

@@ -214,9 +214,9 @@ namespace Pharaoh.Core.Simulation
             _sleds       = new Sleds(_scene, walking, _storage);
             _sunTemples  = new SunTemples(_scene, walking, _storage, _sleds);
             _mausoleums  = new Mausoleums(_scene, walking, _storage, _sleds);
-            _tombs       = new RoyalTombs(_scene, walking, _storage, _sleds);
+            _tombs       = new RoyalTombs(_scene, walking, _sleds);
             _abuSimbel   = new AbuSimbelWorks(_scene, walking, _sleds);
-            _alexandria  = new AlexandrianWorks(_scene, walking, _storage, _sleds);
+            _alexandria  = new AlexandrianWorks(_scene, walking, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
             _complexes   = new TempleComplexes(_scene);
             _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _works = [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);

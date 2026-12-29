@@ -80,8 +80,8 @@ namespace Pharaoh.Core.Simulation
         private static void Show(CityScene scene, Building[] parts, bool isTurned)
         {
             var whole = parts[0];
-            if (RoyalTomb.OfType(whole.Type) != null) new RoyalTombs(scene, null!, null!, null!).ShowInherited(whole);
-            else if (AlexandrianMonument.OfType(whole.Type) != null) new AlexandrianWorks(scene, null!, null!, null!).ShowInherited(whole);
+            if (RoyalTomb.OfType(whole.Type) != null) new RoyalTombs(scene, null!, null!).ShowInherited(whole);
+            else if (AlexandrianMonument.OfType(whole.Type) != null) new AlexandrianWorks(scene, null!, null!).ShowInherited(whole);
             else
             {
                 // The walls have a file of their own, and the yard has that of the mausoleum of the scenario.

@@ -5,9 +5,8 @@ using System.Linq;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Pharaoh.Core.Vfs;
-using pharaoh.Scripts.Core;
 
-namespace Pharaoh.Scripts.Core
+namespace pharaoh.Scripts.Core
 {
 	/// <summary>
 	/// Utility class for loading images from SG3/555 files.

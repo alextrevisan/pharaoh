@@ -76,7 +76,7 @@ public class AlexandrianMonumentTests
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
-        var works = new AlexandrianWorks(scene, null!, null!, null!);
+        var works = new AlexandrianWorks(scene, null!, null!);
         var news  = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();

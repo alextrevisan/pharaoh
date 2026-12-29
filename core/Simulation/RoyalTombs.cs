@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     /// The works on the royal tombs. Each room takes three workers, one after the other: a mason digs it, and two artisans
     /// plaster and paint it. Each of them takes lamps, which peasants bring from the storage yards.
     /// </summary>
-    internal class RoyalTombs(CityScene scene, Walking walking, Storage storage, Sleds sleds) : IMonumentWorks
+    internal class RoyalTombs(CityScene scene, Walking walking, Sleds sleds) : IMonumentWorks
     {
         public const int Artisan = 108;
         public const FigureAction GoingHome = (FigureAction)13;

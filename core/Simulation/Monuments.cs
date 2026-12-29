@@ -17,7 +17,7 @@ namespace Pharaoh.Core.Simulation
         public static Monuments Of(CityScene scene, Walking walking, Storage storage)
         {
             var sleds = new Sleds(scene, walking, storage);
-            return new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), [new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, storage, sleds), new AbuSimbelWorks(scene, walking, sleds), new AlexandrianWorks(scene, walking, storage, sleds)], new Sphinxes(scene, walking));
+            return new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), [new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, sleds), new AbuSimbelWorks(scene, walking, sleds), new AlexandrianWorks(scene, walking, sleds)], new Sphinxes(scene, walking));
         }
 
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
