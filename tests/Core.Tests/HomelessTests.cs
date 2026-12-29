@@ -39,7 +39,7 @@ public class HomelessTests
         (_city.Funds, _city.Health) = (5000, 100);
         _life = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 

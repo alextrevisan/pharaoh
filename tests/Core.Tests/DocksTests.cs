@@ -18,8 +18,8 @@ public class DocksTests
     public DocksTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllDocks = () => _life.HasAllDocks };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllDocks = () => _life.Site.HasAllDocks };
+        _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 5000;
         _storage = new Storage(new CityScene(_city, Models, new Random(1)));
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.StorageYard, 20, 11));
@@ -116,7 +116,7 @@ public class DocksTests
         Build(BuildingCatalog.Dock, 20, North - 2);
         // Another construction does not know what was there.
         var later = new Construction(_city.Map, Models, _city);
-        later.Settled += _life.OnBuilt;
+        later.Settled += _life.Site.OnBuilt;
         later.Preview(BuildTool.Clear, (21, North - 1), (21, North - 1));
         later.Commit();
 

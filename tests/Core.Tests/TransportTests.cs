@@ -15,8 +15,8 @@ public class TransportTests
     public TransportTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllForts = () => _life.HasAllForts };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllForts = () => _life.Site.HasAllForts };
+        _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 9000;
     }
 

@@ -40,8 +40,8 @@ public class ArmyTests
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
         _life.Warned += _warnings.Add;
-        _construction = new Construction(_city.Map, Models, _city) { HasAllForts = () => _life.HasAllForts };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { HasAllForts = () => _life.Site.HasAllForts };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int fort, int x, int y)
@@ -122,7 +122,7 @@ public class ArmyTests
         var news = new List<string>();
         life.Told += each => news.Add(each.Reason);
         var construction = new Construction(city.Map, Models, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         void Put(BuildTool tool, int x, int y)
         {
             construction.Preview(tool, (x, y), (x, y));

@@ -37,8 +37,8 @@ public class SphinxTests
         start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var news = new List<string>();
         life.Told += each => news.Add(each.Text);
@@ -46,15 +46,15 @@ public class SphinxTests
         string Look(SavedCity of) => string.Join(" ", Enumerable.Range(0, 3).Select(i => of.Map.ImageAt(x + 6 * i, y + 5)).Select(image => $"{image?.Archive}.{image?.Index}"));
         string Report() => string.Join(",", life.Records.ReportOn(x + 7, y + 2).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(Sphinx.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(Sphinx.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.Blocked, Place(construction, Sphinx.Type, x - 1, y)); // over the road
         Assert.Equal(BuildResult.Done, Place(construction, Sphinx.Type, x, y));
         Assert.Equal((3, 1, "sphinx1a.201 sphinx1b.201 sphinx1c.201"), (Pieces().Length, city.SphinxStage, Look(city)));
         Assert.All(Enumerable.Range(0, 18 * 6), i => Assert.Equal(Pieces()[i % 18 / 6].Id, city.BuildingAt(x + i % 18, y + i / 18)));
-        Assert.False(life.Allows(Sphinx.Type));
+        Assert.False(life.Site.Allows(Sphinx.Type));
         construction.Undo();
         Assert.Equal((0, 0, 0), (Pieces().Length, city.SphinxStage, city.BuildingAt(x + 7, y)));
-        Assert.True(life.Allows(Sphinx.Type));
+        Assert.True(life.Site.Allows(Sphinx.Type));
         Assert.Equal(BuildResult.Done, Place(construction, Sphinx.Type, x, y));
 
         Assert.Equal("14", Report());

@@ -40,8 +40,8 @@ public class CivicServicesTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { IsOccupied = _life.IsOccupied, HasBuilding = _life.HasBuilding };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { IsOccupied = _life.Site.IsOccupied, HasBuilding = _life.Site.HasBuilding };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int type, int x, int y)
@@ -238,7 +238,7 @@ public class CivicServicesTests
     [Fact]
     public void TheZooNeedsMeatAndStraw()
     {
-        Assert.Equal([235, 236, 80, 146], _life.WarningsAbout(BuildingCatalog.Zoo));
+        Assert.Equal([235, 236, 80, 146], _life.Site.WarningsAbout(BuildingCatalog.Zoo));
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Zoo, 20, 11));
         var zoo = Only(BuildingCatalog.Zoo);
         Assert.Equal(6, zoo.Size);

@@ -51,7 +51,7 @@ public class InvasionTests
         _life.Warned    += _warnings.Add;
         _life.Announced += _messages.Add;
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private int Plan(ArmyKind army, int amount, int months, EventTrigger trigger = EventTrigger.Once)

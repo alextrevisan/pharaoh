@@ -37,8 +37,8 @@ public class RoyalTombTests
                 BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)(Terrain.Rock | Terrain.Cliff));
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
         var works   = new RoyalTombs(scene, null!, null!);
@@ -59,7 +59,7 @@ public class RoyalTombTests
             }
         }
 
-        Assert.Equal((true, false, true, true), (life.Allows(tomb.Type), life.Allows(RoyalTomb.Medium.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.ArtisansGuild)));
+        Assert.Equal((true, false, true, true), (life.Site.Allows(tomb.Type), life.Site.Allows(RoyalTomb.Medium.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.ArtisansGuild)));
         Assert.Equal(BuildResult.NotInCliff, Place(construction, tomb.Type, 25, 25));
         Assert.Equal(BuildResult.NoWayIn, Place(construction, tomb.Type, x - 1, y));
         Assert.Equal(BuildResult.Done, Place(construction, tomb.Type, x, y));
@@ -67,7 +67,7 @@ public class RoyalTombTests
         // The cliff behind it ends in a wall.
         Assert.False(IsPlateau());
         Assert.Equal("148", Report()); // the road is too far
-        Assert.False(life.Allows(tomb.Type));
+        Assert.False(life.Site.Allows(tomb.Type));
         construction.Undo();
         Assert.True(IsPlateau());
         Assert.Equal((0, true), (Count(), Cliffs.Has(city.Map, x, y)));

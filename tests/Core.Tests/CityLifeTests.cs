@@ -51,7 +51,7 @@ public class CityLifeTests
         city[PeopleFact.WagesLastYear] = 30 * SavedCity.MonthsPerYear;
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         construction.Preview(BuildTool.House, (8, 11), (19, 12));
         construction.Commit();
@@ -479,7 +479,7 @@ public class CityLifeTests
         (_city.Funds, _city.Health) = (1000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 
@@ -629,7 +629,7 @@ public class CityLifeTests
         var city = SavedCity.From(_city.File)!; // the map now has grass where the well goes
         var life = new CityLife(city, Models, seed: 1);
         var construction = new Construction(city.Map, Models, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         construction.Preview(Tool(BuildingCatalog.Well), (14, 8), (14, 8));
         Assert.Equal(BuildResult.Done, construction.Commit());
         for (int i = 0; i < 2 * SavedCity.StepsPerDay; i++) life.Advance();
@@ -940,7 +940,7 @@ public class CityLifeTests
             }
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         return (city, life, construction);
     }
