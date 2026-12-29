@@ -44,7 +44,8 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        public static bool IsGoing(Figure figure) => figure.Type is Juggler or Musician or Dancer && figure.Action == ToStage;
+        public static bool IsPerformer(int type) => type is Juggler or Musician or Dancer;
+        public static bool IsGoing(Figure figure) => IsPerformer(figure.Type) && figure.Action == ToStage;
 
         /// <summary>Makes the stages of a venue that has just been put on the map.</summary>
         public void Build((int Type, int X, int Y) venue)
