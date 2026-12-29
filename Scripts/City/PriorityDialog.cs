@@ -3,11 +3,12 @@ using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>Chooses the place of a sector among those that get workers first. The right button leaves it as it is.</summary>
-public partial class PriorityDialog : Control
+public partial class PriorityDialog : ClosableWindow
 {
 	private const int Texts = 50, Title = 25, None = 26, Tips = 68, NoneTip = 94, LevelTip = 95;
 
@@ -44,12 +45,5 @@ public partial class PriorityDialog : Control
 				QueueFree();
 			};
 		}
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 }

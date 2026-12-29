@@ -5,7 +5,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Speed of the game and of map scrolling. Cancel goes back to what it was.</summary>
-public partial class SpeedOptions : Control
+public partial class SpeedOptions : ClosableWindow
 {
 	private const int TextSection = 45;
 
@@ -36,12 +36,7 @@ public partial class SpeedOptions : Control
 		row.GetNode<BaseButton>("Up").Pressed   += () => Change(GameSpeed.Interval);
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		Cancel();
-	}
+	protected override void OnRightClick() => Cancel();
 
 	private void Cancel()
 	{

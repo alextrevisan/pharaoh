@@ -4,11 +4,12 @@ using System.Linq;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>How a company is, and the orders it may take, each with its picture. The right button or the check mark closes it.</summary>
-public partial class CompanyPanel : Control
+public partial class CompanyPanel : ClosableWindow
 {
 	private const int Companies = 138; // section of the game texts
 	internal const int SoldiersLabel = 23, HealthLabel = 24, ExperienceLabel = 25, FirstHealth = 26, FirstKind = 33, MoraleLabel = 36, FirstMorale = 37,
@@ -152,13 +153,6 @@ public partial class CompanyPanel : Control
 	private static int Tier(int percent, int count) => Math.Clamp(percent * count / 101, 0, count - 1);
 
 	private void Show(string path, string text) => GetNode<Label>(path).Text = text;
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 
 	internal static string Text(int line) => GameText.Get(Companies, line, string.Empty).Trim();
 }

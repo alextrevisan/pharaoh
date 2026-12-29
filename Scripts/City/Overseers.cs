@@ -21,7 +21,7 @@ public abstract partial class OverseerReport : Control
 }
 
 /// <summary>The reports of the overseers, with a tab for each one. Time stops until it closes.</summary>
-public partial class Overseers : Control
+public partial class Overseers : ClosableWindow
 {
 	/// <summary>Places of the overseers in the menu and in the tabs.</summary>
 	public const int Workers = 0, Military = 1, Political = 2, Ratings = 3, Commerce = 4, Population = 5, Health = 6, Learning = 7, Diversions = 8, Temples = 9, Treasury = 10, Chief = 11, Monuments = 12;
@@ -107,12 +107,5 @@ public partial class Overseers : Control
 		}
 		report.Show(_city, _life);
 		Changed?.Invoke(overseer);
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 }

@@ -4,7 +4,7 @@ using Godot;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Modal question of confirm_dialog.tscn and delete_dialog.tscn. The right button cancels.</summary>
-public partial class ConfirmDialog : Control
+public partial class ConfirmDialog : ClosableWindow
 {
 	[Signal] public delegate void ConfirmedEventHandler();
 	[Signal] public delegate void CancelledEventHandler();
@@ -41,13 +41,7 @@ public partial class ConfirmDialog : Control
 		GetNode<BaseButton>("%No").Pressed  += () => Close(SignalName.Cancelled);
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		// Otherwise the screen below would go back too.
-		GetViewport().SetInputAsHandled();
-		Close(SignalName.Cancelled);
-	}
+	protected override void OnRightClick() => Close(SignalName.Cancelled);
 
 	private void Close(StringName answer)
 	{

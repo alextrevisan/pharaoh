@@ -2,11 +2,12 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>What to do with a resource: import it, export it, or keep all of it.</summary>
-public partial class TradeDialog : Control
+public partial class TradeDialog : ClosableWindow
 {
 	private const int Tips = 68, OrderTip = 112, LevelTip = 110;
 
@@ -88,11 +89,4 @@ public partial class TradeDialog : Control
 	}
 
 	private static string Text(int line) => GameText.Get(CommerceReport.Texts, line, string.Empty).Trim();
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }

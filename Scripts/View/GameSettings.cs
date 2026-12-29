@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.View;
 /// Choices about how the game is played, which the original does not have. With none of them the game is like the original.
 /// Nothing changes until OK or Apply.
 /// </summary>
-public partial class GameSettings : Control
+public partial class GameSettings : ClosableWindow
 {
 	private const int TextSection = 45;
 
@@ -87,12 +87,5 @@ public partial class GameSettings : Control
 		}
 
 		void ShowIfChanged() => apply.Disabled = !boxes.Where((box, i) => box.ButtonPressed != Choices[i].Get(settings)).Any();
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 }

@@ -4,7 +4,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Columns of male and female Egyptian names, read from the game texts.</summary>
-public partial class EgyptianNamePicker : Control
+public partial class EgyptianNamePicker : ClosableWindow
 {
 	[Signal] public delegate void NameSelectedEventHandler(string name);
 
@@ -20,11 +20,7 @@ public partial class EgyptianNamePicker : Control
 		GetNode<Button>("%Ok").Pressed += QueueFree;
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-			QueueFree();
-	}
+	protected override bool KeepsClick => false;
 
 	private void AddNames(Node column, int header)
 	{

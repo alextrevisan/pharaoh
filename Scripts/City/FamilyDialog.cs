@@ -2,11 +2,12 @@ using System;
 using Godot;
 using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>A choice about the money of the family. The right button and the cancel button close it.</summary>
-public abstract partial class FamilyDialog : Control
+public abstract partial class FamilyDialog : ClosableWindow
 {
 	private const int Texts = 52;
 
@@ -37,11 +38,4 @@ public abstract partial class FamilyDialog : Control
 	protected static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 	protected static string Tip(int line) => GameText.Get(68, line, string.Empty);
 	protected static string Deben(int amount) => $"{Numbers.Of(amount)} {GameText.Get(6, 0, "Db")}";
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }
