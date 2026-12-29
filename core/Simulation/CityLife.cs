@@ -94,6 +94,7 @@ namespace Pharaoh.Core.Simulation
         private readonly Invasions _invasions;
         private readonly Sentries _sentries;
         private readonly Fleets _fleets;
+        private readonly FigureMovers _movers;
         private int _monthsWithoutComplaint;
 
         private static readonly int[] Milestones = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000];
@@ -105,6 +106,7 @@ namespace Pharaoh.Core.Simulation
         internal Mood Mood => _mood;
         internal Crime Crime => _crime;
         public Festivals Festivals { get; }
+        internal FigureMovers Movers => _movers;
 
         /// <summary>What the people eat, how many places they have and whether they come or leave.</summary>
         public PopulationStanding Population => Simulation.Population.Of(_scene);
@@ -299,6 +301,56 @@ namespace Pharaoh.Core.Simulation
                 if (resource <= Building.FoodKinds && stock >= Permissions.FoodToDrink) Teach(resource == BuildingCatalog.GameMeat ? Lesson.Water : Lesson.Industry);
                 if (resource == Building.Pottery && stock >= Permissions.PotteryToBeautify) Teach(Lesson.Beautification);
             };
+            _movers = MoversOfFigures();
+        }
+
+        // In this order: of the rules that serve a figure, the first one wins.
+        private FigureMovers MoversOfFigures()
+        {
+            var movers = new FigureMovers();
+            movers.On(Fleets.Has, "Fleets.Move", _fleets.Move);
+            movers.On(Navy.Has, "Navy.Move", _navy.Move);
+            movers.On(type => !Hunting.IsAnimal(type) && type is not (Fishing.Boat or Ships.Ship), "Combat.Continue", _combat.Continue, when: Combat.IsFighting);
+            movers.On(Fighters.IsMissile, "Combat.Fly", _combat.Fly);
+            movers.On(Fighters.IsEnemy, "Invasions.Move", _invasions.Move);
+            movers.On(type => type == Crime.Thief, "Crime.Move", _crime.Move);
+            movers.On(type => type == TombRobbers.Robber, "TombRobbers.Move", _robbers.Move);
+            movers.On(type => type == Army.Standard, "Army.Wave", _army.Wave);
+            movers.On(Army.IsSoldier, "Army.Move", _army.Move);
+            movers.On(type => type == Sentries.Sentry, "Sentries.Move", _sentries.Move);
+            movers.On(type => type == Hunting.Hunter, "Hunting.Move", _hunting.Move);
+            movers.On(type => type == Hunting.Spear, "Hunting.MoveSpear", _hunting.MoveSpear);
+            movers.On(type => type == Crop.Reeds.Gatherer, "Reeds.Move", _reeds.Move);
+            movers.On(type => type == Crop.Trees.Gatherer, "Wood.Move", _wood.Move);
+            movers.On(type => type == Carts.Man, "Mining.Move", _mining.Move, when: man => Mining.Has(_city.Building(man.Building)));
+            movers.On(type => type == Industry.YardMan, "Industry.MoveYardMan", _industry.MoveYardMan);
+            movers.On(type => type == Carts.Man, "Industry.Move", _industry.Move, when: man => Industry.Has(_city.Building(man.Building)));
+            movers.On(type => type == Farming.Peasant, "Farming.Move", _farming.Move);
+            movers.On(type => type is Monuments.Bricklayer or Monuments.Stonemason, "Monuments.MoveLayer", _monuments.MoveLayer);
+            movers.On(type => type == Monuments.Carpenter, "Monuments.MoveCarpenter", _monuments.MoveCarpenter);
+            movers.On(type => type == RoyalTombs.Artisan, "RoyalTombs.MoveArtisan", _tombs.MoveArtisan);
+            movers.On(type => type is Monuments.Puller or Monuments.Sled, "Sleds.Follow", _sleds.Follow);
+            movers.On(type => type == Food.Trader, "Food.MoveTrader", _food.MoveTrader);
+            movers.On(type => type == Caravans.Leader, "Caravans.Move", _caravans.Move);
+            movers.On(type => type == Caravans.Donkey, "Caravans.Follow", _caravans.Follow);
+            movers.On(type => type == Ships.Ship, "Ships.Move", _ships.Move);
+            movers.On(type => type == Fishing.Boat, "Fishing.Move", _fishing.Move);
+            movers.On(type => type == Docks.Docker, "Docks.Move", _docks.Move);
+            movers.On(type => type == Ferries.Boat, "Ferries.Move", _ferries.Move);
+            movers.On(type => type == Food.Buyer, "Food.MoveBuyer", _food.MoveBuyer);
+            movers.On(type => type == Food.Boy, "Food.MoveBoy", _food.MoveBoy);
+            movers.On(Hunting.IsAnimal, "Hunting.MoveAnimal", _hunting.MoveAnimal);
+            movers.On(Beasts.Has, "Beasts.Move", _beasts.Move);
+            movers.On(type => type == Shoals.Shoal, "Shoals.Move", _shoals.Move);
+            movers.On(type => type == Figure.Immigrant, "Immigration.Move", _immigration.Move);
+            movers.On(type => type == Figure.Emigrant, "Immigration.MoveAway", _immigration.MoveAway);
+            movers.On(type => type == Figure.Homeless, "Immigration.MoveHomeless", _immigration.MoveHomeless);
+            movers.On(type => type == Figure.Recruiter, "Labor.MoveRecruiter", _labor.MoveRecruiter);
+            movers.On(type => type == Celebrants.Celebrant, "Celebrants.Move", _celebrants.Move);
+            movers.On(type => type == Health.Plagued, "Health.Move", _health.Move);
+            movers.On(Entertainment.IsPerformer, "Entertainment.Move", _entertainment.Move, when: Entertainment.IsGoing);
+            movers.On(Services.Has, "Services.Move", _services.Move);
+            return movers;
         }
 
         private static readonly string[] GodNames = ["Osiris", "Ra", "Ptah", "Seth", "Bast"]; // in the phrases of the events
@@ -404,51 +456,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (_ferries.Holds(figure)) continue;
                 var before = figure.At;
-                switch (figure.Type)
-                {
-                    case var fleet when Fleets.Has(fleet): _fleets.Move(figure); break;
-                    case var ship when Navy.Has(ship): _navy.Move(figure); break;
-                    case var fighter when !Hunting.IsAnimal(fighter) && fighter is not (Fishing.Boat or Ships.Ship) && Combat.IsFighting(figure): _combat.Continue(figure); break;
-                    case var missile when Fighters.IsMissile(missile): _combat.Fly(figure); break;
-                    case var enemy when Fighters.IsEnemy(enemy): _invasions.Move(figure); break;
-                    case Crime.Thief: _crime.Move(figure); break;
-                    case TombRobbers.Robber: _robbers.Move(figure); break;
-                    case Army.Standard: _army.Wave(figure); break;
-                    case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
-                    case Sentries.Sentry: _sentries.Move(figure); break;
-                    case Hunting.Hunter: _hunting.Move(figure); break;
-                    case Hunting.Spear: _hunting.MoveSpear(figure); break;
-                    case var type when type == Crop.Reeds.Gatherer: _reeds.Move(figure); break;
-                    case var type when type == Crop.Trees.Gatherer: _wood.Move(figure); break;
-                    case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;
-                    case Industry.YardMan: _industry.MoveYardMan(figure); break;
-                    case Carts.Man when Industry.Has(_city.Building(figure.Building)): _industry.Move(figure); break;
-                    case Farming.Peasant: _farming.Move(figure); break;
-                    case Monuments.Bricklayer or Monuments.Stonemason: _monuments.MoveLayer(figure); break;
-                    case Monuments.Carpenter: _monuments.MoveCarpenter(figure); break;
-                    case RoyalTombs.Artisan: _tombs.MoveArtisan(figure); break;
-                    case Monuments.Puller or Monuments.Sled: _sleds.Follow(figure); break;
-                    case Food.Trader: _food.MoveTrader(figure); break;
-                    case Caravans.Leader: _caravans.Move(figure); break;
-                    case Caravans.Donkey: _caravans.Follow(figure); break;
-                    case Ships.Ship: _ships.Move(figure); break;
-                    case Fishing.Boat: _fishing.Move(figure); break;
-                    case Docks.Docker: _docks.Move(figure); break;
-                    case Ferries.Boat: _ferries.Move(figure); break;
-                    case Food.Buyer: _food.MoveBuyer(figure); break;
-                    case Food.Boy: _food.MoveBoy(figure); break;
-                    case var animal when Hunting.IsAnimal(animal): _hunting.MoveAnimal(figure); break;
-                    case var beast when Beasts.Has(beast): _beasts.Move(figure); break;
-                    case Shoals.Shoal: _shoals.Move(figure); break;
-                    case Figure.Immigrant: _immigration.Move(figure); break;
-                    case Figure.Emigrant: _immigration.MoveAway(figure); break;
-                    case Figure.Homeless: _immigration.MoveHomeless(figure); break;
-                    case Figure.Recruiter: _labor.MoveRecruiter(figure); break;
-                    case Celebrants.Celebrant: _celebrants.Move(figure); break;
-                    case Health.Plagued: _health.Move(figure); break;
-                    case var performer when Entertainment.IsGoing(figure): _entertainment.Move(figure); break;
-                    case var type when Services.Has(type): _services.Move(figure); break;
-                }
+                _movers.Move(figure);
                 if (!figure.InUse || figure.At == before) continue;
                 _crime.Meet(figure);
                 _combat.Meet(figure);
