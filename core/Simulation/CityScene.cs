@@ -96,6 +96,13 @@ namespace Pharaoh.Core.Simulation
             return Cells.Square(x, y, size);
         }
 
+        /// <summary>The cells of the map that belong to these parts of a building.</summary>
+        public (int X, int Y)[] CellsOf(IEnumerable<Building> parts) =>
+            parts.SelectMany(each => SquareFrom(each).Where(at => Map.Contains(at.X, at.Y) && City.BuildingAt(at.X, at.Y) == each.Id)).Distinct().ToArray();
+
+        /// <summary>The same for all the parts of a building whose numbers follow that of the first one.</summary>
+        public (int X, int Y)[] CellsOfWhole(Building part) => CellsOf(City.Buildings().Where(b => b.Type == part.Type && b.Id - b.Level == part.Id - part.Level));
+
         /// <summary>The closest one by road, or null if none can be reached. Those that can be reached may be narrowed down first.</summary>
         public Building? Nearest((int X, int Y) from, IEnumerable<Building> buildings, Func<Building[], Building[]>? narrow = null)
         {

@@ -596,7 +596,7 @@ namespace Pharaoh.Core.Simulation
             return ForemanSays(line, new MonumentAccount(Obelisk.OfType(building.Type)!.Number, building.Stage, []));
 
             bool Has(int guild)       => scene.City.Buildings().Any(b => b.Type == guild);
-            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.HasWorker(worker);
         }
 
         private static Report AboutSphinx(CityScene scene)
@@ -614,7 +614,7 @@ namespace Pharaoh.Core.Simulation
             return ForemanSays(line, new MonumentAccount(Sphinx.Number, works.Progress, []));
 
             bool Has(int guild)        => scene.City.Buildings().Any(b => b.Type == guild);
-            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.HasWorker(worker);
         }
 
         private static Report AboutAbuSimbel(CityScene scene, Building part)

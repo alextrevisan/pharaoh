@@ -21,8 +21,8 @@ namespace Pharaoh.Core.Simulation
         private const int Margin = 2;
         private readonly SavedCity _city = scene.City;
 
-        /// <summary>One is ready, with all that the dead need. It says which one.</summary>
-        public event Action<RoyalTomb>? Finished;
+        /// <summary>One is ready, with all that the dead need.</summary>
+        public event Action<string>? Finished;
 
         // ---- The buildings.
 
@@ -32,26 +32,30 @@ namespace Pharaoh.Core.Simulation
         public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);
         private Building[] RoomsOf(Building whole) => PartsOf(whole).Take(PlanOf(whole).Rooms).ToArray();
         private IEnumerable<Building> PartsOf(Building whole) => Enumerable.Range(whole.Id, PlanOf(whole).Parts.Count).Select(_city.Building);
-        private (int X, int Y)[] CellsOf(Building whole) => PartsOf(whole).SelectMany(CityScene.SquareFrom).ToArray();
+        private (int X, int Y)[] GroundOf(Building whole) => PartsOf(whole).SelectMany(CityScene.SquareFrom).ToArray();
 
         public int NumberOf(Building whole) => PlanOf(whole).Number;
         public int PointsOf(Building whole) => PlanOf(whole).Points;
         public static bool IsDone(Building whole) => whole.IsTombFinished;
         public int ProgressOf(Building whole) => RoomsOf(whole).Sum(room => (int)room.RoomStage) * 100 / (PlanOf(whole).Rooms * (int)RoomStage.Ready);
 
-        public bool CanBuild(RoyalTomb tomb) => All.Count(whole => PlanOf(whole) == tomb) < _city.Scenario.Monuments.Count(number => number == tomb.Number);
+        public bool Has(int type) => RoyalTomb.OfType(type) != null;
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => scene.CellsOfWhole(part);
+
+        public bool CanBuild(int type) => RoyalTomb.OfType(type) is { } tomb && All.Count(whole => PlanOf(whole) == tomb) < _city.Scenario.Monuments.Count(number => number == tomb.Number);
 
         /// <summary>Makes the parts of the one that was just put on the map. Nothing else is needed to begin.</summary>
-        public void Build(RoyalTomb tomb, IReadOnlyCollection<(int X, int Y)> cells)
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
+            var tomb   = RoyalTomb.OfType(type)!;
             var ground = cells.Where(at => (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 && _city.BuildingAt(at.X, at.Y) == 0).ToArray();
-            if (ground.Length != tomb.Parts.Sum(part => part.Size * part.Size)) return;
+            if (ground.Length != tomb.Parts.Sum(part => part.Size * part.Size)) return true;
             // The rows of cells have no gap, so that their first ones say where the tomb is.
             var (west, north) = (ground.Min(at => at.X) - tomb.Parts.Min(part => part.X), ground.Min(at => at.Y) - tomb.Parts.Min(part => part.Y));
             int place = _city.Scenario.Monuments.Select((monument, i) => (Monument: monument, Place: i)).Where(each => each.Monument == tomb.Number)
                 .Select(each => each.Place).ElementAtOrDefault(All.Count(whole => PlanOf(whole) == tomb));
 
-            if (_city.NewBuildings(tomb.Parts.Count) is not { } parts) return;
+            if (_city.NewBuildings(tomb.Parts.Count) is not { } parts) return true;
             for (int i = 0; i < parts.Length; i++)
             {
                 var part = parts[i];
@@ -61,14 +65,15 @@ namespace Pharaoh.Core.Simulation
                 if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                 foreach (var at in CityScene.SquareFrom(part)) _city.SetBuildingAt(at.X, at.Y, part.Id);
             }
-            ShapeAround(CellsOf(parts[0]));
+            ShapeAround(GroundOf(parts[0]));
+            return true;
         }
 
         /// <summary>All the parts go together.</summary>
         public void Remove(Building part)
         {
             var parts = PartsOf(WholeOf(part)).ToArray();
-            var cells = CellsOf(parts[0]);
+            var cells = GroundOf(parts[0]);
             foreach (var each in parts) scene.Remove(each);
             ShapeAround(cells);
         }
@@ -95,7 +100,7 @@ namespace Pharaoh.Core.Simulation
         public void ShowInherited(Building whole)
         {
             Show(whole);
-            ShapeAround(CellsOf(whole));
+            ShapeAround(GroundOf(whole));
         }
 
         private (GameImage Image, byte Edge) LookOf(CityMap map, Building part, (int X, int Y) at, bool isHidden, bool isDark)
@@ -301,7 +306,7 @@ namespace Pharaoh.Core.Simulation
                 var whole = each;
                 whole.IsTombFinished = false;
                 Show(whole, all: true);
-                ShapeAround(CellsOf(whole));
+                ShapeAround(GroundOf(whole));
             }
         }
 
@@ -315,8 +320,8 @@ namespace Pharaoh.Core.Simulation
             if (ProgressOf(whole) < 100 || !_city.Provisions.AreComplete) return false;
             whole.IsTombFinished = true;
             Show(whole);
-            ShapeAround(CellsOf(whole));
-            Finished?.Invoke(PlanOf(whole));
+            ShapeAround(GroundOf(whole));
+            Finished?.Invoke(PlanOf(whole).Message);
             return true;
         }
     }

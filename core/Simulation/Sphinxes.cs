@@ -9,14 +9,14 @@ namespace Pharaoh.Core.Simulation
     /// The works on the sphinx of the city. Each stage has up to three tasks, and someone from the guilds of the carpenters and
     /// the masons does each one of them and goes home. When they are all done the next stage begins.
     /// </summary>
-    internal class Sphinxes(CityScene scene, Walking walking)
+    internal class Sphinxes(CityScene scene, Walking walking) : IMonumentWorks
     {
         private const FigureAction Going = (FigureAction)9, Working = (FigureAction)10;
 
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last task is done.</summary>
-        public event Action? Finished;
+        public event Action<string>? Finished;
 
         /// <summary>The piece on the west, which stands for the whole. There is never another.</summary>
         public Building? Whole => _city.Buildings().Where(b => b.Type == Sphinx.Type && b.Previous == 0).FirstOrNull();
@@ -25,16 +25,23 @@ namespace Pharaoh.Core.Simulation
         /// <summary>From 0 to 100.</summary>
         public int Progress => Whole == null ? 0 : Sphinx.ProgressOf(_city.SphinxStage);
 
-        public bool CanBuild => Whole == null;
+        public IEnumerable<Building> All => Whole is { } whole ? [whole] : [];
+        public int NumberOf(Building whole) => Sphinx.Number;
+        public int PointsOf(Building whole) => Sphinx.Points;
+        public int ProgressOf(Building whole) => Progress;
+        public bool Has(int type) => type == Sphinx.Type;
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building piece) => scene.CellsOf(_city.Buildings().Where(b => b.Type == Sphinx.Type));
+
+        public bool CanBuild(int type) => Whole == null;
 
         /// <summary>Makes the pieces of one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var ground = cells.Where(at => (scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.Road)) == Terrain.Building && _city.BuildingAt(at.X, at.Y) == 0).ToArray();
-            if (ground.Length != Sphinx.Pieces * Sphinx.PieceSize * Sphinx.PieceSize) return;
+            if (ground.Length != Sphinx.Pieces * Sphinx.PieceSize * Sphinx.PieceSize) return true;
             var (west, north) = (ground.Min(at => at.X), ground.Min(at => at.Y));
 
-            if (_city.NewBuildings(Sphinx.Pieces) is not { } pieces) return;
+            if (_city.NewBuildings(Sphinx.Pieces) is not { } pieces) return true;
             for (int i = 0; i < pieces.Length; i++)
             {
                 var piece = pieces[i];
@@ -47,6 +54,7 @@ namespace Pharaoh.Core.Simulation
             }
             _city.SphinxStage = 1;
             Show();
+            return true;
         }
 
         /// <summary>All the pieces go together.</summary>
@@ -71,7 +79,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Someone from this guild is needed there now.</summary>
         public bool Needs(int figure) => UnderWay is { } whole && FreeTasks(whole).Any(task => FigureFor(task) == figure);
         /// <summary>Someone from this guild is there or on the way.</summary>
-        public bool Has(int figure) => UnderWay is { } whole && _city.Figures().Any(f => f.Type == figure && f.Target == whole.Id && f.Action is Going or Working);
+        public bool HasWorker(int figure) => UnderWay is { } whole && _city.Figures().Any(f => f.Type == figure && f.Target == whole.Id && f.Action is Going or Working);
 
         /// <summary>Someone comes out of the guild if there is something to do. False if not.</summary>
         public bool Send(Building guild, int type, int image)
@@ -128,7 +136,7 @@ namespace Pharaoh.Core.Simulation
             whole.TasksDone = 0;
             _city.SphinxStage++;
             Show();
-            if (_city.SphinxStage == Sphinx.Finished) Finished?.Invoke();
+            if (_city.SphinxStage == Sphinx.Finished) Finished?.Invoke("sphinx");
         }
 
         private void Show()
