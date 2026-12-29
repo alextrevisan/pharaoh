@@ -59,6 +59,25 @@ namespace Pharaoh.Core.Simulation
             return distances;
         }
 
+        /// <summary>The first of the cells that one gets to walking only sideways, besides where it starts, or null.</summary>
+        public static (int X, int Y)? FirstOf(CityMap map, (int X, int Y) from, IReadOnlyCollection<(int X, int Y)> cells, Crossing by = Crossing.None)
+        {
+            if (cells.Count == 0 || !map.Contains(from.X, from.Y)) return null;
+            var seen = new bool[map.Size, map.Size];
+            seen[from.X, from.Y] = true;
+            var queue = new Queue<(int X, int Y)>([from]);
+            while (queue.TryDequeue(out var at))
+                for (int side = 0; side < Directions.Length; side += 2)
+                {
+                    var (x, y) = (at.X + Directions[side].X, at.Y + Directions[side].Y);
+                    if (!map.Contains(x, y) || seen[x, y] || !CanWalk(map, x, y, by: by)) continue;
+                    if (cells.Contains((x, y))) return (x, y);
+                    seen[x, y] = true;
+                    queue.Enqueue((x, y));
+                }
+            return null;
+        }
+
         /// <summary>
         /// Directions of the path to <paramref name="to"/>, or null if there is none. As in the original, it is
         /// retraced from the end to the start, always through the neighbor closest to the start, so it goes straight
