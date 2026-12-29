@@ -116,7 +116,7 @@ public class InvasionTests
             figure.Progress = Figure.CellLength;
         }
         Pass(2 * SavedCity.StepsPerDay);
-        return _life.CompanyAt(6, 21)!;
+        return _life.Commands.CompanyAt(6, 21)!;
     }
 
     [Fact]

@@ -309,7 +309,7 @@ public partial class CityInterface : Control
 	private void Dispatch(ScenarioEvent request)
 	{
 		// What was kept for this request may be used again, unless another one asks for it.
-		if (_life.Answer(request) && request.Item != EventItems.Deben && _life.Records.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
+		if (_life.Commands.Answer(request) && request.Item != EventItems.Deben && _life.Records.Requests.All(each => each.Item != request.Item)) _city.Commerce.SetStockpiled(request.Item, false);
 		_summary.Refresh();
 	}
 
@@ -634,7 +634,7 @@ public partial class CityInterface : Control
 		Offer(news.Answers == GiftAnswer.None ? kept : null, () =>
 		{
 			MarkRead(kept);
-			AddLinks(MessageWindow.OpenNews(_dialogs, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Answer(news.Event, answer)), kept);
+			AddLinks(MessageWindow.OpenNews(_dialogs, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Commands.Answer(news.Event, answer)), kept);
 		});
 	}
 
@@ -751,7 +751,7 @@ public partial class CityInterface : Control
 		}
 		bool isOnlyAtTop = SettingsManager.Instance.OnlyAtTop.HasFlag(PopupKind.Compliance);
 		Announce(Banner.EnoughGoods, null, request.Number);
-		if (isOnlyAtTop) _life.Answer(request);
+		if (isOnlyAtTop) _life.Commands.Answer(request);
 	}
 
 	/// <summary>Whether the player has it said at the top of the city only, which this does.</summary>

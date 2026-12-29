@@ -61,7 +61,7 @@ public partial class WorkersReport : OverseerReport
 		AddChild(dialog);
 		dialog.Chosen += priority =>
 		{
-			_life.SetPriority(sector, priority);
+			_life.Commands.SetPriority(sector, priority);
 			Refresh();
 		};
 		dialog.Open(_city, sector);
