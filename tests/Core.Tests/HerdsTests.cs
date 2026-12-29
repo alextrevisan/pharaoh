@@ -123,6 +123,78 @@ public class HerdsTests
         Assert.Equal(6580, birds.Image);
     }
 
+    private Company Flock(int birds)
+    {
+        var herd = Herd(Hunting.Birds, (28, 28), 7, isOfBeasts: false);
+        for (int i = 0; i < birds; i++) Put(Hunting.Birds, (27 + i % 3, 27 + i / 3), herd.Id);
+        return herd;
+    }
+
+    /// <summary>The nest waits for the hunter to take away the one that fell before it counts the days to have another.</summary>
+    [Fact]
+    public void AShotBirdStillHasItsPlaceInTheFlock()
+    {
+        Flock(7);
+        var shot = _city.Figures().First(f => f.Type == Hunting.Birds);
+        (shot.Action, shot.Wait) = (Hunting.Dying, 0);
+        var life = Life();
+        for (int i = 0; i < 12 * Turn; i++) life.Advance();
+        Assert.Equal(7, Count(Hunting.Birds));
+
+        _city.DeleteFigure(shot);
+        for (int i = 0; i < 4 * Turn; i++) life.Advance();
+        Assert.Equal(6, Count(Hunting.Birds));
+        for (int i = 0; i < 2 * Turn; i++) life.Advance();
+        Assert.Equal(7, Count(Hunting.Birds));
+    }
+
+    [Fact]
+    public void BirdsAreBornOnDryLandTooAndFlyAtOnce()
+    {
+        Flock(5);
+        var life  = Life();
+        var known = _city.Figures().Where(f => f.Type == Hunting.Birds).Select(f => f.Id).ToHashSet();
+        Figure? born = null;
+        for (int i = 0; i < 6 * Turn && born == null; i++)
+        {
+            life.Advance();
+            born = _city.Figures().Where(f => f.Type == Hunting.Birds && !known.Contains(f.Id)).Cast<Figure?>().FirstOrDefault();
+        }
+        Assert.NotNull(born);
+        for (int i = 0; i < 12; i++) life.Advance();
+        Assert.Equal((false, (FigureAction)10), (born.Value.IsHidden, born.Value.Action));
+    }
+
+    [Fact]
+    public void AnAnimalIsBornEvenWhereThereAreOthers()
+    {
+        for (int y = 20; y < 38; y++)
+            for (int x = 21; x < 38; x++)
+                if ((x, y) != (28, 28)) _city.Map.SetCell(x, y, _city.Map.CellAt(x, y) with { Terrain = Terrain.Rock });
+        var herd = Herd(Hunting.Antelope, (28, 28), 7, isOfBeasts: false);
+        Put(Hunting.Antelope, (28, 28), herd.Id);
+        var life = Life();
+        for (int i = 0; i < 6 * Turn; i++) life.Advance();
+        Assert.Equal(2, Count(Hunting.Antelope));
+    }
+
+    [Fact]
+    public void NowAndThenTheWholeFlockTakesOffButStaysNearItsNest()
+    {
+        var herd  = Flock(7);
+        var birds = _city.Figures().Where(f => f.Type == Hunting.Birds).ToArray();
+        foreach (var each in birds)
+        {
+            var bird = each;
+            bird.Wait = 5000;
+        }
+        var life = Life();
+        for (int i = 0; i < 10 * Turn; i++) life.Advance();
+        Assert.All(birds, bird => Assert.True(bird.Wait < 1000));
+        Assert.All(birds, bird => Assert.Equal(herd.Home, bird.Source));
+        Assert.All(birds, bird => Assert.InRange(Combat.Distance(bird.At, herd.Home), 0, 4));
+    }
+
     [Fact]
     public void ALionAndItsPreyAreHeard()
     {

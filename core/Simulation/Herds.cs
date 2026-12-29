@@ -14,14 +14,14 @@ namespace Pharaoh.Core.Simulation
         /// <summary>
         /// A kind of herd: how many animals it has, the only terrain where they live, or none for any firm ground, how
         /// many turns pass before another animal is born and before the herd moves, and how far it goes. Some are not born
-        /// any more once the last of them is dead.
+        /// any more once the last of them is dead. Those that fly go over any ground, but always near their nest.
         /// </summary>
-        private sealed record Kind(int Type, int Size, Terrain Home = default, int Birth = 0, int Rest = 0, int Reach = 0, bool EndsWithLast = false);
+        private sealed record Kind(int Type, int Size, Terrain Home = default, int Birth = 0, int Rest = 0, int Reach = 0, bool EndsWithLast = false, bool IsAirborne = false);
 
         // In the order of the climates, with two kinds of beasts for each.
         private static readonly Kind[] Preys =
         [
-            new(Hunting.Birds, 7, Terrain.Marsh, Birth: 4), new(Hunting.Antelope, 7, Birth: 4, Rest: 8, Reach: 10), new(Hunting.Ostrich, 7, Birth: 4, Rest: 8, Reach: 8),
+            new(Hunting.Birds, 7, Birth: 4, Rest: 8, Reach: 5, IsAirborne: true), new(Hunting.Antelope, 7, Birth: 4, Rest: 8, Reach: 10), new(Hunting.Ostrich, 7, Birth: 4, Rest: 8, Reach: 8),
         ];
         private static readonly Kind[] Predators =
         [
@@ -76,12 +76,17 @@ namespace Pharaoh.Core.Simulation
         {
             if (!city.Map.Contains(at.X, at.Y)) return false;
             var terrain = city.Map.TerrainAt(at.X, at.Y);
-            return (terrain & Closed) == 0 && (kind.Home == default ? (terrain & Rough) == 0 : (terrain & kind.Home) != 0);
+            return (terrain & Closed) == 0 && (kind.IsAirborne ? (terrain & Terrain.Water) == 0 : kind.Home == default ? (terrain & Rough) == 0 : (terrain & kind.Home) != 0);
         }
 
+        private static IEnumerable<(int X, int Y)> SpotsFor(SavedCity city, Kind kind, (int X, int Y) around, int first) =>
+            Enumerable.Range(first, Spots.Length).Select(i => Spots[i % Spots.Length]).Select(spot => (X: around.X + spot.X, Y: around.Y + spot.Y)).Where(at => CanBe(city, kind, at));
+
         private static IEnumerable<(int X, int Y)> FreeSpots(SavedCity city, Kind kind, (int X, int Y) around, int first) =>
-            Enumerable.Range(first, Spots.Length).Select(i => Spots[i % Spots.Length]).Select(spot => (X: around.X + spot.X, Y: around.Y + spot.Y))
-                .Where(at => CanBe(city, kind, at) && !city.FiguresAt(at.X, at.Y).Any());
+            SpotsFor(city, kind, around, first).Where(at => !city.FiguresAt(at.X, at.Y).Any());
+
+        /// <summary>Where the animals of the herd are. The nest of the birds is always the same.</summary>
+        private static (int X, int Y) PlaceOf(Company herd) => KindOf(herd.SoldierType)!.IsAirborne ? herd.Home : herd.Place;
 
         /// <summary>Sends it to a free cell near its herd, from a random one on. False if there is none it can reach.</summary>
         public bool SendNearHerd(Figure animal) =>
@@ -96,7 +101,8 @@ namespace Pharaoh.Core.Simulation
         public bool CanBe(int type, (int X, int Y) at) => CanBe(_city, KindOf(type)!, at);
 
         private IEnumerable<Company> All => _city.Herds.Where(herd => KindOf(herd.SoldierType) != null);
-        private Figure[] AnimalsOf(Company herd) => _city.Figures().Where(f => f.Company == herd.Id && f.Type == herd.SoldierType && f.Action != Combat.Dying && !(Hunting.IsAnimal(f.Type) && f.Action == Hunting.Dying)).ToArray();
+        // Game that was shot has its place in the herd until the hunter takes it away.
+        private Figure[] AnimalsOf(Company herd) => _city.Figures().Where(f => f.Company == herd.Id && f.Type == herd.SoldierType && f.Action != Combat.Dying).ToArray();
 
         /// <summary>The animal belongs to a herd that replaces those it loses.</summary>
         public bool Has(Figure animal) => All.Any(herd => herd.Id == animal.Company && herd.SoldierType == animal.Type);
@@ -108,7 +114,7 @@ namespace Pharaoh.Core.Simulation
                 foreach (var each in AnimalsOf(herd))
                 {
                     var animal = each;
-                    animal.Source = herd.Place;
+                    animal.Source = PlaceOf(herd);
                 }
         }
 
@@ -133,7 +139,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (++herd.Births <= (!herd.IsOfBeasts && TempleComplexes.GivesGame(_city) ? kind.Birth / 2 : kind.Birth)) return;
             herd.Births = 0;
-            if (FreeSpots(_city, kind, herd.Home, scene.Random.Next(Spots.Length)).Cast<(int, int)?>().FirstOrDefault() is { } spot)
+            if (SpotsFor(_city, kind, herd.Home, scene.Random.Next(Spots.Length)).Cast<(int, int)?>().FirstOrDefault() is { } spot)
                 Bear(_city, herd, kind, spot, animals, WaitOfNewborn);
         }
 
@@ -151,8 +157,8 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in animals)
             {
                 var animal = each;
-                animal.Source = place;
-                if (Hunting.IsAnimal(animal.Type) && !animal.IsHidden) (animal.Action, animal.Wait) = (Deciding, 0);
+                animal.Source = PlaceOf(herd);
+                if (Hunting.IsAnimal(animal.Type) && !animal.IsHidden && animal.Action != Hunting.Dying && !(kind.IsAirborne && Hunting.IsFlying(animal))) (animal.Action, animal.Wait) = (Deciding, 0);
             }
         }
 

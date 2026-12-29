@@ -283,6 +283,11 @@ namespace Pharaoh.Core.Simulation
             {
                 if (--animal.Wait > 0) return;
                 animal.IsHidden = false;
+                if (animal.Type == Birds) // it flies at once
+                {
+                    Start(animal, Deciding, 0);
+                    return;
+                }
                 Rest(animal);
             }
             if (animal.Action == Dying && ++animal.Wait > BodyTime) // nobody came for it
@@ -334,6 +339,8 @@ namespace Pharaoh.Core.Simulation
                 }
             }
         }
+
+        internal static bool IsFlying(Figure birds) => birds.Action is Chasing or Strolling;
 
         private static bool IsResting(Figure figure) => IsAnimal(figure.Type) && !figure.IsHidden && (figure.Action is Idle or Looking or Deciding);
 
