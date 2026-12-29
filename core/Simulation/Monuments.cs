@@ -80,7 +80,7 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyList<IMonumentWorks> Works => works;
         private IMonumentWorks? WorksOn(int type) => works.FirstOrDefault(each => each.Has(type));
 
-        /// <summary>The scenario asks for another of this type, or it is not a monument.</summary>
+        /// <summary>There may be another of this type, or it is not a monument.</summary>
         public bool Allows(int type) => MonumentPlan.OfType(type) is { } plan ? CanBuild(plan) : WorksOn(type)?.CanBuild(type) != false;
 
         /// <summary>Makes a monument that was just marked on the map. False if it is something else, or is made like any other building.</summary>
