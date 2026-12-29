@@ -270,7 +270,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)10, Uneasy = (FigureAction)15, Looking = (FigureAction)19;
         internal const FigureAction Alert = (FigureAction)14, Running = (FigureAction)16;
         private const int ShortestRest = 150, LongestRest = 300, RestAfterLosingWay = 100;
-        private const int AlertTime = 20, RunShare = 4;
+        private const int AlertTime = 21, RunShare = 4;
         // How near they notice who is dangerous, run from them, and notice the others of the herd that are alert or running.
         private const int DangerReach = 6, RunReach = 2, AlertReach = 3, RunnerReach = 1;
 
@@ -310,7 +310,10 @@ namespace Pharaoh.Core.Simulation
                     return;
                 case Strolling when walking.Walk(animal, look.Pace): isWatching = Walking.IsAtCrossing(animal); break; // it only stops in the middle of a cell
                 case Running when walking.Walk(animal, FigureModels.TwiceAsFast(look.Pace)): break;
-                case Running: Watch(animal, Alert); break;
+                case Running: // it stops, as alert as it was
+                    _city.ClearRoute(animal);
+                    (animal.Action, animal.Frame) = (Alert, 0);
+                    break;
                 case Alert or Uneasy: isWatching = true; break;
                 case Idle: isWatching = Wait(animal, () => herds.SendNearHerd(animal) ? Strolling : null); break;
                 case Looking: isWatching = Wait(animal, () => Idle); break;

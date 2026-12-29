@@ -184,4 +184,25 @@ public class HuntingTests
         Assert.InRange(animal.At.Y, 30, 33);
         Assert.Equal((animal.At.X * Figure.CellLength, animal.At.Y * Figure.CellLength), animal.Fine); // in the middle of a cell
     }
+
+    /// <summary>It does not run for ever: the time it is alert goes on from one run to the next, and then it has to eat a little.</summary>
+    [Fact]
+    public void AnAnimalThatRunsAgainAndAgainGetsTired()
+    {
+        var animal = Ostrich(30, 30);
+        var man    = Send(_lodge, 2).Single();
+        (animal.Type, animal.Action, animal.Wait, man.IsHidden) = (Hunting.Antelope, Hunting.Alert, 21, false);
+        int alert = 0, runs = 0;
+        for (int step = 0; step < 2000 && animal.Action is Hunting.Alert or Hunting.Running; step++)
+        {
+            _city.MoveFigure(man, (animal.At.X, animal.At.Y - 1)); // always beside it
+            if (animal.Action == Hunting.Alert) alert++;
+            var before = animal.Action;
+            _hunting.MoveAnimal(animal);
+            if (before == Hunting.Alert && animal.Action == Hunting.Running) runs++;
+            if (animal.At.Y > 34) _city.MoveFigure(animal, (30, 30));
+        }
+        Assert.InRange(alert, 21, 21 + runs);
+        Assert.True(runs > 0);
+    }
 }
