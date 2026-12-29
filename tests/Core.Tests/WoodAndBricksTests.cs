@@ -154,6 +154,23 @@ public class WoodAndBricksTests
         Assert.True(Only(BuildingCatalog.WoodCutter).Goods > 0); // and they come out
     }
 
+    /// <summary>Whoever is on the way to a tree has it for himself, instead of all going to the closest one.</summary>
+    [Fact]
+    public void EachWoodCutterGoesToATreeOfHisOwn()
+    {
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
+
+        int mostGoing = 0;
+        Days(20, () =>
+        {
+            var trees = _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer && (int)f.Action is 9 or 10).Select(f => f.Destination).ToArray();
+            mostGoing = Math.Max(mostGoing, trees.Length);
+            Assert.Equal(trees.Length, trees.Distinct().Count());
+        });
+
+        Assert.Equal(3, mostGoing);
+    }
+
     [Fact]
     public void TreesAreTallerDeepInTheWoods()
     {

@@ -138,9 +138,17 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y)? Closest((int X, int Y) from)
         {
             var distances = Paths.DistancesFrom(scene.Map, from, by: Crossing.Ferry);
-            return _cells.Where(at => distances[at.X, at.Y] > 0 && CanCut(at)).OrderBy(at => distances[at.X, at.Y])
+            var chosen    = Chosen();
+            return _cells.Where(at => distances[at.X, at.Y] > 0 && !chosen.Contains(at) && CanCut(at)).OrderBy(at => distances[at.X, at.Y])
                 .Select(at => ((int X, int Y)?)at).FirstOrDefault();
         }
+
+        /// <summary>
+        /// The trees that someone is already on the way to. The original does not have this: there, all of them head for the
+        /// closest tree, and those who get there late look for another. The reeds are still cut like that.
+        /// </summary>
+        private HashSet<(int X, int Y)> Chosen() => crop.Ground != Terrain.Tree ? []
+            : _city.Figures().Where(figure => figure.Type == crop.Gatherer && figure.Action == Going).Select(figure => figure.Destination).ToHashSet();
 
         /// <summary>It is grown and nobody is cutting it.</summary>
         private bool CanCut((int X, int Y) at) => _city.GrowthAt(at.X, at.Y) == Grown && (scene.Map.TerrainAt(at.X, at.Y) & crop.Ground) != 0
