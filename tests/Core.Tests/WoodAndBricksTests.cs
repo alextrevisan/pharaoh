@@ -135,6 +135,25 @@ public class WoodAndBricksTests
             where (Map.TerrainAt(x, y) & Terrain.Tree) != 0 select (x, y);
     }
 
+    /// <summary>People walk among the trees, so once those outside are cut the others have their turn.</summary>
+    [Fact]
+    public void WoodCuttersGoIntoTheWoods()
+    {
+        for (int y = 13; y < 18; y++)
+            for (int x = 20; x < 25; x++)
+                if (x is 20 or 24 || y is 13 or 17) _city.SetGrowth(x, y, 0);
+        Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
+
+        var cut = new HashSet<(int X, int Y)>();
+        Days(10, () => cut.UnionWith(_city.Figures().Where(f => f.Type == Crop.Trees.Gatherer && (int)f.Action == 10).Select(f => f.At)));
+
+        Assert.NotEmpty(cut);
+        Assert.All(cut, at => Assert.True(at.X is > 20 and < 24 && at.Y is > 13 and < 17, $"{at}"));
+        Assert.Equal((21, 14), cut.MinBy(at => at.X + at.Y)); // the closest one
+        Days(5);
+        Assert.True(Only(BuildingCatalog.WoodCutter).Goods > 0); // and they come out
+    }
+
     [Fact]
     public void TreesAreTallerDeepInTheWoods()
     {

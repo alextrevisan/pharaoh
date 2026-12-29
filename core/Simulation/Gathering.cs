@@ -102,7 +102,7 @@ namespace Pharaoh.Core.Simulation
             {
                 case Choosing:
                     if (figure.Wait++ < ChoosingTime) return;
-                    if (Closest(figure.At) is { } place && (place == figure.At || walking.Enter(figure, place))) figure.Action = Going;
+                    if (Closest(figure.At) is { } place && (place == figure.At || walking.Head(figure, place))) figure.Action = Going;
                     else _city.DeleteFigure(figure);
                     return;
                 case Going:
@@ -134,17 +134,12 @@ namespace Pharaoh.Core.Simulation
             (figure.Action, figure.Wait) = (action, 0);
         }
 
-        /// <summary>The closest cell with something to cut, walking from there, or null. Nobody walks through trees, but gatherers get to the first ones.</summary>
+        /// <summary>The closest cell with something to cut, walking from there, or null.</summary>
         private (int X, int Y)? Closest((int X, int Y) from)
         {
             var distances = Paths.DistancesFrom(scene.Map, from, by: Crossing.Ferry);
-            return _cells.Where(CanCut).Select(at => (At: at, Steps: StepsTo(at))).Where(each => each.Steps > 0)
-                .OrderBy(each => each.Steps).Select(each => ((int X, int Y)?)each.At).FirstOrDefault();
-
-            int StepsTo((int X, int Y) at) => distances[at.X, at.Y] is > 0 and var known ? known
-                : Enumerable.Range(0, 4).Select(side => (X: at.X + Paths.Directions[side * 2].X, Y: at.Y + Paths.Directions[side * 2].Y))
-                    .Where(next => scene.Map.Contains(next.X, next.Y) && distances[next.X, next.Y] > 0)
-                    .Select(next => distances[next.X, next.Y] + 1).DefaultIfEmpty(0).Min();
+            return _cells.Where(at => distances[at.X, at.Y] > 0 && CanCut(at)).OrderBy(at => distances[at.X, at.Y])
+                .Select(at => ((int X, int Y)?)at).FirstOrDefault();
         }
 
         /// <summary>It is grown and nobody is cutting it.</summary>
