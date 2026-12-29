@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Simulation
 
         public override IEnumerable<Building> All => City.Buildings().Where(b => b.Level == 0 && !b.IsInherited && RoyalTomb.OfType(b.Type) != null);
         public static RoyalTomb PlanOf(Building part) => RoyalTomb.OfType(part.Type)!;
-        private Building[] RoomsOf(Building whole) => PartsOf(whole).Take(PlanOf(whole).Rooms).ToArray();
+        private IEnumerable<Building> RoomsOf(Building whole) => Enumerable.Range(whole.Id, PlanOf(whole).Rooms).Select(City.Building);
         protected override int CountOf(Building whole) => PlanOf(whole).Parts.Count;
         private (int X, int Y)[] SquaresOf(Building whole) => PartsOf(whole).SelectMany(CityScene.SquareFrom).ToArray();
 
