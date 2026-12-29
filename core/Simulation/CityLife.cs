@@ -81,6 +81,8 @@ namespace Pharaoh.Core.Simulation
         public CityView View { get; }
         /// <summary>What the overseers tell about it.</summary>
         public CityRecords Records { get; }
+        /// <summary>What the player may tell it to do.</summary>
+        public CityCommands Commands { get; }
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
@@ -260,6 +262,7 @@ namespace Pharaoh.Core.Simulation
             _day    = PlanOfTheDay();
             View    = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, _flood, walking);
             Records = new CityRecords(_scene, _storage, _trade, _finance, _ratings, _flood, _events, _monuments, _army, _navy);
+            Commands = new CityCommands(_scene, Records, _labor, _storage, _events, _monuments, _works, _army, _navy, Allows, cells => Changed?.Invoke(cells), () => StatusChanged?.Invoke());
         }
 
         // In this order: of the rules that serve a figure, the first one wins.
@@ -566,58 +569,6 @@ namespace Pharaoh.Core.Simulation
             _combat.Models = figures;
         }
 
-        /// <summary>Chooses which sectors get workers first, from 1 to 9, or 0 for no preference.</summary>
-        public void SetPriority(Sector sector, int priority)
-        {
-            _city.SetPriority(sector, priority);
-            _labor.ShareWorkers();
-        }
-
-        /// <summary>What builds another of what is in the cell, or null if nothing that the city may have now is there.</summary>
-        public BuildTool? ToolAt(int x, int y) => Copying.ToolAt(_scene, x, y) is { } tool && (tool.Kind is not { } kind || Allows(kind.Type)) ? tool : null;
-
-        /// <summary>Whether the workplace in the cell was closed by the player. Null if there is none, or it cannot be closed.</summary>
-        public bool? IsClosedAt(int x, int y) => WorkplaceAt(x, y)?.IsClosed;
-
-        /// <summary>Sends the workers of the building away, or looks for others at once.</summary>
-        public void CloseAt(int x, int y, bool isClosed)
-        {
-            if (WorkplaceAt(x, y) is not { } building) return;
-            building.IsClosed = isClosed;
-            if (isClosed) building.Workers = 0;
-            _labor.ShareWorkers();
-        }
-
-        private Building? WorkplaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id
-            && Reports.WholeOf(_scene, _city.Building(id), x, y) is var building && _labor.PlacesOf(building) > 0 ? building : null;
-
-        /// <summary>Sends what a request asks for. False if there is not enough of it.</summary>
-        public bool Answer(ScenarioEvent request) => Changing(() => _events.Answer(request.Number));
-        /// <summary>Answers the offer of a gift, by the number of its event. False if it no longer waits for that.</summary>
-        public bool Answer(int gift, GiftAnswer answer) => Changing(() => _events.Answer(gift, answer));
-
-        /// <summary>Tells what changes because of the player, and not of the time.</summary>
-        private bool Changing(Func<bool> action)
-        {
-            bool isDone = action();
-            _works.Pyramids.ContinueHelp();
-            if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
-            if (isDone) StatusChanged?.Invoke();
-            return isDone;
-        }
-
-        /// <summary>Sends loads of a burial provision from the storage yards to the tombs. False if there is nothing to send.</summary>
-        public bool Bury(int resource, int loads) => Changing(() =>
-        {
-            loads = Math.Min(loads, Records.MostToBury(resource));
-            if (loads <= 0) return false;
-            _storage.TakeFromYards(StoreUsers.Tombs, resource, loads * Carts.Load);
-            _city.Provisions.Add(resource, loads);
-            _works.Tombs.FinishAll();
-            _monuments.Rate();
-            return true;
-        });
-
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
         public bool Allows(int type) => _city.Permissions.Allows(type) && _monuments.Allows(type) && _complexes.Allows(type);
 
@@ -634,30 +585,6 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>There is some of it in the storage yards for the monuments.</summary>
         public bool HasForMonuments(int resource) => _storage.StockFor(StoreUsers.Monuments, resource) > 0;
-
-        /// <summary>The special orders of the building in the cell, or null if it takes none.</summary>
-        public Instructions? InstructionsAt(int x, int y)
-        {
-            var building = _city.Building(_city.BuildingAt(x, y));
-            if (building.Type == BuildingCatalog.StorageSpace)
-                building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
-            return Instructions.For(_city, building, Records.Goods);
-        }
-
-        /// <summary>The company that has its fort, its standard or a soldier in the cell, or null.</summary>
-        public CompanyOrders? CompanyAt(int x, int y) => _army.CompanyAt(x, y) is { } company ? new CompanyOrders(_city, _army, company) : null;
-
-        /// <summary>The ship of the city in a cell of the river, or beside it, or null.</summary>
-        public ShipOrders? ShipAt(int x, int y)
-        {
-            if (!_map.Contains(x, y) || (_map.TerrainAt(x, y) & Terrain.Water) == 0) return null;
-            return Paths.Directions.Prepend((X: 0, Y: 0)).Select(side => (X: x + side.X, Y: y + side.Y)).Where(at => _map.Contains(at.X, at.Y))
-                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(figure => Navy.Has(figure.Type) && !figure.IsHidden && figure.Action != Navy.Sinking)
-                .Select(ship => new ShipOrders(_city, _navy, _army, ship)).FirstOrDefault();
-        }
-
-        /// <summary>Sends the chosen companies and warships to the battles that wait. False if there is nobody or nowhere to go.</summary>
-        public bool SendTroops() => _events.SendTroops();
 
         /// <summary>The corner of the ferry landing in the cell, if it has none on the other bank.</summary>
         public (int X, int Y)? LoneFerryAt(int x, int y) => _ferries.AloneAt(x, y);

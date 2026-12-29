@@ -30,9 +30,9 @@ public class BuildingChoicesTests
         var (city, life, _) = Mine();
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
         Assert.True(mine.Workers > 0);
-        Assert.False(life.IsClosedAt(5, 8));
+        Assert.False(life.Commands.IsClosedAt(5, 8));
 
-        life.CloseAt(6, 9, true);
+        life.Commands.CloseAt(6, 9, true);
         Assert.Equal(0, mine.Workers);
         int needed = city.MissingWorkers;
         Pass(life, 40);
@@ -43,9 +43,9 @@ public class BuildingChoicesTests
         city.File.Write(file);
         file.Position = 0;
         var again = SavedCity.From(SaveFile.Read(file)!)!;
-        Assert.True(new CityLife(again, CityLifeTests.CityModels, seed: 1).IsClosedAt(5, 8));
+        Assert.True(new CityLife(again, CityLifeTests.CityModels, seed: 1).Commands.IsClosedAt(5, 8));
 
-        life.CloseAt(5, 8, false);
+        life.Commands.CloseAt(5, 8, false);
         Assert.True(mine.Workers > 0);
     }
 
@@ -53,9 +53,9 @@ public class BuildingChoicesTests
     public void HousesAndRoadsCannotClose()
     {
         var (_, life, _) = Mine();
-        Assert.Null(life.IsClosedAt(8, 11));
-        Assert.Null(life.IsClosedAt(8, 10));
-        Assert.Null(life.IsClosedAt(-1, 0));
+        Assert.Null(life.Commands.IsClosedAt(8, 11));
+        Assert.Null(life.Commands.IsClosedAt(8, 10));
+        Assert.Null(life.Commands.IsClosedAt(-1, 0));
     }
 
     [Fact]
@@ -64,11 +64,11 @@ public class BuildingChoicesTests
         var (city, life, _) = Mine();
         var scene = new CityScene(city, CityLifeTests.CityModels, new Random(1));
         Assert.Equal(BuildingCatalog.GoldMine, Copying.ToolAt(scene, 6, 9)?.Kind?.Type);
-        Assert.Null(life.ToolAt(6, 9)); // not in a mission that does not allow it
-        Assert.Equal(BuildTool.House, life.ToolAt(8, 11));
-        Assert.Equal(BuildTool.Road, life.ToolAt(8, 10));
-        Assert.Null(life.ToolAt(30, 30));
-        Assert.Null(life.ToolAt(-1, 0));
+        Assert.Null(life.Commands.ToolAt(6, 9)); // not in a mission that does not allow it
+        Assert.Equal(BuildTool.House, life.Commands.ToolAt(8, 11));
+        Assert.Equal(BuildTool.Road, life.Commands.ToolAt(8, 10));
+        Assert.Null(life.Commands.ToolAt(30, 30));
+        Assert.Null(life.Commands.ToolAt(-1, 0));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class BuildingChoicesTests
         Assert.Null(life.View.TipAt(5, 8));
         var drawn = CityScene.SquareFrom(mine).Single(at => city.Map.IsDrawn(at.X, at.Y));
         Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
-        life.CloseAt(5, 8, true);
+        life.Commands.CloseAt(5, 8, true);
         Assert.Equal("Disabled", life.View.TipAt(5, 8)?.Words);
         Assert.Equal(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
         Assert.All(OverlayMenu.Others.Items, overlay => Assert.NotNull(OverlayMenu.NameOf((int)overlay)));
@@ -102,7 +102,7 @@ public class BuildingChoicesTests
         var (city, life, _) = Mine();
         life.View.Choose(Overlay.Efficiency);
         int before = Share();
-        life.CloseAt(5, 8, true);
+        life.Commands.CloseAt(5, 8, true);
         Pass(life, 48);
         Assert.InRange(Share(), 1, before - 1);
 

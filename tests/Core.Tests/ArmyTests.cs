@@ -346,17 +346,17 @@ public class ArmyTests
         _life.Told      += each => news.Add(each.Text);
         _life.Announced += messages.Add;
         var request = AskForTroops(asked, months: 4);
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
 
         Pass(StepsPerMonth);
         Assert.Contains("egyptian_city_attacked_initial_announcement_C", news);
         Assert.Equal(request.Number, Assert.Single(_life.Records.Battles).Number);
         Assert.Equal(3, _life.Records.MonthsToLeave(request)); // of the four, one is of the way
-        Assert.False(_life.SendTroops()); // nobody was chosen
+        Assert.False(_life.Commands.SendTroops()); // nobody was chosen
 
         var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(company.IsAway);
         Assert.False(company.Send(20, 20));
 
@@ -383,7 +383,7 @@ public class ArmyTests
         Pass(StepsPerMonth);
         var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
 
         Pass(3 * StepsPerMonth);
 
@@ -398,7 +398,7 @@ public class ArmyTests
         var request = AskForTroops(40, months: 3);
         Pass(StepsPerMonth);
         Assert.Single(_life.Records.Companies).IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
 
         Pass(3 * StepsPerMonth);
@@ -415,7 +415,7 @@ public class ArmyTests
         var request = AskForTroops(1, months: 8, monthsOfWay: 6);
         Pass(6 * StepsPerMonth);
         Assert.Single(_life.Records.Companies).IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
 
         Pass(4 * StepsPerMonth);
         Assert.Equal(TroopState.Latecomers, request.Troops);

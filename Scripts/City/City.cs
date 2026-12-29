@@ -478,12 +478,12 @@ public partial class City : Node2D
 			Choose((ShipOrders)null);
 			return true;
 		}
-		if (_life.ShipAt(cell.X, cell.Y) is { Obeys: true } ship)
+		if (_life.Commands.ShipAt(cell.X, cell.Y) is { Obeys: true } ship)
 		{
 			Choose(ship);
 			return true;
 		}
-		if (_life.CompanyAt(cell.X, cell.Y) is not { } company || company.Count == 0 && !SettingsManager.Instance.ShowsTroops) return false;
+		if (_life.Commands.CompanyAt(cell.X, cell.Y) is not { } company || company.Count == 0 && !SettingsManager.Instance.ShowsTroops) return false;
 		Choose(company);
 		return true;
 	}
@@ -499,7 +499,7 @@ public partial class City : Node2D
 			else if (_ship is { Exists: true } ship) pointer = (int)_life.View.PointerFor(ship, at.X, at.Y);
 		}
 		GameCursor.Instance.Use(pointer);
-		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
+		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.Commands.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
 	}
 
 	private void Choose(CompanyOrders company)
@@ -618,7 +618,7 @@ public partial class City : Node2D
 
 	private void Clone()
 	{
-		if (CellUnderMouse() is not { } at || _life.ToolAt(at.X, at.Y) is not { } tool) return;
+		if (CellUnderMouse() is not { } at || _life.Commands.ToolAt(at.X, at.Y) is not { } tool) return;
 		int category = tool == BuildTool.House ? BuildingMenu.Housing : tool == BuildTool.Road ? BuildingMenu.Roads : BuildingMenu.CategoryOf(tool.Kind.Type);
 		if (category < 0) return;
 		Choose((CompanyOrders)null);
@@ -628,14 +628,14 @@ public partial class City : Node2D
 
 	private void CloseUnderMouse()
 	{
-		if (CellUnderMouse() is not { } at || _life.IsClosedAt(at.X, at.Y) is not { } isClosed) return;
+		if (CellUnderMouse() is not { } at || _life.Commands.IsClosedAt(at.X, at.Y) is not { } isClosed) return;
 		CloseAt(at, !isClosed);
 		_interface.Warn(isClosed ? GameText.Own("The building is enabled") : GameText.Own("The building is disabled"));
 	}
 
 	private void CloseAt(Vector2I at, bool isClosed)
 	{
-		_life.CloseAt(at.X, at.Y, isClosed);
+		_life.Commands.CloseAt(at.X, at.Y, isClosed);
 		_terrain.Redraw(Map, _life.View.TakeOverlayChanges());
 		ShowOverBuildings();
 	}
@@ -676,20 +676,20 @@ public partial class City : Node2D
 	private void Inform(Vector2I cell)
 	{
 		bool isLit = SettingsManager.Instance.LightsSelected;
-		if (_life.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
+		if (_life.Commands.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
 			_asked = company;
 			_interface.Inform(company, () => _asked = null);
 			Light();
 		}
-		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
+		else if (_life.Commands.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
 		else
 		{
 			var report = _life.Records.ReportOn(cell.X, cell.Y);
 			if (report.People.Count == 0) _audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
-			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityView.AnimalSound(person.Type)),
-				SettingsManager.Instance.ClosesBuildings && _life.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);
+			_interface.Inform(report, Views(), _life.Commands.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityView.AnimalSound(person.Type)),
+				SettingsManager.Instance.ClosesBuildings && _life.Commands.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);
 			_builder.Inspect(cell);
 			if (report.People.Count == 0) Light();
 		}

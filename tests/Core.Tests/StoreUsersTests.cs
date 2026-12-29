@@ -148,8 +148,8 @@ public class StoreUsersTests
     public void OnlyBazaarsAndOtherStoresUseAGranary()
     {
         Have(BuildingCatalog.Granary, 12);
-        Assert.Equal([StoreUsers.Bazaars, StoreUsers.Stores], _life.InstructionsAt(21, 12)!.Users);
+        Assert.Equal([StoreUsers.Bazaars, StoreUsers.Stores], _life.Commands.InstructionsAt(21, 12)!.Users);
         Have(BuildingCatalog.StorageYard, 17);
-        Assert.Equal(10, _life.InstructionsAt(21, 17)!.Users.Count);
+        Assert.Equal(10, _life.Commands.InstructionsAt(21, 17)!.Users.Count);
     }
 }

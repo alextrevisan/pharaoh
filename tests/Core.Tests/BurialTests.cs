@@ -30,12 +30,12 @@ public class BurialTests
         Assert.Equal([Building.Beer], city.Provisions.Asked);
         Assert.False(Victory.IsWon(city));
         Assert.Equal(3, life.Records.MostToBury(Building.Beer));
-        Assert.True(life.Bury(Building.Beer, 9));
+        Assert.True(life.Commands.Bury(Building.Beer, 9));
         Assert.Equal((3, 2, 50), (city.Provisions.Sent(Building.Beer), city.Provisions.Missing(Building.Beer), life.Records.StockOf(Building.Beer)));
-        Assert.False(life.Bury(Building.Beer, 1));
+        Assert.False(life.Commands.Bury(Building.Beer, 1));
 
         (space.Stored, space.Goods) = (Building.Beer, 400);
-        Assert.True(life.Bury(Building.Beer, 4));
+        Assert.True(life.Commands.Bury(Building.Beer, 4));
         Assert.Equal((5, 200), (BitConverter.ToInt32(scenario, Sent + Building.Beer * 4), life.Records.StockOf(Building.Beer)));
         Assert.True(city.Provisions.AreComplete);
         city.Monument = 50;

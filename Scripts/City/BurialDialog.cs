@@ -30,7 +30,7 @@ public partial class BurialDialog : ClosableWindow
 		send.Text     = Texts[Send];
 		send.Pressed += () =>
 		{
-			if (_life.Bury(_resource, _loads)) Sent?.Invoke();
+			if (_life.Commands.Bury(_resource, _loads)) Sent?.Invoke();
 			QueueFree();
 		};
 		var cancel = GetNode<Button>("%Cancel");

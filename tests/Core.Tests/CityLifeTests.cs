@@ -1328,9 +1328,9 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, kinds[0], 21, 12));
         Assert.Equal(BuildResult.Done, Place(construction, kinds[1], 21, 18));
         var (granary, bazaar) = (city.Buildings().Single(b => b.Type == kinds[0]), city.Buildings().Single(b => b.Type == kinds[1]));
-        Assert.DoesNotContain(pottery, life.InstructionsAt(granary.X, granary.Y)!.Resources);
-        Assert.Subset(life.InstructionsAt(bazaar.X, bazaar.Y)!.Resources.ToHashSet(), new HashSet<int> { figs, pottery });
-        Assert.Null(life.InstructionsAt(8, 11)); // a house
+        Assert.DoesNotContain(pottery, life.Commands.InstructionsAt(granary.X, granary.Y)!.Resources);
+        Assert.Subset(life.Commands.InstructionsAt(bazaar.X, bazaar.Y)!.Resources.ToHashSet(), new HashSet<int> { figs, pottery });
+        Assert.Null(life.Commands.InstructionsAt(8, 11)); // a house
 
         var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
         for (int i = 0; i < 3; i++) city.OrdersOf(granary)!.ChangeLimit(figs, -1);

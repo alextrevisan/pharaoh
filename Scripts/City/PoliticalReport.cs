@@ -92,7 +92,7 @@ public partial class PoliticalReport : OverseerReport
 		}
 		ConfirmDialog.Ask(this, Questions[6], Questions[7], () =>
 		{
-			_life.Answer(request);
+			_life.Commands.Answer(request);
 			Refresh();
 		});
 	}

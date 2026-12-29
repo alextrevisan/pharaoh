@@ -112,7 +112,7 @@ public class RoyalTombTests
         // The dead still need something.
         Assert.Equal(("145", false, 0), (Report(), RoyalTombs.IsDone(Whole()), news.Count));
         Fill(4, linen);
-        Assert.True(life.Bury(linen, 1));
+        Assert.True(life.Commands.Bury(linen, 1));
         Assert.Equal(("146", true, "smalltomb_congratulations"), (Report(), RoyalTombs.IsDone(Whole()), Assert.Single(news)));
 
         // The cliff hides it, unless the player hides the cliffs.
@@ -131,7 +131,7 @@ public class RoyalTombTests
         Assert.Contains(251, warnings);
         Assert.Equal(("145", open), (Report(), Pictures()));
         Fill(4, linen);
-        Assert.True(life.Bury(linen, 1));
+        Assert.True(life.Commands.Bury(linen, 1));
         Assert.Equal((true, true), (RoyalTombs.IsDone(Whole()), IsPlateau()));
 
         void Run(int days = 1)

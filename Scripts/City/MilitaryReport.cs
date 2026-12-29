@@ -61,7 +61,7 @@ public partial class MilitaryReport : OverseerReport
 		dispatch.TooltipText = $"{Texts[30]} {Texts[31]}";
 		dispatch.Pressed    += () =>
 		{
-			_life.SendTroops();
+			_life.Commands.SendTroops();
 			Refresh();
 		};
 		Refresh();

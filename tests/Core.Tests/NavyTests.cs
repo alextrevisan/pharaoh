@@ -81,7 +81,7 @@ public class NavyTests
         BuildPort();
         Assert.True(Until(() => Ships is [var ship] && ship.Action == Navy.Engaging));
         var (x, y) = Ship.At;
-        return _life.ShipAt(x, y)!;
+        return _life.Commands.ShipAt(x, y)!;
     }
 
     private Figure Enemy(int type, int x, int y, int life = 100)
@@ -358,12 +358,12 @@ public class NavyTests
         var ship = Called(amount: 1, isBySea: true, out var request);
         int life = Ship.Life, number = request.Number;
         Assert.Equal((true, false), (_life.Records.AreTroopsNeeded(isBySea: true), _life.Records.AreTroopsNeeded(isBySea: false)));
-        Assert.False(_life.SendTroops()); // none was chosen
+        Assert.False(_life.Commands.SendTroops()); // none was chosen
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.Equal((true, number), (ship.IsAway, Ship.Event));
         Assert.False(ship.CanTake(ShipOrder.Return));
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
 
         Assert.True(Until(() => Ship.IsHidden));
         Assert.Equal((Navy.Abroad, _city.Scenario.RiverEntry), (Ship.Action, Ship.At));
@@ -383,7 +383,7 @@ public class NavyTests
         var ship = Called(amount: 5000, isBySea: true, out var request);
         int number = request.Number;
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 100));
         Assert.Empty(Ships);
         Assert.Equal((0, 0), ((int)Wharf.OrderedBoat, (int)Wharf.Ship));
@@ -398,7 +398,7 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: false, out _);
         ship.IsChosen = true;
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
         Assert.False(ship.IsAway);
     }
 
@@ -407,7 +407,7 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: true, out _);
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(Until(() => Ship.IsHidden));
         _ = new CityLife(_city, Models, seed: 2);
         Assert.Equal((17 + 1, true), (_city.File[21][Ship.Id * Figure.RecordSize + 56], Ship.IsForEvent));
