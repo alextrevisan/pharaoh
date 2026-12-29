@@ -11,7 +11,15 @@ jobs_at_once=${JOBS:-8}
 [[ $jobs_at_once =~ ^[1-9][0-9]{0,2}$ ]] || { echo "JOBS must be a number from 1 to 999, not '$jobs_at_once'" >&2 && exit 2; }
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# What still runs in the background stops before its folder is removed.
+. tests/background.sh
+cleanup() {
+	stop_background
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Each test has its own data folder, so they can run together.
 for script in tests/smoke/*.gd; do

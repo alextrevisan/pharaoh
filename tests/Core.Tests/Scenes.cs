@@ -206,8 +206,8 @@ internal static class Scenes
     // ---- What the tests ask for.
 
     /// <summary>
-    /// What a scene left: its digests, how far the monument was at each moment, from 0 to 100, and when people began to be alone with it
-    /// before that moment, and the types of the figures that were seen.
+    /// What a scene left: its digests; how far the monument was at each moment, from 0 to 100; for each moment, how far it already was
+    /// when a god last helped with it, or when people began if no god did; and the types of the figures that were seen.
     /// </summary>
     internal sealed record Outcome(string Digests, IReadOnlyDictionary<string, int> Progress, IReadOnlyDictionary<string, int> Alone, IReadOnlySet<int> Seen, IReadOnlyList<int> Workers);
 

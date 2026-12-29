@@ -1,4 +1,5 @@
-# Sourced by check.sh and golden.sh, to stop what they left in the background when they end or are interrupted.
+# Sourced by check.sh, golden.sh and smoke/run.sh, to stop what they left in the background when they end or are
+# interrupted.
 
 # A process and all that it started, as dotnet test and dotnet build leave the work to others. The compiler server is
 # left out, since other builds may be using it.
@@ -11,10 +12,15 @@ tree() {
 }
 
 stop_background() {
-	local job all=()
-	for job in $(jobs -p); do
-		all+=($(tree "$job"))
-	done
+	local job running=($(jobs -pr)) all=()
+	if command -v pgrep >/dev/null; then
+		for job in "${running[@]}"; do
+			all+=($(tree "$job"))
+		done
+	elif ((${#running[@]})); then
+		echo "pgrep not found: only the background jobs are stopped, not what they started" >&2
+		all=("${running[@]}")
+	fi
 	((${#all[@]} == 0)) || kill "${all[@]}" 2>/dev/null
 	wait
 }
