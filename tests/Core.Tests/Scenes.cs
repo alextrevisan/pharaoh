@@ -21,7 +21,12 @@ internal static class Scenes
 
     private sealed record Scene(string Name, Spot Main)
     {
-        /// <summary>What the scenario asks for.</summary>
+        /// <summary>False for the one that is only a village.</summary>
+        public bool HasMonument { get; init; } = true;
+        /// <summary>
+        /// What the scenario asks for. The pyramid that comes first in some is never built: it is there because the city keeps the place of
+        /// the monument among these, and the first place, zero, would hide a place that is lost.
+        /// </summary>
         public int[] Monuments { get; init; } = [];
         public Action<SaveFile>? Ground { get; init; }
         /// <summary>What the monument takes to begin, and the yards that have it.</summary>
@@ -53,6 +58,7 @@ internal static class Scenes
     [
         new("village", new(Yard, 21, 6))
         {
+            HasMonument = false,
             Around = [new(BuildingCatalog.FirstPalace, 10, 6), new(BuildingCatalog.GoldMine, 5, 8), new(BuildingCatalog.Bazaar, 16, 8), new(BuildingCatalog.Granary, 21, 14), new(BuildingCatalog.FirstTemple + 4, 17, 29),
                 new(BuildingCatalog.JugglerSchool, 18, 14), new(BuildingCatalog.Booth, 20, 10), new(BuildingCatalog.TaxCollector, 18, 17), new(BuildingCatalog.Police, 19, 20),
                 new(BuildingCatalog.WaterSupply, 14, 8), new(BuildingCatalog.PapyrusMaker, 18, 22), new(Carpenters, 18, 25)],
@@ -199,12 +205,15 @@ internal static class Scenes
 
     // ---- What the tests ask for.
 
-    /// <summary>What a scene left: its digests, how far the monument was at each moment, from 0 to 100, and the types of the figures that were seen.</summary>
-    internal sealed record Outcome(string Digests, IReadOnlyDictionary<string, int> Progress, IReadOnlySet<int> Seen, IReadOnlyList<int> Workers);
+    /// <summary>
+    /// What a scene left: its digests, how far the monument was at each moment, from 0 to 100, and when people began to be alone with it
+    /// before that moment, and the types of the figures that were seen.
+    /// </summary>
+    internal sealed record Outcome(string Digests, IReadOnlyDictionary<string, int> Progress, IReadOnlyDictionary<string, int> Alone, IReadOnlySet<int> Seen, IReadOnlyList<int> Workers);
 
     public static IReadOnlyList<string> Names { get; } = [.. All.Select(scene => scene.Name)];
     /// <summary>The scenes that have a monument.</summary>
-    public static IReadOnlyList<string> OfMonuments { get; } = [.. All.Where(scene => scene.Main.Type != Yard).Select(scene => scene.Name)];
+    public static IReadOnlyList<string> OfMonuments { get; } = [.. All.Where(scene => scene.HasMonument).Select(scene => scene.Name)];
 
     // They run once, all together. Each one has its own city.
     private static readonly Lazy<Dictionary<string, Task<Outcome>>> Outcomes = new(() => All.ToDictionary(scene => scene.Name, scene => Task.Run(() => Play(scene))));
@@ -218,11 +227,11 @@ internal static class Scenes
     private static Outcome Play(Scene scene)
     {
         var lines    = new StringBuilder();
-        var progress = new Dictionary<string, int>();
+        var (progress, alone) = (new Dictionary<string, int>(), new Dictionary<string, int>());
         void Note(string moment, City city)
         {
             lines.Append($"{moment} {city.Digests()} {city.Events}\n");
-            progress[moment] = city.Progress;
+            (progress[moment], alone[moment]) = (city.Progress, city.ProgressAlone);
         }
 
         var ground = GroundOf(scene);
@@ -239,19 +248,22 @@ internal static class Scenes
         Note("month12", city);
 
         var reloaded = new City(scene, saved);
+        reloaded.Draw(turn: 0); // before any step hides what was not loaded
         reloaded.Pass(Reload, End);
         Note("reloaded", reloaded);
 
         undone.Build();
         undone.Undo();
         Note("undone", undone);
+        undone.Pass(Reload, Reload + 1); // a month where the scene brings nothing
+        Note("month_after_undo", undone);
 
         // In the middle of the works, so whoever is there or on the way loses his place.
         var demolished = new City(scene, spare);
         demolished.Demolish();
         demolished.Pass(Reload, Reload + 1);
         Note("demolished", demolished);
-        return new(lines.ToString(), progress, city.Seen, scene.Workers);
+        return new(lines.ToString(), progress, alone, city.Seen, scene.Workers);
     }
 
     private static SaveFile GroundOf(Scene scene)
@@ -274,6 +286,8 @@ internal static class Scenes
 
         public int Events { get; private set; }
         public HashSet<int> Seen { get; } = [];
+        /// <summary>How far the monument was when a god last helped, or else when people began. What it has more than this is their work.</summary>
+        public int ProgressAlone { get; private set; }
 
         public City(Scene scene, SaveFile file)
         {
@@ -301,6 +315,7 @@ internal static class Scenes
             _life.Warned        += _ => Events++;
             _life.Won           += () => Events++;
             _life.Lost          += () => Events++;
+            ProgressAlone = Progress;
         }
 
         public SaveFile Snapshot() => _city.Snapshot();
@@ -315,14 +330,19 @@ internal static class Scenes
         // All the chunks, with their lengths, so that nothing goes from one to the next unseen.
         private void Remember(int turn)
         {
-            _life.Turn = turn;
-            _drawn.AppendData(Encoding.UTF8.GetBytes(Drawing.Of(_life, _city)));
+            Draw(turn);
             var file = _city.Snapshot();
             for (int i = 0; i < Chunks; i++)
             {
                 _saved.AppendData(BitConverter.GetBytes(file[i].Length));
                 _saved.AppendData(file[i]);
             }
+        }
+
+        public void Draw(int turn)
+        {
+            _life.Turn = turn;
+            _drawn.AppendData(Encoding.UTF8.GetBytes(Drawing.Of(_life, _city)));
         }
 
         public int Progress => TempleComplex.Has(_scene.Main.Type)
@@ -362,6 +382,7 @@ internal static class Scenes
             // The first carpenter leaves at once, and the others later, one at a time.
             var guilds = _city.Buildings().Where(b => b.Type == Carpenters).ToArray();
             for (int i = 0; i < guilds.Length; i++) (guilds[i].Goods, guilds[i].Progress) = (200, Industry.WorkshopProgress * (guilds.Length - i) / guilds.Length);
+            ProgressAlone = Progress;
         }
 
         /// <summary>The player says yes to losing it. Only the lighthouse of Alexandria stays.</summary>
@@ -388,24 +409,24 @@ internal static class Scenes
             }
         }
 
-        private void BuildUntil(int blocksLeft)
+        private void BuildUntil(int blocksLeft) => AskGod(monuments =>
         {
-            var scene     = new CityScene(_city, CityModels, new Random(1));
-            var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
-            var door      = _city.Buildings().First(b => b is { Type: BuildingCatalog.Monument, Level: 0 });
+            var door = _city.Buildings().First(b => b is { Type: BuildingCatalog.Monument, Level: 0 });
             while (door.BlocksLeft > blocksLeft)
             {
                 _city.StepsOfHelp = 2; // the last one does nothing
                 monuments.ContinueHelp();
             }
             _city.StepsOfHelp = 0;
-            _construction.Forget(scene.TakeTouched());
-        }
+        });
 
-        private void HelpToBuild()
+        private void HelpToBuild() => AskGod(monuments => monuments.Help(2));
+
+        private void AskGod(Action<Monuments> help)
         {
             var scene = new CityScene(_city, CityModels, new Random(1));
-            Monuments.Of(scene, new Walking(scene), new Storage(scene)).Help(2);
+            help(Monuments.Of(scene, new Walking(scene), new Storage(scene)));
+            _construction.Forget(scene.TakeTouched());
         }
 
         private void PassDay()
@@ -434,7 +455,9 @@ internal static class Scenes
                     var building = each;
                     (building.Workers, building.Misfortune) = (CityModels[building.Type].Employees, 0);
                 }
+                bool isHelped = _city.StepsOfHelp > 0;
                 _life.Advance();
+                if (isHelped) ProgressAlone = Progress;
                 if (step % StepsBetweenLooks == 0) Seen.UnionWith(_city.Figures().Select(figure => (int)figure.Type));
             }
             Remember(_city.CurrentDay % Turning.Turns); // each day from another side
