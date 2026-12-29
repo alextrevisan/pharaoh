@@ -28,8 +28,13 @@ public class ScenesTests
         Assert.All(Scenes.OfMonuments, name =>
         {
             var scene = Scenes.Of(name);
-            Assert.True(scene.Progress["month12"] > scene.Progress["built"], $"{name} stays at {scene.Progress["built"]}%");
+            Assert.True(scene.Progress["month12"] > scene.Alone["month12"], $"{name} stays at {scene.Alone["month12"]}% without a god");
             Assert.True(scene.Progress["month3"] < 100, $"{name} is done before it is saved");
+            if (scene.Workers.Count > 0)
+            {
+                Assert.True(scene.Progress["reloaded"] > scene.Progress["month3"], $"{name} stays at {scene.Progress["month3"]}% after it is loaded");
+                Assert.True(scene.Progress["reloaded"] > scene.Alone["reloaded"], $"{name} stays at {scene.Alone["reloaded"]}% without a god after it is loaded");
+            }
             Assert.True(scene.Workers.All(scene.Seen.Contains), $"{name} never had figures of types {string.Join(", ", scene.Workers.Except(scene.Seen))}");
         });
     }
