@@ -377,6 +377,18 @@ public class ArmyTests
     }
 
     [Fact]
+    public void SendingTheTroopsTellsNothing()
+    {
+        AskForTroops(8, months: 4);
+        Pass(StepsPerMonth);
+        var told = CityNewsTests.Listen(_life);
+        Assert.False(_life.Commands.SendTroops()); // nobody was chosen
+        Assert.Single(_life.Records.Companies).IsChosen = true;
+        Assert.True(_life.Commands.SendTroops());
+        Assert.Empty(told);
+    }
+
+    [Fact]
     public void TooFewSoldiersDie()
     {
         var request = AskForTroops(40, months: 3);
