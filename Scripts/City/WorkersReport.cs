@@ -9,7 +9,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>The workers of each sector, which ones are served first, and the wages.</summary>
 public partial class WorkersReport : OverseerReport
 {
-	private const int Texts = 50, FirstSector = 1, Tips = 68, PriorityTip = 92, WagesTip = 93;
+	private static readonly TextSection Texts = new(50);
+	private const int FirstSector = 1, Tips = 68, PriorityTip = 92, WagesTip = 93;
 
 	[Export] public PackedScene Row { get; set; }
 	[Export] public PackedScene Dialog { get; set; }
@@ -21,17 +22,17 @@ public partial class WorkersReport : OverseerReport
 	public override void Show(SavedCity city, CityLife life)
 	{
 		(_city, _life) = (city, life);
-		Write("%PriorityHeader", Text(21));
-		Write("%SectorHeader", Text(22));
-		Write("%NeedHeader", Text(23));
-		Write("%HaveHeader", Text(24));
-		Write("%WageHeader", Text(14));
+		this.Write("%PriorityHeader", Texts[21]);
+		this.Write("%SectorHeader", Texts[22]);
+		this.Write("%NeedHeader", Texts[23]);
+		this.Write("%HaveHeader", Texts[24]);
+		this.Write("%WageHeader", Texts[14]);
 
 		var list = GetNode("%Sectors");
 		_rows = Enumerable.Range(0, SavedCity.Sectors).Select(sector =>
 		{
 			var row = Row.Instantiate<Button>();
-			row.GetNode<Label>("Name").Text = Text(FirstSector + sector);
+			row.GetNode<Label>("Name").Text = Texts[FirstSector + sector];
 			row.TooltipText = GameText.Get(Tips, PriorityTip, string.Empty);
 			row.Pressed    += () => Choose((Sector)sector);
 			list.AddChild(row);
@@ -78,13 +79,10 @@ public partial class WorkersReport : OverseerReport
 			_rows[i].GetNode<Label>("Have").Text         = employed.ToString();
 			_rows[i].GetNode<Label>("Have").ThemeTypeVariation = employed == needed ? "WhiteLabel" : "YellowLabel";
 		}
-		Write("%Employed", $"{_city.Employed}  {Text(12)}");
-		Write("%Unemployed", $"{_city.Unemployed}  {Text(13)} {_city.Unemployment}%)");
-		Write("%Wages", $"{_city.Wages}  {Text(15)} {Text(18)}  {_life.ExpectedWages} )");
-		Write("%Payroll", $"{Text(19)}  {Numbers.Of(_life.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
+		this.Write("%Employed", $"{_city.Employed}  {Texts[12]}");
+		this.Write("%Unemployed", $"{_city.Unemployed}  {Texts[13]} {_city.Unemployment}%)");
+		this.Write("%Wages", $"{_city.Wages}  {Texts[15]} {Texts[18]}  {_life.ExpectedWages} )");
+		this.Write("%Payroll", $"{Texts[19]}  {Numbers.Of(_life.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
 	}
 
-	private void Write(string path, string text) => GetNode<Label>(path).Text = text;
-
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

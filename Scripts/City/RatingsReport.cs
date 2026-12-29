@@ -10,16 +10,17 @@ namespace pharaoh.Scripts.City;
 /// <summary>A column for each rating of the city, as tall as it is good. Each one has an explanation.</summary>
 public partial class RatingsReport : OverseerReport
 {
-	private const int Texts = 53, Tips = 68, FirstTip = 104;
+	private static readonly TextSection Texts = new(53);
+	private const int Tips = 68, FirstTip = 104;
 	private const float HeightPerPoint = 1.5f;
 
 	public override void Show(SavedCity city, CityLife life)
 	{
 		var goals = city.Scenario;
-		string needed = Text(5);
-		GetNode<Label>("%Population").Text = $"{Text(6)}  {city.Population}";
-		GetNode<Label>("%Needed").Text     = goals.Population is { } people ? $"{people}  {needed}" : Text(7);
-		GetNode<Label>("%Text").Text       = Text(8);
+		string needed = Texts[5];
+		GetNode<Label>("%Population").Text = $"{Texts[6]}  {city.Population}";
+		GetNode<Label>("%Needed").Text     = goals.Population is { } people ? $"{people}  {needed}" : Texts[7];
+		GetNode<Label>("%Text").Text       = Texts[8];
 		GetNode<Label>("%Text").HorizontalAlignment = HorizontalAlignment.Center;
 
 		(Rating Rating, int Value, int? Goal)[] ratings =
@@ -33,7 +34,7 @@ public partial class RatingsReport : OverseerReport
 			column.GetNode<Control>("Shaft").CustomMinimumSize = new Vector2(42, value * HeightPerPoint);
 			column.GetNode<CanvasItem>("Capital").Visible = value > 0 && value >= (goal ?? 0);
 
-			string name = Text((int)rating + 1);
+			string name = Texts[(int)rating + 1];
 			var button  = GetNode<Button>($"%{rating}");
 			button.GetNode<Label>("Name").Text  = name;
 			button.GetNode<Label>("Value").Text = value.ToString();
@@ -52,7 +53,7 @@ public partial class RatingsReport : OverseerReport
 	/// <summary>The original does not tell how far prosperity can go.</summary>
 	private static string[] AdviceOn(Rating rating, CityLife life)
 	{
-		var advice = life.AdviceOn(rating).Select(Text).ToArray();
+		var advice = life.AdviceOn(rating).Select(line => Texts[line]).ToArray();
 		if (rating == Rating.Prosperity && SettingsManager.Instance.ShowsMoreReports && advice.Length > 0) advice[0] += " " + GameText.Own("Today's houses allow {0}.", life.HighestProsperity);
 		return advice;
 	}
@@ -64,6 +65,4 @@ public partial class RatingsReport : OverseerReport
 		(label.HorizontalAlignment, label.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
 		label.Text = isOneLine ? $"{name} {string.Join("\n", advice)}" : $"{name}\n{string.Join("\n", advice)}";
 	}
-
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

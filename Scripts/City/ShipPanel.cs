@@ -9,7 +9,7 @@ namespace pharaoh.Scripts.City;
 /// <summary>How a ship of the city is, and the orders it may take. The right button or the check mark closes it.</summary>
 public partial class ShipPanel : ClosableWindow
 {
-	private const int Ships = 184; // section of the game texts
+	private static readonly TextSection Texts = new(184);
 	private const int HullLabel = 2, FirstHull = 3, FatigueLabel = 27, FirstFatigue = 28;
 
 	// Each order with its picture and the line of its name. The next line describes it.
@@ -28,7 +28,7 @@ public partial class ShipPanel : ClosableWindow
 	{
 		_ship = ship;
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
-		GetNode<Label>("%Title").Text = Text(ship.IsWarship ? 1 : 0);
+		GetNode<Label>("%Title").Text = Texts[ship.IsWarship ? 1 : 0];
 		foreach (var (order, picture, line) in Orders)
 		{
 			// The company gets in or out with the same button.
@@ -36,7 +36,7 @@ public partial class ShipPanel : ClosableWindow
 			var button = GetNode<Button>("%Order").Duplicate() as Button;
 			button!.Name         = order.ToString();
 			button.Icon          = Picture(picture, isGray: !ship.CanTake(order));
-			button.TooltipText   = Text(line);
+			button.TooltipText   = Texts[line];
 			button.Visible       = true;
 			button.Disabled      = !ship.CanTake(order);
 			button.MouseEntered += () => About(line);
@@ -50,23 +50,23 @@ public partial class ShipPanel : ClosableWindow
 			};
 			GetNode("%Orders").AddChild(button);
 		}
-		GetNode<Label>("%HullLabel").Text = Text(HullLabel);
+		GetNode<Label>("%HullLabel").Text = Texts[HullLabel];
 		GetNode<Label>("%Hull").Text      = HullOf(ship);
-		if (ship.IsWarship) Tell("%Crew", Text(FatigueLabel), FatigueOf(ship));
+		if (ship.IsWarship) Tell("%Crew", Texts[FatigueLabel], FatigueOf(ship));
 		else if (ship.Aboard is { } company)
 		{
-			string kind = Text(company.Kind switch { SoldierKind.Archers => 31, SoldierKind.Charioteers => 32, _ => 33 });
-			Tell("%Crew", $"{kind} {CompanyPanel.Text(company.Name)}", Text(OnBoard));
-			Tell("%Soldiers", CompanyPanel.Text(CompanyPanel.SoldiersLabel), $"{company.Count}");
-			Tell("%Health", CompanyPanel.Text(CompanyPanel.HealthLabel), CompanyPanel.HealthOf(company));
-			Tell("%Experience", CompanyPanel.Text(CompanyPanel.ExperienceLabel), CompanyPanel.ExperienceOf(company));
-			Tell("%Morale", CompanyPanel.Text(CompanyPanel.MoraleLabel), CompanyPanel.MoraleOf(company));
+			string kind = Texts[company.Kind switch { SoldierKind.Archers => 31, SoldierKind.Charioteers => 32, _ => 33 }];
+			Tell("%Crew", $"{kind} {CompanyPanel.Texts[company.Name]}", Texts[OnBoard]);
+			Tell("%Soldiers", CompanyPanel.Texts[CompanyPanel.SoldiersLabel], $"{company.Count}");
+			Tell("%Health", CompanyPanel.Texts[CompanyPanel.HealthLabel], CompanyPanel.HealthOf(company));
+			Tell("%Experience", CompanyPanel.Texts[CompanyPanel.ExperienceLabel], CompanyPanel.ExperienceOf(company));
+			Tell("%Morale", CompanyPanel.Texts[CompanyPanel.MoraleLabel], CompanyPanel.MoraleOf(company));
 		}
 		AboutCurrent();
 	}
 
-	internal static string HullOf(ShipOrders ship)    => Text(FirstHull + ship.Hull);
-	internal static string FatigueOf(ShipOrders ship) => Text(FirstFatigue + ship.Fatigue);
+	internal static string HullOf(ShipOrders ship)    => Texts[FirstHull + ship.Hull];
+	internal static string FatigueOf(ShipOrders ship) => Texts[FirstFatigue + ship.Fatigue];
 
 	private void Tell(string path, string label, string text)
 	{
@@ -76,8 +76,8 @@ public partial class ShipPanel : ClosableWindow
 
 	private void About(int line)
 	{
-		GetNode<Label>("%OrderName").Text = line == 0 ? string.Empty : Text(line);
-		GetNode<Label>("%About").Text     = line == 0 ? string.Empty : Text(line + 1);
+		GetNode<Label>("%OrderName").Text = line == 0 ? string.Empty : Texts[line];
+		GetNode<Label>("%About").Text     = line == 0 ? string.Empty : Texts[line + 1];
 	}
 
 	private static Texture2D Picture(int number, bool isGray)
@@ -95,6 +95,4 @@ public partial class ShipPanel : ClosableWindow
 		foreach (var (order, _, line) in Orders)
 			if (_ship.Current == order) About(line);
 	}
-
-	private static string Text(int line) => GameText.Get(Ships, line, string.Empty).Trim();
 }

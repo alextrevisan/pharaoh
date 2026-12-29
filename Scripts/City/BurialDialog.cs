@@ -9,7 +9,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>Chooses how much of a burial provision goes to the tombs. The right button and the cancel button close it.</summary>
 public partial class BurialDialog : ClosableWindow
 {
-	private const int Texts = 199, Amount = 4, All = 5, Send = 6, Raise = 8, Lower = 9, Title = 10;
+	private static readonly TextSection Texts = new(199);
+	private const int Amount = 4, All = 5, Send = 6, Raise = 8, Lower = 9, Title = 10;
 
 	/// <summary>Something was sent.</summary>
 	public event Action Sent;
@@ -21,12 +22,12 @@ public partial class BurialDialog : ClosableWindow
 	{
 		(_life, _resource) = (life, resource);
 		GetNode<TextureRect>("%Icon").Texture = CommerceReport.IconOf(resource);
-		GetNode<Label>("%Title").Text = Text(Title);
+		GetNode<Label>("%Title").Text = Texts[Title];
 		SetUp("%All", All, () => Choose(int.MaxValue));
 		SetUp("%Raise", Raise, () => Choose(_loads + 1));
 		SetUp("%Lower", Lower, () => Choose(_loads - 1));
 		var send = GetNode<Button>("%Send");
-		send.Text     = Text(Send);
+		send.Text     = Texts[Send];
 		send.Pressed += () =>
 		{
 			if (_life.Bury(_resource, _loads)) Sent?.Invoke();
@@ -41,15 +42,13 @@ public partial class BurialDialog : ClosableWindow
 	private void SetUp(string path, int text, Action run)
 	{
 		var button = GetNode<Button>(path);
-		button.Text     = Text(text);
+		button.Text     = Texts[text];
 		button.Pressed += run;
 	}
 
 	private void Choose(int loads)
 	{
 		_loads = Math.Clamp(loads, 0, _life.MostToBury(_resource));
-		GetNode<Label>("%Amount").Text = $"{Text(Amount)} {(MonumentsReport.IsByLoad(_resource) ? _loads : _loads * 100)}";
+		GetNode<Label>("%Amount").Text = $"{Texts[Amount]} {(MonumentsReport.IsByLoad(_resource) ? _loads : _loads * 100)}";
 	}
-
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

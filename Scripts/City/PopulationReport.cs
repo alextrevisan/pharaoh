@@ -14,7 +14,8 @@ public partial class PopulationReport : OverseerReport
 {
 	private enum Graph { History, Census, Society }
 
-	private const int Texts = 55, Units = 8, Months = 25, Messages = 61; // text sections
+	private static readonly TextSection Texts = new(55);
+	private const int Units = 8, Months = 25, Messages = 61; // text sections
 	private const int FirstName = 3, FirstCaption = 6, Huts = 9, Estates = 10, FedByCapital = 11, ForMonths = 12, Housing = 16, Newcomers = 18, Newcomer = 19, Produced = 34;
 	private const int GranaryHolds = 6, Month = 4, War = 43, GraphTip = 113, Tips = 68;
 	private const int YearsPerLabel = 10, WidthPerYear = 4, SmallestHistory = 20, LargestSmallHistory = 100;
@@ -60,25 +61,25 @@ public partial class PopulationReport : OverseerReport
 	private void Choose(Graph chosen)
 	{
 		_chosen = chosen;
-		Titled?.Invoke(Text((int)chosen));
+		Titled?.Invoke(Texts[(int)chosen]);
 		var large = GetNode<PopulationGraph>("%Large");
 		large.Show(ValuesOf(chosen, isLarge: true));
-		Write("%Top", Numbers.Of(large.Top));
-		Write("%Half", Numbers.Of(large.Top / 2));
-		Write("%Caption", Text(FirstCaption + (int)chosen));
+		this.Write("%Top", Numbers.Of(large.Top));
+		this.Write("%Half", Numbers.Of(large.Top / 2));
+		this.Write("%Caption", Texts[FirstCaption + (int)chosen]);
 
 		GetNode<CanvasItem>("%Ages").Visible = chosen == Graph.Census;
 		GetNode<CanvasItem>("%Ends").Visible = chosen == Graph.History;
 		GetNode<CanvasItem>("%Classes").Visible = chosen == Graph.Society;
 		if (chosen == Graph.History) WriteDates();
 		else if (chosen == Graph.Census) WriteAges();
-		else (GetNode<Label>("%Huts").Text, GetNode<Label>("%Estates").Text) = (Text(Huts), Text(Estates));
+		else (GetNode<Label>("%Huts").Text, GetNode<Label>("%Estates").Text) = (Texts[Huts], Texts[Estates]);
 
 		var others = Others();
 		foreach (var (button, graph) in new[] { "%First", "%Second" }.Zip(others))
 		{
 			GetNode(button).GetNode<PopulationGraph>("Graph").Show(ValuesOf(graph, isLarge: false));
-			GetNode(button).GetNode<Label>("Name").Text = Text(FirstName + (int)graph);
+			GetNode(button).GetNode<Label>("Name").Text = Texts[FirstName + (int)graph];
 		}
 	}
 
@@ -100,8 +101,8 @@ public partial class PopulationReport : OverseerReport
 			last  = _city.CurrentYear * SavedCity.MonthsPerYear + _city.CurrentMonth - 1;
 			first = last - Span;
 		}
-		Write("%Start", DateOf(first));
-		Write("%End", DateOf(last));
+		this.Write("%Start", DateOf(first));
+		this.Write("%End", DateOf(last));
 	}
 
 	private static string DateOf(int month) =>
@@ -124,20 +125,17 @@ public partial class PopulationReport : OverseerReport
 
 	private void Describe(PopulationStanding standing)
 	{
-		Write("%Fed", $"{Text(Produced)}  {Numbers.Of(standing.Fed)}  {Text(Produced + 1)}");
-		Write("%Balance", Text(standing.Balance));
-		string holds  = $"{standing.Granaries} {Unit(GranaryHolds, standing.Granaries)}  {Text(standing.Stock)}";
-		Write("%Stock", _city.Scenario.IsFedByCapital ? Text(FedByCapital)
+		this.Write("%Fed", $"{Texts[Produced]}  {Numbers.Of(standing.Fed)}  {Texts[Produced + 1]}");
+		this.Write("%Balance", Texts[standing.Balance]);
+		string holds  = $"{standing.Granaries} {Unit(GranaryHolds, standing.Granaries)}  {Texts[standing.Stock]}";
+		this.Write("%Stock", _city.Scenario.IsFedByCapital ? Texts[FedByCapital]
 			: standing.Stock == ForMonths ? $"{holds}  {standing.MonthsOfFood} {Unit(Month, standing.MonthsOfFood)}" : holds);
-		Write("%Housing", $"{Text(Housing)}  {Numbers.Of(standing.Room)}  {Text(Housing + 1)}");
-		Write("%Migration", Text(standing.Migration));
-		Write("%Reason", standing.IsAtWar ? GameText.Get(Messages, War, string.Empty).Trim()
-			: standing.Reason is { } reason ? Text(reason) : $"{Numbers.Of(standing.Arrivals)} {Text(standing.Arrivals == 1 ? Newcomer : Newcomers)}");
+		this.Write("%Housing", $"{Texts[Housing]}  {Numbers.Of(standing.Room)}  {Texts[Housing + 1]}");
+		this.Write("%Migration", Texts[standing.Migration]);
+		this.Write("%Reason", standing.IsAtWar ? GameText.Get(Messages, War, string.Empty).Trim()
+			: standing.Reason is { } reason ? Texts[reason] : $"{Numbers.Of(standing.Arrivals)} {Texts[standing.Arrivals == 1 ? Newcomer : Newcomers]}");
 	}
 
 	/// <summary>The word for one of them is just before the one for many.</summary>
 	private static string Unit(int one, int count) => GameText.Get(Units, count == 1 ? one : one + 1, string.Empty).Trim();
-
-	private void Write(string path, string text) => GetNode<Label>(path).Text = text;
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }
