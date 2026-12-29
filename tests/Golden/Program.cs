@@ -9,6 +9,7 @@ using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 
 const int Seed = 1, CitiesAtOnce = 6, WarmupMonths = 1, TimedMonths = 2;
+const int MinutesForCity = 2; // many times what the slowest takes, so only an endless loop gets there
 const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -51,6 +52,12 @@ int TimeAll(string root, string[] cities)
 
 static bool Try(string city, Action action)
 {
+    // Nothing can stop a step that never ends, but the whole process.
+    using var watchdog = new Timer(_ =>
+    {
+        Console.Error.WriteLine($"{city} failed: it ran for more than {MinutesForCity} minutes");
+        Environment.Exit(1);
+    }, null, TimeSpan.FromMinutes(MinutesForCity), Timeout.InfiniteTimeSpan);
     try
     {
         action();
@@ -87,7 +94,9 @@ static void Run(string root, string folder, int months, string name)
     void Note(string what) => trace.Append($"{city.CurrentYear}/{city.CurrentMonth}/{city.CurrentDay}/{city.CurrentStep} {what}\n");
     static string Facts(EventFacts facts) => $"{facts.Item},{facts.Amount},{facts.Months},{facts.City}";
 
-    // Sounded is left out: it uses Random.Shared.
+    // Of a sound only the place: which file plays is picked with Random.Shared.
+    life.Sounded     += sound => Note($"Sounded {sound.X},{sound.Y}");
+    life.RequestReady += request => Note($"RequestReady {request.Number}");
     life.Warned      += line => Note($"Warned {line}");
     life.Announced   += message => Note($"Announced {message}");
     life.AnnouncedAt += (message, at) => Note($"AnnouncedAt {message} {at.X},{at.Y}");

@@ -27,7 +27,15 @@ git rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "unknown commi
 git cat-file -e "$base:tests/Golden/Program.cs" 2>/dev/null || die "$base has no tests/Golden"
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# What still runs in the background stops before its folder is removed.
+. tests/background.sh
+cleanup() {
+	stop_background
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Both are built away from the checkout, which stays as it is.
 mkdir "$tmp/base" "$tmp/new" "$tmp/saves"
@@ -45,22 +53,18 @@ for version in base new; do
 	wait "${builds[$version]}" || { cat "$tmp/build-$version.log"; die "the $version version does not build"; }
 done
 
-golden() {
-	local version=$1
-	shift
-	dotnet "$tmp/bin-$version/Golden.dll" "$@"
-}
-
 # Links with names that are unique, as saves of different families may share one.
 saves=()
 if [[ -n $saves_folder ]]; then
+	# To a file first, so that a folder that cannot be read does not just leave its saves out.
+	find -L "$saves_folder" -type f -iname '*.sav' -print0 | sort -z >"$tmp/found" || die "cannot read all of $saves_folder"
 	while IFS= read -r -d '' file; do
 		name=${file#"$saves_folder"/}
 		name=${name%.*}
 		link="$tmp/saves/${name//\//__}.sav"
 		ln -s "$file" "$link" || die "two saves are named $name"
 		saves+=("$link")
-	done < <(find -L "$saves_folder" -type f -iname '*.sav' -print0 | sort -z)
+	done <"$tmp/found"
 	((${#saves[@]})) || die "no .sav in $saves_folder"
 fi
 
@@ -68,7 +72,7 @@ same() {
 	local cities=("${missions[@]}" "${saves[@]}") version failed=0
 	local -A runs
 	for version in base new; do
-		golden "$version" run "$game" "$tmp/out-$version" $months "${cities[@]}" &
+		dotnet "$tmp/bin-$version/Golden.dll" run "$game" "$tmp/out-$version" $months "${cities[@]}" &
 		runs[$version]=$!
 	done
 	for version in base new; do
@@ -89,6 +93,7 @@ same() {
 
 # Without compiling again while it runs and always on the same core, the times of the same code stay about 1% apart,
 # and not tens of percents.
+# That is also without dynamic PGO, which the game has, so these times only serve to compare.
 steady=(env DOTNET_TieredCompilation=0)
 if command -v taskset >/dev/null && core=$(cat "/sys/devices/system/cpu/cpu$(($(nproc) - 1))/topology/thread_siblings_list" 2>/dev/null); then
 	steady+=(taskset -c "$core")
