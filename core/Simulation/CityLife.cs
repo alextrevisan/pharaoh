@@ -316,11 +316,8 @@ namespace Pharaoh.Core.Simulation
                 Teach(Lesson.Gods);
             };
             _combat.Heard += (figure, cry) => Hear(CitySounds.Of(figure.Type, cry, System.Random.Shared.Next), figure);
-            _hunting.Shot += (hunter, prey) =>
-            {
-                Hear(CitySounds.ShotAt(prey.Type), hunter);
-                Hear(CitySounds.Of(prey.Type, Cry.Death, System.Random.Shared.Next), prey);
-            };
+            _hunting.Shot += hunter => Hear(CitySounds.ShotAt(Hunting.QuarryOf(_city)), hunter);
+            _hunting.Hit  += prey => Hear(CitySounds.Of(prey.Type, Cry.Death, System.Random.Shared.Next), prey);
             _fires.Ignited   += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Fire, place.X, place.Y));
             _fires.Collapsed += (_, place) => Sounded?.Invoke(new CitySound(CitySounds.Collapse, place.X, place.Y));
             _fires.Ignited   += (type, place) => Tell(Disaster.Fire, Lesson.Fire, type, place);
@@ -452,6 +449,7 @@ namespace Pharaoh.Core.Simulation
                     case var soldier when Army.IsSoldier(soldier): _army.Move(figure); break;
                     case Sentries.Sentry: _sentries.Move(figure); break;
                     case Hunting.Hunter: _hunting.Move(figure); break;
+                    case Hunting.Spear: _hunting.MoveSpear(figure); break;
                     case var type when type == Crop.Reeds.Gatherer: _reeds.Move(figure); break;
                     case var type when type == Crop.Trees.Gatherer: _wood.Move(figure); break;
                     case Carts.Man when Mining.Has(_city.Building(figure.Building)): _mining.Move(figure); break;

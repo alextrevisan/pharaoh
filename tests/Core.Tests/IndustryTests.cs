@@ -70,6 +70,16 @@ public class IndustryTests
         Assert.Null(NextTarget());
     }
 
+    /// <summary>Who finds no place tries again some time after, but the first time nobody waits.</summary>
+    [Fact]
+    public void TheManLeavesAtOnce()
+    {
+        Assert.True(_industry.SendLoad(_gatherer, Carts.Load));
+        var man = _city.Figure(_gatherer.Walker);
+        _industry.Move(man);
+        Assert.Equal((_near.Id, false), (man.Target, man.Action == FigureAction.Waiting));
+    }
+
     /// <summary>The man of a lodge leaves without waiting for a place, and what does not fit in one goes to another.</summary>
     [Fact]
     public void TheMeatOfALodgeGoesWhereverThereIsRoom()

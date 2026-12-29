@@ -19,7 +19,7 @@ namespace Pharaoh.Core.Simulation
         private const int MostExperience = 100;
         private const int FireAt = 7, AimFrames = 12, FineSteps = 4, LongestFlight = 120;
         private const int MissileHalt = 6, FightHalt = 6;
-        private const int Sides = 8, MissileSides = 32;
+        private const int Sides = 8;
         private const int Worried = 20, Spread = 10;
 
         // What a company loses in morale with each death: more, the fewer they are.
@@ -355,10 +355,7 @@ namespace Pharaoh.Core.Simulation
             missile.Company  = archer.Company;
             missile.Resource = (byte)archer.Type;
             Walking.Aim(missile, target.At);
-            var (x, y) = (missile.FineTarget.X - missile.Fine.X, missile.FineTarget.Y - missile.Fine.Y);
-            // From the north, clockwise.
-            int side = (int)Math.Round(Math.Atan2(x, -y) / (2 * Math.PI) * MissileSides);
-            missile.Image = Fighters.MissileOf(type) + (side + MissileSides) % MissileSides;
+            missile.Image = Fighters.ImageOfMissile(missile);
             if (CompanyOf(archer) is { } company) company.MissileHalt = MissileHalt;
         }
 

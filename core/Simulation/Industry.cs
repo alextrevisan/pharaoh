@@ -92,6 +92,7 @@ namespace Pharaoh.Core.Simulation
             man.Building  = from.Id;
             man.Resource  = (byte)resource;
             man.Amount    = amount;
+            man.Wait      = StepsBetweenTries; // ready to leave: only those who found no place wait
             man.Direction = 4;
             man.Image     = Carts.ManImage + man.Direction;
             Carts.Show(man);
