@@ -76,23 +76,23 @@ public class BuildingChoicesTests
     {
         var (city, life, _) = Mine();
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
-        life.Choose(Overlay.Employment);
+        life.View.Choose(Overlay.Employment);
         int employees = CityLifeTests.CityModels[BuildingCatalog.GoldMine].Employees;
-        Assert.Equal([mine.Workers, employees], life.TipAt(5, 8)!.Value.Values);
-        Assert.Null(life.TipAt(8, 11));
-        life.Choose(Overlay.Efficiency);
-        Assert.StartsWith("Working at", life.TipAt(5, 8)?.Words);
-        life.Choose(Overlay.Mood);
-        Assert.StartsWith("Mood", life.TipAt(8, 11)?.Words);
-        Assert.Null(life.TipAt(5, 8));
+        Assert.Equal([mine.Workers, employees], life.View.TipAt(5, 8)!.Value.Values);
+        Assert.Null(life.View.TipAt(8, 11));
+        life.View.Choose(Overlay.Efficiency);
+        Assert.StartsWith("Working at", life.View.TipAt(5, 8)?.Words);
+        life.View.Choose(Overlay.Mood);
+        Assert.StartsWith("Mood", life.View.TipAt(8, 11)?.Words);
+        Assert.Null(life.View.TipAt(5, 8));
 
-        life.Choose(Overlay.Closed);
-        Assert.Null(life.TipAt(5, 8));
+        life.View.Choose(Overlay.Closed);
+        Assert.Null(life.View.TipAt(5, 8));
         var drawn = CityScene.SquareFrom(mine).Single(at => city.Map.IsDrawn(at.X, at.Y));
-        Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.ImageAt(drawn.X, drawn.Y));
+        Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
         life.CloseAt(5, 8, true);
-        Assert.Equal("Disabled", life.TipAt(5, 8)?.Words);
-        Assert.Equal(city.Map.ImageAt(drawn.X, drawn.Y), life.ImageAt(drawn.X, drawn.Y));
+        Assert.Equal("Disabled", life.View.TipAt(5, 8)?.Words);
+        Assert.Equal(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
         Assert.All(OverlayMenu.Others.Items, overlay => Assert.NotNull(OverlayMenu.NameOf((int)overlay)));
     }
 
@@ -100,13 +100,13 @@ public class BuildingChoicesTests
     public void AProducerThatStopsIsLessAndLessEfficient()
     {
         var (city, life, _) = Mine();
-        life.Choose(Overlay.Efficiency);
+        life.View.Choose(Overlay.Efficiency);
         int before = Share();
         life.CloseAt(5, 8, true);
         Pass(life, 48);
         Assert.InRange(Share(), 1, before - 1);
 
-        int Share() => (int)life.TipAt(5, 8)!.Value.Values.Single();
+        int Share() => (int)life.View.TipAt(5, 8)!.Value.Values.Single();
     }
 
     /// <summary>Without food there is a line of text instead of the first row, and without traders there is nothing else.</summary>

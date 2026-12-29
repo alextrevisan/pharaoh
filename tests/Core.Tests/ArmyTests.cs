@@ -163,11 +163,11 @@ public class ArmyTests
         var record = _city.OwnCompanies().Single();
         record.Formation = formation;
         var company = _life.Companies.Single();
-        Assert.Equal(overGround, _life.PointerFor(company, 30, 30));
+        Assert.Equal(overGround, _life.View.PointerFor(company, 30, 30));
         var enemy = _city.NewFigure()!.Value;
         enemy.Type = Fighters.Bedouin;
         _city.MoveFigure(enemy, (30, 30));
-        Assert.Equal(overEnemy, _life.PointerFor(company, 30, 30));
+        Assert.Equal(overEnemy, _life.View.PointerFor(company, 30, 30));
     }
 
     [Fact]

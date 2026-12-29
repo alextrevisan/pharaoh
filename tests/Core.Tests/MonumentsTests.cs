@@ -62,7 +62,7 @@ public class MonumentsTests
                 wasStill |= each.Image is >= 6387 and < 6395;
                 wasMoving |= each.Image >= 6403;
             }
-            if (life.VisibleFigures().FirstOrDefault(f => f.Layers > 1) is { Layers: > 1 } above)
+            if (life.View.VisibleFigures().FirstOrDefault(f => f.Layers > 1) is { Layers: > 1 } above)
             {
                 wasAbove = true;
                 Assert.Contains(city.Buildings(), b => b.Type == BuildingCatalog.Monument && (b.X, b.Y + 1) == above.Blocks);
@@ -349,7 +349,7 @@ public class MonumentsTests
         for (int day = 0; day < 6 * 12 * 16 && Heights().Sum() < plan.Parts.Count; day++) SafeDay();
         for (int day = 0; day < 2 * 16; day++) SafeDay();
         Assert.All(city.Buildings().Where(b => b.Type == BuildingCatalog.Monument), part => Assert.Equal(1, part.Height));
-        Assert.Empty(life.VisibleRamps());
+        Assert.Empty(life.View.VisibleRamps());
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 10, 8));
 
         int ramps = 0;
@@ -362,9 +362,9 @@ public class MonumentsTests
         Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Monument));
         Assert.Equal(plan.Ramps.Count + plan.Ramps.Count(ramp => ramp.Partner != null), ramps);
         Assert.Equal([$"{plan.Archive.ToLowerInvariant()}_congratulations"], news);
-        Assert.Empty(life.VisibleRamps());
+        Assert.Empty(life.View.VisibleRamps());
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
-        Assert.Equal(6, CityLife.LayersUnder(city, Part(0).X, Part(0).Y));
+        Assert.Equal(6, CityView.LayersUnder(city, Part(0).X, Part(0).Y));
 
         IEnumerable<int> Heights() => city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Height);
         int Lowest() => city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Stage: 0 }).Select(b => b.Height).DefaultIfEmpty(0).Min();
@@ -444,8 +444,8 @@ public class MonumentsTests
             Run(1);
             pieces = Math.Max(pieces, obelisk.ScaffoldAt(Standing().Stage).Count());
             looks.Add(Shown(east));
-            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
-            if (Standing().Stage == 33 && life.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
+            wasOnScaffold |= life.View.VisibleFigures().Any(figure => figure.Perch != null);
+            if (Standing().Stage == 33 && life.View.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
         }
         Assert.Equal((100, finished, most), (Standing().Stage, city.Monument, pieces));
         Assert.True(wasOnScaffold);
@@ -548,7 +548,7 @@ public class MonumentsTests
             brought += Math.Max(0, before - Stock());
             looks.Add(city.Map.ImageAt(x - 3, y - 4));
             pieces = Math.Max(pieces, SunTemple.ScaffoldAt(Temple().PartStage).Count());
-            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
+            wasOnScaffold |= life.View.VisibleFigures().Any(figure => figure.Perch != null);
             var works = Temple().TempleWorks;
             // One thing after the other.
             if ((works & TempleWorks.Obelisk) == 0) Assert.Equal(0, Part(TemplePart.Vestibule).PartStage);

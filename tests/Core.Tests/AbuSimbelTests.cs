@@ -80,10 +80,10 @@ public class AbuSimbelTests
                 var worker = each;
                 worker.Wait = 60;
             }
-            var up = life.VisibleFigures().Where(f => f.Perch != null).ToArray();
+            var up = life.View.VisibleFigures().Where(f => f.Perch != null).ToArray();
             together = Math.Max(together, up.Length);
             foreach (var each in up) workers.Add(city.Figure(each.Id).Type);
-            Assert.Equal(works.Scaffolds().Count(), life.VisibleRamps().Count());
+            Assert.Equal(works.Scaffolds().Count(), life.View.VisibleRamps().Count());
             if (reports.Contains("14") && !city.Buildings().Any(b => b.Type == BuildingCatalog.StonemasonsGuild))
             {
                 Assert.Equal((12, 21), (works.Scaffolds().Count(), works.ProgressOf(Whole())));
