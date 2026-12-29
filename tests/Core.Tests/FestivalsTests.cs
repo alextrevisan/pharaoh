@@ -43,7 +43,7 @@ public class FestivalsTests
         for (int god = 0; god < BuildingCatalog.Gods; god++) _city.SetDivine(Divine.Mood, god, 50);
         _life = new CityLife(_city, Models, seed: 1);
         _life.Announced += _messages.Add;
-        _construction = new Construction(_city.Map, Models, _city) { HasBuilding = _life.Site.HasBuilding };
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { HasBuilding = _life.Site.HasBuilding } };
         _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }

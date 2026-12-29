@@ -20,7 +20,7 @@ public class TempleComplexTests
     {
         (_city, _life, _construction) = CityLifeTests.Village();
         _construction.Models      = Models;
-        _construction.HasBuilding = _life.Site.HasBuilding;
+        _construction.Rules       = new TestRules { HasBuilding = _life.Site.HasBuilding };
         _city.Funds = 20000;
         _city.File[75][1032 + 6 * 2] = 1; // otherwise it would be the first mission
     }

@@ -71,7 +71,7 @@ public class AlexandrianMonumentTests
                     BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)Terrain.Rock);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied, IsIndestructible = life.Site.IsIndestructible, MonumentAt = life.Site.MonumentAt };
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied, IsIndestructible = life.Site.IsIndestructible, MonumentAt = life.Site.MonumentAt } };
         construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));

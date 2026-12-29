@@ -37,7 +37,7 @@ public class RoyalTombTests
                 BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)(Terrain.Rock | Terrain.Cliff));
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
         construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));

@@ -115,9 +115,6 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
         public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? PyramidWorks.LayersUnder(city, city.Building(id)) : 0;
 
-        /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
-        public GameImage LandAt((int X, int Y) at) => _flood.LandAt(at);
-
         /// <summary>The figures that the minimap marks.</summary>
         public IEnumerable<((int X, int Y) At, MinimapMark Mark)> MinimapMarks() => MinimapFigures.In(_city);
 
