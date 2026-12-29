@@ -7,7 +7,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>The images of those who fight, and of the archives they come from.</summary>
     internal static class Fighters
     {
-        public const int Arrow = 60, Spear = 71;
+        public const int Arrow = 60, Spear = 71, Sides = 32;
         public const int ForeignArcher = 43, ForeignInfantryman = 44, ForeignCharioteer = 45;
         public const int EgyptianInfantryman = 54, EgyptianArcher = 55, EgyptianCharioteer = 56, Bedouin = 99;
 
@@ -81,6 +81,14 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The missiles have an image for each of 32 directions.</summary>
         public static int MissileOf(int type) => type == Arrow ? People : Ambient + 2506;
+
+        /// <summary>That of one already in the air, by the way it goes.</summary>
+        public static int ImageOfMissile(Figure missile)
+        {
+            var (x, y) = (missile.FineTarget.X - missile.Fine.X, missile.FineTarget.Y - missile.Fine.Y);
+            int side   = (int)Math.Round(Math.Atan2(x, -y) / (2 * Math.PI) * Sides); // from the north, clockwise
+            return MissileOf(missile.Type) + (side + Sides) % Sides;
+        }
 
         /// <summary>The archive and the index in it of a number of the saved games.</summary>
         public static (string Archive, int Index) Find(int number, int nation) => number switch

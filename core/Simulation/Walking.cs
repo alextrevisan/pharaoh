@@ -42,10 +42,6 @@ namespace Pharaoh.Core.Simulation
         public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) =>
             Head(figure, to, (x, y) => (x, y) == to && (_map.TerrainAt(x, y) & Terrain.OpenSite) != 0 || Paths.CanWalk(_map, x, y, onRoads, Paths.CrossingOf(figure.Type)));
 
-        /// <summary>The same to a cell that nobody can walk through, such as one with a tree.</summary>
-        public bool Enter(Figure figure, (int X, int Y) to) =>
-            Head(figure, to, (x, y) => (x, y) == to || Paths.CanWalk(_map, x, y, by: Paths.CrossingOf(figure.Type)));
-
         /// <summary>The same by water.</summary>
         public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);
 

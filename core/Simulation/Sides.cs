@@ -14,7 +14,7 @@ namespace Pharaoh.Core.Simulation
         public static int ImageOf(Figure figure, int turn)
         {
             if (turn == 0) return figure.Image;
-            if (figure.Type is Fighters.Arrow or Fighters.Spear)
+            if (figure.Type is Fighters.Arrow or Fighters.Spear or Hunting.Spear)
             {
                 int first = Fighters.MissileOf(figure.Type), way = figure.Image - first;
                 return way is >= 0 and < OfMissile ? first + (way + OfMissile - turn * OfMissile / Turning.Turns) % OfMissile : figure.Image;
@@ -27,6 +27,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (figure.Type is Hunting.Birds or Shoals.Shoal or Shoals.Mark or Army.Standard) return null;
             if (Hunting.IsAnimal(figure.Type)) return figure.Action == Hunting.Dying ? null : figure.Facing % Count;
+            if (figure.Type == Hunting.Hunter && figure.Action == Hunting.Shooting) return figure.FightSide % Count;
             if (figure.Type == Fishing.Boat && figure.Action == Fishing.AtWork) return (figure.Facing + Fishing.TurnedAtWork) % Count;
             if (figure.Action == Combat.Dying) return Beasts.LiesOnItsSide(figure) ? figure.Facing % Count : null; // the boats sink too
             return Combat.IsFighting(figure) && (Beasts.Has(figure.Type) || Fighters.FightOf(figure.Type, 0) != null) ? figure.FightSide : figure.Facing % Count;
