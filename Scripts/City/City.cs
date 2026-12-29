@@ -686,7 +686,7 @@ public partial class City : Node2D
 		else if (_life.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
 		else
 		{
-			var report = _life.ReportOn(cell.X, cell.Y);
+			var report = _life.Records.ReportOn(cell.X, cell.Y);
 			if (report.People.Count == 0) _audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
 			_interface.Inform(report, Views(), _life.InstructionsAt(cell.X, cell.Y), person => _audio.Play(CityView.AnimalSound(person.Type)),
 				SettingsManager.Instance.ClosesBuildings && _life.IsClosedAt(cell.X, cell.Y) is { } isClosed ? (isClosed, closed => CloseAt(cell, closed)) : null);

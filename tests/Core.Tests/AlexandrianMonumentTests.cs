@@ -80,7 +80,7 @@ public class AlexandrianMonumentTests
         var news  = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
-        string Report() => string.Join(",", life.ReportOn(Whole().X, Whole().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(Whole().X, Whole().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
         Assert.Equal((true, true, true), (life.Allows(type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
         if (kind.IsOnRock) Assert.Equal(BuildResult.NotInCliff, Place(construction, type, 8, 13));

@@ -246,7 +246,7 @@ public class NavyTests
         Moored();
         var (x, y) = Ship.At;
         Enemy(Fleets.Transport, x + 4, y, life: 5000);
-        Assert.True(Until(() => _life.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
+        Assert.True(Until(() => _life.Records.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
         var images = new List<int>();
         for (int i = 0; i < 60; i++)
         {
@@ -345,10 +345,10 @@ public class NavyTests
     private ShipOrders Called(int amount, bool isBySea, out ScenarioEvent request)
     {
         Moored();
-        var ship = Assert.Single(_life.Warships);
+        var ship = Assert.Single(_life.Records.Warships);
         request  = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea);
         int number = request.Number;
-        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
+        Assert.True(Until(() => _life.Records.Battles.Any(each => each.Number == number)));
         return ship;
     }
 
@@ -357,7 +357,7 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: true, out var request);
         int life = Ship.Life, number = request.Number;
-        Assert.Equal((true, false), (_life.AreTroopsNeeded(isBySea: true), _life.AreTroopsNeeded(isBySea: false)));
+        Assert.Equal((true, false), (_life.Records.AreTroopsNeeded(isBySea: true), _life.Records.AreTroopsNeeded(isBySea: false)));
         Assert.False(_life.SendTroops()); // none was chosen
         ship.IsChosen = true;
         Assert.True(_life.SendTroops());

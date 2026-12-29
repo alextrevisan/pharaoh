@@ -15,7 +15,7 @@ public class PanelsTests
     private Report Of(int type)
     {
         Assert.Equal(BuildResult.Done, Place(_construction, type, 21, 12));
-        return _life.ReportOn(21, 12);
+        return _life.Records.ReportOn(21, 12);
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public class PanelsTests
     public void MinesHaveADescriptionUnderTheirWorkers()
     {
         Assert.Equal(BuildResult.Done, Place(_construction, BuildingCatalog.GoldMine, 5, 8));
-        var report = _life.ReportOn(5, 8);
+        var report = _life.Records.ReportOn(5, 8);
         Assert.Equal([44, 70], report.Rows);
         Assert.Equal([new GameTextLine(162, 1)], report.Below.Single().Parts);
         Assert.Equal(113, report.BelowFrom);
@@ -72,7 +72,7 @@ public class PanelsTests
         Of(BuildingCatalog.Police);
         var fires = new Fires(new CityScene(_city, CityModels, new Random(1)), null!);
         fires.Raze(_city.Building(_city.BuildingAt(21, 12)));
-        var report = _life.ReportOn(21, 12);
+        var report = _life.Records.ReportOn(21, 12);
         Assert.Equal((new GameTextLine(140, 0), 256), (report.Title, report.Height));
         Assert.Equal([new GameTextLine(41, BuildingCatalog.Police), new GameTextLine(140, 1)], report.Below.Select(line => line.Parts.Single()));
     }
@@ -93,7 +93,7 @@ public class PanelsTests
     {
         var report = Of(type);
         for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance(); // it finds its road
-        report = _life.ReportOn(21, 12);
+        report = _life.Records.ReportOn(21, 12);
         Assert.Equal((god, new GameTextLine(section, line)), (report.God, report.Title));
         Assert.Empty(report.Text);
     }
@@ -105,10 +105,10 @@ public class PanelsTests
         const int shrine = BuildingCatalog.FirstShrine + 2;
         Assert.Equal(BuildResult.NoRoad, Place(_construction, shrine, 24, 14));
         Assert.Equal(0, Gods.CoverageOf(_city, 2));
-        Assert.Null(_life.ReportOn(24, 14).God);
+        Assert.Null(_life.Records.ReportOn(24, 14).God);
         Assert.Equal(BuildResult.Done, Place(_construction, shrine, 22, 14));
         Assert.True(Gods.CoverageOf(_city, 2) > 0);
-        Assert.Equal(2, _life.ReportOn(22, 14).God);
+        Assert.Equal(2, _life.Records.ReportOn(22, 14).God);
     }
 
     /// <summary>Each place that keeps money tells its own part of the treasury.</summary>
@@ -120,7 +120,7 @@ public class PanelsTests
         foreach (var (amount, word) in new[] { (146, 1), (1, 0) })
         {
             office.Money = amount;
-            Assert.Equal([new GameTextLine(106, 2), amount, new GameTextLine(8, word)], _life.ReportOn(21, 12).Vault!.Parts);
+            Assert.Equal([new GameTextLine(106, 2), amount, new GameTextLine(8, word)], _life.Records.ReportOn(21, 12).Vault!.Parts);
         }
     }
 

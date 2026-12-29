@@ -269,7 +269,7 @@ public class MonumentsTests
         Assert.Equal(38, city.Monument);
         Assert.Equal([420, 422, 422, 424], new[] { 24, 26, 28, 30 }.Select(x => city.Map.ImageAt(x, row)!.Value.Index));
         Assert.Equal(Terrain.Building | Terrain.Water, city.Map.TerrainAt(31, row));
-        Assert.Equal(life.ReportOn(west + 8, north + 8).Title, life.ReportOn(28, row).Title);
+        Assert.Equal(life.Records.ReportOn(west + 8, north + 8).Title, life.Records.ReportOn(28, row).Title);
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
     }
 
@@ -292,7 +292,7 @@ public class MonumentsTests
         {
             Assert.Equal(entry.Site, monuments.Pyramids.DoorOf(entry).Id);
             Assert.Contains((entry.X, entry.Y), monuments.Pyramids.CellsOf(monuments.Pyramids.DoorOf(entry)));
-            Assert.NotEmpty(life.ReportOn(entry.X, entry.Y).Text);
+            Assert.NotEmpty(life.Records.ReportOn(entry.X, entry.Y).Text);
         }
     }
 
@@ -506,7 +506,7 @@ public class MonumentsTests
         BuildResult Mark() => Place(construction, SunTemple.Type, x, y);
         Building Temple() => temples.All.Single();
         Building Part(TemplePart kind) => city.Building(Temple().Id + SunTemple.Parts.Select((part, i) => (part.Kind, i)).First(part => part.Kind == kind).i);
-        string Report() => string.Join(",", life.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
 
         Assert.Equal((true, true, true), (life.Allows(SunTemple.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));

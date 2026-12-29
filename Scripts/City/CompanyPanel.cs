@@ -46,7 +46,7 @@ public partial class CompanyPanel : ClosableWindow
 			};
 		}
 		OnPressed("%Recall", () => Turn([_company]));
-		OnPressed("%RecallAll", () => Turn(_life.Companies));
+		OnPressed("%RecallAll", () => Turn(_life.Records.Companies));
 		ShowStandard();
 		Refresh();
 	}
@@ -108,7 +108,7 @@ public partial class CompanyPanel : ClosableWindow
 		Show("%State", _company.IsAway ? MilitaryReport.Texts[MilitaryReport.Abroad] : _company.IsCursed ? Texts[Cursed] : string.Empty);
 
 		ShowTurn("%Recall", [_company], Texts[ReturnLabel], GoBackLabel);
-		ShowTurn("%RecallAll", _life.Companies, GameText.Own("Recall all companies"), GameText.Own("Send all out again"));
+		ShowTurn("%RecallAll", _life.Records.Companies, GameText.Own("Recall all companies"), GameText.Own("Send all out again"));
 	}
 
 	private void About(Formation order)

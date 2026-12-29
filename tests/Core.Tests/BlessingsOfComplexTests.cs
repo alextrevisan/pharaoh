@@ -75,9 +75,9 @@ public class BlessingsOfComplexTests
     [Fact]
     public void TheOracleOfRaMakesWagesLookBetter()
     {
-        Assert.Equal(30, _life.ExpectedWages);
+        Assert.Equal(30, _life.Records.ExpectedWages);
         Build(Ra, Oracle);
-        Assert.Equal((28, 30), (_life.ExpectedWages, _city.UsualWages));
+        Assert.Equal((28, 30), (_life.Records.ExpectedWages, _city.UsualWages));
     }
 
     [Fact]

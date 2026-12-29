@@ -54,7 +54,7 @@ public class AbuSimbelTests
         var news  = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
-        string Report() => string.Join(",", life.ReportOn(x, y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x, y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
         Assert.Equal((true, true, true), (life.Allows(AbuSimbel.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NotInCliff, Place(construction, AbuSimbel.Type, 28, 26));

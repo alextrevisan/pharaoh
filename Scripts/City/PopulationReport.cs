@@ -39,7 +39,7 @@ public partial class PopulationReport : OverseerReport
 		GetNode<Button>("%First").Pressed  += () => Choose(Others()[0]);
 		GetNode<Button>("%Second").Pressed += () => Choose(Others()[1]);
 		if (SettingsManager.Instance.ShowsMoreReports) OfferHouses();
-		Describe(life.Population);
+		Describe(life.Records.Population);
 		Choose(_chosen);
 	}
 
@@ -49,7 +49,7 @@ public partial class PopulationReport : OverseerReport
 		var houses = GD.Load<PackedScene>("res://Ui/housing_report.tscn").Instantiate<HousingReport>();
 		houses.Hide();
 		AddChild(houses);
-		houses.Show(_life.Houses);
+		houses.Show(_life.Records.Houses);
 		var button = GetNode<Button>("%Houses");
 		button.Show();
 		button.Pressed += () => houses.Visible = !houses.Visible;
@@ -87,7 +87,7 @@ public partial class PopulationReport : OverseerReport
 	{
 		Graph.History => _city.PopulationOf(isLarge ? Span : Span > Spans[1] ? LargestSmallHistory : SmallestHistory),
 		Graph.Census  => Enumerable.Range(0, SavedCity.Ages).Select(_city.PeopleAged).ToArray(),
-		_             => _life.PeopleByLevel,
+		_             => _life.Records.PeopleByLevel,
 	};
 
 	private int Span => Spans.FirstOrDefault(span => _city.MonthsRecorded <= span, Spans[^1]);

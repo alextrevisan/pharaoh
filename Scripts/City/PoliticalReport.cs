@@ -65,7 +65,7 @@ public partial class PoliticalReport : OverseerReport
 			list.RemoveChild(old);
 			old.QueueFree();
 		}
-		var requests = _life.Requests;
+		var requests = _life.Records.Requests;
 		GetNode<CanvasItem>("%None").Visible = requests.Count == 0;
 		var scene = GD.Load<PackedScene>("res://Ui/request_row.tscn");
 		foreach (var request in requests)
@@ -76,8 +76,8 @@ public partial class PoliticalReport : OverseerReport
 			row.GetNode<Label>("Asked").Text = $"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)}";
 			row.GetNode<Label>("Time").Text  =
 				$"{request.MonthsLeft} {GameText.Get(Units, request.MonthsLeft == 1 ? 4 : 5, "Months")} {GameText.Get(Compliance, 2, "to comply")}";
-			row.GetNode<Label>("Stock").Text = $"{_life.StockFor(request)} {Texts[isMoney ? 44 : 43]}";
-			row.GetNode<Label>("Answer").Text = Texts[_life.CanAnswer(request) ? 47 : 48];
+			row.GetNode<Label>("Stock").Text = $"{_life.Records.StockFor(request)} {Texts[isMoney ? 44 : 43]}";
+			row.GetNode<Label>("Answer").Text = Texts[_life.Records.CanAnswer(request) ? 47 : 48];
 			row.Pressed += () => Send(request);
 			list.AddChild(row);
 		}
@@ -85,7 +85,7 @@ public partial class PoliticalReport : OverseerReport
 
 	private void Send(ScenarioEvent request)
 	{
-		if (!_life.CanAnswer(request))
+		if (!_life.Records.CanAnswer(request))
 		{
 			ConfirmDialog.ShowNotice(this, Questions[8], Questions[9]);
 			return;

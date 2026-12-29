@@ -347,7 +347,7 @@ internal static class Scenes
 
         public int Progress => TempleComplex.Has(_scene.Main.Type)
             ? _city.Buildings().Where(b => b.Type == _scene.Main.Type).Sum(b => int.PopCount(b.Altars)) * 50
-            : _life.MonumentsAsked.Sum(each => each.Progress ?? 0);
+            : _life.Records.MonumentsAsked.Sum(each => each.Progress ?? 0);
 
         /// <summary>The stone that it takes, and then the monument.</summary>
         public void Build()

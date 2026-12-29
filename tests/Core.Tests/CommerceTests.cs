@@ -234,8 +234,8 @@ public class CommerceTests
         Open(Partner);
         Assert.True(_city.Commerce.CanBuy(Bricks, isOpen: true));
         Assert.True(_city.Commerce.CanSell(Papyrus, isOpen: true));
-        Assert.Contains(Bricks, _life.Goods);
-        Assert.Contains(Papyrus, _life.Goods);
+        Assert.Contains(Bricks, _life.Records.Goods);
+        Assert.Contains(Papyrus, _life.Records.Goods);
     }
 
     [Theory]

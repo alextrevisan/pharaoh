@@ -22,7 +22,7 @@ public partial class TradeDialog : ClosableWindow
 		GetNode<TextureRect>("%Icon").Texture = CommerceReport.IconOf(resource);
 		GetNode<Label>("%Name").Text     = CommerceReport.NameOf(resource);
 		GetNode<Label>("%Industry").Text = IndustryText();
-		GetNode<Label>("%Stock").Text    = $"{life.StockOf(resource)}   {Texts[15]}";
+		GetNode<Label>("%Stock").Text    = $"{life.Records.StockOf(resource)}   {Texts[15]}";
 		GetNode<BaseButton>("%Close").Pressed += QueueFree;
 
 		SetUp("%Import", TradeOrder.ImportAsNeeded, TradeOrder.Import);
@@ -43,7 +43,7 @@ public partial class TradeDialog : ClosableWindow
 		button.Pressed += () =>
 		{
 			var order = _commerce.OrderOf(_resource);
-			if (order == automatic) _commerce.SetLevel(_resource, _life.EnoughOf(_resource));
+			if (order == automatic) _commerce.SetLevel(_resource, _life.Records.EnoughOf(_resource));
 			_commerce.SetOrder(_resource, order == automatic ? manual : order == manual ? TradeOrder.None : automatic);
 			Refresh();
 		};
@@ -82,8 +82,8 @@ public partial class TradeDialog : ClosableWindow
 
 	private string IndustryText()
 	{
-		if (!_life.CanMake(_resource) && !_commerce.CanSell(_resource)) return Texts[25];
-		var (working, idle) = _life.IndustriesOf(_resource);
+		if (!_life.Records.CanMake(_resource) && !_commerce.CanSell(_resource)) return Texts[25];
+		var (working, idle) = _life.Records.IndustriesOf(_resource);
 		if (working + idle == 0) return Texts[7];
 		if (idle == 0) return $"{working}  {Texts[working == 1 ? 8 : 9]}";
 		return $"{working}  {Texts[12]}  {idle}  {Texts[idle == 1 ? 14 : 13]}";

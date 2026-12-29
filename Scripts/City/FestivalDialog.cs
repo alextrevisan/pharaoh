@@ -25,7 +25,7 @@ public partial class FestivalDialog : ClosableWindow
 	public void Open(CityLife life)
 	{
 		_festivals = life.Festivals;
-		var known = life.Worship.Select(god => god.Role != 0).ToArray();
+		var known = life.Records.Worship.Select(god => god.Role != 0).ToArray();
 		if (!known.ElementAtOrDefault(_festivals.ChosenGod)) _festivals.ChosenGod = Math.Max(0, Array.IndexOf(known, true));
 
 		var gods = GetNode("%Gods").GetChildren().Cast<TextureButton>().ToArray();

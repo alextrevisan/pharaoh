@@ -79,6 +79,8 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What the screen draws of the city.</summary>
         public CityView View { get; }
+        /// <summary>What the overseers tell about it.</summary>
+        public CityRecords Records { get; }
 
         /// <summary>What the gods feel and do.</summary>
         internal Gods Gods => _gods;
@@ -88,28 +90,6 @@ namespace Pharaoh.Core.Simulation
         public Festivals Festivals { get; }
         internal FigureMovers Movers => _movers;
         internal DayPlan Day => _day;
-
-        /// <summary>What the people eat, how many places they have and whether they come or leave.</summary>
-        public PopulationStanding Population => Simulation.Population.Of(_scene);
-        /// <summary>How many people live in the houses of each level.</summary>
-        /// <summary>What the people compare the wages to, which is what the kingdom pays unless a god helps.</summary>
-        public int ExpectedWages => TempleComplexes.ExpectedWages(_city);
-
-        public IReadOnlyList<int> PeopleByLevel => Simulation.Population.ByLevel(_city);
-
-        /// <summary>What the chief overseer says about each matter, and the line with the time of the next flood.</summary>
-        public (IReadOnlyList<Matter> Matters, GameTextLine? Flood) Review => (Chief.Review(_city, Population, Threat, _city.Events.All.ToArray(), _flood), Chief.DateOf(_flood));
-
-        public HealthStanding PublicHealth => PublicServices.Health(_city, _scene.Models, _ratings);
-        /// <summary>The schools and the libraries, and the line of the section of texts about learning with the advice.</summary>
-        public (IReadOnlyList<ServiceStanding> Services, int Advice) Learning => PublicServices.Learning(_city, _scene.Models, _ratings);
-        /// <summary>Jugglers, musicians, dancers, senet players and zoos, and the line of the section of texts about diversions with the advice.</summary>
-        public (IReadOnlyList<ServiceStanding> Services, int Advice) Diversions => PublicServices.Diversions(_city, _scene.Models);
-
-        /// <summary>The temples of each god and what it feels, in the order of the gods.</summary>
-        public IReadOnlyList<GodStanding> Worship => Simulation.Worship.Of(_city);
-        /// <summary>Line of the section of texts about temples with what the priests advise.</summary>
-        public int WorshipAdvice => Simulation.Worship.Advice(_city, _scene.Models);
 
         /// <summary>The city has a building of this type.</summary>
         public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
@@ -279,6 +259,7 @@ namespace Pharaoh.Core.Simulation
             _movers = MoversOfFigures();
             _day    = PlanOfTheDay();
             View    = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, _flood, walking);
+            Records = new CityRecords(_scene, _storage, _trade, _finance, _ratings, _flood, _events, _monuments, _army, _navy);
         }
 
         // In this order: of the rules that serve a figure, the first one wins.
@@ -478,7 +459,7 @@ namespace Pharaoh.Core.Simulation
             _army.TurnMonth();
             _events.TurnMonth();
             _monthsWithoutComplaint--;
-            Simulation.Population.TurnMonth(_city);
+            Population.TurnMonth(_city);
         }
 
         // What comes before the figures move.
@@ -585,23 +566,12 @@ namespace Pharaoh.Core.Simulation
             _combat.Models = figures;
         }
 
-        /// <summary>What the taxes of the whole year should come to.</summary>
-        public int ExpectedTaxes => _finance.ExpectedTaxes();
-
-        /// <summary>What the wages of the whole year should come to.</summary>
-        public int ExpectedPayroll => _finance.ExpectedPayroll;
-
         /// <summary>Chooses which sectors get workers first, from 1 to 9, or 0 for no preference.</summary>
         public void SetPriority(Sector sector, int priority)
         {
             _city.SetPriority(sector, priority);
             _labor.ShareWorkers();
         }
-
-        /// <summary>As far as prosperity can go with the houses of now.</summary>
-        public int HighestProsperity => _ratings.HighestProsperity();
-        /// <summary>The houses of each level that the city has.</summary>
-        public IReadOnlyList<HousesOfLevel> Houses => HousesOfLevel.Of(_city);
 
         /// <summary>What builds another of what is in the cell, or null if nothing that the city may have now is there.</summary>
         public BuildTool? ToolAt(int x, int y) => Copying.ToolAt(_scene, x, y) is { } tool && (tool.Kind is not { } kind || Allows(kind.Type)) ? tool : null;
@@ -621,36 +591,6 @@ namespace Pharaoh.Core.Simulation
         private Building? WorkplaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id
             && Reports.WholeOf(_scene, _city.Building(id), x, y) is var building && _labor.PlacesOf(building) > 0 ? building : null;
 
-        /// <summary>Lines of the section of texts about ratings that explain one of them.</summary>
-        public IReadOnlyList<int> AdviceOn(Rating rating) => _ratings.AdviceOn(rating);
-
-        /// <summary>The resources that the city may make or trade.</summary>
-        public IReadOnlyList<int> Goods => Enumerable.Range(1, Commerce.Resources - 1).Where(resource => resource != Building.Gold
-            && (_city.Commerce.CanBuy(resource) || _city.Commerce.CanSell(resource) || CanMake(resource))).ToArray();
-
-        /// <summary>The mission lets the city make it, now or after a lesson.</summary>
-        public bool CanMake(int resource) =>
-            BuildingCatalog.All.Any(kind => BuildingCatalog.Makes(kind.Type, resource) && _city.Permissions.WillAllow(kind.Type)) && (resource != BuildingCatalog.Straw || _city.Permissions.UsesStraw);
-
-        /// <summary>What the storage yards have of it.</summary>
-        public int StockOf(int resource) => _storage.StockOf(resource);
-
-        /// <summary>Loads of it that the overseer of commerce finds enough.</summary>
-        public int EnoughOf(int resource) => _trade.EnoughOf(resource);
-
-        /// <summary>Buildings that make it: how many have workers, and how many do not.</summary>
-        public (int Working, int Idle) IndustriesOf(int resource)
-        {
-            var makers  = _city.Buildings().Where(b => !b.IsHouse && BuildingCatalog.ResourceOf(b.Type) == resource).ToArray();
-            int working = makers.Count(b => b.Workers > 0);
-            return (working, makers.Length - working);
-        }
-
-        /// <summary>What Pharaoh and other cities ask for and still wait for.</summary>
-        public IReadOnlyList<ScenarioEvent> Requests => _events.Requests.ToArray();
-
-        public int StockFor(ScenarioEvent request) => _events.StockFor(request);
-        public bool CanAnswer(ScenarioEvent request) => _events.CanAnswer(request);
         /// <summary>Sends what a request asks for. False if there is not enough of it.</summary>
         public bool Answer(ScenarioEvent request) => Changing(() => _events.Answer(request.Number));
         /// <summary>Answers the offer of a gift, by the number of its event. False if it no longer waits for that.</summary>
@@ -666,16 +606,10 @@ namespace Pharaoh.Core.Simulation
             return isDone;
         }
 
-        /// <summary>The monuments that the scenario asks for.</summary>
-        public IReadOnlyList<MonumentStanding> MonumentsAsked => _monuments.Standing();
-
-        /// <summary>The most loads of a burial provision that can be sent now.</summary>
-        public int MostToBury(int resource) => Math.Min(_city.Provisions.Missing(resource), _storage.StockFor(StoreUsers.Tombs, resource) / Carts.Load);
-
         /// <summary>Sends loads of a burial provision from the storage yards to the tombs. False if there is nothing to send.</summary>
         public bool Bury(int resource, int loads) => Changing(() =>
         {
-            loads = Math.Min(loads, MostToBury(resource));
+            loads = Math.Min(loads, Records.MostToBury(resource));
             if (loads <= 0) return false;
             _storage.TakeFromYards(StoreUsers.Tombs, resource, loads * Carts.Load);
             _city.Provisions.Add(resource, loads);
@@ -695,14 +629,11 @@ namespace Pharaoh.Core.Simulation
         public BuildResult? WhyNoSunTemple() => _works.SunTemples.UnderWay != null ? BuildResult.SunTempleUnderWay : _works.SunTemples.HasSandstone ? null : BuildResult.NoSandstoneForSunTemple;
         public bool HasSandstoneForMausoleum => _works.Mausoleums.HasSandstone;
         /// <summary>Lines of the section of warnings about what a building that was just placed will not get.</summary>
-        public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, CanMake).WarningsAbout(type);
-        public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, CanMake).WarningsAboutHouses();
+        public IReadOnlyList<int> WarningsAbout(int type) => new Supplies(_scene, _storage, Records.CanMake).WarningsAbout(type);
+        public IReadOnlyList<int> WarningsAboutHouses() => new Supplies(_scene, _storage, Records.CanMake).WarningsAboutHouses();
 
         /// <summary>There is some of it in the storage yards for the monuments.</summary>
         public bool HasForMonuments(int resource) => _storage.StockFor(StoreUsers.Monuments, resource) > 0;
-
-        /// <summary>What there is to know about a cell.</summary>
-        public Report ReportOn(int x, int y) => Reports.About(_scene, x, y, Goods);
 
         /// <summary>The special orders of the building in the cell, or null if it takes none.</summary>
         public Instructions? InstructionsAt(int x, int y)
@@ -710,7 +641,7 @@ namespace Pharaoh.Core.Simulation
             var building = _city.Building(_city.BuildingAt(x, y));
             if (building.Type == BuildingCatalog.StorageSpace)
                 building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
-            return Instructions.For(_city, building, Goods);
+            return Instructions.For(_city, building, Records.Goods);
         }
 
         /// <summary>The company that has its fort, its standard or a soldier in the cell, or null.</summary>
@@ -725,24 +656,8 @@ namespace Pharaoh.Core.Simulation
                 .Select(ship => new ShipOrders(_city, _navy, _army, ship)).FirstOrDefault();
         }
 
-        /// <summary>The companies of the city, for the military overseer.</summary>
-        public IReadOnlyList<CompanyOrders> Companies => _city.OwnCompanies().Select(company => new CompanyOrders(_city, _army, company.Id)).ToArray();
-
-        /// <summary>The battles far away that need troops of the city, or have them.</summary>
-        public IReadOnlyList<ScenarioEvent> Battles => _events.Battles.ToArray();
-        /// <summary>A battle that needs troops of the city, and still waits for them, is by sea or by land.</summary>
-        public bool AreTroopsNeeded(bool isBySea) => _events.Battles.Any(each => each.Troops == TroopState.Waiting && _events.IsBySea(each) == isBySea);
-        public bool IsBySea(ScenarioEvent battle) => _events.IsBySea(battle);
-        /// <summary>Months in which troops may still leave and arrive in time.</summary>
-        public int MonthsToLeave(ScenarioEvent battle) => _events.MonthsToLeave(battle);
-        /// <summary>The warships of the city, for the military overseer.</summary>
-        public IReadOnlyList<ShipOrders> Warships => ShipsOf(Navy.Warship);
-        public int TransportCount => ShipsOf(Navy.Transport).Length;
-        private ShipOrders[] ShipsOf(int type) =>
-            _city.Figures().Where(ship => ship.Type == type && ship.Action != Navy.Sinking).Select(ship => new ShipOrders(_city, _navy, _army, ship)).ToArray();
         /// <summary>Sends the chosen companies and warships to the battles that wait. False if there is nobody or nowhere to go.</summary>
         public bool SendTroops() => _events.SendTroops();
-        public Threat Threat => _events.Threat;
 
         /// <summary>The corner of the ferry landing in the cell, if it has none on the other bank.</summary>
         public (int X, int Y)? LoneFerryAt(int x, int y) => _ferries.AloneAt(x, y);
@@ -843,7 +758,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (building.Type == BuildingCatalog.Bazaar) _city.AddOrders(building, null);
             if (building.Type is not (BuildingCatalog.Granary or BuildingCatalog.StorageYard)) return;
-            _city.AddOrders(building, Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource) || CanMake(resource))
+            _city.AddOrders(building, Enumerable.Range(1, Commerce.Resources - 1).Where(resource => _city.Commerce.CanBuy(resource) || Records.CanMake(resource))
                 .Where(resource => resource <= Building.FoodKinds == (building.Type == BuildingCatalog.Granary)).ToHashSet());
             if (StoresStartClosed) _city.OrdersOf(building)?.RefuseAll();
         }

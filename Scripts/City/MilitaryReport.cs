@@ -75,8 +75,8 @@ public partial class MilitaryReport : OverseerReport
 				GetNode(list).RemoveChild(old);
 				old.QueueFree();
 			}
-		var companies = _life.Companies;
-		var warships  = _life.Warships;
+		var companies = _life.Records.Companies;
+		var warships  = _life.Records.Warships;
 		foreach (var company in companies) GetNode("%Companies").AddChild(RowOf(company));
 		foreach (var warship in warships) GetNode("%Warships").AddChild(RowOf(warship));
 
@@ -87,29 +87,29 @@ public partial class MilitaryReport : OverseerReport
 		other.TooltipText = GameText.Get(Tips, _isNavy ? ToArmyTip : ToNavyTip, string.Empty);
 		Titled?.Invoke(Texts[_isNavy ? NavyTitle : 0]);
 
-		bool canSend = _life.AreTroopsNeeded(isBySea: false) && companies.Any(company => company is { IsChosen: true, IsAboard: false, IsAway: false, Count: > 0 })
-			|| _life.AreTroopsNeeded(isBySea: true) && (companies.Any(company => company is { IsChosen: true, IsAboard: true, IsAway: false, Count: > 0 })
+		bool canSend = _life.Records.AreTroopsNeeded(isBySea: false) && companies.Any(company => company is { IsChosen: true, IsAboard: false, IsAway: false, Count: > 0 })
+			|| _life.Records.AreTroopsNeeded(isBySea: true) && (companies.Any(company => company is { IsChosen: true, IsAboard: true, IsAway: false, Count: > 0 })
 				|| warships.Any(ship => ship is { IsChosen: true, IsAway: false }));
 		// The header turns into a button.
 		GetNode<CanvasItem>("%Dispatch").Visible = canSend;
 		this.Write("%KingdomHeader", Texts[canSend ? 30 : 5]);
 		this.Write("%ServiceHeader", Texts[canSend ? 31 : 6]);
 
-		int count = _isNavy ? warships.Count : companies.Count, transports = _life.TransportCount;
+		int count = _isNavy ? warships.Count : companies.Count, transports = _life.Records.TransportCount;
 		GetNode<CanvasItem>("%None").Visible     = count == 0;
 		GetNode<CanvasItem>("%Size").Visible     = count > 0;
 		GetNode<CanvasItem>("%SizeMark").Visible = count > 0;
 		this.Write("%None", Texts[_isNavy ? NoWarships : 16]);
 		this.Write("%Size", !_isNavy ? $"{Count(companies.Sum(company => company.Count), Soldier)} {Texts[7]}  {Count(count, Company)}"
 			: transports == 0 ? Count(count, Warship) : $"{Count(count, Warship)} {Texts[And]} {Count(transports, Transport)}");
-		this.Write("%Threat", Texts[NoThreat + (int)_life.Threat]);
+		this.Write("%Threat", Texts[NoThreat + (int)_life.Records.Threat]);
 		this.Write("%Service", Texts[ServiceLine()]);
 	}
 
 	/// <summary>What the troops of the city do for the kingdom. Those on the way back come first, and those on land before those at sea.</summary>
 	private int ServiceLine()
 	{
-		var battles = _life.Battles.Select(each => (each.Troops, IsBySea: _life.IsBySea(each))).ToArray();
+		var battles = _life.Records.Battles.Select(each => (each.Troops, IsBySea: _life.Records.IsBySea(each))).ToArray();
 		foreach (var (states, onLand, atSea) in new[]
 		{
 			(new[] { TroopState.Winners, TroopState.Latecomers }, ComingBack, SailingBack),
@@ -123,7 +123,7 @@ public partial class MilitaryReport : OverseerReport
 
 	private Control RowOf(CompanyOrders company)
 	{
-		bool isNeeded = _life.AreTroopsNeeded(company.IsAboard);
+		bool isNeeded = _life.Records.AreTroopsNeeded(company.IsAboard);
 		var row = Row.Instantiate<Control>();
 		row.GetNode<TextureRect>("Emblem").Texture = EmblemOf(company);
 		row.GetNode<Label>("Name").Text     = GameText.Get(Companies, company.Name, string.Empty);
@@ -155,7 +155,7 @@ public partial class MilitaryReport : OverseerReport
 
 	private Control RowOf(ShipOrders ship)
 	{
-		bool isNeeded = _life.AreTroopsNeeded(isBySea: true);
+		bool isNeeded = _life.Records.AreTroopsNeeded(isBySea: true);
 		var row = ShipRow.Instantiate<Control>();
 		row.GetNode<TextureRect>("Emblem").Texture = Image(WarshipEmblem);
 		row.GetNode<Label>("Name").Text = Texts[WarshipLine];
@@ -189,7 +189,7 @@ public partial class MilitaryReport : OverseerReport
 
 	internal static void Refuse(Node parent, CityLife life, bool isBySea)
 	{
-		int line = !life.AreTroopsNeeded(!isBySea) ? NobodyNeeded : isBySea ? NeedsLand : NeedsShip;
+		int line = !life.Records.AreTroopsNeeded(!isBySea) ? NobodyNeeded : isBySea ? NeedsLand : NeedsShip;
 		ConfirmDialog.ShowNotice(parent, GameText.Get(Problems, line, string.Empty), GameText.Get(Problems, line + 1, string.Empty));
 	}
 

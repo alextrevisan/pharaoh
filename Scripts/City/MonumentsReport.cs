@@ -26,7 +26,7 @@ public partial class MonumentsReport : OverseerReport
 	{
 		(_city, _life) = (city, life);
 		Refresh();
-		foreach (var (monument, row) in life.MonumentsAsked.Zip(GetNode("%Monuments").GetChildren().Cast<Button>()))
+		foreach (var (monument, row) in life.Records.MonumentsAsked.Zip(GetNode("%Monuments").GetChildren().Cast<Button>()))
 		{
 			var (first, second) = About(monument);
 			row.Visible = true;
@@ -68,7 +68,7 @@ public partial class MonumentsReport : OverseerReport
 
 	private string StockOf(int resource)
 	{
-		int stock = _life.StockOf(resource), loads = stock / 100;
+		int stock = _life.Records.StockOf(resource), loads = stock / 100;
 		return IsStone(resource) ? $"{loads} {Texts[loads == 1 ? OneBlock : Blocks]}" : $"{(IsByLoad(resource) ? loads : stock)} {Texts[InStorage]}";
 	}
 
@@ -78,7 +78,7 @@ public partial class MonumentsReport : OverseerReport
 	private void Choose(int resource)
 	{
 		const int completed = 32, notEnough = 30;
-		int? problem = _city.Provisions.Missing(resource) == 0 ? completed : _life.MostToBury(resource) == 0 ? notEnough : null;
+		int? problem = _city.Provisions.Missing(resource) == 0 ? completed : _life.Records.MostToBury(resource) == 0 ? notEnough : null;
 		if (problem is { } line)
 		{
 			ConfirmDialog.ShowNotice(this, GameText.Get(Problems, line, string.Empty), GameText.Get(Problems, line + 1, string.Empty));
@@ -122,7 +122,7 @@ public partial class MonumentsReport : OverseerReport
 				_                => default,
 			};
 			if (needed.Blocks == 0) return (Texts[first], Texts[first + 1]);
-			int stored = _life.StockOf(needed.Resource) / 100;
+			int stored = _life.Records.StockOf(needed.Resource) / 100;
 			return ($"{Texts[first]} {needed.Blocks}", $"{Texts[first + 1]} {stored} {Texts[stored == 1 ? OneBlock : Blocks]}");
 		}
 		return progress < 100 ? ($"{Texts[first + 2]} {progress}% {Texts[Finished]}", Texts[SeeTheSite]) : (Texts[first + (isForTheDead ? 4 : 3)], string.Empty);
