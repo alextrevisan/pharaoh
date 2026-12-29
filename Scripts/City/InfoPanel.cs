@@ -5,11 +5,12 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>What there is in a cell of the city. The right button or the check mark closes it.</summary>
-public partial class InfoPanel : Control
+public partial class InfoPanel : ClosableWindow
 {
 	private const int Resources = 23, FirstPortrait = 513, FirstGod = 222;
 	private static readonly int[] PriestPortraits = [540, 627, 626, 628, 625]; // of each god
@@ -368,13 +369,6 @@ public partial class InfoPanel : Control
 		Fill("%About", _person.Lines.Concat(sayings.Take(1).Select(saying => new ReportLine(saying.Text))));
 		GetNode<Button>("%More").Visible = sayings.Count > 1;
 		OfferOverseers(sayings.Take(1).Where(saying => saying.Expert is { } expert && _isThere?.Invoke((int)expert) == true).Select(saying => (int)saying.Expert));
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 
 	private static string Words(ReportLine line) => line.Values.Aggregate(Join(line.Parts), (text, value) => text.Replace($"[{value.Key}]", Join(value.Value)));

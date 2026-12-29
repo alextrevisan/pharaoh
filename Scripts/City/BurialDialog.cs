@@ -2,11 +2,12 @@ using System;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>Chooses how much of a burial provision goes to the tombs. The right button and the cancel button close it.</summary>
-public partial class BurialDialog : Control
+public partial class BurialDialog : ClosableWindow
 {
 	private const int Texts = 199, Amount = 4, All = 5, Send = 6, Raise = 8, Lower = 9, Title = 10;
 
@@ -51,11 +52,4 @@ public partial class BurialDialog : Control
 	}
 
 	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }

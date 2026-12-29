@@ -3,11 +3,12 @@ using System.Linq;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>Chooses the god and the size of a festival, and orders it.</summary>
-public partial class FestivalDialog : Control
+public partial class FestivalDialog : ClosableWindow
 {
 	private const int Texts = 58, FirstTitle = 25, FirstSize = 31;
 	private const int Tips = 68, ArrangeTip = 115, CancelTip = 116, FirstGodTip = 117;
@@ -76,11 +77,4 @@ public partial class FestivalDialog : Control
 	}
 
 	private static string NameOf(FestivalSize size) => GameText.Get(Texts, FirstSize + (int)size - 1, $"{size} festival");
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }

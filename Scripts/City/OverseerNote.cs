@@ -1,11 +1,12 @@
 using System;
 using Godot;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>More about something in the report of an overseer, which waits behind it in gray. The right button closes it.</summary>
-public partial class OverseerNote : Control
+public partial class OverseerNote : ClosableWindow
 {
 	private const int FirstOverseer = 427; // in Pharaoh_General, three pictures for each button
 
@@ -38,11 +39,4 @@ public partial class OverseerNote : Control
 	}
 
 	public static Texture2D IconOf(int overseer, int state) => GD.Load<Texture2D>($"vfs://Pharaoh_General.sg3/{FirstOverseer + overseer * 3 + state}.png");
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }

@@ -6,7 +6,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Chooses the kinds of messages that only say so at the top of the city. Cancel changes nothing.</summary>
-public partial class PopupMessages : Control
+public partial class PopupMessages : ClosableWindow
 {
 	private const int Texts = 310, FirstKind = 2, Margin = 16;
 
@@ -47,12 +47,5 @@ public partial class PopupMessages : Control
 	{
 		if (button.ButtonPressed) button.AddThemeFontOverride("font", GetThemeFont("font", "YellowLabel"));
 		else button.RemoveThemeFontOverride("font");
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 }

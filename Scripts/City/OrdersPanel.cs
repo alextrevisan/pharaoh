@@ -3,11 +3,12 @@ using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>What a storage yard, a granary or a bazaar should do with each resource. The changes are made at once.</summary>
-public partial class OrdersPanel : Control
+public partial class OrdersPanel : ClosableWindow
 {
 	private const int Yard = 99, Granary = 98, Bazaar = 97; // sections of the game texts
 	private const int AcceptNone = 7, Refuse = 8, Accept = 18, Get = 19, EmptyFood = 20, Empty = 21, FirstPart = 25, All = 28, OfYard = 29, OfGranary = 30, Fill = 32;
@@ -101,11 +102,4 @@ public partial class OrdersPanel : Control
 	}
 
 	private static string Text(int line, int section = Yard) => GameText.Get(section, line, string.Empty).Trim();
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
-	}
 }

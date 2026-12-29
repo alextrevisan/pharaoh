@@ -2,11 +2,12 @@ using System;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
+using pharaoh.Scripts.View;
 
 namespace pharaoh.Scripts.City;
 
 /// <summary>How a ship of the city is, and the orders it may take. The right button or the check mark closes it.</summary>
-public partial class ShipPanel : Control
+public partial class ShipPanel : ClosableWindow
 {
 	private const int Ships = 184; // section of the game texts
 	private const int HullLabel = 2, FirstHull = 3, FatigueLabel = 27, FirstFatigue = 28;
@@ -93,13 +94,6 @@ public partial class ShipPanel : Control
 		About(0);
 		foreach (var (order, _, line) in Orders)
 			if (_ship.Current == order) About(line);
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 
 	private static string Text(int line) => GameText.Get(Ships, line, string.Empty).Trim();
