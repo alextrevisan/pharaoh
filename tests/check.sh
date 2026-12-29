@@ -16,7 +16,15 @@ fi
 cd "$(dirname "$0")/.."
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# What still runs in the background stops before its folder is removed.
+. tests/background.sh
+cleanup() {
+	stop_background
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 failed=()
 
 # The smoke tests run the game as it was last built and imported.
