@@ -22,9 +22,9 @@ namespace Pharaoh.Core.Simulation
         bool CanBuild(int type);
         /// <summary>Makes the parts of one that was just put on the map, if the cells are those of a new one. False if it is made like any other building.</summary>
         bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells);
-        /// <summary>All the parts go together.</summary>
+        /// <summary>The part goes, with all the others unless the player clears them one by one.</summary>
         void Remove(Building part);
-        /// <summary>The cells of all the parts.</summary>
+        /// <summary>The cells of all that goes when the player clears a part.</summary>
         IReadOnlyCollection<(int X, int Y)> CellsOf(Building part);
         /// <summary>One is done. It says how the names of the messages about it begin.</summary>
         event Action<string>? Finished;

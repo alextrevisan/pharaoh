@@ -415,12 +415,12 @@ internal static class Scenes
             while (door.BlocksLeft > blocksLeft)
             {
                 _city.StepsOfHelp = 2; // the last one does nothing
-                monuments.ContinueHelp();
+                monuments.Pyramids.ContinueHelp();
             }
             _city.StepsOfHelp = 0;
         });
 
-        private void HelpToBuild() => AskGod(monuments => monuments.Help(2));
+        private void HelpToBuild() => AskGod(monuments => monuments.Pyramids.Help(2));
 
         private void AskGod(Action<Monuments> help)
         {

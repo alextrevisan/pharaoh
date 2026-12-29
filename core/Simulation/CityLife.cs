@@ -218,8 +218,8 @@ namespace Pharaoh.Core.Simulation
             _alexandria  = new AlexandrianWorks(_scene, walking, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
             _complexes   = new TempleComplexes(_scene);
-            _monuments   = new Monuments(_scene, walking, _storage, [_obelisks, _sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria, _sphinxes]);
-            _robbers     = new TombRobbers(_scene, walking, _monuments, _tombs);
+            _monuments   = new Monuments(_scene, walking, _sleds, new PyramidWorks(_scene, walking, _sleds), [_obelisks, _sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria, _sphinxes]);
+            _robbers     = new TombRobbers(_scene, walking, _monuments.Pyramids, _tombs);
             _robbers.Warned += line => Warned?.Invoke(line);
             _crime.Robbers     = _robbers;
             _combat.Vanishing += _robbers.Bury;
@@ -264,13 +264,11 @@ namespace Pharaoh.Core.Simulation
             _gods.HelpsToBuild = HelpToBuild;
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
-            _monuments.Finished += Congratulate;
             foreach (var works in _monuments.Works)
-                works.Finished += monument =>
-                {
-                    _monuments.Rate();
-                    Congratulate(monument);
-                };
+            {
+                if (works is not PyramidWorks) works.Finished += _ => _monuments.Rate(); // the pyramids are rated with each block
+                works.Finished += Congratulate;
+            }
             void Congratulate(string monument) => Told?.Invoke(new EventNews($"{monument}_congratulations_title", $"{monument}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _herds.Gather();
             _hunting.ShowAnimals();
@@ -308,11 +306,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Half of the times, a god helps with the monuments instead of blessing the city. For a small blessing they have to be far from done.</summary>
         private bool HelpToBuild(int god, bool isGreat)
         {
-            int wanted = GodsMayBuild ? _monuments.HelpWanted : 0;
+            int wanted = GodsMayBuild ? _monuments.Pyramids.HelpWanted : 0;
             if (wanted < (isGreat ? 1 : 2) || _scene.Random.Next(2) == 0) return false;
             Told?.Invoke(new EventNews("pyramid_speedup_title", isGreat ? "pyramid_speedup_announcement" : "pyramid_minor_speedup_announcement",
                 $"pyramid_speedup_{GodNames[god]}", default, default, 0, GiftAnswer.None));
-            _monuments.Help(isGreat ? wanted : 1);
+            _monuments.Pyramids.Help(isGreat ? wanted : 1);
             return true;
         }
 
@@ -519,7 +517,7 @@ namespace Pharaoh.Core.Simulation
                 case CrimeStep:  _crime.Break(); break;
             }
 
-            _monuments.ContinueHelp();
+            _monuments.Pyramids.ContinueHelp();
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
@@ -597,7 +595,7 @@ namespace Pharaoh.Core.Simulation
             (from figure in _city.Figures()
             where !figure.IsHidden && figure.Image > FirstSprite && _overlays.Sees(figure) && !IsOnSunkenRoad(figure)
             let sprite = Fighters.Find(Sides.ImageOf(figure, Turn), _city.Scenario.Enemy)
-            let blocks = _monuments.Under(figure)
+            let blocks = _monuments.Pyramids.Under(figure)
             let middle = blocks != null && figure.Type is Monuments.Bricklayer or Monuments.Stonemason ? MiddleOfPart : 0 // he is in the first of the four cells
             select new VisibleFigure(figure.Id, sprite.Index,
                 figure.Fine.X / (float)Figure.CellLength + middle, figure.Fine.Y / (float)Figure.CellLength + middle,
@@ -656,10 +654,10 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The ramps and scaffolds of the monuments, each at the cell on the left of its part, and how many layers of blocks are under it.</summary>
         public IEnumerable<((int X, int Y) At, int Layers, RampImage Ramp)> VisibleRamps() =>
-            _monuments.Ramps(Turn).Concat(_abuSimbel.Scaffolds(Turn)).Where(_ => _overlays.IsWholeCity).Select(each => (LeftOf(each.Part), Monuments.LayersUnder(_city, each.Part), each.Ramp));
+            _monuments.Pyramids.Ramps(Turn).Concat(_abuSimbel.Scaffolds(Turn)).Where(_ => _overlays.IsWholeCity).Select(each => (LeftOf(each.Part), PyramidWorks.LayersUnder(_city, each.Part), each.Ramp));
 
         /// <summary>How many layers of blocks of a monument are under what the cell shows.</summary>
-        public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? Monuments.LayersUnder(city, city.Building(id)) : 0;
+        public static int LayersUnder(SavedCity city, int x, int y) => city.BuildingAt(x, y) is > 0 and var id ? PyramidWorks.LayersUnder(city, city.Building(id)) : 0;
 
         /// <summary>What the map shows of the city.</summary>
         public Overlay Overlay => _overlays.Current;
@@ -832,7 +830,7 @@ namespace Pharaoh.Core.Simulation
         private bool Changing(Func<bool> action)
         {
             bool isDone = action();
-            _monuments.ContinueHelp();
+            _monuments.Pyramids.ContinueHelp();
             if (_scene.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
             if (isDone) StatusChanged?.Invoke();
             return isDone;

@@ -81,15 +81,16 @@ public class MonumentWorksTests
         Assert.All(BuildingCatalog.All, kind =>
         {
             bool isMonument = kind.IsMonument || Obelisk.OfType(kind.Type) != null;
-            Assert.Equal(isMonument ? 1 : 0, works.Count(each => each.Has(kind.Type)) + (MonumentPlan.OfType(kind.Type) != null ? 1 : 0));
+            Assert.Equal(isMonument ? 1 : 0, works.Count(each => each.Has(kind.Type)));
+            Assert.Equal(MonumentPlan.OfType(kind.Type) != null, works[0].Has(kind.Type));
         });
-        Assert.Equal(BuildingCatalog.All.Where(kind => works.Any(each => each.Has(kind.Type))).Select(kind => kind.Type).Order(), Kinds.Select(row => (int)row[0]).Order());
+        Assert.Equal(BuildingCatalog.All.Where(kind => works.Skip(1).Any(each => each.Has(kind.Type))).Select(kind => kind.Type).Order(), Kinds.Select(row => (int)row[0]).Order());
     }
 
     /// <summary>The guilds and the camps look for something to do in this order.</summary>
     [Fact]
     public void TheKindsOfWorksHaveAnOrder() =>
-        Assert.Equal([typeof(Obelisks), typeof(SunTemples), typeof(Mausoleums), typeof(RoyalTombs), typeof(AbuSimbelWorks), typeof(AlexandrianWorks), typeof(Sphinxes)],
+        Assert.Equal([typeof(PyramidWorks), typeof(Obelisks), typeof(SunTemples), typeof(Mausoleums), typeof(RoyalTombs), typeof(AbuSimbelWorks), typeof(AlexandrianWorks), typeof(Sphinxes)],
             CityOf(Sphinx.Type).Monuments.Works.Select(works => works.GetType()));
 
     [Theory, MemberData(nameof(TypesInParts))]
