@@ -95,7 +95,7 @@ namespace Pharaoh.Core.GameData
         }
 
         private static IEnumerable<(int X, int Y)> Square((int X, int Y) at, int size) =>
-            Cells.Square(at.X, at.Y, size);
+            Enumerable.Range(0, size * size).Select(i => (at.X + i % size, at.Y + i / size));
 
         private static IEnumerable<(int X, int Y)> Near(CityMap map, IEnumerable<(int X, int Y)> cells, int reach) =>
             cells.SelectMany(at => Square((at.X - reach, at.Y - reach), 2 * reach + 1)).Distinct().Where(at => map.Contains(at.X, at.Y));
