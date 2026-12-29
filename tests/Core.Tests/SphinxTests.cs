@@ -37,7 +37,7 @@ public class SphinxTests
         start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.Site.IsOccupied };
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
         construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var news = new List<string>();

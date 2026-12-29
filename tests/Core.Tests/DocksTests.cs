@@ -18,7 +18,7 @@ public class DocksTests
     public DocksTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllDocks = () => _life.Site.HasAllDocks };
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, Rules = new TestRules { HasAllDocks = () => _life.Site.HasAllDocks } };
         _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 5000;
         _storage = new Storage(new CityScene(_city, Models, new Random(1)));

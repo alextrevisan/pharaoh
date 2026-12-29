@@ -95,7 +95,7 @@ public partial class City : Node2D
 	private void SetUpConstruction()
 	{
 		_models = ReadModels();
-		_construction = new Construction(Map, _models, Game) { FertilityAt = Game.FertilityAt };
+		_construction = new Construction(Map, _models, Game) { Rules = new BareCity(Game) };
 		_builder = GetNode<CityBuilder>("%Builder");
 		var tints = GD.Load<PackedScene>("res://Ui/city_tints.tscn").Instantiate();
 		AddChild(tints);
@@ -230,18 +230,7 @@ public partial class City : Node2D
 		_life    = new CityLife(Game, _models, reasons: EventReasons.Parse(GameFolder.ReadText(PharaohFiles.EventReasons)),
 			taxes: ReadTaxTolerance(), figures: ReadFigureModels());
 		_terrain.ImageOf = _life.View.ImageAt;
-		_construction.IsOccupied = _life.Site.IsOccupied;
-		_construction.IsIndestructible = _life.Site.IsIndestructible;
-		_construction.MonumentAt = _life.Site.MonumentAt;
-		_construction.HasBuilding = _life.Site.HasBuilding;
-		_construction.LandAt = _life.View.LandAt;
-		_construction.HasAllForts = () => _life.Site.HasAllForts;
-		_construction.WhyNoObelisk = _life.Site.WhyNoObelisk;
-		_construction.WhyNoSunTemple = _life.Site.WhyNoSunTemple;
-		_construction.HasSandstoneForMausoleum = () => _life.Site.HasSandstoneForMausoleum;
-		_construction.HasAllDocks = () => _life.Site.HasAllDocks;
-		_construction.HasAllWarshipWharves = () => _life.Site.HasAllWarshipWharves;
-		_construction.LoneFerryAt = _life.Site.LoneFerryAt;
+		_construction.Rules = _life.Site;
 		_construction.Patron      = _life.Site.Patron;
 		_construction.RiverEntry  = Game.Scenario.HasRiver ? Game.Scenario.RiverEntry : null;
 		_interface.Report(Game, _life);

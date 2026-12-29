@@ -38,7 +38,7 @@ public class WallsTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.Site.IsOccupied };
+        _construction = new Construction(Map, Models, _city) { Rules = new TestRules { IsOccupied = _life.Site.IsOccupied } };
         _construction.Settled += _life.Site.OnBuilt;
     }
 

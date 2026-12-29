@@ -6,7 +6,7 @@ using Pharaoh.Core.GameData;
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>The city as a place to build in: what it may have and where, and what comes of what the player builds and clears.</summary>
-    public sealed class CitySite
+    public sealed class CitySite : ICityRules
     {
         private readonly CityScene _scene;
         private readonly SavedCity _city;
@@ -23,15 +23,16 @@ namespace Pharaoh.Core.Simulation
         private readonly Ferries _ferries;
         private readonly Hunting _hunting;
         private readonly Army _army;
+        private readonly Flood _flood;
         private readonly Action _statusChanged;
 
         /// <param name="statusChanged">Tells that there are more or fewer people or money.</param>
         internal CitySite(CityScene scene, CityRecords records, Monuments monuments, WorksByKind works, TempleComplexes complexes, HouseGrowth growth, Immigration immigration,
-            Entertainment entertainment, Storage storage, Farming farming, Ferries ferries, Hunting hunting, Army army, Action statusChanged)
+            Entertainment entertainment, Storage storage, Farming farming, Ferries ferries, Hunting hunting, Army army, Flood flood, Action statusChanged)
         {
             (_scene, _city, _map, _records) = (scene, scene.City, scene.Map, records);
             (_monuments, _works, _complexes, _growth, _immigration, _entertainment) = (monuments, works, complexes, growth, immigration, entertainment);
-            (_storage, _farming, _ferries, _hunting, _army, _statusChanged) = (storage, farming, ferries, hunting, army, statusChanged);
+            (_storage, _farming, _ferries, _hunting, _army, _flood, _statusChanged) = (storage, farming, ferries, hunting, army, flood, statusChanged);
         }
 
         /// <summary>A choice of the player: new granaries and storage yards take nothing until the player says what.</summary>
@@ -43,6 +44,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The city has a building of this type.</summary>
         public bool HasBuilding(int type) => _city.Buildings().Any(b => b.Type == type || BuildingCatalog.IsMansion(type) && BuildingCatalog.IsMansion(b.Type)
             || BuildingCatalog.IsPalace(type) && BuildingCatalog.IsPalace(b.Type) || TempleComplex.Has(type) && TempleComplex.Has(b.Type));
+        bool? ICityRules.HasBuilding(int type) => HasBuilding(type); // here it is always known
         public bool HasPalaceAt(int x, int y) => _map.Contains(x, y) && _city.BuildingAt(x, y) is > 0 and var id && BuildingCatalog.IsPalace(_city.Building(id).Type);
 
         public bool HasAllForts => _army.HasAllForts;
@@ -83,6 +85,11 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
         public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y) => _monuments.CellsAt(x, y);
+
+        /// <summary>How fertile the floodplain is there, up to 100.</summary>
+        public int? FertilityAt(int x, int y) => _city.FertilityAt(x, y);
+        /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
+        public GameImage? LandAt((int X, int Y) at) => _flood.LandAt(at);
 
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)

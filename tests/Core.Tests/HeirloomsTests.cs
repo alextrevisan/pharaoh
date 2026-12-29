@@ -13,7 +13,7 @@ public class HeirloomsTests
     {
         var models = new BuildingModels();
         var life   = new CityLife(city, models, seed: 1);
-        var construction = new Construction(city.Map, models, city) { IsOccupied = life.Site.IsOccupied };
+        var construction = new Construction(city.Map, models, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
         construction.Settled += life.Site.OnBuilt;
         var tool = BuildTool.For(BuildingCatalog.Find(type)!);
         var spot = (from y in Enumerable.Range(0, city.Map.Size) from x in Enumerable.Range(0, city.Map.Size) where construction.FreeCells(tool, x, y).All(free => free) select (x, y)).First();

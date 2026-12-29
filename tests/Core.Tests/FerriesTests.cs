@@ -25,7 +25,7 @@ public class FerriesTests
         _walking      = new Walking(_scene);
         _ferries      = new Ferries(_scene, _walking);
         _walking.Ferries = _ferries;
-        _construction = new Construction(_city.Map, Models, _city) { LoneFerryAt = _ferries.AloneAt };
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { LoneFerryAt = _ferries.AloneAt } };
         _construction.Settled += (cells, kind) =>
         {
             foreach (var (x, y) in cells)

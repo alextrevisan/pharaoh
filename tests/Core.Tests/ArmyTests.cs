@@ -40,7 +40,7 @@ public class ArmyTests
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
         _life.Warned += _warnings.Add;
-        _construction = new Construction(_city.Map, Models, _city) { HasAllForts = () => _life.Site.HasAllForts };
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { HasAllForts = () => _life.Site.HasAllForts } };
         _construction.Settled += _life.Site.OnBuilt;
     }
 

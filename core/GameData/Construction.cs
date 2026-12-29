@@ -107,41 +107,14 @@ namespace Pharaoh.Core.GameData
             _treasury = treasury;
         }
 
-        /// <summary>Tells whether someone stands in a cell, which stops buildings but not roads and plots.</summary>
-        public Func<int, int, bool>? IsOccupied { get; set; }
-        /// <summary>All the cells of the monument that is in a cell, or null.</summary>
-        public Func<int, int, IReadOnlyCollection<(int X, int Y)>?>? MonumentAt { get; set; }
-        /// <summary>Tells whether what is in a cell may never be cleared.</summary>
-        public Func<int, int, bool>? IsIndestructible { get; set; }
+        /// <summary>What the city says about what is built and cleared.</summary>
+        public ICityRules Rules { get; set; } = new BareCity();
 
         /// <summary>The god whose statues the gatehouses have, from 0.</summary>
         public int Patron { get; set; }
 
-        /// <summary>Tells whether the city has a building of this type.</summary>
-        public Func<int, bool>? HasBuilding { get; set; }
-
-        /// <summary>Tells whether the army has all the forts it may have.</summary>
-        public Func<bool>? HasAllForts { get; set; }
-
-        /// <summary>Why the city cannot build this obelisk now, or null.</summary>
-        public Func<Obelisk, BuildResult?>? WhyNoObelisk { get; set; }
-        /// <summary>Why the city cannot build a sun temple now, or null.</summary>
-        public Func<BuildResult?>? WhyNoSunTemple { get; set; }
-        /// <summary>The city has the sandstone that a mausoleum takes to begin.</summary>
-        public Func<bool>? HasSandstoneForMausoleum { get; set; }
-
-        public Func<bool>? HasAllDocks { get; set; }
-        /// <summary>There is no room for the warships of another wharf.</summary>
-        public Func<bool>? HasAllWarshipWharves { get; set; }
-
         /// <summary>Where ships come into the map. Docks must be within their reach.</summary>
         public (int X, int Y)? RiverEntry { get; set; }
-
-        /// <summary>How fertile the floodplain is there, up to 100.</summary>
-        public Func<int, int, int>? FertilityAt { get; set; }
-
-        /// <summary>The image of the floodplain where there is nothing on it.</summary>
-        public Func<(int X, int Y), GameImage>? LandAt { get; set; }
 
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; private set; }
@@ -292,7 +265,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>As <see cref="IsFree"/>, also counting people and animals in the way of a building.</summary>
         public bool IsFree(BuildTool tool, int x, int y) => _map.Contains(x, y)
             && (Accepts(tool, InTheWay(tool, x, y)) || tool == _tool && (tool == BuildTool.House || tool.Kind != null) && _before.ContainsKey((x, y)))
-            && (tool.Kind == null || IsOccupied?.Invoke(x, y) != true);
+            && (tool.Kind == null || !Rules.IsOccupied(x, y));
 
         /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
         public bool[] FreeCells(BuildTool tool, int x, int y)
@@ -310,37 +283,37 @@ namespace Pharaoh.Core.GameData
                 return cells.Select(_ => isRight).ToArray();
             }
             if (tool.Kind?.Type == AbuSimbel.Type)
-                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
             if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { IsOnRock: true } lighthouse)
-                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
-            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
-                return cells.Select(at => isPreview && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+                return cells.Select(at => isPreview && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (_map.Contains(at.X, at.Y) && HasNothing(InTheWay(tool, at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
-                && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+                && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             if (tool.Kind is { Type: BuildingCatalog.Ferry } ferry)
             {
                 bool isPlaced = tool == _tool && _landing != null;
-                bool isFine   = isPlaced || HasOtherBank(ferry, LoneFerryAt?.Invoke(x, y) ?? (x, y)) && cells.All(at => IsOccupied?.Invoke(at.X, at.Y) != true);
+                bool isFine   = isPlaced || HasOtherBank(ferry, Rules.LoneFerryAt(x, y) ?? (x, y)) && cells.All(at => !Rules.IsOccupied(at.X, at.Y));
                 return cells.Select(_ => isFine).ToArray();
             }
             if (tool.Kind?.Site == Site.Bank)
             {
                 bool isShown = tool == _tool && _before.Count > 0;
-                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0 && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site == Site.Shore)
             {
                 bool isShown = tool == _tool && _before.Count > 0;
                 return cells.Select(at => isShown || Shore.SideAt(_map, x, y, tool.Kind.Size) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0
-                    && IsOccupied?.Invoke(at.X, at.Y) != true).ToArray();
+                    && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
@@ -356,20 +329,20 @@ namespace Pharaoh.Core.GameData
             if (!FreeCells(tool, x, y).All(free => free)) return false;
             if (tool.Kind is not { } kind) return true;
             return WhyNot(kind) == null && Suits(kind.Site, CellsOf(tool, x, y).ToArray())
-                && (kind.Type != SunTemple.Type || WhyNoSunTemple?.Invoke() == null)
-                && (Mausoleum.OfType(kind.Type) == null || HasSandstoneForMausoleum?.Invoke() != false)
+                && (kind.Type != SunTemple.Type || Rules.WhyNoSunTemple() == null)
+                && (Mausoleum.OfType(kind.Type) == null || Rules.HasSandstoneForMausoleum)
                 && (kind.Site != Site.Shore || kind.Type is BuildingCatalog.FishingWharf or BuildingCatalog.Ferry || CanReach(Shore.BerthOf(_map, x, y, kind.Size)));
         }
 
         /// <summary>What prevents the building anywhere in the city, or null.</summary>
         private BuildResult? WhyNot(BuildingKind kind) =>
-            Forts.Has(kind.Type) && HasAllForts?.Invoke() == true ? BuildResult.TooManyForts
-            : Obelisk.OfType(kind.Type) is { } obelisk && WhyNoObelisk?.Invoke(obelisk) is { } reason ? reason
-            : kind.Type == BuildingCatalog.Dock && HasAllDocks?.Invoke() == true ? BuildResult.TooManyDocks
-            : kind.Type == BuildingCatalog.WarshipWharf && HasAllWarshipWharves?.Invoke() == true ? BuildResult.TooManyWarshipWharves
+            Forts.Has(kind.Type) && Rules.HasAllForts ? BuildResult.TooManyForts
+            : Obelisk.OfType(kind.Type) is { } obelisk && Rules.WhyNoObelisk(obelisk) is { } reason ? reason
+            : kind.Type == BuildingCatalog.Dock && Rules.HasAllDocks ? BuildResult.TooManyDocks
+            : kind.Type == BuildingCatalog.WarshipWharf && Rules.HasAllWarshipWharves ? BuildResult.TooManyWarshipWharves
             : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy or BuildingCatalog.Recruiter or Sphinx.Type || BuildingCatalog.IsMansion(kind.Type)
-                || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && HasBuilding?.Invoke(kind.Type) == true ? BuildResult.OnlyOne
-            : kind.Type == BuildingCatalog.TaxCollector && HasBuilding?.Invoke(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
+                || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && Rules.HasBuilding(kind.Type) == true ? BuildResult.OnlyOne
+            : kind.Type == BuildingCatalog.TaxCollector && Rules.HasBuilding(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
             : null;
 
         // The cells come part by part.
@@ -386,7 +359,7 @@ namespace Pharaoh.Core.GameData
             var door     = (X: x + entrance.X, Y: y + entrance.Y);
             bool isOpen  = new[] { (door.X, door.Y - 1), (door.X + 1, door.Y), (door.X, door.Y + 1), (door.X - 1, door.Y) }.Any(at => _map.Contains(at.Item1, at.Item2)
                 && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Kept | Terrain.Road)) == 0);
-            return cells.Select(at => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && IsOccupied?.Invoke(at.X, at.Y) != true
+            return cells.Select(at => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
         }
 
@@ -436,11 +409,11 @@ namespace Pharaoh.Core.GameData
             {
                 var cells = Rectangle(from, to).Where(at => _map.Contains(at.X, at.Y)).ToArray();
                 Doubt = cells.Select(DoubtAbout).Where(doubt => doubt != Doubt.None).DefaultIfEmpty().Min();
-                bool isFixed = cells.Any(at => IsIndestructible?.Invoke(at.X, at.Y) == true);
+                bool isFixed = cells.Any(at => Rules.IsIndestructible(at.X, at.Y));
                 if (allowed is { } only) cells = cells.Where(at => DoubtAbout(at) is var doubt && (doubt == Doubt.None || doubt == only)).ToArray();
                 // Each building is paid for once, whatever its size.
                 var seen = new HashSet<(int X, int Y)>();
-                foreach (var whole in cells.Where(at => CanClear(at) && IsIndestructible?.Invoke(at.X, at.Y) != true).Select(at => seen.Contains(at) ? [] : Take(at)).ToArray())
+                foreach (var whole in cells.Where(at => CanClear(at) && !Rules.IsIndestructible(at.X, at.Y)).Select(at => seen.Contains(at) ? [] : Take(at)).ToArray())
                 {
                     foreach (var at in whole) ClearCell(at);
                     _doomed.UnionWith(whole);
@@ -568,7 +541,7 @@ namespace Pharaoh.Core.GameData
         private void ClearBridge((int X, int Y) at)
         {
             var bridge = Bridges.Whole(_map, at);
-            bool isBusy = bridge.Any(cell => IsOccupied?.Invoke(cell.X, cell.Y) == true);
+            bool isBusy = bridge.Any(cell => Rules.IsOccupied(cell.X, cell.Y));
             _isBridgeBusy |= isBusy;
             if (isBusy) return;
             _doomed.UnionWith(bridge);
@@ -584,14 +557,14 @@ namespace Pharaoh.Core.GameData
 
         private IReadOnlyCollection<(int X, int Y)>? MonumentOf((int X, int Y) at)
         {
-            if (_monuments.TryGetValue(at, out var known) || MonumentAt == null) return known;
-            var cells = MonumentAt(at.X, at.Y);
+            if (_monuments.TryGetValue(at, out var known)) return known;
+            var cells = Rules.MonumentAt(at.X, at.Y);
             foreach (var each in cells ?? [at]) _monuments[each] = cells;
             return cells;
         }
 
         private Doubt DoubtAbout((int X, int Y) at) =>
-            IsIndestructible?.Invoke(at.X, at.Y) == true ? Doubt.None
+            Rules.IsIndestructible(at.X, at.Y) ? Doubt.None
             : MonumentOf(at) != null ? Doubt.Monument
             : TempleComplex.Find(_map, at.X, at.Y) != null ? Doubt.TempleComplex
             : Forts.Find(_map, at.X, at.Y) != null ? Doubt.Fort
@@ -760,13 +733,13 @@ namespace Pharaoh.Core.GameData
             }
             if (kind.Type == SunTemple.Type)
             {
-                if (WhyNoSunTemple?.Invoke() is { } reasonNot) _refusal = reasonNot;
+                if (Rules.WhyNoSunTemple() is { } reasonNot) _refusal = reasonNot;
                 else PlaceSunTemple(north);
                 return;
             }
             if (Mausoleum.OfType(kind.Type) != null)
             {
-                if (HasSandstoneForMausoleum?.Invoke() == false) _refusal = BuildResult.NoSandstoneForMausoleum;
+                if (!Rules.HasSandstoneForMausoleum) _refusal = BuildResult.NoSandstoneForMausoleum;
                 else PlaceMausoleum(north);
                 return;
             }
@@ -803,9 +776,6 @@ namespace Pharaoh.Core.GameData
         private ((int X, int Y) At, int Side, Dictionary<(int X, int Y), CityCell> Before)? _firstLanding;
         private (int X, int Y)? _landing; // the one the preview puts, or the one that was there
 
-        /// <summary>The corner of the landing in the cell, if it has none on the other bank.</summary>
-        public Func<int, int, (int X, int Y)?>? LoneFerryAt { get; set; }
-
         /// <summary>Two landings were placed for one another.</summary>
         public event Action<(int X, int Y), (int X, int Y)>? FerriesJoined;
 
@@ -816,7 +786,7 @@ namespace Pharaoh.Core.GameData
         public (int X, int Y)[] OtherBanks => _firstLanding is { } first ? BanksFor(BuildingCatalog.Find(BuildingCatalog.Ferry)!, first.At, first.Side) : [];
 
         private (int X, int Y)[] BanksFor(BuildingKind kind, (int X, int Y) at, int side) =>
-            FerryLanes.Opposite(_map, at, side).Where(other => LoneFerryAt?.Invoke(other.X, other.Y) == other || IsFreeShore(kind, other)).ToArray();
+            FerryLanes.Opposite(_map, at, side).Where(other => Rules.LoneFerryAt(other.X, other.Y) == other || IsFreeShore(kind, other)).ToArray();
 
         /// <summary>Which side of a landing has the water, there already or yet to be.</summary>
         private int? SideOfLanding(BuildingKind kind, (int X, int Y) at) =>
@@ -840,13 +810,13 @@ namespace Pharaoh.Core.GameData
 
         private void PlaceFerry(BuildingKind kind, (int X, int Y) at, (int X, int Y)[] cells)
         {
-            _landing = LoneFerryAt?.Invoke(at.X, at.Y);
+            _landing = Rules.LoneFerryAt(at.X, at.Y);
             if (_landing is { } old)
             {
                 if (!HasOtherBank(kind, old)) (_landing, _refusal) = (null, BuildResult.NoOtherBank);
             }
             else if (Shore.SideAt(_map, at.X, at.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
-            else if (!IsFreeShore(kind, at) || cells.Any(cell => IsOccupied?.Invoke(cell.X, cell.Y) == true)) return;
+            else if (!IsFreeShore(kind, at) || cells.Any(cell => Rules.IsOccupied(cell.X, cell.Y))) return;
             else if (!HasOtherBank(kind, at)) _refusal = BuildResult.NoOtherBank;
             else
             {
@@ -949,7 +919,7 @@ namespace Pharaoh.Core.GameData
         {
             if (UpgradeAt(kind.Type, at.X, at.Y) is not { } upgrade)
             {
-                _refusal = HasBuilding?.Invoke(BuildingCatalog.FirstComplex) == false ? BuildResult.NoComplex
+                _refusal = Rules.HasBuilding(BuildingCatalog.FirstComplex) == false ? BuildResult.NoComplex
                     : TempleComplex.Find(_map, at.X, at.Y) == null ? BuildResult.NotOnComplex : BuildResult.HasUpgrade;
                 return;
             }
@@ -1106,7 +1076,7 @@ namespace Pharaoh.Core.GameData
 
         private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
             : Floodplain.Soil(Cells.Square(north.X, north.Y, kind.Size)
-                .Select(at => _map.Contains(at.X, at.Y) ? FertilityAt?.Invoke(at.X, at.Y) ?? 100 : 100).ToArray());
+                .Select(at => _map.Contains(at.X, at.Y) ? Rules.FertilityAt(at.X, at.Y) ?? 100 : 100).ToArray());
 
         /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
         internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>
@@ -1209,12 +1179,13 @@ namespace Pharaoh.Core.GameData
             // The floodplain is what its mud and grass are now.
             bool isPlain = (kept & Terrain.Floodplain) != 0;
             // Ground that was there when the map opened goes back to what it was.
-            if (!(isPlain && LandAt != null) && HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
+            var land = isPlain ? Rules.LandAt(at) : null;
+            if (land == null && HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
             {
                 Write(at, original, remember: true);
                 return;
             }
-            var image = isPlain ? LandAt?.Invoke(at) ?? Floodplain.Dry(FertilityAt?.Invoke(at.X, at.Y) ?? 100, _map.RandomAt(at.X, at.Y), 0) : Ground.For(_map, at);
+            var image = isPlain ? land ?? Floodplain.Dry(Rules.FertilityAt(at.X, at.Y) ?? 100, _map.RandomAt(at.X, at.Y), 0) : Ground.For(_map, at);
             Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, kept), remember: true);
         }
 
