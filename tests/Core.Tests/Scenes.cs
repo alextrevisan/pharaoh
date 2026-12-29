@@ -6,7 +6,8 @@ using static CityLifeTests;
 
 /// <summary>
 /// Cities on invented ground, one for each kind of monument, where it is marked, built, saved in the middle of the works, undone and
-/// demolished. What is left of each moment is a digest of the saved games until then, to compare with that of another version.
+/// demolished. What is left of each moment is a digest of the saved games until then, and another of what was drawn, to compare with those
+/// of another version.
 /// </summary>
 internal static class Scenes
 {
@@ -34,6 +35,8 @@ internal static class Scenes
         public (int Month, Spot Spot)[] Later { get; init; } = [];
         /// <summary>The months that end with the help of a god, after which people go on from where it left the works.</summary>
         public int[] Help { get; init; } = [];
+        /// <summary>Before anybody comes, a god builds it until only this many blocks are left.</summary>
+        public int? BlocksLeft { get; init; }
         /// <summary>Who has to come to work, by the type of the figure.</summary>
         public int[] Workers { get; init; } = [];
         /// <summary>The original takes some years to build it, so most of each task is skipped: no more steps than these are left of it at the start of a day.</summary>
@@ -70,6 +73,27 @@ internal static class Scenes
             Goods     = [BuildingCatalog.Bricks, BuildingCatalog.Limestone, BuildingCatalog.Wood, BuildingCatalog.Bricks],
             Workers   = [Farming.Peasant, Monuments.Bricklayer, Monuments.Stonemason, Monuments.Carpenter, Monuments.Puller, Monuments.Sled],
             Help      = [1, 5, 7],
+        },
+        new("smoothed_pyramid", Held(MonumentPlan.Numbered(3)!, 22, 14)) // the last blocks, and then its sides
+        {
+            Monuments  = [3],
+            BlocksLeft = 104,
+            Around     = [new(Camp, 18, 14), new(Masons, 18, 18), new(Yard, 17, 22)],
+            Goods      = [BuildingCatalog.Limestone],
+            Workers    = [Farming.Peasant, Monuments.Stonemason, Monuments.Puller, Monuments.Sled],
+        },
+        new("causeway", Held(MonumentPlan.Numbered(11)!, 4, 15)) // of a stepped pyramid, whose ramps go over two parts
+        {
+            Monuments = [11],
+            Ground    = file =>
+            {
+                Cover(file, 20, 14, 1, 26, Terrain.Groundwater, 321);
+                Cover(file, 31, 13, 9, 27, Terrain.Water);
+            },
+            BlocksLeft = 110,
+            Around     = [new(Yard, 22, 7), new(Camp, 16, 8), new(Camp, 14, 8), new(Camp, 12, 8), new(Masons, 21, 4), new(Masons, 21, 2), .. ManyCarpenters],
+            Goods      = [BuildingCatalog.Stone, BuildingCatalog.Wood, BuildingCatalog.Stone],
+            Workers    = [Farming.Peasant, Monuments.Stonemason, Monuments.Carpenter, Monuments.Puller, Monuments.Sled],
         },
         new("obelisk", new(Obelisk.Small.Type, 22, 13))
         {
@@ -185,7 +209,7 @@ internal static class Scenes
     // They run once, all together. Each one has its own city.
     private static readonly Lazy<Dictionary<string, Task<Outcome>>> Outcomes = new(() => All.ToDictionary(scene => scene.Name, scene => Task.Run(() => Play(scene))));
 
-    /// <summary>A line for each moment, with its name, the digest of the saved games and how many events there were until then.</summary>
+    /// <summary>A line for each moment, with its name, the digests of the saved games and of what was drawn, and how many events there were until then.</summary>
     public static string Run(string name) => Of(name).Digests;
     public static Outcome Of(string name) => Outcomes.Value[name].GetAwaiter().GetResult();
 
@@ -197,7 +221,7 @@ internal static class Scenes
         var progress = new Dictionary<string, int>();
         void Note(string moment, City city)
         {
-            lines.Append($"{moment} {city.Digest()} {city.Events}\n");
+            lines.Append($"{moment} {city.Digests()} {city.Events}\n");
             progress[moment] = city.Progress;
         }
 
@@ -246,7 +270,7 @@ internal static class Scenes
         private readonly SavedCity _city;
         private readonly CityLife _life;
         private readonly Construction _construction;
-        private readonly IncrementalHash _days = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        private readonly IncrementalHash _saved = IncrementalHash.CreateHash(HashAlgorithmName.SHA256), _drawn = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
         public int Events { get; private set; }
         public HashSet<int> Seen { get; } = [];
@@ -281,21 +305,23 @@ internal static class Scenes
 
         public SaveFile Snapshot() => _city.Snapshot();
 
-        /// <summary>Of the saved game now and at the end of each day until now, or what goes on between two moments would leave no trace.</summary>
-        public string Digest()
+        /// <summary>Of now and of the end of each day until now, or what goes on between two moments would leave no trace.</summary>
+        public string Digests()
         {
-            Remember();
-            return Convert.ToHexStringLower(_days.GetCurrentHash());
+            Remember(turn: 0);
+            return $"{Convert.ToHexStringLower(_saved.GetCurrentHash())} {Convert.ToHexStringLower(_drawn.GetCurrentHash())}";
         }
 
         // All the chunks, with their lengths, so that nothing goes from one to the next unseen.
-        private void Remember()
+        private void Remember(int turn)
         {
+            _life.Turn = turn;
+            _drawn.AppendData(Encoding.UTF8.GetBytes(Drawing.Of(_life, _city)));
             var file = _city.Snapshot();
             for (int i = 0; i < Chunks; i++)
             {
-                _days.AppendData(BitConverter.GetBytes(file[i].Length));
-                _days.AppendData(file[i]);
+                _saved.AppendData(BitConverter.GetBytes(file[i].Length));
+                _saved.AppendData(file[i]);
             }
         }
 
@@ -326,6 +352,7 @@ internal static class Scenes
         /// <summary>The road and the places of those who work on the monument.</summary>
         public void Surround()
         {
+            if (_scene.BlocksLeft is { } left) BuildUntil(left);
             if (_scene.Road is var (from, to))
             {
                 _construction.Preview(BuildTool.Road, from, to);
@@ -359,6 +386,20 @@ internal static class Scenes
                 foreach (var (_, spot) in _scene.Later.Where(each => each.Month == month + 1)) Put(spot);
                 if (_scene.Help.Contains(month + 1)) HelpToBuild();
             }
+        }
+
+        private void BuildUntil(int blocksLeft)
+        {
+            var scene     = new CityScene(_city, CityModels, new Random(1));
+            var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
+            var door      = _city.Buildings().First(b => b is { Type: BuildingCatalog.Monument, Level: 0 });
+            while (door.BlocksLeft > blocksLeft)
+            {
+                _city.StepsOfHelp = 2; // the last one does nothing
+                monuments.ContinueHelp();
+            }
+            _city.StepsOfHelp = 0;
+            _construction.Forget(scene.TakeTouched());
         }
 
         private void HelpToBuild()
@@ -396,7 +437,7 @@ internal static class Scenes
                 _life.Advance();
                 if (step % StepsBetweenLooks == 0) Seen.UnionWith(_city.Figures().Select(figure => (int)figure.Type));
             }
-            Remember();
+            Remember(_city.CurrentDay % Turning.Turns); // each day from another side
         }
 
         private void Put(Spot spot) => Check(Place(_construction, spot.Type, spot.X, spot.Y), $"{spot}");
