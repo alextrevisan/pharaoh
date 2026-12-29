@@ -18,6 +18,7 @@ namespace Pharaoh.Core.Simulation
         protected override int Sandstone => Mausoleum.Sandstone;
         public override int Points       => Mausoleum.Points;
         public override int NumberOf(Building whole) => KindOf(whole)?.Number ?? 0;
+        public override bool Has(int type) => Mausoleum.OfType(type) != null;
 
         private static MausoleumCell CellOf(Building part) => Mausoleum.Parts[part.Level];
         private Building WallOf(Building whole, int piece) => City.Building(whole.Id + piece);
@@ -25,7 +26,7 @@ namespace Pharaoh.Core.Simulation
         public override bool IsDone(Building whole) => Has(whole, MausoleumWorks.Walls | MausoleumWorks.Yard);
 
         /// <summary>The scenario asks for one more than there are.</summary>
-        public bool CanBuild(Mausoleum mausoleum) => City.Scenario.Monuments.Contains(mausoleum.Number) && All.Count() < City.Scenario.Monuments.Count(Mausoleum.Has);
+        public override bool CanBuild(int type) => Mausoleum.OfType(type) is { } mausoleum && City.Scenario.Monuments.Contains(mausoleum.Number) && All.Count() < City.Scenario.Monuments.Count(Mausoleum.Has);
 
         protected override int Loads => Mausoleum.Pieces * Mausoleum.StonesOfPiece;
         protected override int LoadsLeft(Building whole) => Loads - PartsOf(whole).Take(Mausoleum.Pieces).Sum(wall => BitOperations.PopCount(wall.Stones));
@@ -38,11 +39,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public override bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
-            if (Create(cells, [.. Mausoleum.Parts.Select(part => (part.X, part.Y, part.Size))], City.Scenario.Monuments.FirstOrDefault(Mausoleum.Has)) is not { } parts) return;
+            if (Create(cells, [.. Mausoleum.Parts.Select(part => (part.X, part.Y, part.Size))], City.Scenario.Monuments.FirstOrDefault(Mausoleum.Has)) is not { } parts) return true;
             foreach (var part in parts) part.SetOrigin(parts[0].X - Mausoleum.Parts[0].X, parts[0].Y - Mausoleum.Parts[0].Y);
             foreach (var wall in parts.Take(Mausoleum.Pieces)) Show(wall, parts[0]);
+            return true;
         }
 
         private static bool Has(Building whole, MausoleumWorks needed) => (whole.MausoleumWorks & needed) == needed;
@@ -130,7 +132,7 @@ namespace Pharaoh.Core.Simulation
             if (yard.All(each => each.PartStage > 0)) whole.MausoleumWorks |= MausoleumWorks.ClearedYard;
             if (IsDone(whole) || yard.Any(each => each.PartStage < 2)) return;
             whole.MausoleumWorks |= MausoleumWorks.Yard;
-            Finish();
+            Finish("mausoleum");
         }
 
         private void Advance(Building part, Building whole)

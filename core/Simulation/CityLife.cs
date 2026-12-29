@@ -61,7 +61,6 @@ namespace Pharaoh.Core.Simulation
         private readonly Farming _farming;
         private readonly Irrigation _irrigation;
         private readonly Monuments _monuments;
-        private readonly IMonumentWorks[] _works;
         private readonly Obelisks _obelisks;
         private readonly Sleds _sleds;
         private readonly SunTemples _sunTemples;
@@ -219,7 +218,7 @@ namespace Pharaoh.Core.Simulation
             _alexandria  = new AlexandrianWorks(_scene, walking, _sleds);
             _sphinxes    = new Sphinxes(_scene, walking);
             _complexes   = new TempleComplexes(_scene);
-            _monuments   = new Monuments(_scene, walking, _storage, _obelisks, _works = [_sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria], _sphinxes);
+            _monuments   = new Monuments(_scene, walking, _storage, [_obelisks, _sunTemples, _mausoleums, _tombs, _abuSimbel, _alexandria, _sphinxes]);
             _robbers     = new TombRobbers(_scene, walking, _monuments, _tombs);
             _robbers.Warned += line => Warned?.Invoke(line);
             _crime.Robbers     = _robbers;
@@ -266,41 +265,12 @@ namespace Pharaoh.Core.Simulation
             _events.Told  += news => Told?.Invoke(news);
             _events.Ready += request => RequestReady?.Invoke(request);
             _monuments.Finished += Congratulate;
-            _obelisks.Finished += _ =>
-            {
-                _monuments.Rate();
-                Congratulate("obelisk");
-            };
-            _sphinxes.Finished += () =>
-            {
-                _monuments.Rate();
-                Congratulate("sphinx");
-            };
-            _mausoleums.Finished += () =>
-            {
-                _monuments.Rate();
-                Congratulate("mausoleum");
-            };
-            _tombs.Finished += tomb =>
-            {
-                _monuments.Rate();
-                Congratulate(tomb == RoyalTomb.Small ? "smalltomb" : tomb == RoyalTomb.Medium ? "medtomb" : tomb == RoyalTomb.Large ? "largetomb" : "grandtomb");
-            };
-            _abuSimbel.Finished += () =>
-            {
-                _monuments.Rate();
-                Congratulate("abu_simbel");
-            };
-            _alexandria.Finished += monument =>
-            {
-                _monuments.Rate();
-                Congratulate(monument.Message);
-            };
-            _sunTemples.Finished += () =>
-            {
-                _monuments.Rate();
-                Congratulate("sun_temple");
-            };
+            foreach (var works in _monuments.Works)
+                works.Finished += monument =>
+                {
+                    _monuments.Rate();
+                    Congratulate(monument);
+                };
             void Congratulate(string monument) => Told?.Invoke(new EventNews($"{monument}_congratulations_title", $"{monument}_congratulations", string.Empty, default, default, 0, GiftAnswer.None));
             _herds.Gather();
             _hunting.ShowAnimals();
@@ -887,10 +857,7 @@ namespace Pharaoh.Core.Simulation
         });
 
         /// <summary>The city may build it now. Monuments are limited to those the scenario asks for.</summary>
-        public bool Allows(int type) => _city.Permissions.Allows(type) && (MonumentPlan.OfType(type) is not { } plan || _monuments.CanBuild(plan))
-            && (Obelisk.OfType(type) is not { } obelisk || _obelisks.CanBuild(obelisk)) && (type != SunTemple.Type || _sunTemples.CanBuild) && (type != Sphinx.Type || _sphinxes.CanBuild) && (Mausoleum.OfType(type) is not { } mausoleum || _mausoleums.CanBuild(mausoleum))
-            && (RoyalTomb.OfType(type) is not { } tomb || _tombs.CanBuild(tomb)) && (type != AbuSimbel.Type || _abuSimbel.CanBuild) && (AlexandrianMonument.OfType(type) is not { } alexandrian || _alexandria.CanBuild(alexandrian))
-            && _complexes.Allows(type);
+        public bool Allows(int type) => _city.Permissions.Allows(type) && _monuments.Allows(type) && _complexes.Allows(type);
 
         /// <summary>What keeps the city from building this obelisk now, or null.</summary>
         public BuildResult? WhyNoObelisk(Obelisk obelisk) => _obelisks.UnderWay != null ? BuildResult.ObeliskUnderWay
@@ -976,59 +943,12 @@ namespace Pharaoh.Core.Simulation
         public bool IsIndestructible(int x, int y) => _city.BuildingAt(x, y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.Pharos;
 
         /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
-        public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y)
-        {
-            if (_city.BuildingAt(x, y) is not (not 0 and var id)) return null;
-            var part = _city.Building(id);
-            if (part.Type == BuildingCatalog.Monument) return _monuments.CellsOf(part);
-            if (Obelisk.OfType(part.Type) != null) return CityScene.SquareFrom(part);
-            if (part.Type == Sphinx.Type) return CellsOf(_city.Buildings().Where(b => b.Type == Sphinx.Type));
-            if (part.Type != SunTemple.Type && part.Type != AbuSimbel.Type && part.Type != BuildingCatalog.Mausoleum
-                && RoyalTomb.OfType(part.Type) == null && AlexandrianMonument.OfType(part.Type) == null) return null;
-            return CellsOf(_city.Buildings().Where(b => b.Type == part.Type && b.Id - b.Level == part.Id - part.Level));
-
-            (int X, int Y)[] CellsOf(IEnumerable<Building> parts) =>
-                parts.SelectMany(each => CityScene.SquareFrom(each).Where(at => _map.Contains(at.X, at.Y) && _city.BuildingAt(at.X, at.Y) == each.Id)).Distinct().ToArray();
-        }
+        public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y) => _monuments.CellsAt(x, y);
 
         /// <summary>Creates or deletes the buildings of the cells the player changed.</summary>
         public void OnBuilt(IReadOnlyCollection<(int X, int Y)> cells, BuildingKind? placed)
         {
-            if (placed != null && MonumentPlan.OfType(placed.Type) is { } plan)
-            {
-                _monuments.Build(plan, cells);
-                return;
-            }
-            if (placed?.Type == Sphinx.Type)
-            {
-                _sphinxes.Build(cells);
-                return;
-            }
-            if (Mausoleum.OfType(placed?.Type ?? 0) != null)
-            {
-                _mausoleums.Build(cells);
-                return;
-            }
-            if (RoyalTomb.OfType(placed?.Type ?? 0) is { } tomb)
-            {
-                _tombs.Build(tomb, cells);
-                return;
-            }
-            if (AlexandrianMonument.OfType(placed?.Type ?? 0) is { } alexandrian)
-            {
-                _alexandria.Build(alexandrian, cells);
-                return;
-            }
-            if (placed?.Type == AbuSimbel.Type)
-            {
-                _abuSimbel.Build(cells);
-                return;
-            }
-            if (placed?.Type == SunTemple.Type)
-            {
-                _sunTemples.Build(cells);
-                return;
-            }
+            if (placed != null && _monuments.Build(placed.Type, cells)) return;
             int before = _city.Population;
             bool changesRiver = false;
             bool losesMonument = false;
@@ -1039,8 +959,7 @@ namespace Pharaoh.Core.Simulation
                 int id     = _city.BuildingAt(x, y);
                 if (id != 0 && !built)
                 {
-                    losesMonument |= _city.Building(id) is var gone && (gone.Type == BuildingCatalog.Monument || Obelisk.OfType(gone.Type) != null || gone.Type == Sphinx.Type
-                        || _works.Any(kind => kind.All.Any(whole => whole.Type == gone.Type)));
+                    losesMonument |= _monuments.Counts(_city.Building(id));
                     Demolish(_city.Building(id));
                 }
                 if (id != 0 || !built) continue;
@@ -1062,38 +981,7 @@ namespace Pharaoh.Core.Simulation
         private void Demolish(Building building)
         {
             if (building.IsHouse) _immigration.Evict(building, building.Population);
-            if (building.Type == Sphinx.Type)
-            {
-                _sphinxes.Remove(building);
-                return;
-            }
-            if (building.Type == BuildingCatalog.Mausoleum)
-            {
-                _mausoleums.Remove(building);
-                return;
-            }
-            if (RoyalTomb.OfType(building.Type) != null)
-            {
-                _tombs.Remove(building);
-                return;
-            }
-            if (AlexandrianMonument.OfType(building.Type) != null)
-            {
-                _alexandria.Remove(building);
-                return;
-            }
-            if (building.Type == AbuSimbel.Type)
-            {
-                _abuSimbel.Remove(building);
-                return;
-            }
-            if (building.Type == SunTemple.Type)
-            {
-                _sunTemples.Remove(building);
-                return;
-            }
-            if (Obelisk.OfType(building.Type) != null) _obelisks.Remove(building);
-            _scene.Remove(building);
+            if (!_monuments.Remove(building)) _scene.Remove(building);
         }
 
         private void Create(BuildingKind kind, int x, int y)

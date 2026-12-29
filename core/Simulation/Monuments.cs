@@ -11,13 +11,14 @@ namespace Pharaoh.Core.Simulation
     /// layer of the whole monument at a time, and carpenters build the ramps to the higher ones. What is stored, and
     /// how much material it takes, were measured in the original.
     /// </summary>
-    internal class Monuments(CityScene scene, Walking walking, Storage storage, Obelisks obelisks, IReadOnlyList<IMonumentWorks> works, Sphinxes sphinxes)
+    /// <param name="works">Those on the other monuments, in the order that the guilds look for something to do.</param>
+    internal class Monuments(CityScene scene, Walking walking, Storage storage, IReadOnlyList<IMonumentWorks> works)
     {
         /// <summary>With all there is to know about the monuments of a city.</summary>
         public static Monuments Of(CityScene scene, Walking walking, Storage storage)
         {
             var sleds = new Sleds(scene, walking, storage);
-            return new Monuments(scene, walking, storage, new Obelisks(scene, walking, storage), [new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, sleds), new AbuSimbelWorks(scene, walking, sleds), new AlexandrianWorks(scene, walking, sleds)], new Sphinxes(scene, walking));
+            return new Monuments(scene, walking, storage, [new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, sleds), new AbuSimbelWorks(scene, walking, sleds), new AlexandrianWorks(scene, walking, sleds), new Sphinxes(scene, walking)]);
         }
 
         public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
@@ -74,8 +75,46 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The last block of a monument is in place.</summary>
         public event Action<string>? Finished;
 
-        /// <summary>Makes the parts of a monument that was just marked on the map.</summary>
-        public void Build(MonumentPlan plan, IReadOnlyCollection<(int X, int Y)> cells)
+        // ---- What is the same for all the monuments.
+
+        public IReadOnlyList<IMonumentWorks> Works => works;
+        private IMonumentWorks? WorksOn(int type) => works.FirstOrDefault(each => each.Has(type));
+
+        /// <summary>The scenario asks for another of this type, or it is not a monument.</summary>
+        public bool Allows(int type) => MonumentPlan.OfType(type) is { } plan ? CanBuild(plan) : WorksOn(type)?.CanBuild(type) != false;
+
+        /// <summary>Makes a monument that was just marked on the map. False if it is something else, or is made like any other building.</summary>
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
+        {
+            if (MonumentPlan.OfType(type) is not { } plan) return WorksOn(type)?.Build(type, cells) == true;
+            Build(plan, cells);
+            return true;
+        }
+
+        /// <summary>The monument goes with all its parts. False if this is not a part of one that does.</summary>
+        public bool Remove(Building part)
+        {
+            if (WorksOn(part.Type) is not { } site) return false;
+            site.Remove(part);
+            return true;
+        }
+
+        /// <summary>The rating of the monuments may change without this building.</summary>
+        public bool Counts(Building gone) => gone.Type is BuildingCatalog.Monument or Sphinx.Type || Obelisk.OfType(gone.Type) != null
+            || works.Any(each => each.All.Any(whole => whole.Type == gone.Type));
+
+        /// <summary>All the cells of the monument that is there, with its way in and its causeway, or null.</summary>
+        public IReadOnlyCollection<(int X, int Y)>? CellsAt(int x, int y)
+        {
+            if (_city.BuildingAt(x, y) is not (not 0 and var id)) return null;
+            var part = _city.Building(id);
+            return part.Type == BuildingCatalog.Monument ? CellsOf(part) : WorksOn(part.Type)?.CellsOf(part);
+        }
+
+        // ---- Mastabas and pyramids.
+
+        /// <summary>Makes the parts of one that was just marked on the map.</summary>
+        private void Build(MonumentPlan plan, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var site = cells.Where(at => TerrainAt(at) == Terrain.Building).ToArray();
             if (site.Length != plan.Columns * plan.Rows) return;
@@ -116,7 +155,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The scenario asks for one more like it than there are.</summary>
-        public bool CanBuild(MonumentPlan plan) =>
+        private bool CanBuild(MonumentPlan plan) =>
             Doors().Count(door => PlanOf(door) == plan) < _city.Scenario.Monuments.Count(monument => monument == plan.Number);
 
         /// <summary>What the building is a part of. All the monuments of a city are of the same kind.</summary>
@@ -388,7 +427,7 @@ namespace Pharaoh.Core.Simulation
                 if (IsHelped || IsBeingLeveled(door) || WorkFor(crew, door) <= LayersOf(door).Count(f => f.Type == crew.Figure) || EntryOf(door) is not { } entry) continue;
                 return SendTo(guild, door, entry, crew.Figure, crew.ToWork, crew.Image);
             }
-            return obelisks.Send(guild, crew.Figure, crew.Image) || works.Any(each => each.Send(guild, crew.Figure, crew.Image)) || sphinxes.Send(guild, crew.Figure, crew.Image);
+            return works.Any(each => each.Send(guild, crew.Figure, crew.Image));
         }
 
         private bool SendTo(Building guild, Building part, (int X, int Y) entry, int type, FigureAction action, int image)
@@ -406,16 +445,6 @@ namespace Pharaoh.Core.Simulation
             {
                 if (walking.Walk(layer)) Walking.Animate(layer, crew.Image);
                 else _city.DeleteFigure(layer);
-                return;
-            }
-            if (obelisks.Employs(layer))
-            {
-                if (!obelisks.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
-                return;
-            }
-            if (sphinxes.Employs(layer))
-            {
-                if (!sphinxes.Move(layer, crew.Image)) _sleds.GoHome(layer, crew.GoingHome);
                 return;
             }
             if (works.FirstOrDefault(each => each.Employs(layer)) is { } site)
@@ -633,7 +662,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
 
-            if (!obelisks.Send(guild, Carpenter, CarpenterImage) && !works.Any(each => each.Send(guild, Carpenter, CarpenterImage)) && !sphinxes.Send(guild, Carpenter, CarpenterImage)) return;
+            if (!works.Any(each => each.Send(guild, Carpenter, CarpenterImage))) return;
             guild.Progress = 0;
             guild.Goods   -= Carts.Load;
 
@@ -646,16 +675,6 @@ namespace Pharaoh.Core.Simulation
             {
                 if (walking.Walk(carpenter)) Walking.Animate(carpenter, CarpenterImage);
                 else _city.DeleteFigure(carpenter);
-                return;
-            }
-            if (obelisks.Employs(carpenter))
-            {
-                if (!obelisks.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
-                return;
-            }
-            if (sphinxes.Employs(carpenter))
-            {
-                if (!sphinxes.Move(carpenter, CarpenterImage)) _sleds.GoHome(carpenter, CarpenterGoingHome);
                 return;
             }
             if (works.FirstOrDefault(each => each.Employs(carpenter)) is { } site)
@@ -812,11 +831,8 @@ namespace Pharaoh.Core.Simulation
         private IEnumerable<(int Number, int Points, int Progress, Building Whole)> Begun()
         {
             foreach (var door in Doors()) yield return (PlanOf(door).Number, PlanOf(door).Points, ProgressOf(door), door);
-            foreach (var building in obelisks.All)
-                if (Obelisk.OfType(building.Type) is { } obelisk) yield return (obelisk.Number, obelisk.Points, building.Stage, building);
             foreach (var each in works)
                 foreach (var whole in each.All) yield return (each.NumberOf(whole), each.PointsOf(whole), each.ProgressOf(whole), whole);
-            if (sphinxes.Whole is { } sphinx) yield return (Sphinx.Number, Sphinx.Points, sphinxes.Progress, sphinx);
         }
 
         /// <summary>How far each monument that the scenario asks for has come.</summary>

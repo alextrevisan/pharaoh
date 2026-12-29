@@ -23,7 +23,7 @@ namespace Pharaoh.Core.Simulation
         public override bool IsDone(Building temple) => (temple.TempleWorks & TempleWorks.Foretemple) != 0;
 
         /// <summary>The scenario asks for one more than there are.</summary>
-        public bool CanBuild => All.Count() < City.Scenario.Monuments.Count(monument => monument == SunTemple.Number);
+        public override bool CanBuild(int type) => All.Count() < City.Scenario.Monuments.Count(monument => monument == SunTemple.Number);
 
         private static TemplePart KindOf(Building part) => SunTemple.Parts[part.Level].Kind;
 
@@ -35,10 +35,11 @@ namespace Pharaoh.Core.Simulation
         private static bool IsOfMasons(TemplePart kind) => kind != TemplePart.Obelisk && !SunTemple.IsYard(kind);
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public override bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var (x, y) = SunTemple.Handle;
             if (Create(cells, [.. SunTemple.Parts.Select(part => (part.X + x, part.Y + y, part.Size))], SunTemple.Number) is { } parts) ShowObelisk(parts[0]);
+            return true;
         }
 
         // ---- What there is to do.
@@ -112,7 +113,7 @@ namespace Pharaoh.Core.Simulation
             if (!IsDone(temple) && Are(kind => kind == TemplePart.Foretemple))
             {
                 temple.TempleWorks |= TempleWorks.Foretemple;
-                Finish();
+                Finish("sun_temple");
             }
 
             bool Are(Func<TemplePart, bool> which) => parts.Where(each => which(KindOf(each))).All(each => each.PartStage >= SunTemple.LastStage(KindOf(each)));

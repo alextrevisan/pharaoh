@@ -21,7 +21,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last piece of work is done.</summary>
-        public event Action? Finished;
+        public event Action<string>? Finished;
 
         // ---- The buildings.
 
@@ -34,17 +34,20 @@ namespace Pharaoh.Core.Simulation
         public Building WholeOf(Building part) => _city.Building(part.Id - part.Level);
         private IEnumerable<Building> PartsOf(Building whole) => Enumerable.Range(whole.Id, AbuSimbel.Parts.Count).Select(_city.Building);
 
-        public bool CanBuild => !All.Any();
+        public bool Has(int type) => type == AbuSimbel.Type;
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => scene.CellsOfWhole(part);
+
+        public bool CanBuild(int type) => !All.Any();
 
         /// <summary>Makes the parts of the one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var plan   = AbuSimbel.Parts;
             var ground = cells.Where(at => (scene.Map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 && _city.BuildingAt(at.X, at.Y) == 0).ToArray();
-            if (ground.Length != plan.Sum(part => part.Size * part.Size)) return;
+            if (ground.Length != plan.Sum(part => part.Size * part.Size)) return true;
             var (west, north) = (ground.Min(at => at.X) - plan.Min(part => part.X), ground.Min(at => at.Y) - plan.Min(part => part.Y));
 
-            if (_city.NewBuildings(plan.Count) is not { } parts) return;
+            if (_city.NewBuildings(plan.Count) is not { } parts) return true;
             for (int i = 0; i < parts.Length; i++)
             {
                 var part = parts[i];
@@ -56,6 +59,7 @@ namespace Pharaoh.Core.Simulation
                 foreach (var at in CityScene.SquareFrom(part)) _city.SetBuildingAt(at.X, at.Y, part.Id);
             }
             ShapeAround(ground);
+            return true;
         }
 
         /// <summary>All the parts go together.</summary>
@@ -106,10 +110,6 @@ namespace Pharaoh.Core.Simulation
             Monuments.Stonemason  => f.Action is Going or Cutting,
             _                     => false,
         }).FirstOrNull();
-
-        public bool SendPeasant(Building camp) => false;
-        public bool HasPeasant(Figure peasant) => false;
-        public void MovePeasant(Figure peasant, Func<bool> isNeededInFarms) { }
 
         public bool Send(Building guild, int type, int image)
         {
@@ -166,7 +166,7 @@ namespace Pharaoh.Core.Simulation
                 var part = each;
                 part.CliffStage = stage + 1;
             }
-            if (IsDone(whole)) Finished?.Invoke();
+            if (IsDone(whole)) Finished?.Invoke("abu_simbel");
         }
 
         /// <summary>Those who work up there, seen from the cell on the left of the first part.</summary>

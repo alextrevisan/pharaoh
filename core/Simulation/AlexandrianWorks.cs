@@ -20,7 +20,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last stage of one is done.</summary>
-        public event Action<AlexandrianMonument>? Finished;
+        public event Action<string>? Finished;
 
         // ---- The buildings.
 
@@ -43,19 +43,23 @@ namespace Pharaoh.Core.Simulation
         internal static int CountOf(AlexandrianMonument kind) => kind.Parts.Count + (kind.OwnsDoor ? 1 : 0);
         private Building[] PartsOf(Building whole) => Enumerable.Range(whole.Id, CountOf(KindOf(whole))).Select(_city.Building).ToArray();
 
+        public bool Has(int type) => AlexandrianMonument.OfType(type) != null;
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => scene.CellsOfWhole(part);
+
         /// <summary>There is never more than one of each.</summary>
-        public bool CanBuild(AlexandrianMonument kind) => All.All(whole => whole.Type != kind.Type);
+        public bool CanBuild(int type) => All.All(whole => whole.Type != type);
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
-        public void Build(AlexandrianMonument kind, IReadOnlyCollection<(int X, int Y)> cells)
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
+            var kind   = AlexandrianMonument.OfType(type)!;
             var mark   = kind.FirstStage > 0 ? Terrain.OpenSite : Terrain.Building;
             var ground = cells.Where(at => (scene.Map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.OpenSite)) == mark && _city.BuildingAt(at.X, at.Y) == 0).ToArray();
-            if (ground.Length != kind.Parts.Sum(part => part.Size * part.Size)) return;
+            if (ground.Length != kind.Parts.Sum(part => part.Size * part.Size)) return true;
             var (x, y) = (ground.Min(at => at.X) - kind.Parts.Min(part => part.X), ground.Min(at => at.Y) - kind.Parts.Min(part => part.Y));
             int place  = _city.Scenario.Monuments.TakeWhile(number => number != kind.Number).Count();
 
-            if (_city.NewBuildings(CountOf(kind)) is not { } parts) return;
+            if (_city.NewBuildings(CountOf(kind)) is not { } parts) return true;
             for (int i = 0; i < parts.Length; i++)
             {
                 var part = parts[i];
@@ -67,6 +71,7 @@ namespace Pharaoh.Core.Simulation
                 foreach (var at in CityScene.SquareFrom(part)) _city.SetBuildingAt(at.X, at.Y, part.Id);
             }
             scene.Map.ShowStage(kind, kind.StartStage);
+            return true;
         }
 
         /// <summary>All the parts go together.</summary>
@@ -262,7 +267,7 @@ namespace Pharaoh.Core.Simulation
             Begin(whole, whole.PartStage + 1);
             if (!IsDone(whole)) return;
             whole.IsMonumentDone = true;
-            Finished?.Invoke(kind);
+            Finished?.Invoke(kind.Message);
         }
 
         private void Begin(Building whole, int stage)

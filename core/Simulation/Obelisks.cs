@@ -9,22 +9,32 @@ namespace Pharaoh.Core.Simulation
     /// The works on the obelisk of the city. There is a task at a time, first for carpenters and then for masons, and whoever is
     /// there goes on to the next one if it is for the same guild.
     /// </summary>
-    internal class Obelisks(CityScene scene, Walking walking, Storage storage)
+    internal class Obelisks(CityScene scene, Walking walking, Storage storage) : IMonumentWorks
     {
         private const FigureAction Going = (FigureAction)9, Working = (FigureAction)10;
 
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The last task of an obelisk is done.</summary>
-        public event Action<Obelisk>? Finished;
+        public event Action<string>? Finished;
 
         public IEnumerable<Building> All => _city.Buildings().Where(b => Obelisk.OfType(b.Type) != null);
         /// <summary>The one that still needs work. There is never another.</summary>
         public Building? UnderWay => All.Where(b => b.Stage < Obelisk.Carved).FirstOrNull();
 
+        public int NumberOf(Building whole) => Obelisk.OfType(whole.Type)!.Number;
+        public int PointsOf(Building whole) => Obelisk.OfType(whole.Type)!.Points;
+        public int ProgressOf(Building whole) => whole.Stage;
+        public bool Has(int type) => Obelisk.OfType(type) != null;
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => CityScene.SquareFrom(part);
+
+        public bool CanBuild(int type) => Obelisk.OfType(type) is { } obelisk && CanBuild(obelisk);
         /// <summary>The scenario asks for one more like it than there are.</summary>
         public bool CanBuild(Obelisk obelisk) => All.Count(b => b.Type == obelisk.Type) < _city.Scenario.Monuments.Count(monument => monument == obelisk.Number);
         public bool HasGraniteFor(Obelisk obelisk) => storage.StockFor(StoreUsers.Monuments, BuildingCatalog.Granite) >= obelisk.Granite;
+
+        /// <summary>It is a building of one part, and <see cref="Start"/> does the rest once it is there.</summary>
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells) => false;
 
         /// <summary>The granite for one that was just put on the map leaves the storage yards.</summary>
         public void Start(Building building)
@@ -40,9 +50,12 @@ namespace Pharaoh.Core.Simulation
         {
             var obelisk = Obelisk.OfType(building.Type)!;
             scene.Map.ShowSite(building.Level, obelisk.FileAt(Obelisk.Unbuilt));
-            if (building.Stage > Obelisk.Unbuilt) return;
-            int left = obelisk.Granite;
-            foreach (var yard in Yards()) left -= storage.Add(yard, BuildingCatalog.Granite, left);
+            if (building.Stage <= Obelisk.Unbuilt)
+            {
+                int left = obelisk.Granite;
+                foreach (var yard in Yards()) left -= storage.Add(yard, BuildingCatalog.Granite, left);
+            }
+            scene.Remove(building);
         }
 
         private Building[] Yards() => _city.Buildings().Where(b => b.Type == BuildingCatalog.StorageYard).ToArray();
@@ -50,7 +63,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Someone from this guild is needed there now.</summary>
         public bool Needs(int figure) => UnderWay is { } building && WorkerFor(building) == figure && WorkerOf(building) == null;
         /// <summary>Someone from this guild is there or on the way.</summary>
-        public bool Has(int figure) => UnderWay is { } building && _city.Figures().Any(f => f.Type == figure && f.Target == building.Id && f.Action is Going or Working);
+        public bool HasWorker(int figure) => UnderWay is { } building && _city.Figures().Any(f => f.Type == figure && f.Target == building.Id && f.Action is Going or Working);
 
         /// <summary>The figure that does the task of now.</summary>
         public static int WorkerFor(Building building)
@@ -107,7 +120,7 @@ namespace Pharaoh.Core.Simulation
         {
             building.Stage = (byte)obelisk.AfterTask(building.Stage);
             Show(building, obelisk);
-            if (building.Stage == Obelisk.Carved) Finished?.Invoke(obelisk);
+            if (building.Stage == Obelisk.Carved) Finished?.Invoke("obelisk");
         }
 
         private void Show(Building building, Obelisk obelisk)

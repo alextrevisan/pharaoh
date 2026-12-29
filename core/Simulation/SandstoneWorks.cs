@@ -23,8 +23,8 @@ namespace Pharaoh.Core.Simulation
         protected Walking Walking => walking;
 
         /// <summary>The last stone of one is in place.</summary>
-        public event Action? Finished;
-        protected void Finish() => Finished?.Invoke();
+        public event Action<string>? Finished;
+        protected void Finish(string monument) => Finished?.Invoke(monument);
 
         // ---- What each kind is.
 
@@ -37,6 +37,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The number that scenarios ask for it with.</summary>
         public abstract int NumberOf(Building whole);
         public int PointsOf(Building whole) => Points;
+        public virtual bool Has(int type) => type == Type;
+        public abstract bool CanBuild(int type);
+        public abstract bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells);
 
         public abstract bool IsDone(Building whole);
         /// <summary>From 0 to 100.</summary>
@@ -70,6 +73,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The first part of the one that a part belongs to.</summary>
         public Building WholeOf(Building part) => City.Building(part.Id - part.Level);
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => scene.CellsOfWhole(part);
         protected Building[] PartsOf(Building whole) => Enumerable.Range(whole.Id, PartCount).Select(City.Building).ToArray();
 
         /// <summary>
