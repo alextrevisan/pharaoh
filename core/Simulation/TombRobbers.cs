@@ -9,7 +9,7 @@ namespace Pharaoh.Core.Simulation
     /// Criminals who go for the dead instead of the treasury: they plunder the monuments of the missions before, or take
     /// what was buried in those of this one. Either way the kingdom hears of it.
     /// </summary>
-    internal class TombRobbers(CityScene scene, Walking walking, Monuments monuments, RoyalTombs tombs)
+    internal class TombRobbers(CityScene scene, Walking walking, PyramidWorks pyramids, RoyalTombs tombs)
     {
         public const int Robber = 24;
 
@@ -87,7 +87,7 @@ namespace Pharaoh.Core.Simulation
         {
             bool hasProvisions = _city.Provisions.Buried.Any();
             if (hasProvisions)
-                foreach (var (door, way) in monuments.WaysTo(distances)) yield return (door, way, distances[way.X, way.Y]);
+                foreach (var (door, way) in pyramids.WaysTo(distances)) yield return (door, way, distances[way.X, way.Y]);
             foreach (var whole in _city.Buildings().Where(b => b.Level == 0 && IsTomb(b) && (hasProvisions || b.IsInherited)))
             {
                 bool isRoyal = whole.Type != BuildingCatalog.Mausoleum;
