@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Xunit;
 
 public class MonumentLayoutsTests

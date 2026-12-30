@@ -134,7 +134,7 @@ namespace Pharaoh.Core.Simulation
             {
                 // Saves of the original have them at the door: some are leaving, and others have just come back.
                 var (x, y) = figure.Destination;
-                if (figure.Action == FigureAction.Arriving && !CityScene.SquareFrom(building).Contains((x, y)))
+                if (figure.Action == FigureAction.Arriving && !building.Cells().Contains((x, y)))
                 {
                     figure.Action = round.Roaming;
                     walking.StartRoaming(figure, building, round.Length);

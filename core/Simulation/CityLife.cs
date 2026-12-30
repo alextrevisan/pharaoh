@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -561,7 +562,7 @@ namespace Pharaoh.Core.Simulation
             var distances = Paths.DistancesFrom(_map, _city.Scenario.Entry, by: Crossing.OwnBoat);
             var networks  = Paths.RoadNetworks(_map);
             _works.Alexandria.FindDoors(distances);
-            foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0 && !TempleComplex.IsAnotherHall(b)))
+            foreach (var building in _city.Buildings().Where(b => b.Type == BuildingCatalog.BurningRuin || !b.IsHouse && _scene.Models[b.Type].Employees > 0 && !b.IsAnotherHall))
             {
                 var road = building.Type == BuildingCatalog.BurningRuin // it may be in the middle of what was a large building
                     ? Paths.RoadNear(_map, building.X, building.Y, building.Size)

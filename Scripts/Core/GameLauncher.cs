@@ -139,7 +139,7 @@ public static class GameLauncher
 					if (city != null) _heirlooms.GiveTo(city, heritage, keepsTroops);
 					return city;
 				};
-			case StartMap file: return () => SavedCity.StartMap(file.Path, campaign, difficulty);
+			case StartMap file: return () => StandaloneMap.Start(file.Path, campaign, difficulty);
 			default: return () => null;
 		}
 	}

@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using Xunit;
 
@@ -89,7 +88,7 @@ public class BuildingChoicesTests
 
         life.View.Choose(Overlay.Closed);
         Assert.Null(life.View.TipAt(5, 8));
-        var drawn = CityScene.SquareFrom(mine).Single(at => city.Map.IsDrawn(at.X, at.Y));
+        var drawn = mine.Cells().Single(at => city.Map.IsDrawn(at.X, at.Y));
         Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
         life.Commands.CloseAt(5, 8, true);
         Assert.Equal("Disabled", life.View.TipAt(5, 8)?.Words);

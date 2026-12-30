@@ -165,7 +165,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.NewBuilding() is not { } building) return;
             building.Create(BuildingCatalog.Gatehouse, gate.X, gate.Y, Gatehouse.TowerSize, _map);
             building.Side = gate.IsTurned ? 1 : 0;
-            foreach (var at in CityScene.SquareFrom(building)) _city.SetBuildingAt(at.X, at.Y, building.Id);
+            foreach (var at in building.Cells()) _city.SetBuildingAt(at.X, at.Y, building.Id);
         }
 
         /// <summary>Granaries and storage yards take what the mission makes and what other cities may sell.</summary>

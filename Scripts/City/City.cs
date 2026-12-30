@@ -1,7 +1,6 @@
 using System;
 using Godot;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.View;

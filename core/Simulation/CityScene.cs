@@ -44,16 +44,16 @@ namespace Pharaoh.Core.Simulation
             }
             if (building.Type is Forts.Fort or Forts.Ground) Disband(building);
             if (building.IsHouse) City.RemovePeople(building.Population, Random);
-            foreach (var (x, y) in SquareFrom(building))
+            foreach (var (x, y) in building.Cells())
                 if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
             if (building.Type == BuildingCatalog.FestivalSquare)
             {
                 City.Square = null;
-                foreach (var at in SquareFrom(building)) FreeRoad(at);
+                foreach (var at in building.Cells()) FreeRoad(at);
             }
             City.RemoveOrders(building);
             if (building.Type == BuildingCatalog.StorageYard)
-                foreach (var space in SquareFrom(building).Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
+                foreach (var space in building.Cells().Skip(1).Select(at => City.BuildingAt(at.X, at.Y)).Where(id => id != 0).Select(City.Building).ToArray())
                     if (space.Type == BuildingCatalog.StorageSpace) Remove(space);
             building.Delete();
         }
@@ -76,10 +76,10 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>The cells that are lost with the building. The roads under a venue stay.</summary>
-        public (int X, int Y)[] GroundOf(Building building) => building.Type == BuildingCatalog.FestivalSquare ? SquareFrom(building).Where(IsNotRoad).ToArray()
+        public (int X, int Y)[] GroundOf(Building building) => building.Type == BuildingCatalog.FestivalSquare ? building.Cells().Where(IsNotRoad).ToArray()
             : TempleComplex.Has(building.Type) ? TempleComplexes.CellsOf(new TempleComplexes(this).FirstOf(building))
             : Venues.Has(building.Type)
-            ? VenueOf(building).Where(IsNotRoad).ToArray() : SquareFrom(building);
+            ? VenueOf(building).Where(IsNotRoad).ToArray() : building.Cells();
 
         /// <summary>Nobody else is needed to work there.</summary>
         public bool HasAllStaff(Building building) => building.Workers >= Models[building.Type].Employees;
@@ -88,18 +88,9 @@ namespace Pharaoh.Core.Simulation
 
         private bool IsNotRoad((int X, int Y) at) => (Map.TerrainAt(at.X, at.Y) & Terrain.Road) == 0;
 
-        /// <summary>The cells of a building, with the spaces of a storage yard and the passage of a gatehouse.</summary>
-        public static (int X, int Y)[] SquareFrom(Building building)
-        {
-            var (x, y) = (building.X, building.Y);
-            if (building.Type == BuildingCatalog.Gatehouse) return Gatehouse.CellsOf(isTurned: building.Side == 1).Select(cell => (x + cell.X, y + cell.Y)).ToArray();
-            int size = building.Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(building.Type)!.Size : building.Size;
-            return Cells.Square(x, y, size);
-        }
-
         /// <summary>The cells of the map that belong to these parts of a building.</summary>
         public (int X, int Y)[] CellsOf(IEnumerable<Building> parts) =>
-            parts.SelectMany(each => SquareFrom(each).Where(at => Map.Contains(at.X, at.Y) && City.BuildingAt(at.X, at.Y) == each.Id)).Distinct().ToArray();
+            parts.SelectMany(each => each.Cells().Where(at => Map.Contains(at.X, at.Y) && City.BuildingAt(at.X, at.Y) == each.Id)).Distinct().ToArray();
 
         /// <summary>The same for all the parts of a building whose numbers follow that of the first one.</summary>
         public (int X, int Y)[] CellsOfWhole(Building part) => CellsOf(City.Buildings().Where(b => b.Type == part.Type && b.Id - b.Level == part.Id - part.Level));

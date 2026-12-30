@@ -86,7 +86,7 @@ namespace Pharaoh.Core.Simulation
             void Place(Building part, int partType, (int X, int Y) at, int size)
             {
                 part.Create(partType, at.X, at.Y, size, scene.Map);
-                foreach (var cell in CityScene.SquareFrom(part)) _city.SetBuildingAt(cell.X, cell.Y, part.Id);
+                foreach (var cell in part.Cells()) _city.SetBuildingAt(cell.X, cell.Y, part.Id);
             }
         }
 
@@ -340,7 +340,7 @@ namespace Pharaoh.Core.Simulation
         private bool HeadAroundFights(Figure soldier, (int X, int Y) to)
         {
             var fights = combat.CellsOfFights(ofThoseWhoAttack: false);
-            return walking.Head(soldier, to, (x, y) => Paths.CanWalk(scene.Map, x, y, by: Paths.CrossingOf(soldier.Type)) && !fights.Contains((x, y)));
+            return walking.Head(soldier, to, (x, y) => Paths.CanWalk(scene.Map, x, y, by: FigureType.CrossingOf(soldier.Type)) && !fights.Contains((x, y)));
         }
 
         private static bool IsCharging(Company company) => company is { Formation: Formation.Charge, IsWinded: true, SoldierType: Charioteer };

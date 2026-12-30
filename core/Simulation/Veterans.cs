@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -33,8 +34,8 @@ namespace Pharaoh.Core.Simulation
             get
             {
                 if (record.Length < End) return null;
-                int packed = soldier == Army.Infantryman ? 0 : BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(PlaceOf(soldier)));
-                var found  = soldier == Army.Infantryman ? new Veterans(soldier, record[NameAt], BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(ExperienceAt)), record[CountAt])
+                int packed = soldier == FigureType.Infantryman ? 0 : BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(PlaceOf(soldier)));
+                var found  = soldier == FigureType.Infantryman ? new Veterans(soldier, record[NameAt], BinaryPrimitives.ReadInt16LittleEndian(record.AsSpan(ExperienceAt)), record[CountAt])
                     : new Veterans(soldier, packed >> CountBits & MostNames - 1, packed >> CountBits + NameBits & (1 << ExperienceBits) - 1, (packed & Present) == 0 ? 0 : packed & (1 << CountBits) - 1);
                 return found is { Name: < MostNames, Experience: >= 0 and <= MostExperience, Count: > 0 and <= Company.Most } ? found : null;
             }
@@ -45,26 +46,26 @@ namespace Pharaoh.Core.Simulation
             get
             {
                 var all = this;
-                return new[] { Army.Infantryman, Army.Archer, Army.Charioteer }.Select(soldier => all[soldier]).OfType<Veterans>();
+                return new[] { FigureType.Infantryman, FigureType.Archer, FigureType.Charioteer }.Select(soldier => all[soldier]).OfType<Veterans>();
             }
         }
 
         public void Clear()
         {
-            foreach (int soldier in new[] { Army.Infantryman, Army.Archer, Army.Charioteer }) Remove(soldier);
+            foreach (int soldier in new[] { FigureType.Infantryman, FigureType.Archer, FigureType.Charioteer }) Remove(soldier);
         }
 
         public void Remove(int soldier)
         {
             if (record.Length < End) return;
-            if (soldier == Army.Infantryman) (record[NameAt], record[CountAt], record[ExperienceAt], record[ExperienceAt + 1]) = (NoName, 0, NoName, NoName);
+            if (soldier == FigureType.Infantryman) (record[NameAt], record[CountAt], record[ExperienceAt], record[ExperienceAt + 1]) = (NoName, 0, NoName, NoName);
             else BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(PlaceOf(soldier)), 0);
         }
 
         public void Add(Veterans company)
         {
             if (record.Length < End) return;
-            if (company.Soldier == Army.Infantryman)
+            if (company.Soldier == FigureType.Infantryman)
             {
                 (record[NameAt], record[CountAt]) = ((byte)company.Name, (byte)company.Count);
                 BinaryPrimitives.WriteInt16LittleEndian(record.AsSpan(ExperienceAt), (short)company.Experience);
@@ -73,6 +74,6 @@ namespace Pharaoh.Core.Simulation
                 (ushort)(Present | company.Experience << CountBits + NameBits | company.Name << CountBits | company.Count));
         }
 
-        private static int PlaceOf(int soldier) => soldier == Army.Archer ? ArchersAt : CharioteersAt;
+        private static int PlaceOf(int soldier) => soldier == FigureType.Archer ? ArchersAt : CharioteersAt;
     }
 }

@@ -73,7 +73,7 @@ namespace Pharaoh.Core.Simulation
             // The yard belongs to the first hall.
             foreach (var at in CellsOf(halls[0])) _city.SetBuildingAt(at.X, at.Y, halls[0].Id);
             foreach (var hall in halls)
-                foreach (var at in CityScene.SquareFrom(hall)) _city.SetBuildingAt(at.X, at.Y, hall.Id);
+                foreach (var at in hall.Cells()) _city.SetBuildingAt(at.X, at.Y, hall.Id);
         }
 
         /// <summary>Takes note of the altar and the oracle that are on the map.</summary>

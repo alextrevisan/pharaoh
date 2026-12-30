@@ -99,14 +99,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Nobody works in a shrine, but there must be a road in a straight line of up to 2 cells.</summary>
-        internal static bool IsReached(CityMap map, Building shrine) => IsReached(map, (shrine.X, shrine.Y));
-        internal static bool IsReached(CityMap map, (int X, int Y) shrine)
-        {
-            return Enumerable.Range(1, 2).Any(far => IsRoad(0, -far) || IsRoad(far, 0) || IsRoad(0, far) || IsRoad(-far, 0));
-
-            bool IsRoad(int right, int down) =>
-                map.Contains(shrine.X + right, shrine.Y + down) && (map.TerrainAt(shrine.X + right, shrine.Y + down) & Terrain.Road) != 0;
-        }
+        internal static bool IsReached(CityMap map, Building shrine) => Paths.HasRoadInLine(map, (shrine.X, shrine.Y));
 
         /// <summary>What the temples and shrines, and the time since the last festival, are worth.</summary>
         private int Deserved(int god)

@@ -43,7 +43,7 @@ namespace Pharaoh.Core.Simulation
 
         public override void Remove(Building part)
         {
-            var cells = PartsOf(WholeOf(part)).SelectMany(CityScene.SquareFrom).ToArray();
+            var cells = PartsOf(WholeOf(part)).SelectMany(each => each.Cells()).ToArray();
             base.Remove(part);
             ShapeAround(cells);
         }

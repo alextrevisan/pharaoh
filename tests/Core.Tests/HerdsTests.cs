@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
@@ -266,13 +267,7 @@ public class HerdsTests
     [Fact]
     public void ANewMapHasItsHerdsInTheMarkedPlaces()
     {
-        var scenario = _city.File[75];
-        BitConverter.TryWriteBytes(scenario.AsSpan(652), (short)25);
-        BitConverter.TryWriteBytes(scenario.AsSpan(660), (short)26);
-        BitConverter.TryWriteBytes(scenario.AsSpan(700), (short)1);
-        BitConverter.TryWriteBytes(scenario.AsSpan(1000), 32);
-        BitConverter.TryWriteBytes(scenario.AsSpan(1016), 33);
-        scenario[984] = 1;
+        MarkHerds(_city.File[75]);
         var city = SavedCity.From(_city.File)!;
         Herds.Create(city, new Random(1));
         Assert.Equal([(Beasts.Lion, 4), (Hunting.Antelope, 7)], city.Figures().Where(f => f.Company > 0).GroupBy(f => f.Type).Select(kind => (kind.Key, kind.Count())).OrderByDescending(kind => kind.Key));
@@ -280,5 +275,49 @@ public class HerdsTests
         var life = new CityLife(city, CityLifeTests.CityModels, seed: 1, figures: Fighters);
         for (int i = 0; i < 40; i++) life.Advance();
         Assert.All(city.Figures().Where(f => f.Company > 0), f => Assert.False(f.IsHidden));
+    }
+
+    // Lions and antelopes.
+    private static void MarkHerds(byte[] scenario)
+    {
+        BitConverter.TryWriteBytes(scenario.AsSpan(652), (short)25);
+        BitConverter.TryWriteBytes(scenario.AsSpan(660), (short)26);
+        BitConverter.TryWriteBytes(scenario.AsSpan(700), (short)1);
+        BitConverter.TryWriteBytes(scenario.AsSpan(1000), 32);
+        BitConverter.TryWriteBytes(scenario.AsSpan(1016), 33);
+        scenario[984] = 1;
+    }
+
+    [Fact]
+    public void AMapOutsideTheCampaignStartsWithItsHerds()
+    {
+        MarkHerds(_city.File[75]);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, MapFrom(_city.Snapshot()));
+            Assert.Empty(SavedCity.StartMap(path, string.Empty)!.Figures());
+            var city = StandaloneMap.Start(path, string.Empty, difficulty: 2)!;
+            Assert.Equal([(Beasts.Lion, 4), (Hunting.Antelope, 7)], city.Figures().GroupBy(f => f.Type).Select(kind => (kind.Key, kind.Count())).OrderByDescending(kind => kind.Key));
+            Assert.Equal(2, city.Herds.Count());
+            Assert.Null(StandaloneMap.Start("/does/not/exist.map", string.Empty, difficulty: 2));
+        }
+        finally { File.Delete(path); }
+    }
+
+    // The header, the table of the chunks and the chunks that a saved game also has, none of them compressed.
+    private static byte[] MapFrom(SaveFile save)
+    {
+        const int entrySize = 20, version = 160;
+        byte[] header = [.. "MAPS"u8, .. BitConverter.GetBytes(version), 0, 0, 0, 0], table = new byte[300 * entrySize];
+        var chunks = new SortedDictionary<int, byte[]> { [0] = header, [1] = table };
+        foreach (var (map, saved) in new[] { (4, 7), (5, 8), (6, 10), (7, 13), (8, 15), (12, 43), (13, 44), (14, 75), (15, 135), (16, 136), (17, 141), (19, 143), (20, 144), (22, 53), (23, 170) })
+            chunks[map] = save[saved];
+        foreach (var (index, chunk) in chunks)
+        {
+            BitConverter.TryWriteBytes(table.AsSpan(index * entrySize + 8), chunk.Length);
+            BitConverter.TryWriteBytes(table.AsSpan(index * entrySize + 12), 1);
+        }
+        return [.. chunks.Values.SelectMany(chunk => chunk)];
     }
 }

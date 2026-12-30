@@ -1,4 +1,5 @@
 using System;
+using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
@@ -72,7 +73,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The figure of the transport it is in, or zero.</summary>
         public int Ship         { get => ReadInt32LittleEndian(Record[132..]); set => WriteInt32LittleEndian(Record[132..], value); }
         /// <summary>What it is worth in a battle far away.</summary>
-        public int Strength     => Count * ((SoldierType == Army.Charioteer ? 200 : 100) + Experience) / 100;
+        public int Strength     => Count * ((SoldierType == FigureType.Charioteer ? 200 : 100) + Experience) / 100;
 
         // Of an enemy.
         /// <summary>It came with an invasion, and it is not a herd.</summary>
@@ -94,8 +95,8 @@ namespace Pharaoh.Core.Simulation
         public int Lost         { get => Record[104]; set => Record[104] = (byte)value; }
         public bool IsFleeing   { get => Record[102] != 0; set => Record[102] = value ? (byte)1 : (byte)0; }
 
-        private int MostMorale => IsOurs ? (SoldierType == Army.Charioteer ? 80 : 60) + (IsTaught ? 20 : 0)
-            : SoldierType == Fighters.Bedouin ? 80 : Fighters.IsEnemy(SoldierType) ? 70 : 100;
+        private int MostMorale => IsOurs ? (SoldierType == FigureType.Charioteer ? 80 : 60) + (IsTaught ? 20 : 0)
+            : SoldierType == FigureType.Bedouin ? 80 : FigureType.IsEnemy(SoldierType) ? 70 : 100;
 
         /// <summary>A company of an army that attacks the city.</summary>
         public void Attack(int type, (int X, int Y) from, int side, int attackKind, int number, int invasion, int wave)
@@ -106,7 +107,7 @@ namespace Pharaoh.Core.Simulation
             Record[41] = Most;
             Set(4, type);
             Set(44, 100);
-            Formation = type == Fighters.Bedouin ? Formation.Horde : side % 4 == 0 ? Formation.Column : Formation.Row;
+            Formation = type == FigureType.Bedouin ? Formation.Horde : side % 4 == 0 ? Formation.Column : Formation.Row;
             Side      = side;
             Set(54, from.X);
             Set(56, from.Y);
@@ -198,6 +199,9 @@ namespace Pharaoh.Core.Simulation
             return value;
         }
     }
+
+    /// <summary>How a company stands, with the numbers that the original saves.</summary>
+    public enum Formation { Charge, Column, Row, LooseRow, LooseColumn, MopUp = 6, Horde = 8, Nearby = 15 }
 
     /// <summary>What a company asks the recruiter for. The higher, the sooner it is answered.</summary>
     internal enum Recruit { None, Archer, Infantryman, Charioteer }

@@ -57,7 +57,7 @@ namespace Pharaoh.Core.Simulation
                     else part.StartInSite(i, 0);
                     if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                     part.Inherit(heirloom.Origin, heirloom.IsTurned);
-                    foreach (var at in CityScene.SquareFrom(part)) city.SetBuildingAt(at.X, at.Y, part.Id);
+                    foreach (var at in part.Cells()) city.SetBuildingAt(at.X, at.Y, part.Id);
                 }
                 Show(scene, parts, heirloom.IsTurned);
             }

@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
+using Pharaoh.Core.State;
 
 const int Seed = 1, CitiesAtOnce = 6, WarmupMonths = 1, TimedMonths = 2;
 const int MinutesForCity = 2; // many times what the slowest takes, so only an endless loop gets there

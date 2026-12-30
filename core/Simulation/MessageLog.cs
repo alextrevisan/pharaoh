@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
@@ -77,6 +78,8 @@ namespace Pharaoh.Core.Simulation
     public sealed class MessageLog(SavedCity city)
     {
         public const int Request = 130, General = 131, Gift = 132, Attack = 113, Landing = 133;
+        /// <summary>There is enough to answer a request.</summary>
+        public const int EnoughDeben = 309, EnoughGoods = 314;
         // Those about an army, whose place is wherever it is now.
         private static readonly int[] AboutArmies = [122, 123, Landing, 313, 320];
         private static readonly (string Title, int Number)[] Templates =
@@ -135,14 +138,14 @@ namespace Pharaoh.Core.Simulation
             message.Read(phrases, number => city.Commerce.Cities.Where(each => each.Number == number).Select(each => each.Name).FirstOrDefault(-1));
 
         /// <summary>Tells that there is enough to answer a request.</summary>
-        public static bool TellsReady(int number) => number is Banner.EnoughDeben or Banner.EnoughGoods;
+        public static bool TellsReady(int number) => number is EnoughDeben or EnoughGoods;
 
         /// <summary>The request that a message is about, while it waits for an answer. Null if it is about something else.</summary>
         public ScenarioEvent? RequestOf(StoredMessage message)
         {
             if (!city.Events.Has(message.Request) || city.Events[message.Request] is not { IsWaiting: true } request) return null;
             bool isAbout = TellsReady(message.Number)
-                ? request.Item == EventItems.Deben == (message.Number == Banner.EnoughDeben)
+                ? request.Item == EventItems.Deben == (message.Number == EnoughDeben)
                 : message.HasPhrases && message.Asked == (request.Item, request.Amount);
             return isAbout ? request : null;
         }

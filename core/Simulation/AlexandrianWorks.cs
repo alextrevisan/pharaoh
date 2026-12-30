@@ -286,7 +286,7 @@ namespace Pharaoh.Core.Simulation
                 Scene.Show(part, kind.ImageAt(part.Level, part.PartStage)!.Value);
                 return;
             }
-            foreach (var at in CityScene.SquareFrom(part))
+            foreach (var at in part.Cells())
             {
                 var terrain = part.PartStage < kind.FirstStage ? Scene.Map.TerrainAt(at.X, at.Y) | Terrain.OpenSite : Terrain.Building;
                 Scene.SetCell(at, kind.ImageAt(part.Level, part.PartStage) is { } image

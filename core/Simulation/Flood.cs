@@ -85,7 +85,7 @@ namespace Pharaoh.Core.Simulation
             _city.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
             foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && scene.IsOnFloodplain(b)).ToArray())
             {
-                var cells = CityScene.SquareFrom(farm);
+                var cells = farm.Cells();
                 scene.Remove(farm);
                 foreach (var at in cells)
                     scene.SetCell(at, new CityCell(_map.NumberOf(LandAt(at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
@@ -158,7 +158,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.BuildingAt(at.X, at.Y) is not (not 0 and var id)) return;
             var farm = _city.Building(id);
             if (Enumerable.Range(0, farm.Size * farm.Size).All(i => !IsWet((farm.X + i % farm.Size, farm.Y + i / farm.Size))))
-                scene.Show(farm, Floodplain.Soil(CityScene.SquareFrom(farm).Select(cell => (int)_city.FertilityAt(cell.X, cell.Y)).ToArray()));
+                scene.Show(farm, Floodplain.Soil(farm.Cells().Select(cell => (int)_city.FertilityAt(cell.X, cell.Y)).ToArray()));
         }
 
         /// <summary>Each cell of a flooded farm is drawn by itself, but remembers its place in it.</summary>

@@ -2,9 +2,6 @@ using System;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>How a company stands, with the numbers that the original saves.</summary>
-    public enum Formation { Charge, Column, Row, LooseRow, LooseColumn, MopUp = 6, Horde = 8, Nearby = 15 }
-
     /// <summary>Where each soldier of a company stands, from its middle.</summary>
     internal static class Formations
     {

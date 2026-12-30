@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Placement
 {
@@ -34,14 +36,6 @@ namespace Pharaoh.Core.Placement
 
     public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, NoPalace, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
 
-    /// <summary>Where the money comes from.</summary>
-    public interface ITreasury
-    {
-        int Funds { get; }
-        /// <summary>Pays for a construction, or gives the money back if negative.</summary>
-        void Pay(int cost);
-    }
-
     /// <summary>
     /// Builds on the map. As in the original, dragging already changes the map: <see cref="Preview"/> undoes the
     /// previous preview and makes the new one, <see cref="Commit"/> charges and <see cref="Cancel"/> restores it all.
@@ -50,9 +44,6 @@ namespace Pharaoh.Core.Placement
     {
         /// <summary>Debt beyond which nothing more can be built.</summary>
         public const int CreditLimit = -5000;
-
-        /// <summary>Maximum distance, in cells, between a plot and a road.</summary>
-        public const int RoadReach = 2;
 
         // Added to the edge of the floodplain when something cannot go there. The files do not have it.
         private const Terrain Edge = (Terrain)0x80000000;
@@ -277,7 +268,7 @@ namespace Pharaoh.Core.Placement
             foreach (var at in lots) _draft.SetImage(at, Lot);
 
             _treasury.Pay(Cost);
-            bool isolated = _tool.Kind is { NeedsRoad: true } && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Simulation.Gods.IsReached(_map, at));
+            bool isolated = _tool.Kind is { NeedsRoad: true } && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Paths.HasRoadInLine(_map, at));
             bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
             var built = _draft.Changed.ToArray();
             RedrawGround(built);
@@ -427,7 +418,7 @@ namespace Pharaoh.Core.Placement
             Cells.Square(north.X, north.Y, size).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
 
         private bool HasRoadNear((int X, int Y) at) =>
-            Rectangle((at.X - RoadReach, at.Y - RoadReach), (at.X + RoadReach, at.Y + RoadReach))
+            Rectangle((at.X - Paths.RoadReach, at.Y - Paths.RoadReach), (at.X + Paths.RoadReach, at.Y + Paths.RoadReach))
                 .Any(near => (_map.TerrainAt(near.X, near.Y) & Terrain.Road) != 0);
 
         internal IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b, bool isInside = true) =>

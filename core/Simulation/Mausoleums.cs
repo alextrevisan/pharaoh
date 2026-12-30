@@ -142,10 +142,7 @@ namespace Pharaoh.Core.Simulation
             else if (KindOf(whole) is { } mausoleum) ShowReady(part, mausoleum.ImageOf(CellOf(part).Kind, part.IsTurned), isGround: true);
         }
 
-        /// <summary>Which of the three it is, that only the scenario tells.</summary>
-        private Mausoleum? KindOf(Building whole) => Of(City.Scenario.Monuments, whole.MonumentSize);
-        internal static Mausoleum? Of(IReadOnlyList<int> asked, int place) =>
-            Mausoleum.All.FirstOrDefault(each => each.Number == asked.ElementAtOrDefault(place)) ?? Mausoleum.All.FirstOrDefault(each => asked.Contains(each.Number));
+        private Mausoleum? KindOf(Building whole) => Mausoleum.Of(City.Scenario.Monuments, whole.MonumentSize);
 
         private void Show(Building wall, Building whole)
         {
