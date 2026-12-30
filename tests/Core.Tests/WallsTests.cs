@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class WallsTests
 {
     private const int Size = 40, Road = 1022, Sand = 321;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "169,Wall,{,35,0,0,0,0,0,0,0,0,0,}\n173,Tower,{,350,-6,1,1,6,6,0,0,0,0,}\n202,Gatehouse,{,400,-4,1,1,4,0,0,0,0,0,}\n"

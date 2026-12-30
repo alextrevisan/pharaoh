@@ -13,12 +13,9 @@ namespace Pharaoh.Core.State
     /// </summary>
     public class SavedCity : ITreasury
     {
-        public const int StepsPerDay = 51, DaysPerMonth = 16, MonthsPerYear = 12;
-
         private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, FigureChunk = 21, CityData = 28, BuildingChunk = 32;
         private const int BuildingCount = 4000, FigureCount = 2000, RouteCount = 1000;
-        private const int Step = 34, Day = 35, Month = 36, Year = 37, ViewColumn = 43, ViewRow = 44;
-        private const int TotalDays = 38, TotalMonths = 39;
+        private const int ViewColumn = 43, ViewRow = 44;
         private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
         private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
         // The companies, and how many there are: the last one, those of the city, and the last of the city.
@@ -113,6 +110,7 @@ namespace Pharaoh.Core.State
         /// <summary>The numbers of the monuments that may be seen: those that the scenario asks for, and those from missions before.</summary>
         public IEnumerable<int> MonumentsInView => Scenario.Monuments.Concat(Buildings().Where(b => b.InUse && b.Level == 0 && b.IsInherited).Select(b => RoyalTomb.OfType(b.Type)?.Number ?? 0).Where(number => number > 0));
 
+        public CityClock Clock { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -143,6 +141,7 @@ namespace Pharaoh.Core.State
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
             Accounts    = new Accounts(file[CityData]);
+            Clock       = new CityClock(file);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
@@ -302,30 +301,11 @@ namespace Pharaoh.Core.State
         public bool HasMission => Get(KindOfGame) != MapOfItsOwn;
 
         /// <summary>From 0 to 11.</summary>
-        public int CurrentMonth => Get(Month);
+        public int CurrentMonth => Clock.Month;
         /// <summary>Negative is BC; there is no year 0.</summary>
-        public int CurrentYear  => Get(Year);
-        public int CurrentDay   => Get(Day);
-        public int CurrentStep  => Get(Step);
-
-        /// <summary>Advances one step of the clock. Returns what turned: nothing, the day, the month or the year.</summary>
-        public TimePassed AdvanceClock()
-        {
-            if (Next(Step, StepsPerDay)) return TimePassed.Step;
-            Set(TotalDays, 0, Get(TotalDays) + 1);
-            if (Next(Day, DaysPerMonth)) return TimePassed.Day;
-            Set(TotalMonths, 0, Get(TotalMonths) + 1);
-            if (Next(Month, MonthsPerYear)) return TimePassed.Month;
-            Set(Year, 0, CurrentYear == -1 ? 1 : CurrentYear + 1);
-            return TimePassed.Year;
-
-            bool Next(int chunk, int length)
-            {
-                int value = Get(chunk) + 1;
-                Set(chunk, 0, value < length ? value : 0);
-                return value < length;
-            }
-        }
+        public int CurrentYear  => Clock.Year;
+        public int CurrentDay   => Clock.Day;
+        public int CurrentStep  => Clock.Step;
 
         /// <summary>Null if the file does not exist or is not a complete saved game.</summary>
         public static SavedCity? Load(string path) => Read(path, 0) is { } file ? From(file) : null;
@@ -406,8 +386,7 @@ namespace Pharaoh.Core.State
             city.Accounts.SetBalance(city.Funds);
             city.Population = 0;
             Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
-            foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
-            city.Set(Year, 0, city.Scenario.StartYear);
+            city.Clock.Start(city.Scenario.StartYear);
             return city;
         }
 
@@ -989,7 +968,7 @@ namespace Pharaoh.Core.State
         public static SavedCity? From(SaveFile file)
         {
             if (file[CityData].Length < Accounts.End
-                || new[] { Step, Day, Month, Year, ViewColumn, ViewRow }.Any(chunk => file[chunk].Length != 4)
+                || !CityClock.IsIn(file) || new[] { ViewColumn, ViewRow }.Any(chunk => file[chunk].Length != 4)
                 || Scenario.Parse(file[ScenarioChunk], file[EventsChunk]) is not { } scenario) return null;
 
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
@@ -1100,6 +1079,4 @@ namespace Pharaoh.Core.State
 
     /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>
     internal enum DivineEffect { DearExports, NoTrade, MoreTrade, MuchLessTrade, LessTrade, StrikesEnemies, ProtectsSoldiers, DoubleHarvest, DeadlyFlood }
-
-    public enum TimePassed { Step, Day, Month, Year }
 }

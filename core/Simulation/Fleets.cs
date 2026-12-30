@@ -160,7 +160,7 @@ namespace Pharaoh.Core.Simulation
                 Head(ship, _city.Scenario.RiverEntry, Patrolling);
                 return false;
             }
-            if (ship.Action != Leaving && (ship.MonthHere + MonthsHere) % SavedCity.MonthsPerYear == _city.CurrentMonth) Head(ship, _city.Scenario.RiverExit, Leaving);
+            if (ship.Action != Leaving && (ship.MonthHere + MonthsHere) % CityClock.MonthsPerYear == _city.CurrentMonth) Head(ship, _city.Scenario.RiverExit, Leaving);
             if (ship.Action == Leaving)
             {
                 if (Sail(ship, isFast: true)) return true;

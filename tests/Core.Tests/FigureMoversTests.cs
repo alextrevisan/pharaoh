@@ -125,7 +125,7 @@ public class FigureMoversTests
         var walking = new Walking(new CityScene(city, CityModels, new System.Random(1)));
         var figure  = walking.Appear(byte.MaxValue, (10, 10), FigureAction.Roaming)!.Value;
         var at      = (figure.At, figure.Fine);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         Assert.True(figure.InUse);
         Assert.Equal((byte.MaxValue, at), (figure.Type, (figure.At, figure.Fine)));
     }

@@ -32,12 +32,12 @@ public class FamilyTests
 
     private static void Days(CityLife life, int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) life.Advance();
     }
 
     private static void Pass(CityLife life, int months)
     {
-        for (int i = 0; i < months * SavedCity.DaysPerMonth * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < months * CityClock.DaysPerMonth * CityClock.StepsPerDay; i++) life.Advance();
     }
 
     [Fact]

@@ -89,7 +89,7 @@ public class MonumentsTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         }
     }
 
@@ -252,9 +252,9 @@ public class MonumentsTests
         var news = new List<string>();
         life.Told += each => news.Add(each.Text);
         var made = new List<(int Type, int X)>();
-        for (int step = 0; step < 6 * 12 * 16 * SavedCity.StepsPerDay && news.Count == 0; step++)
+        for (int step = 0; step < 6 * 12 * 16 * CityClock.StepsPerDay && news.Count == 0; step++)
         {
-            if (step % SavedCity.StepsPerDay == 0)
+            if (step % CityClock.StepsPerDay == 0)
                 foreach (var each in city.Buildings())
                 {
                     var building = each;
@@ -381,7 +381,7 @@ public class MonumentsTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         }
     }
 
@@ -470,7 +470,7 @@ public class MonumentsTests
 
         void Run(int days)
         {
-            for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
                 (city.Funds, city.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
@@ -575,7 +575,7 @@ public class MonumentsTests
                 var space = each;
                 (space.Stored, space.Goods) = (BuildingCatalog.Sandstone, 400);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
                 (city.Funds, city.Health) = (5000, 50);
                 foreach (var each in city.Buildings())

@@ -185,7 +185,7 @@ namespace Pharaoh.Core.Simulation
             Add(Math.Sign(accounts.LastYear(Entry.Exports) - accounts.LastYear(Entry.Imports)), trade);
             if (_city.WorkersNeeded > 0) Add(-1, workers);
             else Add(_city.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 }, unemployment);
-            Add((_city[PeopleFact.WagesLastYear] / SavedCity.MonthsPerYear - TempleComplexes.ExpectedWages(_city)) switch { > 5 => 2, > 0 => 1, 0 => 0, < -10 => -3, < -5 => -2, _ => -1 }, wages);
+            Add((_city[PeopleFact.WagesLastYear] / CityClock.MonthsPerYear - TempleComplexes.ExpectedWages(_city)) switch { > 5 => 2, > 0 => 1, 0 => 0, < -10 => -3, < -5 => -2, _ => -1 }, wages);
             if (houses.Select(house => house.Foods).DefaultIfEmpty().Max() < 2) change--; // the original does not say it
             if (ShareOfPeople(houses.Where(house => house.Level <= LastShantyLevel).Sum(house => house.Population)) > MostShanties) Add(-1, huts);
             if (ShareOfPeople(houses.Where(house => house.Level >= FirstManorLevel).Sum(house => house.Population)) > ManyManors) change += 2;

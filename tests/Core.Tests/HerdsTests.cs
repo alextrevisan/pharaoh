@@ -8,7 +8,7 @@ using Xunit;
 
 public class HerdsTests
 {
-    private const int Turn = SavedCity.StepsPerDay / 2, Villager = 107;
+    private const int Turn = CityClock.StepsPerDay / 2, Villager = 107;
     private static readonly FigureModels Fighters = FigureModels.Parse(
         "107,Villager,{,1,10,0,0,0,0,0,0,0,6,0,0,0,0,0,}\n102,Asp,{,7,10,5,0,0,0,0,0,7,0,0,0,0,0,}\n103,Lion,{,7,12,10,0,0,0,0,0,7,0,0,0,0,0,}\n104,Scorpion,{,7,7,4,0,0,0,0,0,6,0,0,0,0,0,}\n");
     private readonly SavedCity _city = CityLifeTests.Village().City;

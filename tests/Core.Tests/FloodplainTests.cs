@@ -102,7 +102,7 @@ public class FloodplainTests
 
     private void Days(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     private void Settle()
@@ -199,7 +199,7 @@ public class FloodplainTests
     {
         // The map came with grass.
         Assert.Equal(0, StageOf(_city.Map.ImageAt(3, 20)));
-        Days(5 * SavedCity.DaysPerMonth);
+        Days(5 * CityClock.DaysPerMonth);
         Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(0, StageOf(_city.Map.ImageAt(x, 20))));
         while (_city.CurrentMonth != 11) Days(1);
         Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(5, StageOf(_city.Map.ImageAt(x, 20))));

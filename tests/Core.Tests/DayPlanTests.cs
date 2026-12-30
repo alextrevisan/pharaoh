@@ -32,8 +32,8 @@ public class DayPlanTests
     public void EveryStepOfTheDayHasItsWorksInOrder()
     {
         var (_, life, _) = Village();
-        Assert.Equal(Enumerable.Range(0, SavedCity.StepsPerDay).Select(step => $"{step}: {Works.GetValueOrDefault(step)}"),
-            Enumerable.Range(0, SavedCity.StepsPerDay).Select(step => $"{step}: {string.Join(", ", life.Day.NamesAt(step))}"));
+        Assert.Equal(Enumerable.Range(0, CityClock.StepsPerDay).Select(step => $"{step}: {Works.GetValueOrDefault(step)}"),
+            Enumerable.Range(0, CityClock.StepsPerDay).Select(step => $"{step}: {string.Join(", ", life.Day.NamesAt(step))}"));
     }
 
     [Fact]

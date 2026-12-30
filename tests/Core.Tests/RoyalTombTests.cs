@@ -136,7 +136,7 @@ public class RoyalTombTests
 
         void Run(int days = 1)
         {
-            for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
                 (city.Funds, city.Health) = (5000, 50);
                 foreach (var each in city.Buildings())

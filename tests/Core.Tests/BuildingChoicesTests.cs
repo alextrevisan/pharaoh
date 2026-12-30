@@ -12,7 +12,7 @@ public class BuildingChoicesTests
 {
     private static void Pass(CityLife life, int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) life.Advance();
     }
 
     private static (SavedCity City, CityLife Life, Construction Construction) Mine()

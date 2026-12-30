@@ -124,7 +124,7 @@ public class MausoleumTests
                 var space = each;
                 (space.Stored, space.Goods) = (BuildingCatalog.Sandstone, 400);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
                 (city.Funds, city.Health) = (5000, 50);
                 foreach (var each in city.Buildings())

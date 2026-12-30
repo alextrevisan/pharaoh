@@ -137,7 +137,7 @@ public class TempleComplexTests
     {
         // The road is on column 20, and the last halls are far from it.
         Place(Bast, 23, 21, isTurned: true);
-        for (int i = 0; i < SavedCity.StepsPerDay * 2; i++) _life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay * 2; i++) _life.Advance();
         Assert.True(Halls[0].HasRoad);
         Assert.Equal(20, Halls[0].Road.X);
         Assert.DoesNotContain(Halls[1..], hall => hall.HasRoad);

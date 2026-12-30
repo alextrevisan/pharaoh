@@ -55,7 +55,7 @@ public class TransportTests
 
     private bool Until(Func<bool> isDone, int days = 40)
     {
-        for (int step = 0; step < days * SavedCity.StepsPerDay; step++)
+        for (int step = 0; step < days * CityClock.StepsPerDay; step++)
         {
             if (isDone()) return true;
             foreach (var each in _city.Buildings().Where(b => Models[b.Type].Employees > 0))

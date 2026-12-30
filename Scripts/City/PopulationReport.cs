@@ -94,10 +94,10 @@ public partial class PopulationReport : OverseerReport
 	/// <summary>The first and the last months of the history: the graph starts with the mission until there are more months than it shows.</summary>
 	private void WriteDates()
 	{
-		int first = _city.Scenario.StartYear * SavedCity.MonthsPerYear, last = first + Span;
+		int first = _city.Scenario.StartYear * CityClock.MonthsPerYear, last = first + Span;
 		if (_city.MonthsRecorded > Span)
 		{
-			last  = _city.CurrentYear * SavedCity.MonthsPerYear + _city.CurrentMonth - 1;
+			last  = _city.CurrentYear * CityClock.MonthsPerYear + _city.CurrentMonth - 1;
 			first = last - Span;
 		}
 		this.Write("%Start", DateOf(first));
@@ -105,7 +105,7 @@ public partial class PopulationReport : OverseerReport
 	}
 
 	private static string DateOf(int month) =>
-		$"{GameText.Get(Months, Mathf.PosMod(month, SavedCity.MonthsPerYear), string.Empty)} {ScenarioText.Year(Mathf.FloorToInt(month / (float)SavedCity.MonthsPerYear))}";
+		$"{GameText.Get(Months, Mathf.PosMod(month, CityClock.MonthsPerYear), string.Empty)} {ScenarioText.Year(Mathf.FloorToInt(month / (float)CityClock.MonthsPerYear))}";
 
 	private void WriteAges()
 	{

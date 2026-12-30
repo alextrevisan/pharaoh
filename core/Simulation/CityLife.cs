@@ -419,7 +419,7 @@ namespace Pharaoh.Core.Simulation
         public TimePassed Advance()
         {
             int people = _city.Population, funds = _city.Funds;
-            var passed = _city.AdvanceClock();
+            var passed = _city.Clock.Advance();
             if (_city.HasNewVeterans) TellVeterans();
             if (passed is TimePassed.Month or TimePassed.Year) TurnMonth(passed);
             BeginStep();

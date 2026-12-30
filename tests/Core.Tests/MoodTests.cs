@@ -129,7 +129,7 @@ public class MoodTests
 
     private void Days(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class MoodTests
             house.Spirits = 45; // neither come nor leave
         }
         _city[PeopleFact.Mood] = 45;
-        for (int i = 0; i < 16 * SavedCity.StepsPerDay && _city.Figures().Any(f => f.Type == Figure.Emigrant); i++)
+        for (int i = 0; i < 16 * CityClock.StepsPerDay && _city.Figures().Any(f => f.Type == Figure.Emigrant); i++)
         {
             _city[PeopleFact.Mood] = 45;
             _life.Advance();

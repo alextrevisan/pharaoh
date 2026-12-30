@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class InvasionTests
 {
     private const int Size = 40, Road = 1022, Sand = 321, Event = 0;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n");
@@ -115,7 +115,7 @@ public class InvasionTests
             figure.Fine     = (at.Item1 * Figure.CellLength, at.Item2 * Figure.CellLength);
             figure.Progress = Figure.CellLength;
         }
-        Pass(2 * SavedCity.StepsPerDay);
+        Pass(2 * CityClock.StepsPerDay);
         return _life.Commands.CompanyAt(6, 21)!;
     }
 
@@ -156,7 +156,7 @@ public class InvasionTests
 
     private void PassUntilTheyCome()
     {
-        for (int day = 0; day < 3 * SavedCity.DaysPerMonth && Enemies().Length == 0; day++) Pass(SavedCity.StepsPerDay);
+        for (int day = 0; day < 3 * CityClock.DaysPerMonth && Enemies().Length == 0; day++) Pass(CityClock.StepsPerDay);
         Assert.NotEmpty(Enemies());
     }
 
@@ -170,9 +170,9 @@ public class InvasionTests
         PassUntilTheyCome();
 
         const int near = 12;
-        for (int day = 0; day < SavedCity.DaysPerMonth - 2; day++)
+        for (int day = 0; day < CityClock.DaysPerMonth - 2; day++)
         {
-            Pass(SavedCity.StepsPerDay);
+            Pass(CityClock.StepsPerDay);
             Assert.All(Enemies(), enemy => Assert.True(Combat.Distance(enemy.At, (38, 10)) <= near, $"day {day}: {enemy.At}"));
         }
 
@@ -183,10 +183,10 @@ public class InvasionTests
             saved.Position = 0;
             var city = SavedCity.From(SaveFile.Read(saved)!)!;
             Assert.NotEmpty(city.AllCompanies());
-            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, SavedCity.DaysPerMonth, 32));
+            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, CityClock.DaysPerMonth, 32));
             return;
         }
-        Pass(SavedCity.DaysPerMonth * SavedCity.StepsPerDay);
+        Pass(CityClock.DaysPerMonth * CityClock.StepsPerDay);
         Assert.Contains(Enemies(), enemy => Combat.Distance(enemy.At, (38, 10)) > near);
     }
 
@@ -196,13 +196,13 @@ public class InvasionTests
         Garrison(Forts.Infantry, Army.Infantryman);
         Plan(ArmyKind.Bedouin, 10, 0);
         PassUntilTheyCome();
-        Pass(2 * SavedCity.StepsPerDay);
+        Pass(2 * CityClock.StepsPerDay);
         var own   = _city.OwnCompanies().Single();
         var enemy = _city.AllCompanies().First(company => !company.IsOurs);
         Assert.NotEqual(own.Post, enemy.Goal);
 
         (enemy.MissileAlert, enemy.ShotBy) = (6, own.Id);
-        Pass(SavedCity.StepsPerDay);
+        Pass(CityClock.StepsPerDay);
 
         Assert.Equal(own.Post, enemy.Goal);
     }
@@ -359,10 +359,10 @@ public class InvasionTests
     {
         var company = Garrison(Forts.Archers, Army.Archer);
         Assert.True(company.Send(14, 14));
-        Pass(SavedCity.StepsPerDay);
+        Pass(CityClock.StepsPerDay);
         var record = _city.OwnCompanies().Single();
         record.Morale = 20;
-        Pass(4 * SavedCity.StepsPerDay);
+        Pass(4 * CityClock.StepsPerDay);
 
         Assert.True(record.IsFleeing);
         Assert.True(company.IsHome);

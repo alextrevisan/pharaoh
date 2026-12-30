@@ -55,7 +55,7 @@ public class CivicServicesTests
     /// <summary>Days go by, and every workplace has this percentage of its workers.</summary>
     private void Days(int days, Action? each = null, int staff = 100)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++)
         {
             foreach (var building in _city.Buildings().Where(b => b.InUse && (!Venues.Has(b.Type) || b.IsFirstStage)))
             {
@@ -172,7 +172,7 @@ public class CivicServicesTests
         Build(BuildingCatalog.Architect, 11, 11);
         Building Yard() => _city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
         int least = 1000;
-        for (int i = 0; i < 60 * SavedCity.StepsPerDay && least == 1000; i++)
+        for (int i = 0; i < 60 * CityClock.StepsPerDay && least == 1000; i++)
         {
             foreach (var building in _city.Buildings())
             {

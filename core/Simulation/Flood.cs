@@ -14,7 +14,7 @@ namespace Pharaoh.Core.Simulation
     internal class Flood(CityScene scene)
     {
         private const int StepsPerCycle = 25;
-        private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
+        private const int DaysPerMonth = CityClock.DaysPerMonth, StepsPerDay = CityClock.StepsPerDay;
         private const int CyclesBeforeHarvest = 22, CyclesOfWarning = 49, MostRows = 30;
         private const int PerfectFlood = 100, MostFertile = 99;
         // What a year may bring over the usual flood of the place, and how often in 100 years.
@@ -51,7 +51,7 @@ namespace Pharaoh.Core.Simulation
         private int Highest => _highest ??= Math.Min(MostRows, Rows.Values.DefaultIfEmpty().Max());
 
         private int StepOfYear => (_city.CurrentMonth * DaysPerMonth + _city.CurrentDay) * StepsPerDay + _city.CurrentStep;
-        private const int StepsPerYear = SavedCity.MonthsPerYear * DaysPerMonth * StepsPerDay;
+        private const int StepsPerYear = CityClock.MonthsPerYear * DaysPerMonth * StepsPerDay;
         // A late flood leaves in the first days of the next year, and until then they belong to the year before.
         private int StepOfFlood => StepOfYear < End * StepsPerCycle + StepsPerCycle - StepsPerYear ? StepOfYear + StepsPerYear : StepOfYear;
         private int Start => _city.River(River.Season) * 105 / 100 + 15;
