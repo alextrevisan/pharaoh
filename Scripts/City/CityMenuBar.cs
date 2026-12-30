@@ -36,8 +36,8 @@ internal sealed class CityMenuBar
 			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", ToggleAutosave), (4, "Pyramid Speedup - OFF", ToggleHelpOfGods),
 			(NoText, "Hotkeys", () => Open("shortcuts_dialog")), (NoText, "Game settings", () => Open("game_settings")));
 		SetUpMenu("Help", 3, "Help", 53, "Access game help",
-			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", ChangeMouseHelp), (6, "Warnings - ON", ToggleWarnings),
-			(7, "About", () => OpenHelp(HelpTopics.About)));
+			(1, "Help", () => _windows.OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", ChangeMouseHelp), (6, "Warnings - ON", ToggleWarnings),
+			(7, "About", () => _windows.OpenHelp(HelpTopics.About)));
 		ShowChoices();
 		string[] overseers =
 		[
@@ -93,8 +93,6 @@ internal sealed class CityMenuBar
 	}
 
 	private void Open(string scene) => _windows.Open<Control>(scene);
-
-	private void OpenHelp(int topic) => MessageWindow.Open(_windows.Place, topic);
 
 	private void ChooseDifficulty() => _windows.Open<DifficultyOptions>("difficulty_options").Closed += () => DifficultyChosen?.Invoke();
 
