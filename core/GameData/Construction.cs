@@ -208,44 +208,12 @@ namespace Pharaoh.Core.GameData
                 foreach (var cell in Gatehouse.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
                 yield break;
             }
-            if (tool.Kind?.Type == Sphinx.Type)
+            if (MonumentLayouts.CellsOf(tool.Kind?.Type ?? 0) is { } layout)
             {
-                for (int i = 0; i < Sphinx.Pieces * Sphinx.PieceSize * Sphinx.PieceSize; i++) yield return (x + i / Sphinx.PieceSize, y + i % Sphinx.PieceSize);
-                yield break;
-            }
-            if (tool.Kind?.Type == SunTemple.Type)
-            {
-                foreach (var part in SunTemple.Parts)
-                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
-                yield break;
-            }
-            if (Mausoleum.OfType(tool.Kind?.Type ?? 0) != null)
-            {
-                foreach (var part in Mausoleum.Parts)
-                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
-                yield break;
-            }
-            if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { } alexandrian)
-            {
-                foreach (var part in alexandrian.Parts)
-                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
-                if (alexandrian.OwnsDoor) yield return (x + alexandrian.Door.X, y + alexandrian.Door.Y);
-                yield break;
-            }
-            if (tool.Kind?.Type == AbuSimbel.Type)
-            {
-                foreach (var part in AbuSimbel.Parts)
-                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
-                yield break;
-            }
-            if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb)
-            {
-                foreach (var part in tomb.Parts)
-                    for (int i = 0; i < part.Size * part.Size; i++) yield return (x + part.X + i % part.Size, y + part.Y + i / part.Size);
+                foreach (var cell in layout) yield return (x + cell.X, y + cell.Y);
                 yield break;
             }
             var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
-            if (tool.Kind is { } monument && MonumentPlan.OfType(monument.Type) is { } plan) (x, y) = (x - plan.Handle.X, y - plan.Handle.Y);
             for (int row = 0; row < rows; row++)
                 for (int column = 0; column < columns; column++) yield return (x + column, y + row);
         }
