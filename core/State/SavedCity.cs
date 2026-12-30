@@ -82,10 +82,6 @@ namespace Pharaoh.Core.State
         private const int IsLostAt = 37100;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
         private const int GoldMinedAt = 36024, SphinxAt = 36114;
-        // Each sector: workers needed and employed, houses found, buildings and priority.
-        public const int Sectors = 9;
-        private const int HighestWages = 100;
-        private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
         // Of the lodges and of the wharves: how many worked last month, the food that they sent then and what they sent in this one.
         private const int LodgesAt = 37188, WharvesAt = 37200;
 
@@ -107,6 +103,7 @@ namespace Pharaoh.Core.State
 
         public CityClock Clock { get; }
         public PeopleRecord People { get; }
+        public WorkforceRecord Workforce { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -139,6 +136,7 @@ namespace Pharaoh.Core.State
             Accounts    = new Accounts(file[CityData]);
             Clock       = new CityClock(file);
             People      = new PeopleRecord(file[CityData], file[Milestones]);
+            Workforce   = new WorkforceRecord(file[CityData]);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
@@ -761,63 +759,6 @@ namespace Pharaoh.Core.State
         internal FerryLoad FerryLoad(int id) => new(File[FerryLoads], id);
         private const int RepairQueues = 140;
         internal RepairQueue RepairQueue(int id) => new(File[RepairQueues], id);
-
-        /// <summary>From 1, served first, to 9; 0 if the player did not choose.</summary>
-        public int PriorityOf(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 16);
-
-        /// <summary>Puts a sector at that place, or at none if it is zero. The others make room and leave no gaps.</summary>
-        internal void SetPriority(Sector sector, int priority)
-        {
-            int before = PriorityOf(sector);
-            if (priority == before) return;
-            // It goes after the one that has the place now if it comes from an earlier one.
-            int side  = before == 0 || priority < before ? -1 : 1;
-            var order = Enumerable.Range(0, Sectors).Select(each => (Sector)each)
-                .Select(each => (Sector: each, Priority: each == sector ? priority : PriorityOf(each)))
-                .Where(each => each.Priority > 0)
-                .OrderBy(each => each.Priority).ThenBy(each => each.Sector == sector ? side : 0).Select(each => each.Sector).ToList();
-            for (int i = 0; i < Sectors; i++) Set(CityData, SectorsAt + i * SectorSize + 16, order.IndexOf((Sector)i) + 1);
-        }
-
-        public int NeededIn(Sector sector)   => Get(CityData, SectorsAt + (int)sector * SectorSize);
-        public int EmployedIn(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 4);
-
-        /// <summary>What ten workers get in a year.</summary>
-        public int Wages { get => People[PeopleFact.Wages]; set => People[PeopleFact.Wages] = Math.Clamp(value, 0, HighestWages); }
-        /// <summary>What they get in the rest of the kingdom.</summary>
-        public int UsualWages => People[PeopleFact.UsualWages];
-
-        internal void SetSector(Sector sector, int needed, int employed, int houses, int buildings)
-        {
-            int at = SectorsAt + (int)sector * SectorSize;
-            foreach (int value in new[] { needed, employed, houses, buildings })
-            {
-                Set(CityData, at, value);
-                at += 4;
-            }
-        }
-
-        internal void SetWorkforce(int able, int serving, int workforce, int employed, int needed)
-        {
-            int unemployed = workforce - employed, share = workforce > 0 ? unemployed * 100 / workforce : 0;
-            Set(CityData, WorkforceAt - 4, serving);
-            Set(CityData, WorkforceAt, able);
-            Set(CityData, WorkforceAt + 4, workforce);
-            Set(CityData, EmployedAt, employed);
-            Set(CityData, EmployedAt + 4, unemployed);
-            Set(CityData, EmployedAt + 8, share);
-            Set(CityData, EmployedAt + 12, share);
-            Set(CityData, EmployedAt + 16, needed - employed);
-        }
-
-        public int Workforce => Get(CityData, WorkforceAt + 4);
-        public int Employed  => Get(CityData, EmployedAt);
-        /// <summary>Workers that the open buildings still lack.</summary>
-        public int MissingWorkers => Get(CityData, EmployedAt + 16);
-        public int Unemployed => Get(CityData, EmployedAt + 4);
-        /// <summary>Percentage of the workforce.</summary>
-        public int Unemployment  => Get(CityData, EmployedAt + 8);
-        public int WorkersNeeded => Get(CityData, EmployedAt + 16);
 
         private static int FoodSentAt(int type) => type == BuildingCatalog.HuntingLodge ? LodgesAt : WharvesAt;
 

@@ -86,7 +86,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var people = Population.Of(scene);
                 if (!_city.Scenario.IsFedByCapital && Population.StepOf(people.Fed * 100 / _city.Population) < enough) lines.Add(eatMore);
-                if (_city.File.Mission != 0 && _city.Unemployment > manyIdle) lines.Add(tooFewJobs);
+                if (_city.File.Mission != 0 && _city.Workforce.Unemployment > manyIdle) lines.Add(tooFewJobs);
                 if (people.Stock is noFood or littleFood) lines.Add(lowFood);
             }
             if (Immigration.WhyNot(_city, _city.People[PeopleFact.Flow], onlyProblems: true) is { } why) lines.Add(why);
@@ -101,7 +101,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Only one of these at a time, or zero.</summary>
         private int FirstAbout(int type) =>
-            scene.Models[type].Employees > 0 && _city.WorkersNeeded >= FewWorkers ? NeedsWorkers
+            scene.Models[type].Employees > 0 && _city.Workforce.Missing >= FewWorkers ? NeedsWorkers
             : type switch
             {
                 BuildingCatalog.Granary   when !Works(BuildingCatalog.Bazaar)        => NoBazaar,

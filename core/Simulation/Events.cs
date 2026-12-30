@@ -626,8 +626,8 @@ namespace Pharaoh.Core.Simulation
 
         private void ChangeWages(ScenarioEvent each)
         {
-            int next = _city.UsualWages + (each.Kind == EventKind.WagesRise ? each.Amount : -each.Amount);
-            int offered = next + TempleComplexes.ExpectedWages(_city) - _city.UsualWages;
+            int next = _city.Workforce.UsualWages + (each.Kind == EventKind.WagesRise ? each.Amount : -each.Amount);
+            int offered = next + TempleComplexes.ExpectedWages(_city) - _city.Workforce.UsualWages;
             if (each.Kind == EventKind.WagesRise ? offered > HighestWages : offered < LowestWages) return;
             _city.People[PeopleFact.UsualWages] = next;
             Tell(each);

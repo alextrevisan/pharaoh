@@ -40,7 +40,7 @@ public partial class CityHover : Control
 		if (forText != GameText.Get(Tips, Names[0], "Unemployment"))
 			return new Label { Text = forText, ThemeTypeVariation = "TooltipLabel", AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(TipWidth, 0) };
 		var city = City.Game;
-		string[] values = [$"{city.Unemployment}%", $"{city.Culture}", $"{city.Prosperity}", $"{city.Monument}", $"{city.Kingdom}", $"{city.Accounts.TaxRate}%"];
+		string[] values = [$"{city.Workforce.Unemployment}%", $"{city.Culture}", $"{city.Prosperity}", $"{city.Monument}", $"{city.Kingdom}", $"{city.Accounts.TaxRate}%"];
 		var tip = PalaceTip.Instantiate<Control>();
 		for (int i = 0; i < Names.Length; i++)
 		{

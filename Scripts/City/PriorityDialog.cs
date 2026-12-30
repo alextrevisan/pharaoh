@@ -22,7 +22,7 @@ public partial class PriorityDialog : ClosableWindow
 		GetNode<Label>("%Title").Text = GameText.Get(Texts, Title, string.Empty);
 		GetNode<Label>("%Hint").Text  = GameText.Get(13, 3, "Right-click to continue");
 		// There are no gaps: the last place is after those that are taken.
-		int others = Enumerable.Range(0, SavedCity.Sectors).Count(each => each != (int)sector && city.PriorityOf((Sector)each) > 0);
+		int others = Enumerable.Range(0, WorkforceRecord.Sectors).Count(each => each != (int)sector && city.Workforce.PriorityOf((Sector)each) > 0);
 		var levels = GetNode("%Levels").GetChildren().Cast<Button>().ToArray();
 		for (int i = 0; i < levels.Length; i++)
 		{

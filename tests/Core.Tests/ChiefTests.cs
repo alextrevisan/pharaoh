@@ -64,7 +64,7 @@ public class ChiefTests
     [InlineData(100, 70, 76, Urgency.Urgent, 85)]
     public void EmploymentMatters(int workforce, int employed, int line, Urgency urgency, int advice)
     {
-        _city.SetWorkforce(workforce, workforce, workforce, employed, employed);
+        _city.Workforce.Set(workforce, workforce, workforce, employed, employed);
         Assert.Equal((line, urgency, advice, Expert.Workers), this[Employment]);
     }
 

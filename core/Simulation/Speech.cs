@@ -69,8 +69,8 @@ namespace Pharaoh.Core.Simulation
         internal static int[] Worries(CityScene scene)
         {
             var city    = scene.City;
-            var sectors = Enumerable.Range(0, SavedCity.Sectors).Select(each => (Sector)each).ToArray();
-            int needed  = sectors.Sum(city.NeededIn), employed = sectors.Sum(city.EmployedIn);
+            var sectors = Enumerable.Range(0, WorkforceRecord.Sectors).Select(each => (Sector)each).ToArray();
+            int needed  = sectors.Sum(city.Workforce.NeededIn), employed = sectors.Sum(city.Workforce.EmployedIn);
             var homes   = city.Buildings().Where(b => b.IsHouse).ToArray();
             int shows   = homes.Length > 0 ? homes.Sum(b => b.Entertainment) / homes.Length : 0;
             int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.DivineOf(Divine.Mood, god));
@@ -86,7 +86,7 @@ namespace Pharaoh.Core.Simulation
                 needed == 0 ? Calm : (100 - employed * 100 / needed) switch { > 20 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 angriest switch { <= 20 => Serious, <= 30 => Slight, _ => Calm },
                 wasPunished ? 0 : city.Kingdom switch { <= 0 => Grave, < 20 => Serious, < 40 => Slight, _ => Calm },
-                city.Population == 0 ? Calm : (city.Unemployed * 100 / city.Population) switch { > 17 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
+                city.Population == 0 ? Calm : (city.Workforce.Unemployed * 100 / city.Population) switch { > 17 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 shows switch { <= 0 => Serious, < 20 => Slight, _ => Calm },
             ];
             // Nobody misses jobs and workers at the same time.
@@ -138,7 +138,7 @@ namespace Pharaoh.Core.Simulation
                     return DoFarmsWait(scene) ? (11, null) : figure.Action is >= Monuments.ToYard and not ((FigureAction)24 or (FigureAction)25 or (FigureAction)27 or (FigureAction)28 or (FigureAction)29)
                         ? (12, works) : (null, null);
                 case Monuments.Puller: return (12, works);
-                case Figure.Recruiter: return (city.Unemployment > 5 ? 10 : city.WorkersNeeded > 5 ? 11 : null, null);
+                case Figure.Recruiter: return (city.Workforce.Unemployment > 5 ? 10 : city.Workforce.Missing > 5 ? 11 : null, null);
                 case Gathering.TreeCutter or Gathering.ReedCutter: return (action == 11 ? 1 : 0, trade);
                 case Monuments.Bricklayer: return (action == 10 ? 0 : 1, works);
                 case Monuments.Carpenter or Monuments.Stonemason or RoyalTombs.Artisan: return (action == 9 ? 0 : 1, works);
@@ -196,7 +196,7 @@ namespace Pharaoh.Core.Simulation
             {
                 0 when city.River(River.Season) != 0 && city.River(River.Next) < 60 => (11, Overseer.Chief),
                 1 when city.Kingdom < 20       => (11, Overseer.Ratings),
-                2 when city.WorkersNeeded > 10 => (11, Overseer.Workers),
+                2 when city.Workforce.Missing > 10 => (11, Overseer.Workers),
                 3 when IsArmyComing(city)     => (11, Overseer.Military),
                 4 when temple.Altars is 2 or 3 => (13, Overseer.Health),
                 4 when city.People.Mood < 60          => (11, Overseer.Chief),

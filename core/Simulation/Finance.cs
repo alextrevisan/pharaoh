@@ -41,7 +41,7 @@ namespace Pharaoh.Core.Simulation
         public bool IsTributeMissing => _city[FamilyFact.TributeMissing] != 0;
 
         /// <summary>What the workers get each month. The wages are for ten of them in a year.</summary>
-        private int Payroll => _city.Employed * _city.Wages / 10 / CityClock.MonthsPerYear;
+        private int Payroll => _city.Workforce.Employed * _city.Workforce.Wages / 10 / CityClock.MonthsPerYear;
 
         /// <summary>What the year costs if the wages and the workers stay as they are.</summary>
         public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (CityClock.MonthsPerYear - _city.CurrentMonth) * Payroll;
@@ -54,7 +54,7 @@ namespace Pharaoh.Core.Simulation
         {
             CollectTaxes();
             Spend(Entry.Wages, Payroll);
-            _city.People[PeopleFact.WagesThisYear] += _city.Wages;
+            _city.People[PeopleFact.WagesThisYear] += _city.Workforce.Wages;
             if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / CityClock.MonthsPerYear);
             _city.Family.TurnMonth();
             CountDebt();

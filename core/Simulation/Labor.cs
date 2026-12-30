@@ -67,9 +67,9 @@ namespace Pharaoh.Core.Simulation
             var shares    = Share(needs, workforce);
 
             foreach (var sector in Turns.Select(turn => turn.Sector))
-                _city.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
+                _city.Workforce.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
                     active[sector].Sum(b => b.HousesFound), active[sector].Count());
-            _city.SetWorkforce(able, serving, workforce, shares.Values.Sum(), needs.Values.Sum());
+            _city.Workforce.Set(able, serving, workforce, shares.Values.Sum(), needs.Values.Sum());
 
             foreach (var building in employers.Where(b => b.HousesFound <= 0)) building.Workers = 0;
             foreach (var sector in active) Employ(sector.ToArray(), shares[sector.Key]);
@@ -88,7 +88,7 @@ namespace Pharaoh.Core.Simulation
             if (needs.Values.Sum() <= workforce) return needs;
 
             var shares = needs.ToDictionary(need => need.Key, _ => 0);
-            foreach (var sector in needs.Keys.Where(sector => _city.PriorityOf(sector) > 0).OrderBy(_city.PriorityOf))
+            foreach (var sector in needs.Keys.Where(sector => _city.Workforce.PriorityOf(sector) > 0).OrderBy(_city.Workforce.PriorityOf))
                 Give(sector, needs[sector]);
             while (workforce > 0 && shares.Any(share => share.Value < needs[share.Key]))
                 foreach (var (sector, workers) in Turns)

@@ -378,9 +378,9 @@ public class EventsTests
         Add(EventKind.WagesRise, 2, (Amount, 6)); // too much
         Add(EventKind.WagesFall, 3, (Amount, 4));
         PassMonths(2);
-        Assert.Equal((40, "wage_change_title_I"), (_city.UsualWages, _news.Single().Title));
+        Assert.Equal((40, "wage_change_title_I"), (_city.Workforce.UsualWages, _news.Single().Title));
         PassMonths(1);
-        Assert.Equal((36, "wage_change_title_D"), (_city.UsualWages, _news.Last().Title));
+        Assert.Equal((36, "wage_change_title_D"), (_city.Workforce.UsualWages, _news.Last().Title));
     }
 
     [Theory]

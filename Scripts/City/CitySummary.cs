@@ -93,9 +93,9 @@ public partial class CitySummary : PanelContainer
 
 	private void ShowEmployment()
 	{
-		int missing = _city.MissingWorkers;
-		Write("%EmploymentValue", $"{_city.Unemployment}% ({_city.Unemployed - missing})", missing > 0);
-		GetNode<Control>("%EmploymentValue").TooltipText = GameText.Own("Unemployed: {0}\nWorkers missing: {1}", _city.Unemployed, missing);
+		int missing = _city.Workforce.Missing;
+		Write("%EmploymentValue", $"{_city.Workforce.Unemployment}% ({_city.Workforce.Unemployed - missing})", missing > 0);
+		GetNode<Control>("%EmploymentValue").TooltipText = GameText.Own("Unemployed: {0}\nWorkers missing: {1}", _city.Workforce.Unemployed, missing);
 	}
 
 	private void ShowGods()
@@ -116,7 +116,7 @@ public partial class CitySummary : PanelContainer
 		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Monument, goals.Monument);
 		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Kingdom, goals.Kingdom);
 		Fill("%People", GameText.Get(6, 1, "Pop"), _city.Population, goals.Population);
-		Write("%Room", GameText.Own("Room for {0}", _city.People.Room), _city.People.Room < _city.MissingWorkers);
+		Write("%Room", GameText.Own("Room for {0}", _city.People.Room), _city.People.Room < _city.Workforce.Missing);
 
 		void Fill(string path, string name, int value, int? goal)
 		{

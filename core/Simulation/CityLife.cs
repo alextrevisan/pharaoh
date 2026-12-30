@@ -526,9 +526,9 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Tells when workers start to be missing, but not again too soon.</summary>
         private void ShareWorkers()
         {
-            bool hadAll = _city.MissingWorkers <= 0;
+            bool hadAll = _city.Workforce.Missing <= 0;
             _labor.ShareWorkers();
-            if (!hadAll || _city.MissingWorkers <= 0 || _monthsWithoutComplaint > 0) return;
+            if (!hadAll || _city.Workforce.Missing <= 0 || _monthsWithoutComplaint > 0) return;
             _monthsWithoutComplaint = MonthsBetweenComplaints;
             Announced?.Invoke(EmployeesNeeded);
         }

@@ -63,7 +63,7 @@ namespace Pharaoh.Core.Simulation
         private static Matter Employment(SavedCity city)
         {
             const int idle = 76, missing = 80, fine = 84, adviceOnIdle = 85, adviceOnMissing = 89, adviceWhenFine = 93, few = 5, employees = 13;
-            int unemployment = city.Unemployment, needed = city.WorkersNeeded;
+            int unemployment = city.Workforce.Unemployment, needed = city.Workforce.Missing;
             if (unemployment <= few && needed <= few) return Say(fine, Urgency.None, adviceWhenFine, Expert.Workers);
             if (unemployment > 0)
             {
