@@ -80,7 +80,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The month of the next harvest out of the floodplain. That of this month was in its first day.</summary>
         public static int NextHarvest(int farm, int month) =>
-            Harvests[farm].MinBy(harvest => (harvest - month - 1 + SavedCity.MonthsPerYear) % SavedCity.MonthsPerYear);
+            Harvests[farm].MinBy(harvest => (harvest - month - 1 + CityClock.MonthsPerYear) % CityClock.MonthsPerYear);
 
         /// <summary>How the ground of a farm looks.</summary>
         public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
@@ -96,7 +96,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The locusts eat what grows, little by little. The saved game does not have them.</summary>
         public void Suffer()
         {
-            if (_expectsLocusts && _city.CurrentMonth == (flood.Month + SavedCity.MonthsPerYear - MonthsBeforeFlood) % SavedCity.MonthsPerYear)
+            if (_expectsLocusts && _city.CurrentMonth == (flood.Month + CityClock.MonthsPerYear - MonthsBeforeFlood) % CityClock.MonthsPerYear)
                 (_expectsLocusts, _locusts) = (false, LocustsTime);
             if (_locusts == 0) return;
             _locusts--;

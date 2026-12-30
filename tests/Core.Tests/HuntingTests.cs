@@ -17,7 +17,7 @@ public class HuntingTests
         (_city, var life, var construction) = CityLifeTests.Village();
         _lodge = Have(4);
         _other = Have(14);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance(); // they find their road
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance(); // they find their road
         foreach (var hunter in _city.Figures().Where(f => f.Type == Hunting.Hunter).ToArray()) _city.DeleteFigure(hunter);
         var scene   = new CityScene(_city, Models, new Random(1));
         var walking = new Walking(scene);

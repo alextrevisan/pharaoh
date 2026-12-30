@@ -150,9 +150,9 @@ public class GodsTests
         Assert.Equal(30, city.DivineOf(Divine.Mood, Gods.Bast));
 
         city.Permissions.Give(Lesson.Gods);
-        for (int day = 0; day < 10 * SavedCity.StepsPerDay; day++) life.Advance();
+        for (int day = 0; day < 10 * CityClock.StepsPerDay; day++) life.Advance();
         Assert.False(city.Permissions.WasGiven(Lesson.Entertainment) && city.DivineOf(Divine.Mood, Gods.Bast) < Gods.BastToEntertain);
-        for (int day = 0; day < 2 * SavedCity.StepsPerDay; day++) life.Advance();
+        for (int day = 0; day < 2 * CityClock.StepsPerDay; day++) life.Advance();
         Assert.True(city.Permissions.WasGiven(Lesson.Entertainment));
     }
 }

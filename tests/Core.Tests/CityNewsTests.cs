@@ -37,9 +37,9 @@ public class CityNewsTests
         var added  = city.Events.Add(-1)!.Value;
         var record = city.File[136].AsSpan(4 + added.Number * 124, 124);
         int years  = city.CurrentYear - city.Scenario.StartYear, next = city.CurrentMonth + 1;
-        (record[2], record[3]) = ((byte)kind, (byte)(next % SavedCity.MonthsPerYear));
+        (record[2], record[3]) = ((byte)kind, (byte)(next % CityClock.MonthsPerYear));
         record.Slice(106, 4).Fill(6);
-        foreach (var (at, value) in new[] { (4, item), (12, amount), (20, years + next / SavedCity.MonthsPerYear), (28, 1), (36, -1), (38, -1), (44, 8), (52, -1), (82, -1), (84, -1) })
+        foreach (var (at, value) in new[] { (4, item), (12, amount), (20, years + next / CityClock.MonthsPerYear), (28, 1), (36, -1), (38, -1), (44, 8), (52, -1), (82, -1), (84, -1) })
             BitConverter.TryWriteBytes(record[at..], (short)value);
         return added.Number;
     }
@@ -116,7 +116,7 @@ public class CityNewsTests
         var (city, life, construction) = Village();
         life.SharesLabor = true;
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.GoldMine, 5, 8));
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 40 * CityClock.StepsPerDay; i++) life.Advance();
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
         Assert.True(mine.Workers > 0);
         var told = Listen(life);

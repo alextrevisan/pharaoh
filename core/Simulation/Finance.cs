@@ -41,10 +41,10 @@ namespace Pharaoh.Core.Simulation
         public bool IsTributeMissing => _city[FamilyFact.TributeMissing] != 0;
 
         /// <summary>What the workers get each month. The wages are for ten of them in a year.</summary>
-        private int Payroll => _city.Employed * _city.Wages / 10 / SavedCity.MonthsPerYear;
+        private int Payroll => _city.Employed * _city.Wages / 10 / CityClock.MonthsPerYear;
 
         /// <summary>What the year costs if the wages and the workers stay as they are.</summary>
-        public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (SavedCity.MonthsPerYear - _city.CurrentMonth) * Payroll;
+        public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (CityClock.MonthsPerYear - _city.CurrentMonth) * Payroll;
 
         /// <summary>Ra lowers it.</summary>
         private int InterestRate => Math.Max(0, _city.Scenario.InterestRate - (TempleComplexes.IsOf(_city, Gods.Ra) ? InterestSaved : 0));
@@ -55,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             CollectTaxes();
             Spend(Entry.Wages, Payroll);
             _city[PeopleFact.WagesThisYear] += _city.Wages;
-            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / SavedCity.MonthsPerYear);
+            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / CityClock.MonthsPerYear);
             _city.Family.TurnMonth();
             CountDebt();
         }
@@ -67,7 +67,7 @@ namespace Pharaoh.Core.Simulation
                 (_city[FamilyFact.MonthsInDebt], _city[FamilyFact.YearsInDebt]) = (0, 0);
                 return;
             }
-            if (++_city[FamilyFact.MonthsInDebt] % SavedCity.MonthsPerYear != 0) return;
+            if (++_city[FamilyFact.MonthsInDebt] % CityClock.MonthsPerYear != 0) return;
             var losses = DebtLosses[_city.Difficulty];
             int years  = ++_city[FamilyFact.YearsInDebt];
             _city.Kingdom = Math.Max(0, _city.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
@@ -126,7 +126,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What the year brings if the houses go on as they are.</summary>
         public int ExpectedTaxes() => _city.Accounts.ThisYear(Entry.Taxes)
-            + (SavedCity.MonthsPerYear - _city.CurrentMonth) * (Due(HousesOf(true, false)) + Due(HousesOf(true, true)));
+            + (CityClock.MonthsPerYear - _city.CurrentMonth) * (Due(HousesOf(true, false)) + Due(HousesOf(true, true)));
 
         private Building[] HousesOf(bool isTaxed, bool isNoble) => _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }
             && b.TaxCoverage > 0 == isTaxed && b.Level >= FirstNobleLevel == isNoble).ToArray();

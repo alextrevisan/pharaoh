@@ -56,7 +56,7 @@ public class DemolitionTests
         Assert.Equal(funds - 2 * CityModels.ClearCost, _city.Funds);
         for (int y = north; y < north + mastaba.Rows; y++)
             for (int x = west; x < west + mastaba.Columns; x++) Assert.Equal((0, (Terrain)0), (_city.BuildingAt(x, y), _city.Map.TerrainAt(x, y) & (Terrain.Building | Terrain.OpenSite)));
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) _life.Advance();
         Mark(mastaba, west, north); // there is room for it again
     }
 

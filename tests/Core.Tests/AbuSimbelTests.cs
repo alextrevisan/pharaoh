@@ -99,7 +99,7 @@ public class AbuSimbelTests
 
         void Run()
         {
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
                 (city.Funds, city.Health) = (5000, 50);
                 foreach (var each in city.Buildings())

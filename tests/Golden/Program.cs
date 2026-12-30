@@ -11,7 +11,7 @@ using Pharaoh.Core.State;
 
 const int Seed = 1, CitiesAtOnce = 6, WarmupMonths = 1, TimedMonths = 2;
 const int MinutesForCity = 2; // many times what the slowest takes, so only an endless loop gets there
-const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 return args switch

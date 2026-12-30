@@ -75,12 +75,12 @@ public class HomelessTests
     {
         AddHouse(5, people: 4);
         var free = AddHouse(12, people: 0);
-        Steps(SavedCity.StepsPerDay);
+        Steps(CityClock.StepsPerDay);
         Demolish(5, 11);
         Assert.Equal(4, Assert.Single(Homeless).People);
         Assert.Equal(0, _city.Population);
 
-        Steps(12 * SavedCity.StepsPerDay);
+        Steps(12 * CityClock.StepsPerDay);
         Assert.Empty(Homeless);
         Assert.Equal((4, 4, 0), (free.Population, _city.Population, free.Immigrant));
     }
@@ -90,11 +90,11 @@ public class HomelessTests
     {
         AddHouse(5, people: 4);
         Demolish(5, 11);
-        Steps(3 * SavedCity.StepsPerDay);
+        Steps(3 * CityClock.StepsPerDay);
         var leaving = Assert.Single(Homeless);
         Assert.Equal(_city.Scenario.Exit, leaving.Destination);
         Assert.False(leaving.IsHidden);
-        Steps(40 * SavedCity.StepsPerDay);
+        Steps(40 * CityClock.StepsPerDay);
         Assert.Empty(Homeless);
         Assert.Equal(0, _city.Population);
     }
@@ -104,10 +104,10 @@ public class HomelessTests
     {
         AddHouse(5, people: 4);
         Demolish(5, 11);
-        Steps(3 * SavedCity.StepsPerDay);
+        Steps(3 * CityClock.StepsPerDay);
         Assert.Equal(_city.Scenario.Exit, Assert.Single(Homeless).Destination);
         var late = AddHouse(5, people: 0);
-        Steps(12 * SavedCity.StepsPerDay);
+        Steps(12 * CityClock.StepsPerDay);
         Assert.Equal(4, late.Population);
         Assert.Empty(Homeless);
     }
@@ -117,9 +117,9 @@ public class HomelessTests
     {
         var house = AddHouse(5, people: 4);
         for (int x = 0; x < 9; x++) Demolish(x, 10);
-        Steps(3 * SavedCity.StepsPerDay);
+        Steps(3 * CityClock.StepsPerDay);
         Assert.Equal(4, house.Population);
-        Steps(3 * SavedCity.StepsPerDay);
+        Steps(3 * CityClock.StepsPerDay);
         Assert.False(house.InUse);
         Assert.Equal(0, _city.Population);
         Assert.Equal(4, Assert.Single(Homeless).People);
@@ -130,7 +130,7 @@ public class HomelessTests
     {
         var full = AddHouse(5, people: 9); // four more than it takes
         var free = AddHouse(12, people: 0);
-        Steps(12 * SavedCity.StepsPerDay);
+        Steps(12 * CityClock.StepsPerDay);
         Assert.Equal((5, 4, 9), (full.Population, free.Population, _city.Population));
     }
 }

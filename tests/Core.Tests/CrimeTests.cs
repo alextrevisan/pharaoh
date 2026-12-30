@@ -131,7 +131,7 @@ public class CrimeTests
         _life.Crime.ShareMoney();
         SendThief(house);
         bool fought = false;
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay && Thieves.Any(); i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay && Thieves.Any(); i++)
         {
             station.Workers = 6;
             _life.Advance();
@@ -151,7 +151,7 @@ public class CrimeTests
         house.CrimeRisk = 400;
         var station = Add(BuildingCatalog.Police, 13, 11, 1);
         _city[PeopleFact.Mood] = 80;
-        for (int i = 0; i < 6 * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < 6 * CityClock.StepsPerDay; i++)
         {
             station.Workers = 6;
             _life.Advance();
@@ -225,7 +225,7 @@ public class CrimeTests
         Assert.Equal((3, 2), (Robbers.Count(), Thieves.Count()));
         // They give up if there is no tomb.
         for (int day = 0; day < 2; day++)
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) _life.Advance();
         Assert.Empty(Robbers);
         Assert.Empty(_warnings.Where(line => line is >= 249 and <= 252));
     }
@@ -241,7 +241,7 @@ public class CrimeTests
         SendThief(AddHouse(5));
         Assert.Single(Robbers);
         Assert.Empty(Thieves);
-        for (int i = 0; i < 20 * SavedCity.StepsPerDay && Robbers.Any(); i++) _life.Advance();
+        for (int i = 0; i < 20 * CityClock.StepsPerDay && Robbers.Any(); i++) _life.Advance();
         Assert.Empty(Robbers);
         Assert.Contains(250, _warnings);
         Assert.Equal((kingdom, 1), (_city.Kingdom, _city.RecentRobberies));
@@ -255,7 +255,7 @@ public class CrimeTests
         var station = Add(BuildingCatalog.Police, 12, 11, 1);
         (station.Workers, station.DaysSinceWalker) = (6, 5);
         SendThief(AddHouse(5));
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay && Robbers.Any(); i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay && Robbers.Any(); i++)
         {
             station.Workers = 6;
             _life.Advance();

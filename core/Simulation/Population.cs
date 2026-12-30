@@ -17,7 +17,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>How the population of the city goes.</summary>
     internal static class Population
     {
-        private const int MonthsPerYear = SavedCity.MonthsPerYear, Load = 100;
+        private const int MonthsPerYear = CityClock.MonthsPerYear, Load = 100;
         /// <summary>The line about the lack of places in the houses.</summary>
         public const int NoRoom = 20;
         private const int EnemiesToFear = 3, SlowFlow = 80, ManyArrivals = 5;

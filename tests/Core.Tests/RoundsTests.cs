@@ -37,7 +37,7 @@ public class RoundsTests
         var (exits, entrances) = (new HashSet<(int, int)>(), new HashSet<(int, int)>());
         int rounds = 0;
         (int, int)? last = null;
-        for (int step = 0; step < 400 * SavedCity.StepsPerDay && (rounds < 4 || last != null); step++)
+        for (int step = 0; step < 400 * CityClock.StepsPerDay && (rounds < 4 || last != null); step++)
         {
             life.Advance();
             var walker = city.Figures().Where(f => f.Building == id && Services.Has(f.Type)).Select(f => ((int, int)?)f.At).SingleOrDefault();

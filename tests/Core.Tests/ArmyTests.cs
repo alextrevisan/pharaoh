@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class ArmyTests
 {
     private const int Size = 40, Road = 1022, Sand = 321, Academy = 94;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n40,Charioteers,{,1000,-20,2,2,6,0,0,0,0,0,}\n"
@@ -229,7 +229,7 @@ public class ArmyTests
         var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, workers);
         Build(Forts.Archers, 5, 20);
 
-        Pass(12 * SavedCity.StepsPerDay, (recruiter, workers));
+        Pass(12 * CityClock.StepsPerDay, (recruiter, workers));
 
         Assert.Equal(trained, Soldiers().Length);
     }

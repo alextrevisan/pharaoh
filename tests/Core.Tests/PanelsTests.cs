@@ -92,7 +92,7 @@ public class PanelsTests
     public void TemplesShowTheirGod(int type, int section, int line, int god)
     {
         var report = Of(type);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance(); // it finds its road
+        for (int i = 0; i < CityClock.StepsPerDay; i++) _life.Advance(); // it finds its road
         report = _life.Records.ReportOn(21, 12);
         Assert.Equal((god, new GameTextLine(section, line)), (report.God, report.Title));
         Assert.Empty(report.Text);

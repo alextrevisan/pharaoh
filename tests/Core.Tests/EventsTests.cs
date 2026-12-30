@@ -81,7 +81,7 @@ public class EventsTests
     {
         for (int i = 0; i < months; i++)
         {
-            while (_city.AdvanceClock() is not (TimePassed.Month or TimePassed.Year)) { }
+            while (_city.Clock.Advance() is not (TimePassed.Month or TimePassed.Year)) { }
             _events.TurnMonth();
         }
     }

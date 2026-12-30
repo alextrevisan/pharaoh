@@ -75,7 +75,7 @@ public class CommerceTests
 
     private void Pass(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class CommerceTests
         Open(Partner);
         Pass(60);
         Assert.Equal(600, _storage.StockOf(Papyrus));
-        Pass(SavedCity.DaysPerMonth * SavedCity.MonthsPerYear - 60);
+        Pass(CityClock.DaysPerMonth * CityClock.MonthsPerYear - 60);
         Assert.Equal(0, _city.Commerce.TradedWith(city, Papyrus));
         Pass(60);
         Assert.Equal(400, _storage.StockOf(Papyrus));

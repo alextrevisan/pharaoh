@@ -101,9 +101,9 @@ namespace Pharaoh.Core.Simulation
 
         private static bool IsArmyComing(SavedCity city)
         {
-            int now = (city.CurrentYear - city.Scenario.StartYear) * SavedCity.MonthsPerYear + city.CurrentMonth;
+            int now = (city.CurrentYear - city.Scenario.StartYear) * CityClock.MonthsPerYear + city.CurrentMonth;
             return city.Events.All.Any(each => each.Kind == EventKind.Invasion && (each.Trigger & (EventTrigger.OnlyByEvent | EventTrigger.KingdomFavor)) == 0
-                && now - (each.Year * SavedCity.MonthsPerYear + each.Month) is >= 0 and var months && months <= each.Months);
+                && now - (each.Year * CityClock.MonthsPerYear + each.Month) is >= 0 and var months && months <= each.Months);
         }
 
         private static int? SectionOf(SavedCity city, Figure figure) => Celebrants.RoleOf(figure) switch

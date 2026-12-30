@@ -92,7 +92,7 @@ public class HelpOfGodsTests
         var (city, life) = Site(18, 22, 14);
         var file = city.Snapshot();
         var (before, day) = (city.StepsOfHelp, SavedCity.From(file)!.CurrentDay);
-        for (int i = 0; i < 3 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 3 * CityClock.StepsPerDay; i++) life.Advance();
         city.StepsOfHelp = 7;
         var kept = SavedCity.From(file)!;
         Assert.Equal((before, day, city.File.Mission), (kept.StepsOfHelp, kept.CurrentDay, kept.File.Mission));

@@ -58,7 +58,7 @@ public class WoodAndBricksTests
     /// <summary>Days go by, and every workplace has all its workers.</summary>
     private void Days(int days, Action? each = null)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++)
         {
             foreach (var building in _city.Buildings().Where(b => b.InUse && Models[b.Type].Employees > 0))
             {

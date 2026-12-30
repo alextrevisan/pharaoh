@@ -70,7 +70,7 @@ public class SphinxTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
                 foreach (var each in city.Buildings().Where(b => b.Type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild))
                 {

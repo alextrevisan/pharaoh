@@ -222,6 +222,17 @@ internal static class Scenes
     public static string Run(string name) => Of(name).Digests;
     public static Outcome Of(string name) => Outcomes.Value[name].GetAwaiter().GetResult();
 
+    /// <summary>The scene as it is saved in the middle of the works.</summary>
+    public static SaveFile SaveInTheMiddle(string name)
+    {
+        var scene = All.Single(each => each.Name == name);
+        var city  = new City(scene, GroundOf(scene));
+        city.Build();
+        city.Surround();
+        city.Pass(0, Reload);
+        return city.Snapshot();
+    }
+
     // ---- How they go.
 
     private static Outcome Play(Scene scene)
@@ -407,7 +418,7 @@ internal static class Scenes
         {
             for (int month = from; month < to; month++)
             {
-                for (int day = 0; day < SavedCity.DaysPerMonth; day++) PassDay();
+                for (int day = 0; day < CityClock.DaysPerMonth; day++) PassDay();
                 foreach (var (_, spot) in _scene.Later.Where(each => each.Month == month + 1)) Put(spot);
                 if (_scene.Help.Contains(month + 1)) HelpToBuild();
             }
@@ -452,7 +463,7 @@ internal static class Scenes
                 var worker = each;
                 worker.Wait = _scene.LongestTask;
             }
-            for (int step = 0; step < SavedCity.StepsPerDay; step++)
+            for (int step = 0; step < CityClock.StepsPerDay; step++)
             {
                 foreach (var each in workplaces) // more than the people of the village
                 {

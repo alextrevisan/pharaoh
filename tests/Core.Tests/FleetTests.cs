@@ -6,7 +6,7 @@ namespace Core.Tests;
 
 public class FleetTests
 {
-    private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, North = 20, South = 30, StepsPerDay = SavedCity.StepsPerDay;
+    private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, North = 20, South = 30, StepsPerDay = CityClock.StepsPerDay;
     private static readonly (int X, int Y) FromRiver = (30, 25), LandingPlace = (12, 21), FirstRoad = (38, 10), SecondRoad = (3, 10);
 
     private readonly SavedCity _city = NewCity();
@@ -122,7 +122,7 @@ public class FleetTests
     {
         Plan(ArmyKind.Foreign, 0, 9, warships: 1);
         Assert.True(Until(() => Of(Fleets.Warship).Length == 1));
-        Assert.False(Until(() => Of(Fleets.Warship).Length == 0, days: 3 * SavedCity.DaysPerMonth));
+        Assert.False(Until(() => Of(Fleets.Warship).Length == 0, days: 3 * CityClock.DaysPerMonth));
         Assert.True(Until(() => Of(Fleets.Warship).Length == 0));
     }
 

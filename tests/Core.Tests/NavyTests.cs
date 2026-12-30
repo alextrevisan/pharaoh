@@ -55,7 +55,7 @@ public class NavyTests
 
     private bool Until(Func<bool> isDone, int days = 40)
     {
-        for (int step = 0; step < days * SavedCity.StepsPerDay; step++)
+        for (int step = 0; step < days * CityClock.StepsPerDay; step++)
         {
             if (isDone()) return true;
             foreach (var each in _city.Buildings().Where(b => Models[b.Type].Employees > 0))
@@ -340,7 +340,7 @@ public class NavyTests
 
     // ---- In the service of the kingdom
 
-    private const int StepsPerMonth = 16 * SavedCity.StepsPerDay;
+    private const int StepsPerMonth = 16 * CityClock.StepsPerDay;
 
     private ShipOrders Called(int amount, bool isBySea, out ScenarioEvent request)
     {

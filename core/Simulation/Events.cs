@@ -82,7 +82,7 @@ namespace Pharaoh.Core.Simulation
         private bool IsTime(ScenarioEvent each)
         {
             if (each.IsActive || each.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.RequestCopy or EventTrigger.Copy)) return false;
-            int late = Now - (each.Year * SavedCity.MonthsPerYear + each.Month);
+            int late = Now - (each.Year * CityClock.MonthsPerYear + each.Month);
             return each.Trigger == EventTrigger.Once ? late == 0 : late >= 0;
         }
 
@@ -93,7 +93,7 @@ namespace Pharaoh.Core.Simulation
             {
                 int start = _city.Scenario.StartYear, now = _city.CurrentYear;
                 int years = now - start - (start < 0 && now > 0 ? 1 : 0); // there is no year 0
-                return years * SavedCity.MonthsPerYear + _city.CurrentMonth;
+                return years * CityClock.MonthsPerYear + _city.CurrentMonth;
             }
         }
 
@@ -172,7 +172,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (each.Trigger == EventTrigger.Recurring && !each.IsForTroops)
             {
-                int now = Now / SavedCity.MonthsPerYear;
+                int now = Now / CityClock.MonthsPerYear;
                 each.RollYear(scene.Random);
                 each.Year = now + Math.Max(1, each.Year);
             }
@@ -186,7 +186,7 @@ namespace Pharaoh.Core.Simulation
             copy.CopyFrom(List[number]); // the original stays, to happen again
             copy.Roll(scene.Random);
             int when = Now + Math.Max(0, copy.Year);
-            (copy.Year, copy.Month) = (when / SavedCity.MonthsPerYear, when % SavedCity.MonthsPerYear);
+            (copy.Year, copy.Month) = (when / CityClock.MonthsPerYear, when % CityClock.MonthsPerYear);
             copy.Trigger   = copy.Kind == EventKind.Request ? EventTrigger.RequestCopy : EventTrigger.Copy;
             copy.State     = EventState.New;
             copy.IsActive  = copy.IsOverdue = false;
@@ -205,7 +205,7 @@ namespace Pharaoh.Core.Simulation
         private void Advance(ScenarioEvent army)
         {
             if (army.Kind != EventKind.Invasion || army.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy)) return;
-            int begun = Now - (army.Year * SavedCity.MonthsPerYear + army.Month), left = army.Months - begun;
+            int begun = Now - (army.Year * CityClock.MonthsPerYear + army.Month), left = army.Months - begun;
             if (begun < 0) return;
             if (left < 0) // it was missed, in games saved before there were armies
             {
@@ -256,7 +256,7 @@ namespace Pharaoh.Core.Simulation
                 || List.Add(army.Number) is not { } copy) return;
             copy.CopyFrom(army);
             copy.Roll(scene.Random);
-            (copy.Year, copy.Month) = (Now / SavedCity.MonthsPerYear, Now % SavedCity.MonthsPerYear);
+            (copy.Year, copy.Month) = (Now / CityClock.MonthsPerYear, Now % CityClock.MonthsPerYear);
             copy.Trigger = EventTrigger.Copy;
             copy.Parent  = army.Number;
             copy.Notices = 0;
@@ -360,7 +360,7 @@ namespace Pharaoh.Core.Simulation
             Tell(request, "initial_announcement");
         }
 
-        private int MonthsToDeadline(ScenarioEvent request) => request.Year * SavedCity.MonthsPerYear + request.Month + request.Months - Now;
+        private int MonthsToDeadline(ScenarioEvent request) => request.Year * CityClock.MonthsPerYear + request.Month + request.Months - Now;
 
         /// <summary>Months in which troops may still leave and arrive in time.</summary>
         public int MonthsToLeave(ScenarioEvent battle) => Math.Max(0, MonthsToDeadline(battle) - _city.Commerce.MonthsTo(battle.Route));
@@ -467,7 +467,7 @@ namespace Pharaoh.Core.Simulation
                 if (here.Any(company => List.Has(company.Event) && List[company.Event].Item == (int)ArmyKind.Pharaoh)) return Threat.Pharaoh;
                 if (here.Length > 0) return Threat.Here;
                 return List.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger is EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy
-                    && Now >= each.Year * SavedCity.MonthsPerYear + each.Month) ? Threat.Coming : Threat.None;
+                    && Now >= each.Year * CityClock.MonthsPerYear + each.Month) ? Threat.Coming : Threat.None;
             }
         }
 

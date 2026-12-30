@@ -36,7 +36,7 @@ public class SavedCityTests
     public void ClockTurnsDaysMonthsAndYears()
     {
         var city = City();
-        var seen = Enumerable.Range(0, 51 * 16 * 12).Select(_ => city.AdvanceClock()).ToArray();
+        var seen = Enumerable.Range(0, 51 * 16 * 12).Select(_ => city.Clock.Advance()).ToArray();
         Assert.Equal((1, 11, 12 * 15), (seen.Count(t => t == TimePassed.Year), seen.Count(t => t == TimePassed.Month), seen.Count(t => t == TimePassed.Day)));
         Assert.Equal((-1, 0, 0, 0), (city.CurrentYear, city.CurrentMonth, city.CurrentDay, city.CurrentStep));
     }
@@ -45,7 +45,7 @@ public class SavedCityTests
     public void ThereIsNoYearZero()
     {
         var city = City(-1, 11, 15, 50);
-        Assert.Equal(TimePassed.Year, city.AdvanceClock());
+        Assert.Equal(TimePassed.Year, city.Clock.Advance());
         Assert.Equal(1, city.CurrentYear);
     }
 
@@ -90,6 +90,16 @@ public class SavedCityTests
             Assert.Equal((0, newImages, newFlag), (started[refresh][0], started[75][996], started[75][997]));
         }
         finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void LoadingAndSavingChangesNothing()
+    {
+        var saved = Scenes.SaveInTheMiddle("village");
+        var again = SavedCity.From(saved.Copy())!.Snapshot();
+        Assert.NotEmpty(SavedCity.From(saved.Copy())!.Figures());
+        Assert.Equal((saved.Version, saved.Count, saved.Mission), (again.Version, again.Count, again.Mission));
+        Assert.All(Enumerable.Range(0, saved.Count), chunk => Assert.Equal(saved[chunk], again[chunk]));
     }
 
     [Fact]
