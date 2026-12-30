@@ -4,7 +4,7 @@ using Xunit;
 
 /// <summary>
 /// Building goes on as in Placement.expected. When something is meant to change, UPDATE_PLACEMENT=1 writes that file again:
-/// UPDATE_PLACEMENT=1 dotnet test tests/Core.Tests --filter PlacementRulesTests
+/// UPDATE_PLACEMENT=1 dotnet test tests/Core.Tests --filter PlacementRulesTests. That run always fails, as it compares nothing.
 /// </summary>
 public class PlacementRulesTests
 {
@@ -49,14 +49,27 @@ public class PlacementRulesTests
         var before    = Before.Value.Where(each => each.Key.Split('/')[0] == name).ToDictionary();
         var now       = tried.ToDictionary(each => each.Key, each => each.Line);
         var different = before.Keys.Union(now.Keys).Where(key => before.GetValueOrDefault(key) != now.GetValueOrDefault(key)).ToArray();
-        Assert.True(different.Length == 0, string.Join('\n', different.Select(key => $"{key}\n  expected {before.GetValueOrDefault(key) ?? "nothing"}\n  got      {now.GetValueOrDefault(key) ?? "nothing"}")));
+        if (different.Length == 0) return;
+        Assert.Fail(string.Join('\n', different.Select(key => $"{key}\n  expected {before.GetValueOrDefault(key) ?? "nothing"}\n  got      {now.GetValueOrDefault(key) ?? "nothing"}")) + Drawn());
+
+        // Of the first case only: there may be hundreds of cells in each one.
+        string Drawn()
+        {
+            foreach (string key in different)
+                if (now.GetValueOrDefault(key, "").Split(' ').Except(before.GetValueOrDefault(key, "").Split(' ')).FirstOrDefault(word => word.StartsWith("drawn")) is { } drawn)
+                    return $"\n{key} has {drawn}, as x,y:image,edge,terrain,bridge,mirror\n  {Placement.CellsOf(name)[drawn]}";
+            return "";
+        }
     }
 
     // Each line begins with its key, which has no spaces.
     private static readonly Lazy<Dictionary<string, string>> Before = new(() =>
     {
         if (Environment.GetEnvironmentVariable("UPDATE_PLACEMENT") == "1")
+        {
             File.WriteAllLines(ExpectedPath(), Placement.Types.SelectMany(Placement.Of).Concat(Placement.StoryNames.SelectMany(Placement.Tell)).Select(each => $"{each.Key} {each.Line}"));
+            throw new InvalidOperationException("Placement.expected was written again and nothing was compared. Run the tests without UPDATE_PLACEMENT.");
+        }
         return File.ReadLines(ExpectedPath()).Select(line => line.Split(' ', 2)).ToDictionary(parts => parts[0], parts => parts[1]);
     });
 
