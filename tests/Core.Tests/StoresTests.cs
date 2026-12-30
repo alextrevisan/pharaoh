@@ -1,5 +1,4 @@
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Simulation;
 using Xunit;
 
 namespace Core.Tests;

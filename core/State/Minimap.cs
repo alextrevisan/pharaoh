@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using Pharaoh.Core.GameData;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>A drawing of the minimap and how far its corner is, in pixels, from the dot of its cell.</summary>
     public readonly record struct MinimapDot(int Image, int X = 0, int Y = 0);

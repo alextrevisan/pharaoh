@@ -158,8 +158,8 @@ public class FloodplainTests
     {
         for (int y = 0; y < Size; y++)
             for (int x = River; x < Dry; x++) _city.SetFertility(x, y, 1);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, flood);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, flood);
+        _city.SetRiver(global::Pharaoh.Core.State.River.NextCopy, flood);
+        _city.SetRiver(global::Pharaoh.Core.State.River.Next, flood);
         for (int i = 0; i < 280 * 25; i++) _life.Advance();
         Assert.Equal((first, second, last), (_city.FertilityAt(3, 20), _city.FertilityAt(4, 20), _city.FertilityAt(6, 20)));
         Assert.Equal((flood == 100, flood > 20), (IsWet(6, 20), IsWet(3, 20)));
@@ -168,17 +168,17 @@ public class FloodplainTests
     [Fact]
     public void TheFloodIsTheOnePeopleExpectAndTheNextIsDrawnBeforeTheWaterComes()
     {
-        int River(global::Pharaoh.Core.GameData.River fact) => _city.River(fact);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, 40);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, 52);
+        int River(global::Pharaoh.Core.State.River fact) => _city.River(fact);
+        _city.SetRiver(global::Pharaoh.Core.State.River.Next, 40);
+        _city.SetRiver(global::Pharaoh.Core.State.River.NextCopy, 52);
         Days(1);
-        Assert.Equal(45, River(global::Pharaoh.Core.GameData.River.Next));
+        Assert.Equal(45, River(global::Pharaoh.Core.State.River.Next));
         var messages = new List<int>();
         _life.Announced += messages.Add;
         Days(10);
-        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Next));
+        Assert.Equal(52, River(global::Pharaoh.Core.State.River.Next));
         while (_city.CurrentMonth != 11) Days(1);
-        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Current));
+        Assert.Equal(52, River(global::Pharaoh.Core.State.River.Current));
         Assert.Contains(messages, message => message is 347); // a good one
     }
 

@@ -1,10 +1,9 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.State
 {
     /// <summary>Why nobody lives in a house for some months.</summary>
     internal enum Misfortune : byte { None = 0, Sickness = 1, Frogs = 2 }

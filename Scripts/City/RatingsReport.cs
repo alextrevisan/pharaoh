@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 

@@ -1,5 +1,4 @@
 using System;
-using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {

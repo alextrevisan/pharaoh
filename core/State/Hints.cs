@@ -1,7 +1,7 @@
 using System.Linq;
-using Pharaoh.Core.Simulation;
+using Pharaoh.Core.GameData;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>What the tutorial missions suggest doing, as lines of the text section about victory.</summary>
     public static class Hints

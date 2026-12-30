@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Pharaoh.Core.GameData;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>What the player wants done with a resource. The last two let the overseer choose how much to keep.</summary>
     public enum TradeOrder { None, Import, Export, ImportAsNeeded, ExportSurplus }

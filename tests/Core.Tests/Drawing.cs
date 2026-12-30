@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 
 /// <summary>

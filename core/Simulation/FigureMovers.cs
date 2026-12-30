@@ -1,4 +1,5 @@
 using System;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {

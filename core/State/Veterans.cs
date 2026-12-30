@@ -2,9 +2,8 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
-using Pharaoh.Core.State;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.State
 {
     /// <summary>The best company of a kind from the mission before, whose soldiers come back once there is a fort for them.</summary>
     /// <param name="Soldier">The type of figure of its soldiers.</param>

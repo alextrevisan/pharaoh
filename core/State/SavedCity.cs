@@ -3,10 +3,9 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Pharaoh.Core.Simulation;
-using Pharaoh.Core.State;
+using Pharaoh.Core.GameData;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>
     /// A city being played, new or loaded. The state is the chunks of the saved game itself, so what this game
@@ -613,14 +612,14 @@ namespace Pharaoh.Core.GameData
         /// <summary>Those of the forts of the city.</summary>
         internal IEnumerable<Company> OwnCompanies() => AllCompanies().Where(company => company.IsOurs);
 
-        internal IEnumerable<Company> AllCompanies() => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
+        internal IEnumerable<Company> AllCompanies() => File[Companies].Length < CompanyCount * State.Company.RecordSize ? []
             : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.InUse);
 
         /// <summary>A free record, or null if there is no room for another.</summary>
-        internal IEnumerable<Company> Herds => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? []
-            : Enumerable.Range(Simulation.Company.FirstEnemy, CompanyCount - Simulation.Company.FirstEnemy).Select(Company).Where(company => company.IsHerd);
+        internal IEnumerable<Company> Herds => File[Companies].Length < CompanyCount * State.Company.RecordSize ? []
+            : Enumerable.Range(State.Company.FirstEnemy, CompanyCount - State.Company.FirstEnemy).Select(Company).Where(company => company.IsHerd);
 
-        internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * Simulation.Company.RecordSize ? null
+        internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * State.Company.RecordSize ? null
             : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).FirstOrNull();
 
         private const int VeteransChunk = 175;
@@ -740,7 +739,7 @@ namespace Pharaoh.Core.GameData
         // On a boat, or behind someone who is. Nobody of these is on the map.
         private bool IsAboard(Figure figure)
         {
-            var loads = Enumerable.Range(1, Simulation.FerryLoad.Count - 1).Select(FerryLoad).Where(load => load.InUse).ToArray();
+            var loads = Enumerable.Range(1, State.FerryLoad.Count - 1).Select(FerryLoad).Where(load => load.InUse).ToArray();
             for (int i = 0; i < LongestParty; i++)
             {
                 if (figure.IsAboard || loads.Any(load => load.Has(figure.Id))) return true;

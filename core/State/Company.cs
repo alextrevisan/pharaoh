@@ -1,8 +1,7 @@
 using System;
-using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.State
 {
     /// <summary>The soldiers of a fort, read and written directly in their saved game record.</summary>
     internal readonly struct Company(byte[] records, int id)

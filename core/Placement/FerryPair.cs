@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Placement.Rules;
-using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.Placement
 {
