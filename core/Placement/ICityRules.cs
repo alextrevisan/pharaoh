@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using Pharaoh.Core.GameData;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.Placement
 {
     /// <summary>
     /// What the city has to say about what is built in it and cleared from it. A member that is not answered refuses nothing, since
