@@ -12,7 +12,7 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule()];
 
         // Asked once for each kind, since the mouse asks all the time.
         private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
@@ -24,12 +24,17 @@ namespace Pharaoh.Core.Placement
         /// <summary>Which cells of the site are fine for the building. Those where it is already being shown are.</summary>
         public abstract bool[] FreeCells(Construction site, BuildTool tool, int x, int y);
 
+        /// <summary>What prevents it besides its cells, or null.</summary>
+        public virtual BuildResult? WhyNot(Construction site, BuildTool tool, int x, int y) => null;
+
         /// <summary>Puts it on the draft and sets its price.</summary>
         /// <returns>Done, or why it cannot be there.</returns>
         public abstract BuildResult Place(Construction site, BuildTool tool, (int X, int Y) north);
 
         /// <summary>What it would put on the map, from the cell under the mouse. See <see cref="Construction.GhostOf"/>.</summary>
         public virtual IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(Construction site, BuildTool tool, int x, int y) => [(0, 0, tool.Kind!.Image, tool.Kind.Size)];
+
+        protected bool IsFree(Construction site, BuildTool tool, (int X, int Y) north) => FreeCells(site, tool, north.X, north.Y).All(isFree => isFree);
 
         /// <summary>It was put there, for the price of its kind.</summary>
         protected static BuildResult DoneFor(Construction site, BuildingKind kind)

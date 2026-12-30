@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement.Rules;
 using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.Placement
@@ -55,8 +56,6 @@ namespace Pharaoh.Core.Placement
         /// <summary>Maximum distance, in cells, between a plot and a road.</summary>
         public const int RoadReach = 2;
 
-        // Some of the water of the river has it, and nothing that can be seen.
-        private const Terrain AtSea = (Terrain)0x4000000;
         // Added to the edge of the floodplain when something cannot go there. The files do not have it.
         private const Terrain Edge = (Terrain)0x80000000;
 
@@ -103,6 +102,7 @@ namespace Pharaoh.Core.Placement
             _original = map.Copy();
             _models   = models;
             _treasury = treasury;
+            Ferries   = new FerryPair(this);
         }
 
         /// <summary>What the city says about what is built and cleared.</summary>
@@ -265,22 +265,10 @@ namespace Pharaoh.Core.Placement
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
-            if (tool.Kind is { Type: BuildingCatalog.Ferry } ferry)
-            {
-                bool isPlaced = tool == _tool && _landing != null;
-                bool isFine   = isPlaced || HasOtherBank(ferry, Rules.LoneFerryAt(x, y) ?? (x, y)) && cells.All(at => !Rules.IsOccupied(at.X, at.Y));
-                return cells.Select(_ => isFine).ToArray();
-            }
             if (tool.Kind?.Site == Site.Bank)
             {
                 bool isShown = tool == _tool && !_draft.IsEmpty;
-                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
-            }
-            if (tool.Kind?.Site == Site.Shore)
-            {
-                bool isShown = tool == _tool && !_draft.IsEmpty;
-                return cells.Select(at => isShown || Shore.SideAt(_map, x, y, tool.Kind.Size) != null && (InTheWay(tool, at.X, at.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0
-                    && !Rules.IsOccupied(at.X, at.Y)).ToArray();
+                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && ShoreRule.HasNothing(InTheWay(tool, at.X, at.Y)) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
@@ -298,7 +286,7 @@ namespace Pharaoh.Core.Placement
             return WhyNot(kind) == null && Suits(kind.Site, CellsOf(tool, x, y).ToArray())
                 && (kind.Type != SunTemple.Type || Rules.WhyNoSunTemple() == null)
                 && (Mausoleum.OfType(kind.Type) == null || Rules.HasSandstoneForMausoleum)
-                && (kind.Site != Site.Shore || kind.Type is BuildingCatalog.FishingWharf or BuildingCatalog.Ferry || CanReach(Shore.BerthOf(_map, x, y, kind.Size)));
+                && PlacementRule.For(kind)?.WhyNot(this, tool, x, y) == null;
         }
 
         /// <summary>What prevents the building anywhere in the city, or null.</summary>
@@ -460,7 +448,7 @@ namespace Pharaoh.Core.Placement
             _isBridgeBusy = false;
             Doubt = Doubt.None;
             _monuments.Clear();
-            _landing = null;
+            Ferries.Landing = null;
         }
 
         private void Announce()
@@ -477,7 +465,7 @@ namespace Pharaoh.Core.Placement
         public bool ClearsTrees { get; set; }
 
         /// <summary>What is in a cell, without what goes away by itself when that is built there.</summary>
-        private Terrain InTheWay(BuildTool tool, int x, int y) =>
+        internal Terrain InTheWay(BuildTool tool, int x, int y) =>
             _map.TerrainAt(x, y) & ~(ClearsTrees && tool != BuildTool.Clear && tool.Kind is not { IsMonument: true } ? Terrain.Tree : 0)
             | (IsRefusedByEdge(tool, (x, y)) ? Edge : 0);
 
@@ -593,7 +581,11 @@ namespace Pharaoh.Core.Placement
         private void PlaceLift(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells)
         {
             if (Lifts.SideAt(_map, north.X, north.Y) is not { } side) _refusal = BuildResult.WrongSite;
-            else if (FreeCells(_tool, north.X, north.Y).All(free => free)) PutOnShore(kind, north, cells, Lifts.ImageOf(side, Lifts.IsByPlain(_map, north.X, north.Y)));
+            else if (FreeCells(_tool, north.X, north.Y).All(free => free))
+            {
+                ShoreRule.Put(this, cells, Lifts.ImageOf(side, Lifts.IsByPlain(_map, north.X, north.Y)), kind.Size);
+                Cost = _models[kind.Type].Cost;
+            }
         }
 
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
@@ -604,11 +596,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Site == Site.Shore)
-            {
-                PlaceOnShore(kind, north, cells);
                 return;
             }
             if (kind.Site == Site.Bank)
@@ -721,80 +708,38 @@ namespace Pharaoh.Core.Placement
 
         // ---- Ferries come in pairs, and the second landing pays for both.
 
-        private ((int X, int Y) At, int Side, Dictionary<(int X, int Y), CityCell> Before)? _firstLanding;
-        private (int X, int Y)? _landing; // the one the preview puts, or the one that was there
+        internal FerryPair Ferries { get; }
 
         /// <summary>Two landings were placed for one another.</summary>
         public event Action<(int X, int Y), (int X, int Y)>? FerriesJoined;
 
         /// <summary>A landing waits for the one on the other bank.</summary>
-        public bool IsFerryWaiting => _firstLanding != null;
+        public bool IsFerryWaiting => Ferries.First != null;
 
         /// <summary>The corners of where the landing on the other bank might be, while it is waited for.</summary>
-        public (int X, int Y)[] OtherBanks => _firstLanding is { } first ? BanksFor(BuildingCatalog.Find(BuildingCatalog.Ferry)!, first.At, first.Side) : [];
-
-        private (int X, int Y)[] BanksFor(BuildingKind kind, (int X, int Y) at, int side) =>
-            FerryLanes.Opposite(_map, at, side).Where(other => Rules.LoneFerryAt(other.X, other.Y) == other || IsFreeShore(kind, other)).ToArray();
-
-        /// <summary>Which side of a landing has the water, there already or yet to be.</summary>
-        private int? SideOfLanding(BuildingKind kind, (int X, int Y) at) =>
-            Shore.Find(_map.Contains(at.X, at.Y) ? _map.ImageAt(at.X, at.Y) : null) is { Type: BuildingCatalog.Ferry } landing ? landing.Side
-                : IsFreeShore(kind, at) ? Shore.SideAt(_map, at.X, at.Y, kind.Size) : null;
-
-        private bool IsFreeShore(BuildingKind kind, (int X, int Y) at) => Shore.SideAt(_map, at.X, at.Y, kind.Size) != null
-            && Rectangle(at, (at.X + kind.Size - 1, at.Y + kind.Size - 1)).All(cell => (_map.TerrainAt(cell.X, cell.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0);
-
-        /// <summary>People could cross from there: to the landing that waits, or to some place on the other bank.</summary>
-        private bool HasOtherBank(BuildingKind kind, (int X, int Y) at)
-        {
-            if (SideOfLanding(kind, at) is not { } side) return false;
-            if (_firstLanding is { } first)
-                return first.At != at && FerryLanes.Opposite(_map, first.At, first.Side).Contains(at) && FerryLanes.Between(_map, first.At, at) != null;
-            if (Shore.BerthOf(_map, at.X, at.Y, kind.Size) is not { } berth) return false;
-            var reached = Paths.DistancesFrom(_map, berth, _map.CanSail);
-            return BanksFor(kind, at, side).Any(other => Shore.BerthOf(_map, other.X, other.Y, kind.Size) is { } there && reached[there.X, there.Y] > 0
-                && FerryLanes.Between(_map, at, other) != null);
-        }
-
-        private void PlaceFerry(BuildingKind kind, (int X, int Y) at, (int X, int Y)[] cells)
-        {
-            _landing = Rules.LoneFerryAt(at.X, at.Y);
-            if (_landing is { } old)
-            {
-                if (!HasOtherBank(kind, old)) (_landing, _refusal) = (null, BuildResult.NoOtherBank);
-            }
-            else if (Shore.SideAt(_map, at.X, at.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
-            else if (!IsFreeShore(kind, at) || cells.Any(cell => Rules.IsOccupied(cell.X, cell.Y))) return;
-            else if (!HasOtherBank(kind, at)) _refusal = BuildResult.NoOtherBank;
-            else
-            {
-                PutOnShore(kind, at, cells, Shore.ImageOf(kind.Type, side));
-                _landing = at;
-            }
-            Cost = _landing != null && IsFerryWaiting ? _models[kind.Type].Cost : 0;
-        }
+        public (int X, int Y)[] OtherBanks => Ferries.OtherBanks;
 
         private BuildResult CommitFerry(BuildingKind kind)
         {
-            if (_landing is not { } at) return _refusal;
+            if (Ferries.Landing is not { } at) return _refusal;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
                 return BuildResult.OutOfCredit;
             }
-            _landing = null;
+            Ferries.Landing = null;
             _treasury.Pay(Cost);
             var (before, cost) = (_draft.Keep(), Cost);
             Cost = 0;
             Announce();
             if (before.Count > 0) Settled?.Invoke(before.Keys.ToArray(), kind);
-            if (_firstLanding is not { } first)
+            if (Ferries.First is not { } first)
             {
-                _firstLanding = (at, Shore.Find(_map.ImageAt(at.X, at.Y))!.Value.Side, before);
+                Ferries.First = (at, Shore.Find(_map.ImageAt(at.X, at.Y))!.Value.Side, before);
                 _undo = null;
                 return BuildResult.NeedsOtherBank;
             }
-            _firstLanding = null;
+            Ferries.First = null;
             FerriesJoined?.Invoke(first.At, at);
             foreach (var (cell, old) in first.Before) before[cell] = old;
             _undo = before.Count > 0 ? (before, cost) : null;
@@ -804,33 +749,14 @@ namespace Pharaoh.Core.Placement
         /// <summary>Gives up the second landing, and the first goes with it if it was new.</summary>
         public void Abandon()
         {
-            if (_firstLanding is not { } first) return;
+            if (Ferries.First is not { } first) return;
             Cancel();
-            _firstLanding = null;
+            Ferries.First = null;
             if (first.Before.Count == 0) return;
             foreach (var (at, cell) in first.Before) _draft.Write(at, cell);
             Announce();
             Settled?.Invoke(first.Before.Keys, null);
         }
-
-        private void PlaceOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells)
-        {
-            if (kind.Type == BuildingCatalog.Ferry) PlaceFerry(kind, north, cells);
-            else if (Shore.SideAt(_map, north.X, north.Y, kind.Size) is not { } side) _refusal = BuildResult.WrongSite;
-            else if (kind.Type != BuildingCatalog.FishingWharf && !CanReach(Shore.BerthOf(_map, north.X, north.Y, kind.Size))) _refusal = BuildResult.NoRiver;
-            else if (FreeCells(_tool, north.X, north.Y).All(free => free))
-                PutOnShore(kind, north, cells, Shore.ImageOf(kind.Type, side));
-        }
-
-        private void PutOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells, GameImage image)
-        {
-            foreach (var at in cells)
-                _draft.Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, image, CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
-            Cost = _models[kind.Type].Cost;
-        }
-
-        private bool CanReach((int X, int Y)? berth) => RiverEntry is not { } entry
-            || berth is { } at && Paths.DistancesFrom(_map, entry, _map.CanSail)[at.X, at.Y] > 0;
 
         private void PlaceComplex(BuildingKind kind, (int X, int Y) north)
         {
@@ -982,8 +908,7 @@ namespace Pharaoh.Core.Placement
 
         // The soil of a farm shows how fertile its cells are.
         private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
-            kind.Site == Site.Shore ? Shore.ImageOf(kind.Type, _map.Contains(north.X, north.Y) ? Shore.SideAt(_map, north.X, north.Y, kind.Size) ?? 0 : 0)
-            : kind.Site == Site.Bank ? Lifts.ImageOf(_map.Contains(north.X, north.Y) ? Lifts.Find(_map.ImageAt(north.X, north.Y)) ?? Lifts.SideAt(_map, north.X, north.Y) ?? 0 : 0, Lifts.IsByPlain(_map, north.X, north.Y))
+            kind.Site == Site.Bank ? Lifts.ImageOf(_map.Contains(north.X, north.Y) ? Lifts.Find(_map.ImageAt(north.X, north.Y)) ?? Lifts.SideAt(_map, north.X, north.Y) ?? 0 : 0, Lifts.IsByPlain(_map, north.X, north.Y))
             : BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
 
         private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
