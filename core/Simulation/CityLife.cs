@@ -244,7 +244,7 @@ namespace Pharaoh.Core.Simulation
             };
             _movers = MoversOfFigures();
             _day    = PlanOfTheDay();
-            View     = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, _flood, walking);
+            View     = new CityView(_scene, new Overlays(_scene, _efficiency), _works, _army, _farming, walking);
             Records  = new CityRecords(_scene, _storage, _trade, _finance, _ratings, _flood, _events, _monuments, _army, _navy);
             Site     = new CitySite(_scene, Records, _monuments, _works, complexes, growth, _immigration, _entertainment, _storage, _farming, _ferries, _hunting, _army, _flood, () => StatusChanged?.Invoke());
             Commands = new CityCommands(_scene, Records, Site, _labor, _storage, _events, _monuments, _works, _army, _navy, cells => Changed?.Invoke(cells), () => StatusChanged?.Invoke());

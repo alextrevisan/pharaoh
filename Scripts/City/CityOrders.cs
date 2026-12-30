@@ -6,7 +6,8 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.City;
 
 /// <summary>The company or the ship that waits for the player to choose where it goes, with what the mouse shows meanwhile.</summary>
-internal sealed class CityOrders(CityInterface ui, CityLife life, CityBuilder builder, CityFigures figures)
+/// <param name="cellUnderMouse">Null if the mouse is not over the city.</param>
+internal sealed class CityOrders(CityInterface ui, CityLife life, CityBuilder builder, CityFigures figures, Func<Vector2I?> cellUnderMouse)
 {
 	private CompanyOrders _company; // the one that waits
 	private ShipOrders _ship;       // the same, of a ship
@@ -45,8 +46,7 @@ internal sealed class CityOrders(CityInterface ui, CityLife life, CityBuilder bu
 	}
 
 	/// <summary>The mouse pointer tells what whoever waits for orders would do in the cell under it, and its company stands out.</summary>
-	/// <param name="cellUnderMouse">Null if the mouse is not over the city.</param>
-	public void ShowOrders(Func<Vector2I?> cellUnderMouse)
+	public void ShowOrders()
 	{
 		var cell = ui.HasDialog || ui.Category >= 0 ? null : cellUnderMouse();
 		int pointer = builder.Pointer;
