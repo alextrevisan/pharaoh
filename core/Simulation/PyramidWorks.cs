@@ -643,17 +643,17 @@ namespace Pharaoh.Core.Simulation
                 int share = PlanOf(door).Parts.Count * strength;
                 steps = Math.Min(steps, IsBeingLeveled(door) ? Math.Min(GroundworkOf(door).PlacesLeft + 1, share * 2) : share);
             }
-            if (steps != int.MaxValue) _city.StepsOfHelp = steps;
+            if (steps != int.MaxValue) _city.Gods.StepsOfHelp = steps;
         }
 
         private IEnumerable<Figure> CarpentersOf(Building door) => _city.Figures().Where(f => f.Type == Monuments.Carpenter && DoorFor(f.Target)?.Id == door.Id);
 
-        private bool IsHelped => _city.StepsOfHelp > 0;
+        private bool IsHelped => _city.Gods.StepsOfHelp > 0;
 
         /// <summary>One step of the help of a god, which does in each monument the work of one person.</summary>
         internal void ContinueHelp()
         {
-            if (!IsHelped || --_city.StepsOfHelp == 0) return;
+            if (!IsHelped || --_city.Gods.StepsOfHelp == 0) return;
             foreach (var door in All.Where(door => !IsDone(door)).ToArray())
             {
                 if (IsBeingLeveled(door))

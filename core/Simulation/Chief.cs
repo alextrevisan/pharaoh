@@ -103,7 +103,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int severalAngry = 125, content = 133, adviceOnAngry = 138, adviceWhenContent = 146, terrible = 20, most = 4;
             const int angry = 30, happy = 70, nearlyAngry = 40, nearlyHappy = 60; // the advice comes sooner than the news
-            var moods = Enumerable.Range(0, BuildingCatalog.Gods).Select(god => city.DivineOf(Divine.Mood, god)).ToArray();
+            var moods = Enumerable.Range(0, BuildingCatalog.Gods).Select(god => city.Gods.DivineOf(Divine.Mood, god)).ToArray();
             int isTerrible = moods.Min() < terrible ? 1 : 0;
             int toCalm = Math.Min(most, moods.Count(mood => mood < nearlyAngry));
             int advice = toCalm > 0 ? adviceOnAngry + (most - toCalm) * 2 + isTerrible : adviceWhenContent + Math.Min(most, moods.Count(mood => mood > nearlyHappy));

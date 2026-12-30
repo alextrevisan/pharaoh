@@ -49,7 +49,7 @@ namespace Pharaoh.Core.Simulation
                 if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.BuildingStore.SetAt(x, y, 0);
             if (building.Type == BuildingCatalog.FestivalSquare)
             {
-                City.Square = null;
+                City.Gods.Square = null;
                 foreach (var at in building.Cells()) FreeRoad(at);
             }
             City.RemoveOrders(building);

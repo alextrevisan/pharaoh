@@ -429,10 +429,10 @@ internal static class Scenes
             var door = _city.Buildings().First(b => b is { Type: BuildingCatalog.Monument, Level: 0 });
             while (door.BlocksLeft > blocksLeft)
             {
-                _city.StepsOfHelp = 2; // the last one does nothing
+                _city.Gods.StepsOfHelp = 2; // the last one does nothing
                 monuments.Pyramids.ContinueHelp();
             }
-            _city.StepsOfHelp = 0;
+            _city.Gods.StepsOfHelp = 0;
         });
 
         private void HelpToBuild() => AskGod(monuments => monuments.Pyramids.Help(2));
@@ -470,7 +470,7 @@ internal static class Scenes
                     var building = each;
                     (building.Workers, building.Misfortune) = (CityModels[building.Type].Employees, 0);
                 }
-                bool isHelped = _city.StepsOfHelp > 0;
+                bool isHelped = _city.Gods.StepsOfHelp > 0;
                 _life.Advance();
                 if (isHelped) ProgressAlone = Progress;
                 if (step % StepsBetweenLooks == 0) Seen.UnionWith(_city.Figures().Select(figure => (int)figure.Type));

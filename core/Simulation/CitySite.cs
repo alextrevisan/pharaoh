@@ -151,7 +151,7 @@ namespace Pharaoh.Core.Simulation
             building.Create(kind.Type, x, y, kind.Size, _map);
             if (kind.Type == BuildingCatalog.FestivalSquare)
             {
-                _city.Square = (x, y);
+                _city.Gods.Square = (x, y);
                 _entertainment.Locate(building, x, y);
             }
             if (Obelisk.OfType(kind.Type) != null) _works.Obelisks.Start(building);

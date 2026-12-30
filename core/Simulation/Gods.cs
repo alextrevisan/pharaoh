@@ -67,22 +67,22 @@ namespace Pharaoh.Core.Simulation
             {
                 for (int god = 0; god < BuildingCatalog.Gods; god++)
                 {
-                    _city.SetDivine(Divine.Deserved, god, BeforeLesson);
-                    _city.SetDivine(Divine.Mood, god, BeforeLesson);
+                    _city.Gods.SetDivine(Divine.Deserved, god, BeforeLesson);
+                    _city.Gods.SetDivine(Divine.Mood, god, BeforeLesson);
                 }
                 return;
             }
             foreach (int god in Known)
             {
-                int deserved = Deserved(god), mood = _city.DivineOf(Divine.Mood, god);
-                _city.SetDivine(Divine.Deserved, god, deserved);
-                _city.SetDivine(Divine.Mood, god, mood + Math.Sign(deserved - mood));
+                int deserved = Deserved(god), mood = _city.Gods.DivineOf(Divine.Mood, god);
+                _city.Gods.SetDivine(Divine.Deserved, god, deserved);
+                _city.Gods.SetDivine(Divine.Mood, god, mood + Math.Sign(deserved - mood));
             }
             Feel(scene.Random.Next(BuildingCatalog.Gods));
             foreach (int god in Enumerable.Range(0, BuildingCatalog.Gods))
             {
-                if (_city.DivineOf(Divine.Mood, god) < Neutral) _city.SetDivine(Divine.Kindness, god, 0);
-                if (_city.DivineOf(Divine.Mood, god) > Neutral) _city.SetDivine(Divine.Anger, god, 0);
+                if (_city.Gods.DivineOf(Divine.Mood, god) < Neutral) _city.Gods.SetDivine(Divine.Kindness, god, 0);
+                if (_city.Gods.DivineOf(Divine.Mood, god) > Neutral) _city.Gods.SetDivine(Divine.Anger, god, 0);
             }
             if (_city.CurrentDay == 0) TurnMonth();
         }
@@ -106,31 +106,31 @@ namespace Pharaoh.Core.Simulation
         private int Deserved(int god)
         {
             int reach = _city.Population >= Reaches[^1].People ? Neutral : Reaches.First(each => _city.Population < each.People).Reach;
-            int deserved = CoverageOf(_city, god) + GoodOfFestival - Math.Min(LongestMemory, _city.MonthsSinceFestival(god));
+            int deserved = CoverageOf(_city, god) + GoodOfFestival - Math.Min(LongestMemory, _city.Gods.MonthsSinceFestival(god));
             return Math.Clamp(deserved, Neutral - reach, Neutral + reach);
         }
 
         private void Feel(int god)
         {
             if (!Knows(god)) return;
-            int mood = _city.DivineOf(Divine.Mood, god);
+            int mood = _city.Gods.DivineOf(Divine.Mood, god);
             if (mood >= Neutral)
             {
                 int kinder = Kindness.Where(each => mood >= each.Mood).Select(each => each.Steps[_city.Difficulty]).FirstOrDefault();
-                _city.SetDivine(Divine.Kindness, god, Math.Min(Full, _city.DivineOf(Divine.Kindness, god) + kinder));
-                _city.SetDivine(Divine.Anger, god, 0);
+                _city.Gods.SetDivine(Divine.Kindness, god, Math.Min(Full, _city.Gods.DivineOf(Divine.Kindness, god) + kinder));
+                _city.Gods.SetDivine(Divine.Anger, god, 0);
                 return;
             }
             int angrier = Anger.Where(each => mood <= each.Mood).Select(each => each.Steps[_city.Difficulty]).FirstOrDefault();
-            _city.SetDivine(Divine.Kindness, god, 0);
-            _city.SetDivine(Divine.Anger, god, Math.Min(Full, _city.DivineOf(Divine.Anger, god) + angrier));
+            _city.Gods.SetDivine(Divine.Kindness, god, 0);
+            _city.Gods.SetDivine(Divine.Anger, god, Math.Min(Full, _city.Gods.DivineOf(Divine.Anger, god) + angrier));
         }
 
         private void TurnMonth()
         {
             foreach (var effect in Enum.GetValues<DivineEffect>())
-                if (effect < DivineEffect.StrikesEnemies && _city.MonthsOf(effect) > 0) _city.SetMonthsOf(effect, _city.MonthsOf(effect) - 1);
-            foreach (int god in Known) _city.SetMonthsSinceFestival(god, _city.MonthsSinceFestival(god) + 1);
+                if (effect < DivineEffect.StrikesEnemies && _city.Gods.MonthsOf(effect) > 0) _city.Gods.SetMonthsOf(effect, _city.Gods.MonthsOf(effect) - 1);
+            foreach (int god in Known) _city.Gods.SetMonthsSinceFestival(god, _city.Gods.MonthsSinceFestival(god) + 1);
             health.TurnMonth();
             festivals.TurnMonth();
 
@@ -140,7 +140,7 @@ namespace Pharaoh.Core.Simulation
 
         private Deed? Choose(int god)
         {
-            int kindness = _city.DivineOf(Divine.Kindness, god), anger = _city.DivineOf(Divine.Anger, god), months = _city.MonthsSinceFestival(god);
+            int kindness = _city.Gods.DivineOf(Divine.Kindness, god), anger = _city.Gods.DivineOf(Divine.Anger, god), months = _city.Gods.MonthsSinceFestival(god);
             if (months < RecentFestival && kindness >= Enough) return kindness >= Full ? Deed.GreatBlessing : Deed.SmallBlessing;
             if (months > FestivalToForgive && anger >= Enough) return anger >= Full ? Deed.Wrath : Deed.Displeasure;
             return null;
@@ -150,9 +150,9 @@ namespace Pharaoh.Core.Simulation
         internal void Act(int god, Deed deed)
         {
             bool isGood = deed is Deed.GreatBlessing or Deed.SmallBlessing;
-            _city.SetDivine(isGood ? Divine.Kindness : Divine.Anger, god, 0);
+            _city.Gods.SetDivine(isGood ? Divine.Kindness : Divine.Anger, god, 0);
             int step = deed is Deed.GreatBlessing or Deed.Wrath ? LargeStep : SmallStep;
-            _city.SetDivine(Divine.Mood, god, _city.DivineOf(Divine.Mood, god) + (isGood ? -step : step));
+            _city.Gods.SetDivine(Divine.Mood, god, _city.Gods.DivineOf(Divine.Mood, god) + (isGood ? -step : step));
             if (isGood && HelpsToBuild(god, deed == Deed.GreatBlessing)) return;
             Acted?.Invoke(deed switch
             {
@@ -172,20 +172,20 @@ namespace Pharaoh.Core.Simulation
             switch (god)
             {
                 case Osiris when Toss():
-                    _city.SetMonthsOf(DivineEffect.DoubleHarvest, 1);
+                    _city.Gods.SetMonthsOf(DivineEffect.DoubleHarvest, 1);
                     return 295;
                 case Osiris:
                     flood.Improve(20 + 10 * scene.Random.Next(3));
                     return 340;
                 case Ra when Toss():
-                    _city.SetMonthsOf(DivineEffect.DearExports, Year);
+                    _city.Gods.SetMonthsOf(DivineEffect.DearExports, Year);
                     return 296;
                 case Ra:
                     ratings.ChangeKingdom(15);
                     return 329;
                 case Ptah: return FillYard() ? 297 : 145;
                 case Seth:
-                    _city.SetMonthsOf(DivineEffect.StrikesEnemies, 10);
+                    _city.Gods.SetMonthsOf(DivineEffect.StrikesEnemies, 10);
                     return 298;
                 default:
                     FillHouses();
@@ -201,7 +201,7 @@ namespace Pharaoh.Core.Simulation
                     flood.Improve(5 + 5 * scene.Random.Next(4));
                     return 321;
                 case Ra when Toss():
-                    _city.SetMonthsOf(DivineEffect.MoreTrade, Year);
+                    _city.Gods.SetMonthsOf(DivineEffect.MoreTrade, Year);
                     return 331;
                 case Ra:
                     ratings.ChangeKingdom(5);
@@ -210,7 +210,7 @@ namespace Pharaoh.Core.Simulation
                     SupplyWorkshops();
                     return 323;
                 case Seth:
-                    _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
+                    _city.Gods.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
                     return 324;
                 default:
                     festivals.HoldForBast();
@@ -233,13 +233,13 @@ namespace Pharaoh.Core.Simulation
                     switch (scene.Random.Next(9))
                     {
                         case < 3:
-                            _city.SetMonthsOf(DivineEffect.MuchLessTrade, Year);
+                            _city.Gods.SetMonthsOf(DivineEffect.MuchLessTrade, Year);
                             return 332;
                         case < 5:
                             ratings.ChangeKingdom(-15);
                             return 280;
                         default:
-                            _city.SetMonthsOf(DivineEffect.NoTrade, Year);
+                            _city.Gods.SetMonthsOf(DivineEffect.NoTrade, Year);
                             return 333;
                     }
                 case Ptah when Toss(): return DestroyIndustry() ? 142 : 141;
@@ -263,13 +263,13 @@ namespace Pharaoh.Core.Simulation
             switch (god)
             {
                 case Osiris when Toss():
-                    _city.SetMonthsOf(DivineEffect.DeadlyFlood, 1);
+                    _city.Gods.SetMonthsOf(DivineEffect.DeadlyFlood, 1);
                     return 290;
                 case Osiris:
                     flood.Improve(-5 - 5 * scene.Random.Next(4));
                     return 341;
                 case Ra when Toss():
-                    _city.SetMonthsOf(DivineEffect.LessTrade, Year);
+                    _city.Gods.SetMonthsOf(DivineEffect.LessTrade, Year);
                     return 334;
                 case Ra:
                     ratings.ChangeKingdom(-5);

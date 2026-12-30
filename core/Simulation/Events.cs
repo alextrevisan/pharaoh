@@ -423,8 +423,8 @@ namespace Pharaoh.Core.Simulation
         private bool Fight(ScenarioEvent request)
         {
             int strength = army.StrengthAt(request.Number) + navy.StrengthAt(request.Number), spare = strength - request.Amount;
-            bool isBlessed = _city.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
-            if (isBlessed) _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
+            bool isBlessed = _city.Gods.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
+            if (isBlessed) _city.Gods.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
             bool isWon = isBlessed || spare >= 0;
             int losses = isBlessed ? 0 : isWon ? LossesOfWinners.First(each => spare * 100 / Math.Max(1, strength) < each.Below).Losses : AllDie;
             navy.Lose(request.Number, losses);

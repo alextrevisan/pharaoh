@@ -411,12 +411,12 @@ public class ArmyTests
         Pass(StepsPerMonth);
         Assert.Single(_life.Records.Companies).IsChosen = true;
         Assert.True(_life.Commands.SendTroops());
-        _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
+        _city.Gods.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
 
         Pass(3 * StepsPerMonth);
 
         Assert.Equal(TroopState.Winners, request.Troops);
-        Assert.Equal((Company.Most, 0), (Soldiers().Length, _city.MonthsOf(DivineEffect.ProtectsSoldiers)));
+        Assert.Equal((Company.Most, 0), (Soldiers().Length, _city.Gods.MonthsOf(DivineEffect.ProtectsSoldiers)));
     }
 
     [Fact]
