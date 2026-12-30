@@ -38,18 +38,18 @@ public class MoodTests
             }
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
-        _city.Health     = 100;
-        _city.SetWorkforce(100, 100, 100, 93, 93); // neither too many nor too few without a job
+        _city.Ratings.Health = 100;
+        _city.Workforce.Set(100, 100, 100, 93, 93); // neither too many nor too few without a job
         _life = new CityLife(_city, Models, seed: 1, taxes: Taxes);
         _life.Warned += _warnings.Add;
     }
 
     private Building AddHouse(int x, int level = 2, int people = 5, int spirits = 50)
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse + level, x, 11, 1, _city.Map);
         (house.Level, house.Population, house.Spirits) = (level, people, spirits);
-        _city.SetBuildingAt(x, 11, house.Id);
+        _city.BuildingStore.SetAt(x, 11, house.Id);
         return house;
     }
 
@@ -60,7 +60,7 @@ public class MoodTests
         (fed.FoodsEaten, varied.FoodsEaten) = (1, 3);
         for (int i = 0; i < 4; i++) _life.Mood.Update();
         Assert.Equal((54, 58, 50 - 1 - 2 - 3 - 3), (fed.Spirits, varied.Spirits, hungry.Spirits));
-        Assert.Equal((54 + 58 + 41) / 3, _city.Mood);
+        Assert.Equal((54 + 58 + 41) / 3, _city.People.Mood);
     }
 
     [Fact]
@@ -68,13 +68,13 @@ public class MoodTests
     {
         var house = AddHouse(5);
         house.FoodsEaten = 1;
-        _city.SetWorkforce(100, 100, 100, 70, 70);
+        _city.Workforce.Set(100, 100, 100, 70, 70);
         _city.Accounts.TaxRate = 1;
         _city.Accounts.SetTaxed(5, 0, 0, 0); // all of them pay
         _life.Mood.Update();
         Assert.Equal(50 + 1 - 3 - 2, house.Spirits);
         _city.Accounts.TaxRate = 0;
-        _city.SetWorkforce(100, 100, 100, 100, 100);
+        _city.Workforce.Set(100, 100, 100, 100, 100);
         _life.Mood.Update();
         Assert.Equal(46 + 1 + 1, house.Spirits);
     }
@@ -83,14 +83,14 @@ public class MoodTests
     public void TheSecondAltarOfBastCheersTheCity()
     {
         AddHouse(5).FoodsEaten = 1;
-        var complex = _city.NewBuilding()!.Value;
+        var complex = _city.BuildingStore.New()!.Value;
         complex.Create(BuildingCatalog.FirstComplex + 4, 20, 20, 3, _city.Map);
         complex.Altars = 1;
         _life.Mood.Update();
-        Assert.Equal(51, _city.Mood);
+        Assert.Equal(51, _city.People.Mood);
         complex.Altars = 2;
         _life.Mood.Update();
-        Assert.Equal(52 + 10, _city.Mood);
+        Assert.Equal(52 + 10, _city.People.Mood);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class MoodTests
         var (house, empty) = (AddHouse(5), AddHouse(6, people: 0));
         _city.Population = 199;
         _life.Mood.Update();
-        Assert.Equal((70, 70, 70), (house.Spirits, empty.Spirits, _city.Mood));
+        Assert.Equal((70, 70, 70), (house.Spirits, empty.Spirits, _city.People.Mood));
         _city.Population = 299;
         _life.Mood.Update();
         Assert.Equal((60, 70), (house.Spirits, empty.Spirits));
@@ -120,7 +120,7 @@ public class MoodTests
     public void PeopleSayHowTheyFeelAndWhy()
     {
         AddHouse(5, spirits: 41);
-        _city[PeopleFact.LastMood] = 41;
+        _city.People[PeopleFact.LastMood] = 41;
         _life.Mood.Update();
         Assert.Empty(_warnings);
         _life.Mood.Update();
@@ -129,7 +129,7 @@ public class MoodTests
 
     private void Days(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     [Fact]
@@ -149,10 +149,10 @@ public class MoodTests
             var house = each;
             house.Spirits = 45; // neither come nor leave
         }
-        _city[PeopleFact.Mood] = 45;
-        for (int i = 0; i < 16 * SavedCity.StepsPerDay && _city.Figures().Any(f => f.Type == Figure.Emigrant); i++)
+        _city.People[PeopleFact.Mood] = 45;
+        for (int i = 0; i < 16 * CityClock.StepsPerDay && _city.Figures().Any(f => f.Type == Figure.Emigrant); i++)
         {
-            _city[PeopleFact.Mood] = 45;
+            _city.People[PeopleFact.Mood] = 45;
             _life.Advance();
         }
         Assert.DoesNotContain(_city.Figures(), figure => figure.Type == Figure.Emigrant);

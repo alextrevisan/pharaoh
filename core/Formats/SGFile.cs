@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Pharaoh.Core.Formats.Util;
 
@@ -125,6 +126,7 @@ namespace Pharaoh.Core.Formats
             // throw new Exception("Version check failed.");
         }
 
+        [MemberNotNull(nameof(Bitmaps))]
         private void ReadBitmaps(DataBuffer buffer)
         {
             Bitmaps = new SGBitmap[_numBitmapRecords];
@@ -134,12 +136,13 @@ namespace Pharaoh.Core.Formats
             }
         }
 
+        [MemberNotNull(nameof(Images))]
         private void ReadImages(DataBuffer buffer, bool includeAlpha)
         {
             Images = new SGImage[_numImageRecords];
 
             // In the Java version, it reads one dummy image first
-            _ = new SGImage(0, buffer, includeAlpha);
+            _ = new SGImage(0, buffer, includeAlpha) { Sg = this };
 
             for (int i = 0; i < Images.Length; i++)
             {

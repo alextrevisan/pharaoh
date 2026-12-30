@@ -2,19 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>
-    /// Those who celebrate a festival: teachers, nobles, priests and performers leave their buildings for the festival
-    /// square, and go from one side of it to another for a while.
+    /// Those who celebrate a festival: teachers, scribes of the noble houses, priests and performers leave their buildings for
+    /// the festival square, and go from one side of it to another for a while.
     /// </summary>
     internal class Celebrants(CityScene scene, Walking walking)
     {
-        public const int Celebrant = 91;
+        public const int Celebrant = FigureType.Celebrant;
         public const FigureAction New = (FigureAction)8, Choosing = (FigureAction)9, Going = (FigureAction)10, There = (FigureAction)11;
 
-        private const int Noble = 40, NobleImage = 10183, Teacher = 29, FirstNobleHouse = 24, PerSize = 10, Trips = 10, Side = 5, Middle = 2;
+        private const int ScribeImage = 10183, FirstNobleHouse = 24, PerSize = 10, Trips = 10, Side = 5, Middle = 2;
 
         // Where they come from, and how many of each hundred do. Those that a kind lacks come from the next one. The
         // pavilion counts twice, as in the original.
@@ -68,17 +69,17 @@ namespace Pharaoh.Core.Simulation
             BuildingCatalog.Bandstand or BuildingCatalog.Conservatory => (Entertainment.Musician, Entertainment.MusicianImage),
             BuildingCatalog.Booth or BuildingCatalog.SenetHouse or BuildingCatalog.JugglerSchool => (Entertainment.Juggler, Entertainment.JugglerImage),
             BuildingCatalog.Pavilion or BuildingCatalog.DanceSchool   => (Entertainment.Dancer, Entertainment.DancerImage),
-            BuildingCatalog.ScribalSchool or BuildingCatalog.Library  => (Teacher, Services.TeacherImage),
+            BuildingCatalog.ScribalSchool or BuildingCatalog.Library  => (FigureType.Teacher, Services.TeacherImage),
             BuildingCatalog.Zoo                                       => (Entertainment.Zookeeper, Entertainment.ZookeeperImage),
             _ when BuildingCatalog.GodOf(type) is { } god             => (Services.Priest, Services.PriestImage(god)),
-            _                                                         => (Noble, NobleImage),
+            _                                                         => (FigureType.Scribe, ScribeImage),
         };
 
         public void Move(Figure figure)
         {
-            if (_city.Square is not { } square)
+            if (_city.Gods.Square is not { } square)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             switch (figure.Action)
@@ -93,7 +94,7 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case There:
                     if (--figure.TripsLeft > 0) figure.Action = Choosing;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     break;
                 default:
                     (int X, int Y) to;
@@ -107,7 +108,7 @@ namespace Pharaoh.Core.Simulation
         private void Go(Figure figure, (int X, int Y) to, bool onRoads)
         {
             if (walking.Head(figure, to, (x, y) => Paths.CanWalk(scene.Map, x, y, onRoads) || !onRoads && IsSquare(x, y))) figure.Action = Going;
-            else _city.DeleteFigure(figure);
+            else _city.FigureStore.Delete(figure);
         }
 
         private bool IsSquare(int x, int y) => _city.Building(_city.BuildingAt(x, y)).Type == BuildingCatalog.FestivalSquare;

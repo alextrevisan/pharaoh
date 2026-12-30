@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {
@@ -38,7 +37,7 @@ namespace Pharaoh.Core.GameData
         public static int? SideAt(CityMap map, int x, int y, int size)
         {
             for (int side = 0; side < Sides; side++)
-                if (Cells(x, y, size).All(at => map.Contains(at.X, at.Y) && Fits(map.TerrainAt(at.X, at.Y), IsOnWater(at.X - x, at.Y - y, side, size)))
+                if (Cells.Square(x, y, size).All(at => map.Contains(at.X, at.Y) && Fits(map.TerrainAt(at.X, at.Y), IsOnWater(at.X - x, at.Y - y, side, size)))
                     && EndsOf(side, size).All(end => map.Contains(x + end.X, y + end.Y) && (map.TerrainAt(x + end.X, y + end.Y) & Terrain.Water) != 0))
                     return side;
             return null;
@@ -51,11 +50,9 @@ namespace Pharaoh.Core.GameData
         public static bool IsOnWater(int column, int row, int side, int size) =>
             side switch { 0 => row == 0, 1 => column == size - 1, 2 => row == size - 1, _ => column == 0 };
 
-        private static IEnumerable<(int X, int Y)> Cells(int x, int y, int size) => Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size));
-
         /// <summary>Where a ship stops at the building: the first cell beside it that ships can get into. Null if there is none.</summary>
         public static (int X, int Y)? BerthOf(CityMap map, int x, int y, int size) =>
-            Paths.Around(x, y, size).Where(((int X, int Y) at) => map.CanSail(at.X, at.Y)).Select(at => ((int X, int Y)?)at).FirstOrDefault();
+            Paths.Around(x, y, size).Where(((int X, int Y) at) => map.CanSail(at.X, at.Y)).FirstOrNull();
 
         /// <summary>Where other ships wait in front of the dock, some cells away from it.</summary>
         public static (int X, int Y) QueueOf(int x, int y, int side, int away, int size) => side switch

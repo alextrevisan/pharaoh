@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class WallsTests
 {
     private const int Size = 40, Road = 1022, Sand = 321;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "169,Wall,{,35,0,0,0,0,0,0,0,0,0,}\n173,Tower,{,350,-6,1,1,6,6,0,0,0,0,}\n202,Gatehouse,{,400,-4,1,1,4,0,0,0,0,0,}\n"
@@ -38,8 +38,8 @@ public class WallsTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.IsOccupied };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(Map, Models, _city) { Rules = new TestRules { IsOccupied = _life.Site.IsOccupied } };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int type, (int X, int Y) from, (int X, int Y) to, bool isTurned = false)
@@ -61,11 +61,11 @@ public class WallsTests
 
     private Building AddRecruiter(int x)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(BuildingCatalog.Recruiter, x, 7, 3, Map);
-        foreach (var at in CityScene.SquareFrom(building))
+        foreach (var at in building.Cells())
         {
-            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         return building;
@@ -142,7 +142,7 @@ public class WallsTests
         Assert.Equal((back, front), (Image(first.Item1, first.Item2), Image(second.Item1, second.Item2)));
         Assert.True(Has(first.Item1, first.Item2, Terrain.Building | Terrain.Gate | Terrain.Road));
         Assert.Equal(isTurned ? 2324 : 2325, Image(x, y));
-        Assert.Equal(10, CityScene.SquareFrom(gate).Count(at => _city.BuildingAt(at.X, at.Y) == gate.Id));
+        Assert.Equal(10, gate.Cells().Count(at => _city.BuildingAt(at.X, at.Y) == gate.Id));
 
         Clear(first.Item1, first.Item2);
         Assert.DoesNotContain(_city.Buildings(), b => b.Type == BuildingCatalog.Gatehouse);
@@ -182,9 +182,9 @@ public class WallsTests
         var tower     = _city.Buildings().Single(b => b.Type == BuildingCatalog.Tower);
         var recruiter = AddRecruiter(5);
 
-        Assert.Contains(_life.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 2)));
+        Assert.Contains(_life.Records.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 2)));
         Pass(StepsPerMonth, tower, recruiter);
-        Assert.Contains(_life.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 3)));
+        Assert.Contains(_life.Records.ReportOn(15, 11).Text, line => line.Parts.Contains(new GameTextLine(170, 3)));
         var guard = Assert.Single(Guards());
         Assert.Equal((tower.Id, guard.Id), (guard.Building, tower.Walker));
 

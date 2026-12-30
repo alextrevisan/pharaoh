@@ -5,9 +5,8 @@ using System.Text.Json;
 using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using Godot;
-using pharaoh.Scripts.Core;
 
-namespace Pharaoh.Scripts.Core
+namespace pharaoh.Scripts.Core
 {
 	public class MetadataExporter
 	{

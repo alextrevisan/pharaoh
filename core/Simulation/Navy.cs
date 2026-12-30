@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -13,7 +14,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal partial class Navy(CityScene scene, Walking walking, Combat combat, Shipwrights shipwrights, Army army)
     {
-        public const int Transport = 77, Warship = 78;
+        public const int Transport = FigureType.Transport, Warship = FigureType.Warship;
 
         public const FigureAction Sinking = Combat.Dying, New = Fishing.New, Seeking = (FigureAction)10, ToWharf = (FigureAction)11, ToRepair = (FigureAction)13,
             InRepair = (FigureAction)15, Abroad = (FigureAction)18, Holding = (FigureAction)20, Engaging = (FigureAction)23, Attacking = (FigureAction)24;
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
                 Fleets.Sink(ship, FirstImage(ship) + ToSinking);
                 if (ship.Wait < Fleets.StepsToSink) return;
                 if (hasWharf) wharf.OrderedBoat = 0;
-                _city.DeleteFigure(ship);
+                _city.FigureStore.Delete(ship);
                 return;
             }
 
@@ -210,11 +211,11 @@ namespace Pharaoh.Core.Simulation
              where scene.Map.Contains(x + dx, y + dy)
              from figure in _city.FiguresAt(x + dx, y + dy)
              where WorthOf(figure) > 0
-             select (Figure?)figure).FirstOrDefault();
+             select figure).FirstOrNull();
 
         private void Stop(Figure ship)
         {
-            _city.ClearRoute(ship);
+            _city.FigureStore.ClearRoute(ship);
             ship.Destination = ship.At;
             (ship.Prey, ship.Wait) = (0, 0);
         }
@@ -270,7 +271,7 @@ namespace Pharaoh.Core.Simulation
 
         private Figure? NearestWarship(Figure ship) =>
             _city.Figures().Where(other => Fleets.IsWarship(other.Type) && WorthOf(other) > 0 && Combat.Distance(ship.At, other.At) <= TurnReach)
-                .OrderBy(other => Combat.Distance(ship.At, other.At)).Cast<Figure?>().FirstOrDefault();
+                .OrderBy(other => Combat.Distance(ship.At, other.At)).FirstOrNull();
 
         /// <summary>Shoots at the best one in reach while it does something else.</summary>
         private void Shoot(Figure ship)
@@ -358,14 +359,14 @@ namespace Pharaoh.Core.Simulation
         {
             var side = Paths.Directions[ship.Facing];
             return new[] { ship.At, (X: ship.At.X + side.X, Y: ship.At.Y + side.Y) }.Where(at => scene.Map.Contains(at.X, at.Y))
-                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(other => Fleets.Has(other.Type) && WorthOf(other) > 0).Cast<Figure?>().FirstOrDefault();
+                .SelectMany(at => _city.FiguresAt(at.X, at.Y)).Where(other => Fleets.Has(other.Type) && WorthOf(other) > 0).FirstOrNull();
         }
 
         // ---- Ways
 
         private void Head(Figure ship, (int X, int Y) to)
         {
-            if (ship.At == to || !walking.Sail(ship, to)) _city.ClearRoute(ship);
+            if (ship.At == to || !walking.Sail(ship, to)) _city.FigureStore.ClearRoute(ship);
             ship.Destination = to;
         }
 
@@ -376,7 +377,7 @@ namespace Pharaoh.Core.Simulation
             if (Sail(ship, isCharging: false)) return true;
             if (ship.At == ship.Destination)
             {
-                _city.ClearRoute(ship);
+                _city.FigureStore.ClearRoute(ship);
                 ship.Stand();
             }
             else if (++ship.Wait >= StepsToRetry)

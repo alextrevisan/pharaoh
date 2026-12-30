@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fires(CityScene scene, Walking walking)
     {
-        public const int Marshal = 10;
+        public const int Marshal = FigureType.Marshal;
 
         private const FigureAction GoingToFire = (FigureAction)12, AtFire = (FigureAction)13;
 
@@ -64,7 +65,7 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y)[] CellsOf(Building building)
         {
             var cells = scene.GroundOf(building);
-            foreach (var (x, y) in cells) _city.SetRuin(x, y, building.Type);
+            foreach (var (x, y) in cells) _city.Land.SetRuin(x, y, building.Type);
             return cells;
         }
 
@@ -91,7 +92,7 @@ namespace Pharaoh.Core.Simulation
             scene.Remove(building);
             foreach (var at in cells)
             {
-                if (IsOnWater(at) || _city.NewBuilding() is not { } ruin)
+                if (IsOnWater(at) || _city.BuildingStore.New() is not { } ruin)
                 {
                     LeaveRubble(at);
                     continue;
@@ -100,7 +101,7 @@ namespace Pharaoh.Core.Simulation
                 ruin.Sector      = Sector.None;
                 ruin.IsFireproof = true;
                 ruin.DaysBurning = (byte)scene.Random.Next(1, LongestStart + 1);
-                _city.SetBuildingAt(at.X, at.Y, ruin.Id);
+                _city.BuildingStore.SetAt(at.X, at.Y, ruin.Id);
                 scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Burning(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, GroundAt(at) | Terrain.Building));
             }
         }
@@ -191,7 +192,7 @@ namespace Pharaoh.Core.Simulation
             if (GoToFire(marshal)) return true;
             var home = _city.Building(marshal.Building);
             marshal.Action = FigureAction.RoamingOnDuty + 1;
-            if (!home.HasRoad || !walking.Head(marshal, home.Road)) _city.ClearRoute(marshal);
+            if (!home.HasRoad || !walking.Head(marshal, home.Road)) _city.FigureStore.ClearRoute(marshal);
             return true;
         }
 
@@ -200,7 +201,7 @@ namespace Pharaoh.Core.Simulation
             var ruin = _city.Buildings()
                 .Where(b => b.Type == BuildingCatalog.BurningRuin && b.HasRoad && b.DaysBurning < BurningDays && Distance(marshal, b) <= MarshalSight)
                 .Where(b => b.Marshal == 0 || b.Marshal == marshal.Id || !IsFighting(b.Marshal, b.Id))
-                .OrderBy(b => Distance(marshal, b)).Cast<Building?>().FirstOrDefault();
+                .OrderBy(b => Distance(marshal, b)).FirstOrNull();
             if (ruin is not { } fire || !walking.Head(marshal, fire.Road)) return false;
             marshal.Action = GoingToFire;
             marshal.Target = fire.Id;

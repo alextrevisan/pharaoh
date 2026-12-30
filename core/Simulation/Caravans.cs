@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Caravans(CityScene scene, Walking walking, Storage storage, Trade trade)
     {
-        public const int Leader = 19, Donkey = 21;
+        public const int Leader = FigureType.CaravanLeader, Donkey = FigureType.Donkey;
 
         private const FigureAction Waiting = (FigureAction)8, Arriving = (FigureAction)9;
         public const FigureAction Trading = (FigureAction)10, Leaving = (FigureAction)11;
@@ -50,7 +51,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (trade.HomeOf(leader) is not { } city)
             {
-                _city.DeleteFigure(leader);
+                _city.FigureStore.Delete(leader);
                 return;
             }
             switch (leader.Action)
@@ -148,7 +149,7 @@ namespace Pharaoh.Core.Simulation
             var ahead = _city.Figure(donkey.Follows);
             if (!ahead.InUse || ahead.Type is not (Leader or Donkey))
             {
-                _city.DeleteFigure(donkey);
+                _city.FigureStore.Delete(donkey);
                 return;
             }
             if (walking.Trail(donkey, ahead.Previous)) Walking.Animate(donkey, DonkeyImage);

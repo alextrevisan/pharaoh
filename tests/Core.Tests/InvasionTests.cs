@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class InvasionTests
 {
     private const int Size = 40, Road = 1022, Sand = 321, Event = 0;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n");
@@ -44,14 +44,14 @@ public class InvasionTests
                 BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
             }
         _city = SavedCity.From(file)!;
-        _city.Funds   = 30000;
-        _city.Kingdom = 50;
+        _city.Funds = 30000;
+        _city.Ratings.Kingdom = 50;
         _life = new CityLife(_city, Models, seed: 1);
         _life.Told      += _news.Add;
         _life.Warned    += _warnings.Add;
         _life.Announced += _messages.Add;
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private int Plan(ArmyKind army, int amount, int months, EventTrigger trigger = EventTrigger.Once)
@@ -74,12 +74,12 @@ public class InvasionTests
 
     private Building Add(int type, int x, int y, int size)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, y, size, _city.Map);
         for (int i = 0; i < size * size; i++)
         {
             var at = (X: x + i % size, Y: y + i / size);
-            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
             _city.Map.SetCell(at.X, at.Y, _city.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         return building;
@@ -108,15 +108,15 @@ public class InvasionTests
         var company = _city.OwnCompanies().Last();
         for (int i = 0; i < Company.Most; i++)
         {
-            var figure = _city.NewFigure()!.Value;
+            var figure = _city.FigureStore.New()!.Value;
             var at     = (8 + i % 4, 19 + i / 4);
             (figure.Type, figure.Company, figure.IsAtRest, figure.Action) = (soldier, company.Id, true, (FigureAction)9);
-            _city.MoveFigure(figure, at);
+            _city.FigureStore.Move(figure, at);
             figure.Fine     = (at.Item1 * Figure.CellLength, at.Item2 * Figure.CellLength);
             figure.Progress = Figure.CellLength;
         }
-        Pass(2 * SavedCity.StepsPerDay);
-        return _life.CompanyAt(6, 21)!;
+        Pass(2 * CityClock.StepsPerDay);
+        return _life.Commands.CompanyAt(6, 21)!;
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class InvasionTests
 
     private void PassUntilTheyCome()
     {
-        for (int day = 0; day < 3 * SavedCity.DaysPerMonth && Enemies().Length == 0; day++) Pass(SavedCity.StepsPerDay);
+        for (int day = 0; day < 3 * CityClock.DaysPerMonth && Enemies().Length == 0; day++) Pass(CityClock.StepsPerDay);
         Assert.NotEmpty(Enemies());
     }
 
@@ -170,9 +170,9 @@ public class InvasionTests
         PassUntilTheyCome();
 
         const int near = 12;
-        for (int day = 0; day < SavedCity.DaysPerMonth - 2; day++)
+        for (int day = 0; day < CityClock.DaysPerMonth - 2; day++)
         {
-            Pass(SavedCity.StepsPerDay);
+            Pass(CityClock.StepsPerDay);
             Assert.All(Enemies(), enemy => Assert.True(Combat.Distance(enemy.At, (38, 10)) <= near, $"day {day}: {enemy.At}"));
         }
 
@@ -183,10 +183,10 @@ public class InvasionTests
             saved.Position = 0;
             var city = SavedCity.From(SaveFile.Read(saved)!)!;
             Assert.NotEmpty(city.AllCompanies());
-            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, SavedCity.DaysPerMonth, 32));
+            Assert.All(city.AllCompanies(), company => Assert.InRange(company.Age, CityClock.DaysPerMonth, 32));
             return;
         }
-        Pass(SavedCity.DaysPerMonth * SavedCity.StepsPerDay);
+        Pass(CityClock.DaysPerMonth * CityClock.StepsPerDay);
         Assert.Contains(Enemies(), enemy => Combat.Distance(enemy.At, (38, 10)) > near);
     }
 
@@ -196,13 +196,13 @@ public class InvasionTests
         Garrison(Forts.Infantry, Army.Infantryman);
         Plan(ArmyKind.Bedouin, 10, 0);
         PassUntilTheyCome();
-        Pass(2 * SavedCity.StepsPerDay);
+        Pass(2 * CityClock.StepsPerDay);
         var own   = _city.OwnCompanies().Single();
         var enemy = _city.AllCompanies().First(company => !company.IsOurs);
         Assert.NotEqual(own.Post, enemy.Goal);
 
         (enemy.MissileAlert, enemy.ShotBy) = (6, own.Id);
-        Pass(SavedCity.StepsPerDay);
+        Pass(CityClock.StepsPerDay);
 
         Assert.Equal(own.Post, enemy.Goal);
     }
@@ -359,10 +359,10 @@ public class InvasionTests
     {
         var company = Garrison(Forts.Archers, Army.Archer);
         Assert.True(company.Send(14, 14));
-        Pass(SavedCity.StepsPerDay);
+        Pass(CityClock.StepsPerDay);
         var record = _city.OwnCompanies().Single();
         record.Morale = 20;
-        Pass(4 * SavedCity.StepsPerDay);
+        Pass(4 * CityClock.StepsPerDay);
 
         Assert.True(record.IsFleeing);
         Assert.True(company.IsHome);
@@ -424,13 +424,13 @@ public class InvasionTests
 
         Pass(StepsPerMonth);
         Assert.Empty(_news);
-        _city.Kingdom = 0;
+        _city.Ratings.Kingdom = 0;
         Pass(StepsPerMonth);
         Assert.Equal("eg_city_attacks_you_initial_announcement", Assert.Single(_news).Text);
         Assert.Equal("eg_city_attacks_you_because_of_low_favor", _news[0].Reason);
         Assert.True((_city.Events[number].Trigger & EventTrigger.Spent) != 0);
 
-        _city.Kingdom = 40;
+        _city.Ratings.Kingdom = 40;
         Pass(StepsPerMonth);
         Assert.Contains(120, _messages);
         Pass(13 * StepsPerMonth);

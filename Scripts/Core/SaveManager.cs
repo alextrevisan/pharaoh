@@ -1,6 +1,5 @@
 using Godot;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Simulation;
 
 namespace pharaoh.Scripts.Core;
 

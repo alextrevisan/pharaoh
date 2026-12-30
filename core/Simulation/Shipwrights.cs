@@ -1,56 +1,10 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using static System.Buffers.Binary.BinaryPrimitives;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>The ships that wait for a shipwright to repair them, first come, first served.</summary>
-    internal readonly struct RepairQueue(byte[] records, int id)
-    {
-        public const int RecordSize = 820, Count = 10;
-        private const int Places = 20, CapacityAt = 4, FirstAt = 8, LastAt = 12, InUseAt = 16, FirstPlace = 20;
-
-        public int Length   { get => Get(0); private set => Set(0, value); }
-        private int Capacity => Math.Max(1, Get(CapacityAt));
-
-        /// <summary>The last one is just before the first while it is empty.</summary>
-        public void Start()
-        {
-            records.AsSpan(id * RecordSize, RecordSize).Clear();
-            Set(CapacityAt, Places);
-            Set(FirstAt, 1);
-            records[id * RecordSize + InUseAt] = 1;
-        }
-
-        /// <summary>False if there is no place for another ship.</summary>
-        public bool Add(int ship)
-        {
-            if (Length >= Capacity) return false;
-            Set(LastAt, (Get(LastAt) + 1) % Capacity);
-            Set(FirstPlace + Get(LastAt) * sizeof(int), ship);
-            Length++;
-            return true;
-        }
-
-        public int Take()
-        {
-            int first = Get(FirstAt);
-            Set(FirstAt, (first + 1) % Capacity);
-            Length--;
-            return Get(FirstPlace + first * sizeof(int));
-        }
-
-        public void Remove(int ship)
-        {
-            for (int left = Length; left > 0; left--)
-                if (Take() is var each && each != ship) Add(each);
-        }
-
-        private int Get(int at) => ReadInt32LittleEndian(records.AsSpan(id * RecordSize + at));
-        private void Set(int at, int value) => WriteInt32LittleEndian(records.AsSpan(id * RecordSize + at), value);
-    }
-
     /// <summary>
     /// The shipwrights build one boat for each wharf at work: first those that fish, then the transports and the warships,
     /// which take wood. Before that they repair the ships that came for it.
@@ -169,7 +123,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Building? WharfWithout(int wharfType) =>
-            _city.Buildings().Where(b => b.Type == wharfType && !HasBoat(b)).Cast<Building?>().FirstOrDefault();
+            _city.Buildings().Where(b => b.Type == wharfType && !HasBoat(b)).FirstOrNull();
 
         private bool HasBoat(Building wharf) => wharf.OrderedBoat != 0 && IsBoatOf(_city.Figure(wharf.OrderedBoat), wharf);
 
@@ -178,7 +132,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The shipwright at work with the fewest ships waiting and, among those, the closest one. Null if there is none.</summary>
         public Building? BestFor(Figure ship) =>
             _city.Buildings().Where(b => b.Type == BuildingCatalog.Shipwright && b.HasRoad && b.Workers > 0)
-                .OrderBy(WaitingFor).ThenBy(b => (b.X - ship.At.X) * (b.X - ship.At.X) + (b.Y - ship.At.Y) * (b.Y - ship.At.Y)).Cast<Building?>().FirstOrDefault();
+                .OrderBy(WaitingFor).ThenBy(b => (b.X - ship.At.X) * (b.X - ship.At.X) + (b.Y - ship.At.Y) * (b.Y - ship.At.Y)).FirstOrNull();
 
         /// <summary>The ship waits for its turn. False if there is no place for it.</summary>
         public bool Receive(Building shipwright, Figure ship)

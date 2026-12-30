@@ -6,7 +6,7 @@ namespace Core.Tests;
 
 public class FleetTests
 {
-    private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, North = 20, South = 30, StepsPerDay = SavedCity.StepsPerDay;
+    private const int Size = 40, Border = (CityMap.GridSize - Size) / 2, North = 20, South = 30, StepsPerDay = CityClock.StepsPerDay;
     private static readonly (int X, int Y) FromRiver = (30, 25), LandingPlace = (12, 21), FirstRoad = (38, 10), SecondRoad = (3, 10);
 
     private readonly SavedCity _city = NewCity();
@@ -17,7 +17,7 @@ public class FleetTests
     {
         _life = new CityLife(_city, BuildingModels.Parse("10,Hut,{,0,0,0,0,0,0,0,0,0,0,}\n"), seed: 1);
         _life.Told += _news.Add;
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
     }
 
     /// <summary>A river from side to side, with two places for armies by land and the first of those by the river.</summary>
@@ -122,7 +122,7 @@ public class FleetTests
     {
         Plan(ArmyKind.Foreign, 0, 9, warships: 1);
         Assert.True(Until(() => Of(Fleets.Warship).Length == 1));
-        Assert.False(Until(() => Of(Fleets.Warship).Length == 0, days: 3 * SavedCity.DaysPerMonth));
+        Assert.False(Until(() => Of(Fleets.Warship).Length == 0, days: 3 * CityClock.DaysPerMonth));
         Assert.True(Until(() => Of(Fleets.Warship).Length == 0));
     }
 
@@ -131,11 +131,11 @@ public class FleetTests
     {
         Plan(ArmyKind.Foreign, 0, 9, warships: 1);
         Assert.True(Until(() => Of(Fleets.Warship).Length == 1));
-        var boat = _city.NewFigure()!.Value;
+        var boat = _city.FigureStore.New()!.Value;
         (boat.Type, boat.Life) = (Fishing.Boat, 50);
-        _city.MoveFigure(boat, (20, 28));
+        _city.FigureStore.Move(boat, (20, 28));
         boat.Fine = (20 * Figure.CellLength, 28 * Figure.CellLength);
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(BuildingCatalog.FishingWharf, 20, 18, 2, _city.Map);
         (boat.Building, boat.Action, building.Ship) = (building.Id, Fishing.Moored, boat.Id);
         int id = boat.Id;

@@ -19,19 +19,19 @@ public class ChiefTests
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
         _life = new CityLife(_city, new BuildingModels(), seed: 1);
-        for (int god = 0; god < 5; god++) _city.SetDivine(Divine.Mood, god, 50);
+        for (int god = 0; god < 5; god++) _city.Gods.SetDivine(Divine.Mood, god, 50);
     }
 
     private (int Line, Urgency Urgency, int? Advice, Expert Expert) this[int matter]
     {
         get
         {
-            var (text, urgency, advice, expert) = _life.Review.Matters[matter];
+            var (text, urgency, advice, expert) = _life.Records.Review.Matters[matter];
             return (((GameTextLine)text.Parts[0]).Line, urgency, advice, expert);
         }
     }
 
-    private object[] Parts(int matter) => _life.Review.Matters[matter].Text.Parts;
+    private object[] Parts(int matter) => _life.Records.Review.Matters[matter].Text.Parts;
 
     [Theory]
     [InlineData(100, 31, Urgency.None, null, Expert.None)]
@@ -42,7 +42,7 @@ public class ChiefTests
     [InlineData(0, 20, Urgency.Urgent, 39, Expert.Treasury)]
     public void TheMoodHasAReasonWhenItIsBad(int mood, int line, Urgency urgency, int? advice, Expert expert)
     {
-        (_city[PeopleFact.Mood], _city[PeopleFact.Complaint]) = (mood, (int)Complaint.Taxes);
+        (_city.People[PeopleFact.Mood], _city.People[PeopleFact.Complaint]) = (mood, (int)Complaint.Taxes);
         Assert.Equal((line, urgency, advice, expert), this[Sentiment]);
         if (mood < 50) Assert.Equal(new GameTextLine(61, 34), Parts(Sentiment)[1]);
     }
@@ -51,10 +51,10 @@ public class ChiefTests
     public void MigrationTellsWhatKeepsPeopleAway()
     {
         Assert.Equal((45, Urgency.Urgent, 69, Expert.Granaries), this[Migration]);
-        _city.SetHousing(100, 40);
-        (_city[PeopleFact.Flow], _city[PeopleFact.Complaint]) = (50, (int)Complaint.Wages);
+        _city.People.SetHousing(100, 40);
+        (_city.People[PeopleFact.Flow], _city.People[PeopleFact.Complaint]) = (50, (int)Complaint.Wages);
         Assert.Equal((46, Urgency.Urgent, 70, Expert.Workers), this[Migration]);
-        _city[PeopleFact.Flow] = 100;
+        _city.People[PeopleFact.Flow] = 100;
         Assert.Equal((44, Urgency.None, 66, Expert.None), this[Migration]);
     }
 
@@ -64,7 +64,7 @@ public class ChiefTests
     [InlineData(100, 70, 76, Urgency.Urgent, 85)]
     public void EmploymentMatters(int workforce, int employed, int line, Urgency urgency, int advice)
     {
-        _city.SetWorkforce(workforce, workforce, workforce, employed, employed);
+        _city.Workforce.Set(workforce, workforce, workforce, employed, employed);
         Assert.Equal((line, urgency, advice, Expert.Workers), this[Employment]);
     }
 
@@ -84,7 +84,7 @@ public class ChiefTests
     [InlineData(new[] { 10, 10, 10, 10, 10 }, 126, Urgency.Serious, 139)]
     public void AngryGodsAreCounted(int[] moods, int line, Urgency urgency, int advice)
     {
-        for (int god = 0; god < moods.Length; god++) _city.SetDivine(Divine.Mood, god, moods[god]);
+        for (int god = 0; god < moods.Length; god++) _city.Gods.SetDivine(Divine.Mood, god, moods[god]);
         Assert.Equal((line, urgency, advice, Expert.Temples), this[Religion]);
     }
 
@@ -127,9 +127,9 @@ public class ChiefTests
     [InlineData(100, 197, Urgency.None, 205)]
     public void TheNilometerForetellsTheFlood(int next, int line, Urgency urgency, int? date)
     {
-        _city.SetRiver(River.Next, next);
-        _city.SetRiver(River.Season, 165); // the second half of June
+        _city.Land.SetRiver(River.Next, next);
+        _city.Land.SetRiver(River.Season, 165); // the second half of June
         Assert.Equal((line, urgency, line + 6, Expert.Granaries), this[Nilometer]);
-        Assert.Equal(date, _life.Review.Flood?.Line);
+        Assert.Equal(date, _life.Records.Review.Flood?.Line);
     }
 }

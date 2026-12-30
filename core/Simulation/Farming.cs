@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Farming(CityScene scene, Walking walking, Flood flood, Industry industry, Monuments monuments)
     {
-        public const int Peasant = 85;
+        public const int Peasant = FigureType.Peasant;
         internal const int PeasantImage = 6605;
 
         internal const FigureAction ToFarm = (FigureAction)10;
@@ -72,26 +73,22 @@ namespace Pharaoh.Core.Simulation
         public static int FertilityOf(CityScene scene, Building farm)
         {
             var cells     = CellsOf(farm);
-            int fertility = cells.Sum(at => scene.City.FertilityAt(at.X, at.Y) + 1) / cells.Length + 1;
+            int fertility = cells.Sum(at => scene.City.Land.FertilityAt(at.X, at.Y) + 1) / cells.Length + 1;
             if (farm.IsIrrigated) fertility += scene.IsOnFloodplain(farm) ? IrrigatedPlain : IrrigatedMeadow;
             return Math.Min(MostFertile, fertility);
         }
 
         /// <summary>The month of the next harvest out of the floodplain. That of this month was in its first day.</summary>
         public static int NextHarvest(int farm, int month) =>
-            Harvests[farm].MinBy(harvest => (harvest - month - 1 + SavedCity.MonthsPerYear) % SavedCity.MonthsPerYear);
+            Harvests[farm].MinBy(harvest => (harvest - month - 1 + CityClock.MonthsPerYear) % CityClock.MonthsPerYear);
 
         /// <summary>How the ground of a farm looks.</summary>
         public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
-            ? Floodplain.Soil(CityScene.SquareFrom(farm).Select(at => (int)_city.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
+            ? Floodplain.Soil(farm.Cells().Select(at => (int)_city.Land.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
 
         private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 
-        private static (int X, int Y)[] CellsOf(Building farm)
-        {
-            var (x, y, size) = (farm.X, farm.Y, farm.Size);
-            return Enumerable.Range(0, size * size).Select(i => (x + i % size, y + i / size)).ToArray();
-        }
+        private static (int X, int Y)[] CellsOf(Building farm) => Cells.Square(farm.X, farm.Y, farm.Size);
 
         /// <summary>Osiris sends locusts, two months before the next flood.</summary>
         public void ExpectLocusts() => _expectsLocusts = true;
@@ -99,7 +96,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The locusts eat what grows, little by little. The saved game does not have them.</summary>
         public void Suffer()
         {
-            if (_expectsLocusts && _city.CurrentMonth == (flood.Month + SavedCity.MonthsPerYear - MonthsBeforeFlood) % SavedCity.MonthsPerYear)
+            if (_expectsLocusts && _city.CurrentMonth == (flood.Month + CityClock.MonthsPerYear - MonthsBeforeFlood) % CityClock.MonthsPerYear)
                 (_expectsLocusts, _locusts) = (false, LocustsTime);
             if (_locusts == 0) return;
             _locusts--;
@@ -158,7 +155,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Tells the player when what the floodplain will give does not fit in the granaries.</summary>
         public void LookForRoom()
         {
-            int share = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0 ? 2 : 1;
+            int share = _city.Gods.MonthsOf(DivineEffect.DoubleHarvest) > 0 ? 2 : 1;
             int harvest = _city.Buildings().Where(b => IsOnPlain(b) && b.Type is not (BuildingCatalog.BarleyFarm or BuildingCatalog.FlaxFarm or BuildingCatalog.HennaFarm))
                 .Sum(farm => ExpectedOf(farm) * share);
             int excess = harvest - _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary).Sum(b => b.GranarySpace);
@@ -171,8 +168,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The farms of the floodplain, just before the water comes.</summary>
         public void Harvest()
         {
-            bool isDouble = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0;
-            _city.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
+            bool isDouble = _city.Gods.MonthsOf(DivineEffect.DoubleHarvest) > 0;
+            _city.Gods.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
             foreach (var each in _city.Buildings().Where(IsOnPlain).ToArray())
             {
                 var farm   = each;
@@ -182,7 +179,7 @@ namespace Pharaoh.Core.Simulation
                 if (amount == 0) continue;
                 if (farm is { HasRoad: true, Walker: 0 }) industry.SendLoad(farm, amount);
                 if (farm is { HasRoad: true, Type: BuildingCatalog.GrainFarm } && _city.Permissions.UsesStraw) industry.SendStraw(farm);
-                foreach (var at in CellsOf(farm)) _city.SetFertility(at.X, at.Y, Math.Max(1, _city.FertilityAt(at.X, at.Y) * LeftByHarvest / 100));
+                foreach (var at in CellsOf(farm)) _city.Land.SetFertility(at.X, at.Y, Math.Max(1, _city.Land.FertilityAt(at.X, at.Y) * LeftByHarvest / 100));
                 scene.Show(farm, LookOf(farm));
             }
         }
@@ -204,7 +201,7 @@ namespace Pharaoh.Core.Simulation
             peasant.Building = camp.Id;
             peasant.Target   = farm.Id;
             peasant.Image    = PeasantImage;
-            if (!walking.Head(peasant, farm.Road, onRoads: true)) _city.DeleteFigure(peasant);
+            if (!walking.Head(peasant, farm.Road, onRoads: true)) _city.FigureStore.Delete(peasant);
         }
 
         /// <summary>The closest farm that will soon be without work, and that nobody is going to. Days of work count as cells.</summary>
@@ -215,7 +212,7 @@ namespace Pharaoh.Core.Simulation
                 && !expected.Contains(b.Id) && DistanceTo(b) <= FarthestFarm).ToArray();
             if (farms.Length == 0) return null;
             var ways = Paths.DistancesFrom(scene.Map, camp.Road, onRoads: true, Crossing.Ferry);
-            return farms.Where(b => ways[b.Road.X, b.Road.Y] > 0).OrderBy(b => DistanceTo(b) + b.DaysOfWork).Select(b => (Building?)b).FirstOrDefault();
+            return farms.Where(b => ways[b.Road.X, b.Road.Y] > 0).OrderBy(b => DistanceTo(b) + b.DaysOfWork).FirstOrNull();
 
             int DistanceTo(Building farm) => Math.Max(Math.Abs(farm.X - camp.Road.X), Math.Abs(farm.Y - camp.Road.Y));
         }
@@ -247,7 +244,7 @@ namespace Pharaoh.Core.Simulation
                 farm.IsWorked   = true;
                 farm.Workers    = Employees;
             }
-            _city.DeleteFigure(peasant);
+            _city.FigureStore.Delete(peasant);
         }
     }
 }

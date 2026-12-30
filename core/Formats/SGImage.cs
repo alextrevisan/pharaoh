@@ -30,10 +30,10 @@ namespace Pharaoh.Core.Formats
         public int OffX;
         public int OffY;
 
-        public SGFile Sg;
-        public SGImage InvertOf;
-        public SGBitmap Bitmap;
-        public SGSprite Sprite;
+        public required SGFile Sg;
+        public SGImage? InvertOf;
+        public SGBitmap? Bitmap;
+        public SGSprite? Sprite;
         public int Index;
 
         public bool DontLoad;
@@ -100,7 +100,7 @@ namespace Pharaoh.Core.Formats
         }
 
         /// <param name="topOnly">Leaves out the ground of an isometric image: only what stands over it.</param>
-        public void LoadImageData(DataBuffer file555, DataBuffer externalBuffer, bool topOnly = false)
+        public void LoadImageData(DataBuffer file555, DataBuffer? externalBuffer, bool topOnly = false)
         {
             if (Width <= 0 || Height <= 0 || Length <= 0)
             {
@@ -374,7 +374,7 @@ namespace Pharaoh.Core.Formats
         public string Find555Filename()
         {
             bool isExtern = IsExtern();
-            string basename = isExtern ? Bitmap.Filename : Sg.Filename;
+            string basename = isExtern ? (Bitmap ?? throw new NullReferenceException()).Filename : Sg.Filename;
 
             int dot = basename.LastIndexOf('.');
             if (dot >= 0)

@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using Pharaoh.Core.GameData;
+using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
@@ -14,14 +14,14 @@ public partial class DonationDialog : FamilyDialog
 
 	protected override void Show(Family family)
 	{
-		Write("%Title", Text(16));
-		Write("%Name", Text(17));
+		this.Write("%Title", Texts[16]);
+		this.Write("%Name", Texts[17]);
 		var buttons = GetNode("%Amounts").GetChildren();
 		for (int i = 0; i < buttons.Count; i++)
 		{
 			int amount = Amounts[i];
 			var button = (Button)buttons[i];
-			button.Text     = amount == int.MaxValue ? Text(19) : amount.ToString();
+			button.Text     = amount == int.MaxValue ? Texts[19] : amount.ToString();
 			button.TooltipText = Tip(102);
 			button.Pressed += () => Choose(amount);
 		}
@@ -30,7 +30,7 @@ public partial class DonationDialog : FamilyDialog
 		GetNode<BaseButton>("%Raise").Pressed += () => Choose(_amount + Step);
 
 		var give = GetNode<Button>("%Give");
-		give.Text     = Text(18);
+		give.Text     = Texts[18];
 		give.TooltipText = Tip(101);
 		give.Pressed += () =>
 		{
@@ -42,7 +42,7 @@ public partial class DonationDialog : FamilyDialog
 		void Choose(int amount)
 		{
 			_amount = Math.Clamp(amount, 0, Math.Max(0, family.Savings));
-			Write("%Amount", _amount.ToString());
+			this.Write("%Amount", _amount.ToString());
 		}
 	}
 }

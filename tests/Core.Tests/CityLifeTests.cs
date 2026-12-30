@@ -28,6 +28,14 @@ public class CityLifeTests
         + "207,Small Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n208,Large Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
+    /// <summary>The monuments of a city as the game has them.</summary>
+    internal static Monuments MonumentsOf(CityScene scene, Walking walking, Storage storage)
+    {
+        var sleds = new Sleds(scene, walking, storage);
+        var works = WorksByKind.Of(scene, walking, storage, sleds);
+        return new Monuments(scene, walking, sleds, works.Pyramids, works.Others);
+    }
+
     /// <summary>A city with people to work, and roads on column 20 besides row 10.</summary>
     internal static (SavedCity City, CityLife Life, Construction Construction) Village()
     {
@@ -46,16 +54,16 @@ public class CityLifeTests
                     (int)(isOre ? Terrain.Rock : isRoad ? Terrain.Road : Terrain.Groundwater));
             }
         var city = SavedCity.From(file)!;
-        (city.Funds, city.Health) = (5000, 50); // the health that maps start with
-        city.Wages = city[PeopleFact.UsualWages] = 30;
-        city[PeopleFact.WagesLastYear] = 30 * SavedCity.MonthsPerYear;
+        (city.Funds, city.Ratings.Health) = (5000, 50); // the health that maps start with
+        city.Workforce.Wages = city.People[PeopleFact.UsualWages] = 30;
+        city.People[PeopleFact.WagesLastYear] = 30 * CityClock.MonthsPerYear;
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         construction.Preview(BuildTool.House, (8, 11), (19, 12));
         construction.Commit();
-        for (int i = 0; i < 20 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 20 * CityClock.StepsPerDay; i++) life.Advance();
         return (city, life, construction);
     }
 
@@ -94,12 +102,12 @@ public class CityLifeTests
         var (city, life, construction) = Village();
         Assert.Equal(BuildResult.WrongSite, Place(construction, BuildingCatalog.GoldMine, 12, 8));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.GoldMine, 5, 8));
-        for (int i = 0; i < 60 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 60 * CityClock.StepsPerDay; i++) life.Advance();
         Assert.Equal(0, city.GoldMined); // there is nowhere to take it
 
         Assert.Equal(BuildResult.Done, Place(construction, 187, 10, 6));
         int funds = city.Funds;
-        for (int i = 0; i < 16 * 8 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 16 * 8 * CityClock.StepsPerDay; i++) life.Advance();
         Assert.True(city.GoldMined >= 200, $"only {city.GoldMined}");
         Assert.InRange(city.Funds, funds + city.GoldMined - 8 * 20, funds + city.GoldMined - 8);
     }
@@ -129,7 +137,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Booth, 20, 10));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.JugglerSchool, 16, 8));
         Assert.Equal(BuildResult.Done, Place(construction, 64, 11, 7));
-        for (int i = 0; i < 60 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 60 * CityClock.StepsPerDay; i++) life.Advance();
         var houses = city.Buildings().Where(b => b.IsHouse).ToArray();
         Assert.Contains(houses, house => house.Gods == 1);
         Assert.Contains(houses, house => house.Entertainment >= 10);
@@ -137,7 +145,7 @@ public class CityLifeTests
 
     private static void Pass(CityLife life, int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) life.Advance();
     }
 
     [Fact]
@@ -161,15 +169,15 @@ public class CityLifeTests
     public void YearEndsWithTheTributeAndTheRatings()
     {
         var (city, life, _) = Village();
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         city.Accounts.Add(Entry.Exports, 10000);
         Pass(life, 11 * 16);
         Assert.Equal(10000, city.Accounts.LastYear(Entry.Exports));
         Assert.Equal(0, city.Accounts.ThisYear(Entry.Exports));
         Assert.InRange(city.Accounts.TributeLastYear, 2000, 2500);
         Assert.Equal(city.Accounts.BalanceLastYear, city.Funds + city.Accounts.Spent - city.Accounts.Income);
-        Assert.Equal(50, city.Kingdom); // one less for the year, and one more for the profit
-        Assert.Equal(0, city.Culture);  // there are no temples
+        Assert.Equal(50, city.Ratings.Kingdom); // one less for the year, and one more for the profit
+        Assert.Equal(0, city.Ratings.Culture);  // there are no temples
     }
 
     [Fact]
@@ -181,20 +189,20 @@ public class CityLifeTests
         city.Accounts.SetBalance(city.Funds);
         Pass(life, 2 * 16);
         // Profit and exports, against no work, no food and only huts.
-        Assert.Equal(5 + 1 - 3 - 1 - 1, city.Prosperity);
-        city.Prosperity = 50;
+        Assert.Equal(5 + 1 - 3 - 1 - 1, city.Ratings.Prosperity);
+        city.Ratings.Prosperity = 50;
         Pass(life, 3 * 16);
-        Assert.Equal(5, city.Prosperity);
+        Assert.Equal(5, city.Ratings.Prosperity);
     }
 
     [Fact]
     public void KingdomGoesDownInAYearOfLoss()
     {
         var (city, life, _) = Village();
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         Pass(life, 11 * 16);
-        Assert.Equal(49, city.Kingdom);
-        Assert.Equal(0, city.Prosperity);
+        Assert.Equal(49, city.Ratings.Kingdom);
+        Assert.Equal(0, city.Ratings.Prosperity);
     }
 
     /// <summary>Makes room beside the crossing of the village.</summary>
@@ -222,7 +230,7 @@ public class CityLifeTests
         Assert.Equal([stages[2].Id], Moving());
 
         IEnumerable<int> Moving() =>
-            life.MovingImages().Select(each => city.BuildingAt(each.At.X, each.At.Y)).Where(id => stages.Any(b => b.Id == id)).Distinct().Order();
+            life.View.MovingImages().Select(each => city.BuildingAt(each.At.X, each.At.Y)).Where(id => stages.Any(b => b.Id == id)).Distinct().Order();
     }
 
     [Fact]
@@ -265,7 +273,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Granary, 21, 6));
         var granary = city.Buildings().Single(b => b.Type == BuildingCatalog.Granary);
         for (int i = 0; i < stocks.Length; i += 2) granary.AddToGranary(stocks[i], stocks[i + 1]);
-        Assert.Equal(piles.Select(food => 2286 + food), life.VisiblePiles().SelectMany(shown => shown.Piles).Select(pile => pile.Image));
+        Assert.Equal(piles.Select(food => 2286 + food), life.View.VisiblePiles().SelectMany(shown => shown.Piles).Select(pile => pile.Image));
     }
 
     [Theory]
@@ -299,7 +307,7 @@ public class CityLifeTests
     public void WorkplacesShowTheirGoods(int type, int goods, int others, params int[] images)
     {
         var (city, _, _) = Village();
-        var workplace = city.NewBuilding()!.Value;
+        var workplace = city.BuildingStore.New()!.Value;
         workplace.Create(type, 21, 6, 2, city.Map);
         (workplace.Goods, workplace.OtherGoods) = (goods, others);
         Assert.Equal(images, Piles.Of(workplace).Select(pile => pile.Image));
@@ -310,9 +318,9 @@ public class CityLifeTests
     public void ARoadblockExplainsItself()
     {
         var (city, _, _) = Village();
-        var block = city.NewBuilding()!.Value;
+        var block = city.BuildingStore.New()!.Value;
         block.Create(BuildingCatalog.Roadblock, 21, 6, 1, city.Map);
-        city.SetBuildingAt(21, 6, block.Id);
+        city.BuildingStore.SetAt(21, 6, block.Id);
         var line = Assert.Single(Reports.About(new CityScene(city, new BuildingModels(), new Random(1)), 21, 6, []).Text);
         Assert.Equal(new GameTextLine(155, 1), line.Parts[0]);
     }
@@ -324,8 +332,8 @@ public class CityLifeTests
         var (city, life, construction) = Village();
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Conservatory, 16, 7));
         var school = city.Buildings().Single(b => b.Type == BuildingCatalog.Conservatory);
-        for (int i = 0; i < 20 * SavedCity.StepsPerDay && school.Workers == 0; i++) life.Advance();
-        var musician = city.NewFigure()!.Value;
+        for (int i = 0; i < 20 * CityClock.StepsPerDay && school.Workers == 0; i++) life.Advance();
+        var musician = city.FigureStore.New()!.Value;
         (musician.Type, musician.Action, musician.Building, musician.At) = (16, (FigureAction)10, school.Id, (12, 10));
         musician.Progress  = Figure.CellLength - 1;
         school.HousesFound = 10;
@@ -347,16 +355,16 @@ public class CityLifeTests
         var (city, life, construction) = Village();
         Assert.Equal(BuildResult.Done, Place(construction, type, 16, 10 - BuildingCatalog.Find(type)!.Size));
         var place = city.Buildings().Single(b => b.Type == type);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
-        foreach (var figure in city.Figures().Where(f => f.Building == place.Id).ToArray()) city.DeleteFigure(figure);
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
+        foreach (var figure in city.Figures().Where(f => f.Building == place.Id).ToArray()) city.FigureStore.Delete(figure);
         (place.Recruiter, place.Walker, place.HousesFound) = (0, 0, houses);
         if (isOut)
         {
-            var someone = city.NewFigure()!.Value;
+            var someone = city.FigureStore.New()!.Value;
             (someone.Type, someone.Building) = (255, place.Id); // nobody that moves
             place.Walker = someone.Id;
         }
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         Assert.Equal(looks, place.Recruiter != 0);
     }
 
@@ -370,7 +378,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Apothecary, 13, 9));
         // At any time, as a fire may take the houses: there are no firehouses.
         bool hasMusic = false, isCured = false, hasMedicine = false;
-        for (int i = 0; i < 90 * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < 90 * CityClock.StepsPerDay; i++)
         {
             life.Advance();
             foreach (var house in city.Buildings().Where(b => b.IsHouse))
@@ -393,7 +401,7 @@ public class CityLifeTests
         bool IsPaved(int x) => city.Map.ImageAt(x, 10)!.Value.Index == 957;
         construction.Preview(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Garden)!), (30, 11), (32, 12));
         construction.Commit();
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         Assert.True(IsPaved(31));
         Assert.False(IsPaved(25));
     }
@@ -414,7 +422,7 @@ public class CityLifeTests
         var bazaar = city.Buildings().Single(b => b.Type == BuildingCatalog.Bazaar);
         bazaar.AddToBazaar(Building.Pottery, 400);
         int most = 0;
-        for (int i = 0; i < 24 * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < 24 * CityClock.StepsPerDay; i++)
         {
             life.Advance();
             most = Math.Max(most, city.Figures().Count(f => f.Type == Food.Trader));
@@ -476,10 +484,10 @@ public class CityLifeTests
                 if (y == 10) BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)Terrain.Road);
             }
         _city         = SavedCity.From(file)!;
-        (_city.Funds, _city.Health) = (1000, 50);
+        (_city.Funds, _city.Ratings.Health) = (1000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 
@@ -491,7 +499,7 @@ public class CityLifeTests
 
     private void Days(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     private int Houses => _city.Buildings().Count();
@@ -515,15 +523,15 @@ public class CityLifeTests
     {
         Build(BuildTool.House, (12, 9), (12, 9));
         Assert.Equal(1, Houses);
-        Assert.Empty(_life.VisibleFigures());
+        Assert.Empty(_life.View.VisibleFigures());
 
         Days(2);
         Assert.Equal(0, _city.Population);
-        Assert.Single(_life.VisibleFigures());
+        Assert.Single(_life.View.VisibleFigures());
 
         Days(6);
         Assert.Equal(5, _city.Population);
-        Assert.Empty(_life.VisibleFigures());
+        Assert.Empty(_life.View.VisibleFigures());
         Assert.True(HouseImages.Contains(_city.Map.ImageAt(12, 9)));
     }
 
@@ -536,7 +544,7 @@ public class CityLifeTests
         Build(BuildTool.House, (8, 11), (8, 11));
         Figure Coming() => _city.Figures().Single(f => f.Type == Figure.Immigrant);
         for (int i = 0; i < 20 && _city.Figures().All(f => f.Type != Figure.Immigrant); i++) Days(1);
-        _city.DeleteFigure(Coming()); // an enemy killed them
+        _city.FigureStore.Delete(Coming()); // an enemy killed them
 
         for (int i = 0; i < 40 && _city.Population == 0; i++) Days(1);
         Assert.True(_city.Population > 0);
@@ -552,13 +560,13 @@ public class CityLifeTests
 
         Days(1);
         Assert.Equal((10, 10), Only(167).Road);
-        Assert.Single(_life.VisibleFigures());
+        Assert.Single(_life.View.VisibleFigures());
         Days(5);
         var firehouse = Only(167);
         Assert.InRange(firehouse.HousesFound, 5, 300);
         Assert.Equal((6, Sector.Infrastructure, 10000), (firehouse.Workers, firehouse.Sector, firehouse.ShareOfHouses));
-        Assert.Equal(6, _city.Employed);
-        Assert.InRange(_city.Workforce, 6, 40);
+        Assert.Equal(6, _city.Workforce.Employed);
+        Assert.InRange(_city.Workforce.Total, 6, 40);
 
         Days(40);
         Assert.InRange(Only(167).HousesFound, 60, 300);
@@ -595,9 +603,9 @@ public class CityLifeTests
         Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
         Build(Tool(BuildingCatalog.Bazaar), (4, 11), (4, 11));
         Days(20);
-        Assert.InRange(_city.Workforce, 1, 16);
-        Assert.Equal(_city.Workforce, Only(71).Workers + Only(70).Workers);
-        Assert.Equal(_city.Workforce, _city.Employed);
+        Assert.InRange(_city.Workforce.Total, 1, 16);
+        Assert.Equal(_city.Workforce.Total, Only(71).Workers + Only(70).Workers);
+        Assert.Equal(_city.Workforce.Total, _city.Workforce.Employed);
     }
 
     [Fact]
@@ -607,7 +615,7 @@ public class CityLifeTests
         Build(BuildTool.House, (12, 9), (15, 9));
         Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
         Days(25);
-        int before = _city.Workforce;
+        int before = _city.Workforce.Total;
         Assert.True(before > 0);
         foreach (var each in _city.Buildings().Where(b => b.IsHouse))
         {
@@ -615,7 +623,7 @@ public class CityLifeTests
             house.Level = manor;
         }
         while (_city.CurrentStep != 26) _life.Advance();
-        Assert.Equal(0, _city.Workforce);
+        Assert.Equal(0, _city.Workforce.Total);
     }
 
     [Fact]
@@ -623,22 +631,22 @@ public class CityLifeTests
     {
         Build(BuildTool.House, (12, 9), (12, 9));
         Days(10);
-        Assert.Equal((10, 71), (Only(10).Type, ((GameTextLine)_life.ReportOn(12, 9).Text[0].Parts[0]).Line));
+        Assert.Equal((10, 71), (Only(10).Type, ((GameTextLine)_life.Records.ReportOn(12, 9).Text[0].Parts[0]).Line));
 
         BitConverter.TryWriteBytes(_city.File[10].AsSpan(((8 + Border) * CityMap.GridSize + 14 + Border) * 4), (int)Terrain.Groundwater);
         var city = SavedCity.From(_city.File)!; // the map now has grass where the well goes
         var life = new CityLife(city, Models, seed: 1);
         var construction = new Construction(city.Map, Models, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         construction.Preview(Tool(BuildingCatalog.Well), (14, 8), (14, 8));
         Assert.Equal(BuildResult.Done, construction.Commit());
-        for (int i = 0; i < 2 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 2 * CityClock.StepsPerDay; i++) life.Advance();
         var house = city.Buildings().Single(b => b.IsHouse);
         Assert.Equal((11, 1, 2), (house.Type, house.Level, house.Room));
 
         construction.Preview(BuildTool.Clear, (14, 8), (14, 8));
         construction.Commit();
-        for (int i = 0; i < 6 * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < 6 * CityClock.StepsPerDay; i++) life.Advance();
         house = city.Buildings().Single(b => b.IsHouse);
         Assert.Equal((10, 5), (house.Type, house.Population));
     }
@@ -711,7 +719,7 @@ public class CityLifeTests
         fires.Ignite(_city.Building(_city.BuildingAt(13, 9)));
         Assert.Equal(ground | Terrain.Rubble, _city.Map.TerrainAt(12, 9));
         Assert.Equal(ground | Terrain.Building, _city.Map.TerrainAt(13, 9));
-        Assert.Equal((10, 10), (_city.RuinAt(12, 9), _city.RuinAt(13, 9)));
+        Assert.Equal((10, 10), (_city.Land.RuinAt(12, 9), _city.Land.RuinAt(13, 9)));
     }
 
     [Fact]
@@ -738,7 +746,7 @@ public class CityLifeTests
         Days(15);
         var house = _city.Building(_city.BuildingAt(14, 9));
         house.FireRisk = 1000;
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay && _city.Buildings().All(b => b.Type != BuildingCatalog.BurningRuin); i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay && _city.Buildings().All(b => b.Type != BuildingCatalog.BurningRuin); i++)
         {
             if (house.IsHouse) house.FireRisk = 1000; // whatever the marshals do
             _life.Advance();
@@ -765,10 +773,10 @@ public class CityLifeTests
 
     private void Animal((int X, int Y) at)
     {
-        var animal = _city.NewFigure()!.Value;
+        var animal = _city.FigureStore.New()!.Value;
         (animal.Type, animal.Action, animal.Source, animal.Image) = (69, (FigureAction)18, at, 9148);
         animal.Fine = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
-        _city.MoveFigure(animal, at);
+        _city.FigureStore.Move(animal, at);
     }
 
     [Fact]
@@ -777,11 +785,11 @@ public class CityLifeTests
         Build(BuildTool.House, (12, 9), (15, 9));
         Days(20);
         Build(Tool(BuildingCatalog.Firehouse), (10, 9), (10, 9));
-        Assert.Equal((70, 16), At(_life.ReportOn(5, 10).Title));
-        Assert.Equal(HelpTopics.Roads, _life.ReportOn(5, 10).Help);
-        Assert.Equal((70, 46), Told(_life.ReportOn(5, 5).Below[0]));
-        Assert.Equal((29, 0), At(_life.ReportOn(12, 9).Title));
-        var firehouse = _life.ReportOn(10, 9);
+        Assert.Equal((70, 16), At(_life.Records.ReportOn(5, 10).Title));
+        Assert.Equal(HelpTopics.Roads, _life.Records.ReportOn(5, 10).Help);
+        Assert.Equal((70, 46), Told(_life.Records.ReportOn(5, 5).Below[0]));
+        Assert.Equal((29, 0), At(_life.Records.ReportOn(12, 9).Title));
+        var firehouse = _life.Records.ReportOn(10, 9);
         Assert.Equal(((28, 167), (164, 9), (164, 1)), (At(firehouse.Title), Told(Assert.Single(firehouse.Text)), Told(firehouse.Below[0])));
         Assert.Equal([0, new GameTextLine(8, 13), "(6", new GameTextLine(69, 0)], firehouse.Inset[0].Parts);
 
@@ -793,10 +801,10 @@ public class CityLifeTests
     public void ReportsShowWhoIsNearTheCell()
     {
         Animal((5, 5));
-        var animal = Assert.Single(_life.ReportOn(6, 5).People);
+        var animal = Assert.Single(_life.Records.ReportOn(6, 5).People);
         Assert.Equal((69, null), (animal.Type, animal.Name));
         Assert.Equal(new GameTextLine(64, 69), animal.Lines[0].Parts[0]);
-        Assert.Empty(_life.ReportOn(8, 5).People);
+        Assert.Empty(_life.Records.ReportOn(8, 5).People);
     }
 
     [Fact]
@@ -810,7 +818,7 @@ public class CityLifeTests
         Days(1);
         Assert.Equal(1, Houses);
         Assert.Equal(0, _city.BuildingAt(6, 8));
-        Assert.Empty(_life.VisibleFigures());
+        Assert.Empty(_life.View.VisibleFigures());
     }
 
     [Fact]
@@ -887,7 +895,7 @@ public class CityLifeTests
     public void EveryFigureIsListedOnceInTheCellItIsIn()
     {
         Build(BuildTool.House, (20, 8), (24, 9));
-        for (int i = 0; i < 12 * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < 12 * CityClock.StepsPerDay; i++)
         {
             _life.Advance();
             var listed = from y in Enumerable.Range(0, Size)
@@ -919,8 +927,8 @@ public class CityLifeTests
             _city.Save(path);
             var city = SavedCity.Load(path)!;
             var life = new CityLife(city, Models, seed: 1);
-            Assert.Equal(_life.VisibleFigures().Single(), life.VisibleFigures().Single());
-            for (int i = 0; i < 12 * SavedCity.StepsPerDay; i++) life.Advance();
+            Assert.Equal(_life.View.VisibleFigures().Single(), life.View.VisibleFigures().Single());
+            for (int i = 0; i < 12 * CityClock.StepsPerDay; i++) life.Advance();
             Assert.Equal(5, city.Population);
         }
         finally { File.Delete(path); }
@@ -936,11 +944,11 @@ public class CityLifeTests
             for (int x = 23; x < 26; x++)
             {
                 city.Map.SetCell(x, y, new CityCell(city.Map.NumberOf(new GameImage("Pharaoh_Terrain", GrownReeds)), CityMap.SingleCell, Terrain.Marsh));
-                city.SetGrowth(x, y, Gathering.Grown);
+                city.Land.SetGrowth(x, y, Gathering.Grown);
             }
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         return (city, life, construction);
     }
@@ -953,7 +961,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.ReedGatherer, 21, 23));
         int cut = 0, mostOut = 0;
         life.Changed += cells => cut += cells.Count(at => city.Map.ImageAt(at.X, at.Y)!.Value.Index is >= LowReeds and < LowReeds + 8);
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay; i++)
         {
             life.Advance();
             mostOut = Math.Max(mostOut, city.Figures().Count(figure => figure.Type == Crop.Reeds.Gatherer));
@@ -1098,7 +1106,7 @@ public class CityLifeTests
         var place = city.Buildings().Single(b => b.Type == type);
         if (type == BuildingCatalog.Bazaar) place.AddToBazaar(Building.Pottery, 400);
         var walkers = () => city.Figures().Where(f => f.Building == place.Id && f.Type is not Figure.Recruiter && f.LongestRoam > 0).ToArray();
-        for (int step = 0; step < 100 * SavedCity.StepsPerDay && walkers().Length == 0; step++) life.Advance();
+        for (int step = 0; step < 100 * CityClock.StepsPerDay && walkers().Length == 0; step++) life.Advance();
         Assert.Equal(isForced, walkers().Single().LongestRoam > 640); // the longest of the others
     }
 
@@ -1181,11 +1189,11 @@ public class CityLifeTests
     public void ShoalsJumpAndThenRest()
     {
         var (city, life, _) = Village();
-        var shoal = city.NewFigure()!.Value;
+        var shoal = city.FigureStore.New()!.Value;
         (shoal.Type, shoal.Image) = (Shoals.Shoal, 16248); // as in the files of the missions
-        city.MoveFigure(shoal, (20, 20));
+        city.FigureStore.Move(shoal, (20, 20));
         life = new CityLife(city, CityModels, seed: 1);
-        Assert.Equal(("SprAmbient", 165), life.VisibleFigures().Where(f => f.Id == shoal.Id).Select(f => (f.Archive, f.Image)).Single());
+        Assert.Equal(("SprAmbient", 165), life.View.VisibleFigures().Where(f => f.Id == shoal.Id).Select(f => (f.Archive, f.Image)).Single());
         life.Advance();
         Assert.Equal(15997, shoal.Image);
         for (int step = 0; step < 23; step++) life.Advance();
@@ -1305,13 +1313,13 @@ public class CityLifeTests
         bazaar.SetDemand(pottery, 10);
 
         int most = 0;
-        for (int i = 0; i < 24 * SavedCity.StepsPerDay && bazaar.BazaarStock(beer) * bazaar.BazaarStock(pottery) == 0; i++)
+        for (int i = 0; i < 24 * CityClock.StepsPerDay && bazaar.BazaarStock(beer) * bazaar.BazaarStock(pottery) == 0; i++)
         {
             life.Advance();
             most = Math.Max(most, city.Figures().Count(f => f.Type == Food.Boy));
             Assert.True(city.Figures().Count(f => f.Type == Food.Buyer) <= 1);
         }
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         Assert.Equal((300, 400, 0), (bazaar.BazaarStock(beer), bazaar.BazaarStock(pottery), bazaar.BazaarStock(linen)));
         Assert.Equal((7, 0), (most, city.Figures().Count(f => f.Type == Food.Boy)));
         Assert.Equal((0, 400, 800), (storage.StockOf(yards[0], beer), storage.StockOf(yards[1], pottery), storage.StockOf(yards[1], linen)));
@@ -1328,9 +1336,9 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, kinds[0], 21, 12));
         Assert.Equal(BuildResult.Done, Place(construction, kinds[1], 21, 18));
         var (granary, bazaar) = (city.Buildings().Single(b => b.Type == kinds[0]), city.Buildings().Single(b => b.Type == kinds[1]));
-        Assert.DoesNotContain(pottery, life.InstructionsAt(granary.X, granary.Y)!.Resources);
-        Assert.Subset(life.InstructionsAt(bazaar.X, bazaar.Y)!.Resources.ToHashSet(), new HashSet<int> { figs, pottery });
-        Assert.Null(life.InstructionsAt(8, 11)); // a house
+        Assert.DoesNotContain(pottery, life.Commands.InstructionsAt(granary.X, granary.Y)!.Resources);
+        Assert.Subset(life.Commands.InstructionsAt(bazaar.X, bazaar.Y)!.Resources.ToHashSet(), new HashSet<int> { figs, pottery });
+        Assert.Null(life.Commands.InstructionsAt(8, 11)); // a house
 
         var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
         for (int i = 0; i < 3; i++) city.OrdersOf(granary)!.ChangeLimit(figs, -1);
@@ -1363,15 +1371,15 @@ public class CityLifeTests
     public void WhatIsCutHasAnImageReady()
     {
         var (city, life, _) = MarshVillage();
-        var ready  = CityLife.PlantImages.ToHashSet();
+        var ready  = CityView.PlantImages.ToHashSet();
         var random = new Random(1);
         foreach (bool isGrown in new[] { true, false })
             for (int land = 0; land <= 100; land++) Assert.Contains(Woods.ImageFor(city.Map, land, (random.Next(40), random.Next(40)), isGrown), ready);
 
-        city.SetGrowth(23, 24, 0);
+        city.Land.SetGrowth(23, 24, 0);
         var seen = new HashSet<GameImage>();
         life.Changed += cells => seen.UnionWith(cells.Where(at => (city.Map.TerrainAt(at.X, at.Y) & Terrain.Marsh) != 0).Select(at => city.Map.ImageAt(at.X, at.Y)!.Value));
-        for (int i = 0; i < 3000 * SavedCity.StepsPerDay && city.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
+        for (int i = 0; i < 3000 * CityClock.StepsPerDay && city.Land.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
         Assert.NotEmpty(seen);
         Assert.Subset(ready, seen);
     }
@@ -1380,12 +1388,12 @@ public class CityLifeTests
     public void ReedsGrowBack()
     {
         var (city, life, _) = MarshVillage();
-        city.SetGrowth(23, 24, 0);
-        for (int i = 0; i < 3 * SavedCity.StepsPerDay; i++) life.Advance();
-        Assert.InRange(city.GrowthAt(23, 24), (byte)75, (byte)102);
+        city.Land.SetGrowth(23, 24, 0);
+        for (int i = 0; i < 3 * CityClock.StepsPerDay; i++) life.Advance();
+        Assert.InRange(city.Land.GrowthAt(23, 24), (byte)75, (byte)102);
         // It only stops when it gets exactly to the end, which may take several turns.
-        for (int i = 0; i < 3000 * SavedCity.StepsPerDay && city.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
-        Assert.Equal(Gathering.Grown, city.GrowthAt(23, 24));
+        for (int i = 0; i < 3000 * CityClock.StepsPerDay && city.Land.GrowthAt(23, 24) < Gathering.Grown; i++) life.Advance();
+        Assert.Equal(Gathering.Grown, city.Land.GrowthAt(23, 24));
         Assert.InRange(city.Map.ImageAt(23, 24)!.Value.Index, GrownReeds, GrownReeds + 7);
     }
 
@@ -1397,16 +1405,16 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.PapyrusMaker, 21, 17));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 21, 12));
         city.RemoveOrders(city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard)); // the empty mission would let nothing in
-        for (int day = 0; day < 16 * 6 && life.StockOf(23) == 0; day++)
+        for (int day = 0; day < 16 * 6 && life.Records.StockOf(23) == 0; day++)
         {
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
             foreach (var each in city.Buildings())
             {
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0); // there are no marshals here
             }
         }
-        Assert.Equal(100, life.StockOf(23));
+        Assert.Equal(100, life.Records.StockOf(23));
     }
 
     /// <summary>The number of what is needed does not matter: reeds would never go out while carpenters lack wood.</summary>
@@ -1484,9 +1492,9 @@ public class CityLifeTests
         BitConverter.TryWriteBytes(village.File[7].AsSpan(village.Map.GridCell(2, 3) * 4), 0);
         var city = SavedCity.From(village.File)!;
         Assert.False(city.Map.Contains(2, 3)); // on the grid, but out of the diamond
-        var arrow = city.NewFigure()!.Value;
-        city.MoveFigure(arrow, (2, 3));
-        city.DeleteFigure(arrow);
+        var arrow = city.FigureStore.New()!.Value;
+        city.FigureStore.Move(arrow, (2, 3));
+        city.FigureStore.Delete(arrow);
         Assert.Empty(city.FiguresAt(2, 3));
     }
 
@@ -1494,20 +1502,20 @@ public class CityLifeTests
     public void TangledListsOfTheCellsAreMadeAgainAndHealthyOnesAreLeftAlone()
     {
         var (city, _, _) = Village();
-        var first  = city.NewFigure()!.Value;
-        var second = city.NewFigure()!.Value;
-        var aboard = city.NewFigure()!.Value;
-        city.MoveFigure(first, (20, 20));
-        city.MoveFigure(second, (20, 20));
-        city.MoveFigure(aboard, (18, 20));
+        var first  = city.FigureStore.New()!.Value;
+        var second = city.FigureStore.New()!.Value;
+        var aboard = city.FigureStore.New()!.Value;
+        city.FigureStore.Move(first, (20, 20));
+        city.FigureStore.Move(second, (20, 20));
+        city.FigureStore.Move(aboard, (18, 20));
         (aboard.Type, aboard.Action) = (Army.Infantryman, Figure.Aboard);
-        city.Lift(aboard);
-        Assert.False(city.MendCells());
+        city.FigureStore.Lift(aboard);
+        Assert.False(city.FigureStore.MendCells());
 
         first.Next = aboard.Id;
-        Assert.True(city.MendCells());
+        Assert.True(city.FigureStore.MendCells());
         Assert.Equal([first.Id, second.Id], city.FiguresAt(20, 20).Select(f => f.Id));
         Assert.Empty(city.FiguresAt(18, 20));
-        Assert.False(city.MendCells());
+        Assert.False(city.FigureStore.MendCells());
     }
 }

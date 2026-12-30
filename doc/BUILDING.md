@@ -25,6 +25,17 @@ PHARAOH_DIR=/path/to/Pharaoh tests/smoke/run.sh
 
 The first ones test the simulation and need no game files. The others go through the screens and do need them.
 
+A change that is not meant to change the behaviour, such as a refactor, can be checked with a single command:
+
+```
+PHARAOH_DIR=/path/to/Pharaoh PHARAOH_SAVES=/path/to/saves tests/check.sh <base>
+```
+
+`<base>` is the commit to compare with, which must have `tests/Golden`. It runs both kinds of tests, and also
+[`golden.sh`](../tests/golden.sh): `same` fails if the saved games or the events of some cities differ from those of
+`<base>` after some months, and `time` fails if a step of the simulation takes more than 5% longer. `PHARAOH_SAVES`
+is optional: it adds your own saved games to the missions, and they are only read.
+
 ## Packages
 
 With the export templates of Godot installed:

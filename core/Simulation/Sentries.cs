@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Sentries(CityScene scene, Walking walking, Combat combat)
     {
-        public const int Sentry = 42;
+        public const int Sentry = FigureType.Sentry;
 
         private const FigureAction Resting = (FigureAction)8, Patrolling = (FigureAction)9, Returning = (FigureAction)11, ToTower = (FigureAction)12;
         private const int StepsOfRest = 40, FarPatrol = 8, NearPatrol = 3, PatrolReach = 6, Sides = 4;
@@ -87,8 +88,8 @@ namespace Pharaoh.Core.Simulation
 
         private void GoInside(Figure guard, Building tower)
         {
-            _city.ClearRoute(guard);
-            _city.MoveFigure(guard, (tower.X, tower.Y));
+            _city.FigureStore.ClearRoute(guard);
+            _city.FigureStore.Move(guard, (tower.X, tower.Y));
             guard.Previous = guard.Destination = guard.At;
             guard.Fine     = (tower.X * Figure.CellLength, tower.Y * Figure.CellLength);
             guard.Progress = Figure.CellLength;
@@ -107,7 +108,7 @@ namespace Pharaoh.Core.Simulation
         {
             var tower = _city.Building(guard.Building);
             if (tower.InUse && tower.Type == BuildingCatalog.Tower && tower.Walker == guard.Id) tower.Walker = 0;
-            _city.DeleteFigure(guard);
+            _city.FigureStore.Delete(guard);
         }
 
         private bool Head(Figure guard, (int X, int Y) to) => to != guard.At

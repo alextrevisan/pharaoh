@@ -71,29 +71,29 @@ public class AlexandrianMonumentTests
                     BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)Terrain.Rock);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, IsIndestructible = life.IsIndestructible, MonumentAt = life.MonumentAt };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied, IsIndestructible = life.Site.IsIndestructible, MonumentAt = life.Site.MonumentAt } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
-        var works = new AlexandrianWorks(scene, null!, null!, null!);
+        var works = new AlexandrianWorks(scene, null!, null!);
         var news  = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
-        string Report() => string.Join(",", life.ReportOn(Whole().X, Whole().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(Whole().X, Whole().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         if (kind.IsOnRock) Assert.Equal(BuildResult.NotInCliff, Place(construction, type, 8, 13));
         Assert.Equal(BuildResult.Done, Place(construction, type, x, y));
-        Assert.Equal((kind.Parts.Count + (kind.OwnsDoor ? 1 : 0), false), (city.Buildings().Count(b => b.Type == type), life.Allows(type)));
+        Assert.Equal((kind.Parts.Count + (kind.OwnsDoor ? 1 : 0), false), (city.Buildings().Count(b => b.Type == type), life.Site.Allows(type)));
         construction.Undo();
-        Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == type), life.Allows(type)));
+        Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == type), life.Site.Allows(type)));
         Assert.Equal(BuildResult.Done, Place(construction, type, x, y));
         construction.Preview(BuildTool.Clear, (x, y), (x, y));
         Assert.Equal(kind.IsOnRock ? BuildResult.Indestructible : BuildResult.Done, kind.IsOnRock ? construction.Commit() : BuildResult.Done);
         construction.Cancel();
 
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         Assert.Equal("13", Report()); // they come by any ground
         int road = y + kind.Door.Y + (kind.OwnsDoor ? 1 : 0);
         construction.Preview(BuildTool.Road, (13, road), (24, road));
@@ -108,9 +108,9 @@ public class AlexandrianMonumentTests
         var (reports, together) = (new List<string>(), 0);
         for (int day = 0; day < 4 * 12 * 16 && !AlexandrianWorks.IsDone(Whole()); day++)
         {
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) Step(hasStone: reports.Contains("26"));
+            for (int i = 0; i < CityClock.StepsPerDay; i++) Step(hasStone: reports.Contains("26"));
             if (reports.LastOrDefault() != Report()) reports.Add(Report());
-            together = Math.Max(together, life.VisibleFigures().Count(f => f.Perch != null));
+            together = Math.Max(together, life.View.VisibleFigures().Count(f => f.Perch != null));
             foreach (var each in city.Figures().Where(f => f.IsHidden && f.Wait > 10 && f.Target == Whole().Id).ToArray())
             {
                 var worker = each;
@@ -131,7 +131,7 @@ public class AlexandrianMonumentTests
 
         void Step(bool hasStone)
         {
-            (city.Funds, city.Health) = (5000, 50);
+            (city.Funds, city.Ratings.Health) = (5000, 50);
             foreach (var each in workplaces)
             {
                 var building = each;

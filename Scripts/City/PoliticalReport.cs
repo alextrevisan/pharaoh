@@ -11,8 +11,10 @@ namespace pharaoh.Scripts.City;
 /// <summary>The standing of the city in the kingdom, the money of the family, and what Pharaoh and other cities ask for.</summary>
 public partial class PoliticalReport : OverseerReport
 {
-	private const int Texts = 52, FirstOpinion = 22, PointsPerOpinion = 5;
-	private const int Units = 8, Questions = 5, Compliance = 12, Ranks = 32, FirstSalary = 4;
+	private static readonly TextSection Texts = new(52);
+	private static readonly TextSection Questions = new(5);
+	private const int FirstOpinion = 22, PointsPerOpinion = 5;
+	private const int Units = 8, Compliance = 12, Ranks = 32, FirstSalary = 4;
 
 	/// <summary>Money went to the city.</summary>
 	public event Action Paid;
@@ -23,8 +25,8 @@ public partial class PoliticalReport : OverseerReport
 	public override void Show(SavedCity city, CityLife life)
 	{
 		(_city, _life) = (city, life);
-		GetNode<Label>("%None").Text = Text(21);
-		GetNode<Label>("%NoMansion").Text = Text(78);
+		GetNode<Label>("%None").Text = Texts[21];
+		GetNode<Label>("%NoMansion").Text = Texts[78];
 		SetUp("%Gift", 49, 133, "gift_dialog");
 		SetUp("%Donate", 2, 96, "donation_dialog");
 		SetUp("%Salary", 15, 97, "salary_dialog");
@@ -34,7 +36,7 @@ public partial class PoliticalReport : OverseerReport
 	private void SetUp(string path, int text, int tip, string dialog)
 	{
 		var button = GetNode<Button>(path);
-		button.Text     = Text(text);
+		button.Text     = Texts[text];
 		button.TooltipText = GameText.Get(68, tip, string.Empty);
 		button.Pressed += () => FamilyDialog.Open(dialog, this, _city.Family, () =>
 		{
@@ -45,15 +47,15 @@ public partial class PoliticalReport : OverseerReport
 
 	private void Refresh()
 	{
-		GetNode<Label>("%Rating").Text  = $"{Text(0)} {_city.Kingdom}";
-		GetNode<Label>("%Opinion").Text = Text(FirstOpinion + _city.Kingdom / PointsPerOpinion);
+		GetNode<Label>("%Rating").Text  = $"{Texts[0]} {_city.Ratings.Kingdom}";
+		GetNode<Label>("%Opinion").Text = Texts[FirstOpinion + _city.Ratings.Kingdom / PointsPerOpinion];
 
 		var family = _city.Family;
 		GetNode<Label>("%Rank").Text    = GameText.Get(Ranks, family.Rank, string.Empty);
-		GetNode<Label>("%Savings").Text = $"{Text(1)} {Numbers.Of(family.Savings)} {GameText.Get(6, 0, "Db")}";
-		GetNode<Label>("%Stolen").Text  = $"{Numbers.Of(family.StolenThisYear)} {Text(79)}";
+		GetNode<Label>("%Savings").Text = $"{Texts[1]} {Numbers.Of(family.Savings)} {GameText.Get(6, 0, "Db")}";
+		GetNode<Label>("%Stolen").Text  = $"{Numbers.Of(family.StolenThisYear)} {Texts[79]}";
 		GetNode<CanvasItem>("%Stolen").Visible = family.StolenThisYear > 0;
-		GetNode<Button>("%Salary").Text     = $"{Text(FirstSalary + family.SalaryRank)} {family.Salary} {Text(3)}";
+		GetNode<Button>("%Salary").Text     = $"{Texts[FirstSalary + family.SalaryRank]} {family.Salary} {Texts[3]}";
 		GetNode<Button>("%Salary").Visible  = family.HasMansion;
 		GetNode<CanvasItem>("%NoMansion").Visible = !family.HasMansion;
 
@@ -63,7 +65,7 @@ public partial class PoliticalReport : OverseerReport
 			list.RemoveChild(old);
 			old.QueueFree();
 		}
-		var requests = _life.Requests;
+		var requests = _life.Records.Requests;
 		GetNode<CanvasItem>("%None").Visible = requests.Count == 0;
 		var scene = GD.Load<PackedScene>("res://Ui/request_row.tscn");
 		foreach (var request in requests)
@@ -74,8 +76,8 @@ public partial class PoliticalReport : OverseerReport
 			row.GetNode<Label>("Asked").Text = $"{EventTexts.AmountOf(request.Item, request.Amount)} {CommerceReport.NameOf(request.Item)}";
 			row.GetNode<Label>("Time").Text  =
 				$"{request.MonthsLeft} {GameText.Get(Units, request.MonthsLeft == 1 ? 4 : 5, "Months")} {GameText.Get(Compliance, 2, "to comply")}";
-			row.GetNode<Label>("Stock").Text = $"{_life.StockFor(request)} {Text(isMoney ? 44 : 43)}";
-			row.GetNode<Label>("Answer").Text = Text(_life.CanAnswer(request) ? 47 : 48);
+			row.GetNode<Label>("Stock").Text = $"{_life.Records.StockFor(request)} {Texts[isMoney ? 44 : 43]}";
+			row.GetNode<Label>("Answer").Text = Texts[_life.Records.CanAnswer(request) ? 47 : 48];
 			row.Pressed += () => Send(request);
 			list.AddChild(row);
 		}
@@ -83,18 +85,15 @@ public partial class PoliticalReport : OverseerReport
 
 	private void Send(ScenarioEvent request)
 	{
-		if (!_life.CanAnswer(request))
+		if (!_life.Records.CanAnswer(request))
 		{
-			ConfirmDialog.ShowNotice(this, Question(8), Question(9));
+			ConfirmDialog.ShowNotice(this, Questions[8], Questions[9]);
 			return;
 		}
-		ConfirmDialog.Ask(this, Question(6), Question(7), () =>
+		ConfirmDialog.Ask(this, Questions[6], Questions[7], () =>
 		{
-			_life.Answer(request);
+			_life.Commands.Answer(request);
 			Refresh();
 		});
 	}
-
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
-	private static string Question(int line) => GameText.Get(Questions, line, string.Empty).Trim();
 }

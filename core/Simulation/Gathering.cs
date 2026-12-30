@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -20,7 +21,7 @@ namespace Pharaoh.Core.Simulation
     {
         /// <summary>What a cell has when it can be cut.</summary>
         public const byte Grown = 255;
-        public const int TreeCutter = 75, ReedCutter = 90;
+        public const int TreeCutter = FigureType.TreeCutter, ReedCutter = FigureType.ReedCutter;
 
         private const FigureAction Choosing = (FigureAction)8, Going = (FigureAction)9, Cutting = (FigureAction)10, Carrying = (FigureAction)11;
         private const int ReedTeam = 5, FullHouse = 500;
@@ -47,14 +48,14 @@ namespace Pharaoh.Core.Simulation
             _cells.RemoveAll(at => (scene.Map.TerrainAt(at.X, at.Y) & crop.Ground) == 0); // the land was cleared
             int share = TempleComplexes.IsOf(_city, Gods.Osiris, TempleComplex.HasOracle) ? GrowthWithOsiris : 100;
             foreach (var at in _cells)
-                if (_city.GrowthAt(at.X, at.Y) is var growth and < Grown)
+                if (_city.Land.GrowthAt(at.X, at.Y) is var growth and < Grown)
                     Set(at, (byte)(growth + (crop.Growth + scene.Random.Next(ExtraGrowth)) * share / 100));
         }
 
         private void Set((int X, int Y) at, byte growth)
         {
-            bool wasGrown = _city.GrowthAt(at.X, at.Y) == Grown, isGrown = growth == Grown;
-            _city.SetGrowth(at.X, at.Y, growth);
+            bool wasGrown = _city.Land.GrowthAt(at.X, at.Y) == Grown, isGrown = growth == Grown;
+            _city.Land.SetGrowth(at.X, at.Y, growth);
             if (wasGrown == isGrown) return;
             var cell = scene.Map.CellAt(at.X, at.Y);
             if (ImageFor(at, scene.Map.ImageOf(cell), isGrown) is { } image) scene.SetCell(at, cell with { Image = scene.Map.NumberOf(image) });
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
 
         private GameImage? ImageFor((int X, int Y) at, GameImage? now, bool isGrown)
         {
-            if (crop.Ground == Terrain.Tree) return Woods.ImageFor(scene.Map, _city.LandAt(at.X, at.Y), at, isGrown);
+            if (crop.Ground == Terrain.Tree) return Woods.ImageFor(scene.Map, _city.Land.QualityAt(at.X, at.Y), at, isGrown);
             if (now is not { Archive: Land } image
                 || image.Index is not (>= FirstLow and < FirstLow + Images or >= FirstGrown and < FirstGrown + Images)) return null;
             return image with { Index = (scene.Map.RandomAt(at.X, at.Y) % Images) + (isGrown ? FirstGrown : FirstLow) };
@@ -95,7 +96,7 @@ namespace Pharaoh.Core.Simulation
             var house = _city.Building(figure.Building);
             if (!house.InUse || house.Type != crop.House)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             switch (figure.Action)
@@ -103,7 +104,7 @@ namespace Pharaoh.Core.Simulation
                 case Choosing:
                     if (figure.Wait++ < ChoosingTime) return;
                     if (Closest(figure.At) is { } place && (place == figure.At || walking.Head(figure, place))) figure.Action = Going;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     return;
                 case Going:
                     if (walking.Walk(figure)) Walking.Animate(figure, crop.WalkImage);
@@ -114,7 +115,7 @@ namespace Pharaoh.Core.Simulation
                     if (figure.Wait++ < CuttingTime) return;
                     if ((scene.Map.TerrainAt(figure.At.X, figure.At.Y) & crop.Ground) != 0) Set(figure.At, 0);
                     if (walking.Head(figure, house.Road)) figure.Action = Carrying;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     return;
                 case Carrying:
                     if (walking.Walk(figure))
@@ -123,14 +124,14 @@ namespace Pharaoh.Core.Simulation
                         return;
                     }
                     house.Goods += crop.Load;
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
             }
         }
 
         private void Start(Figure figure, FigureAction action)
         {
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             (figure.Action, figure.Wait) = (action, 0);
         }
 
@@ -140,7 +141,7 @@ namespace Pharaoh.Core.Simulation
             var distances = Paths.DistancesFrom(scene.Map, from, by: Crossing.Ferry);
             var chosen    = Chosen();
             return _cells.Where(at => distances[at.X, at.Y] > 0 && !chosen.Contains(at) && CanCut(at)).OrderBy(at => distances[at.X, at.Y])
-                .Select(at => ((int X, int Y)?)at).FirstOrDefault();
+                .FirstOrNull();
         }
 
         /// <summary>
@@ -151,7 +152,7 @@ namespace Pharaoh.Core.Simulation
             : _city.Figures().Where(figure => figure.Type == crop.Gatherer && figure.Action == Going).Select(figure => figure.Destination).ToHashSet();
 
         /// <summary>It is grown and nobody is cutting it.</summary>
-        private bool CanCut((int X, int Y) at) => _city.GrowthAt(at.X, at.Y) == Grown && (scene.Map.TerrainAt(at.X, at.Y) & crop.Ground) != 0
+        private bool CanCut((int X, int Y) at) => _city.Land.GrowthAt(at.X, at.Y) == Grown && (scene.Map.TerrainAt(at.X, at.Y) & crop.Ground) != 0
             && !_city.FiguresAt(at.X, at.Y).Any(figure => figure.Type == crop.Gatherer && figure.Action == Cutting);
     }
 }

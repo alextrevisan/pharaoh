@@ -26,7 +26,7 @@ public class IndustryTests
         _gatherer = Have(BuildingCatalog.ReedGatherer, 23);
         _near     = Have(BuildingCatalog.PapyrusMaker, 16);
         _far      = Have(BuildingCatalog.PapyrusMaker, 5);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance(); // they find their road
+        for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance(); // they find their road
 
         Building Have(int type, int y)
         {

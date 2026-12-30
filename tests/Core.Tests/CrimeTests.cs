@@ -33,30 +33,30 @@ public class CrimeTests
                 BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
             }
         _city = SavedCity.From(file)!;
-        (_city.Population, _city.Health, _city.Funds) = (1000, 100, 1000);
+        (_city.Population, _city.Ratings.Health, _city.Funds) = (1000, 100, 1000);
         _life = new CityLife(_city, Models, seed: 1);
         _life.Warned += _warnings.Add;
     }
 
     private Building AddHouse(int x)
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse, x, 11, 1, _city.Map);
         house.CrimeRisk     = 0;
         house.EntryDistance = 1;
         (house.Population, house.Road) = (5, (x, 10));
-        _city.SetBuildingAt(x, 11, house.Id);
+        _city.BuildingStore.SetAt(x, 11, house.Id);
         return house;
     }
 
     private Building Add(int type, int x, int y, int size)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, y, size, _city.Map);
         building.Road = (x, 10);
         building.EntryDistance = 1;
         for (int row = y; row < y + size; row++)
-            for (int column = x; column < x + size; column++) _city.SetBuildingAt(column, row, building.Id);
+            for (int column = x; column < x + size; column++) _city.BuildingStore.SetAt(column, row, building.Id);
         return building;
     }
 
@@ -72,10 +72,10 @@ public class CrimeTests
     public void RiskFollowsTheMood()
     {
         var house = AddHouse(5);
-        _city[PeopleFact.Mood] = 31;
+        _city.People[PeopleFact.Mood] = 31;
         _life.Crime.Grow();
         Assert.Equal(9, house.CrimeRisk);
-        _city[PeopleFact.Mood] = 100;
+        _city.People[PeopleFact.Mood] = 100;
         _life.Crime.Grow();
         Assert.Equal(5, house.CrimeRisk);
         _life.Mood.Update();
@@ -131,7 +131,7 @@ public class CrimeTests
         _life.Crime.ShareMoney();
         SendThief(house);
         bool fought = false;
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay && Thieves.Any(); i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay && Thieves.Any(); i++)
         {
             station.Workers = 6;
             _life.Advance();
@@ -150,8 +150,8 @@ public class CrimeTests
         var house = AddHouse(12);
         house.CrimeRisk = 400;
         var station = Add(BuildingCatalog.Police, 13, 11, 1);
-        _city[PeopleFact.Mood] = 80;
-        for (int i = 0; i < 6 * SavedCity.StepsPerDay; i++)
+        _city.People[PeopleFact.Mood] = 80;
+        for (int i = 0; i < 6 * CityClock.StepsPerDay; i++)
         {
             station.Workers = 6;
             _life.Advance();
@@ -225,7 +225,7 @@ public class CrimeTests
         Assert.Equal((3, 2), (Robbers.Count(), Thieves.Count()));
         // They give up if there is no tomb.
         for (int day = 0; day < 2; day++)
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) _life.Advance();
         Assert.Empty(Robbers);
         Assert.Empty(_warnings.Where(line => line is >= 249 and <= 252));
     }
@@ -237,37 +237,37 @@ public class CrimeTests
     {
         InheritMausoleum();
         _city.ChangeDifficulty(difficulty);
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
         SendThief(AddHouse(5));
         Assert.Single(Robbers);
         Assert.Empty(Thieves);
-        for (int i = 0; i < 20 * SavedCity.StepsPerDay && Robbers.Any(); i++) _life.Advance();
+        for (int i = 0; i < 20 * CityClock.StepsPerDay && Robbers.Any(); i++) _life.Advance();
         Assert.Empty(Robbers);
         Assert.Contains(250, _warnings);
-        Assert.Equal((kingdom, 1), (_city.Kingdom, _city.RecentRobberies));
+        Assert.Equal((kingdom, 1), (_city.Ratings.Kingdom, _city.RecentRobberies));
     }
 
     [Fact]
     public void ACaughtTombRobberPleasesTheKingdom()
     {
         InheritMausoleum();
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
         var station = Add(BuildingCatalog.Police, 12, 11, 1);
         (station.Workers, station.DaysSinceWalker) = (6, 5);
         SendThief(AddHouse(5));
-        for (int i = 0; i < 40 * SavedCity.StepsPerDay && Robbers.Any(); i++)
+        for (int i = 0; i < 40 * CityClock.StepsPerDay && Robbers.Any(); i++)
         {
             station.Workers = 6;
             _life.Advance();
         }
         Assert.Equal([252], _warnings.Where(line => line is >= 249 and <= 252));
-        Assert.Equal((51, 0), (_city.Kingdom, _city.RecentRobberies));
+        Assert.Equal((51, 0), (_city.Ratings.Kingdom, _city.RecentRobberies));
     }
 
     /// <summary>One part of it is enough. Its way in is by the road.</summary>
     private void InheritMausoleum()
     {
-        var part = _city.NewBuilding()!.Value;
+        var part = _city.BuildingStore.New()!.Value;
         part.Create(BuildingCatalog.Mausoleum, 14, 5, Mausoleum.PieceSize, _city.Map);
         part.Inherit((14, 5), isTurned: false);
     }

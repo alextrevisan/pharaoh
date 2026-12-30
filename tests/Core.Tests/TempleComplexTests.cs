@@ -20,7 +20,7 @@ public class TempleComplexTests
     {
         (_city, _life, _construction) = CityLifeTests.Village();
         _construction.Models      = Models;
-        _construction.HasBuilding = _life.HasBuilding;
+        _construction.Rules       = new TestRules { HasBuilding = _life.Site.HasBuilding };
         _city.Funds = 20000;
         _city.File[75][1032 + 6 * 2] = 1; // otherwise it would be the first mission
     }
@@ -119,17 +119,17 @@ public class TempleComplexTests
     [Fact]
     public void TheScenarioTellsWhichGodsMayHaveOne()
     {
-        Assert.False(_life.Allows(Bast));
+        Assert.False(_life.Site.Allows(Bast));
         _city.File[75][1032 + (FirstFlag + 4) * 2] = 1;
-        Assert.True(_life.Allows(Bast));
-        Assert.False(_life.Allows(BuildingCatalog.FirstComplex));
-        Assert.False(_life.Allows(TempleComplex.Altar));
+        Assert.True(_life.Site.Allows(Bast));
+        Assert.False(_life.Site.Allows(BuildingCatalog.FirstComplex));
+        Assert.False(_life.Site.Allows(TempleComplex.Altar));
         Place(Bast, 21, 21);
-        Assert.False(_life.Allows(Bast));
-        Assert.True(_life.Allows(TempleComplex.Altar));
+        Assert.False(_life.Site.Allows(Bast));
+        Assert.True(_life.Site.Allows(TempleComplex.Altar));
         Place(TempleComplex.Altar, 21, 21);
-        Assert.False(_life.Allows(TempleComplex.Altar));
-        Assert.True(_life.Allows(TempleComplex.Oracle));
+        Assert.False(_life.Site.Allows(TempleComplex.Altar));
+        Assert.True(_life.Site.Allows(TempleComplex.Oracle));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class TempleComplexTests
     {
         // The road is on column 20, and the last halls are far from it.
         Place(Bast, 23, 21, isTurned: true);
-        for (int i = 0; i < SavedCity.StepsPerDay * 2; i++) _life.Advance();
+        for (int i = 0; i < CityClock.StepsPerDay * 2; i++) _life.Advance();
         Assert.True(Halls[0].HasRoad);
         Assert.Equal(20, Halls[0].Road.X);
         Assert.DoesNotContain(Halls[1..], hall => hall.HasRoad);

@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Godot;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 using pharaoh.Scripts.View;
@@ -18,7 +17,7 @@ public enum TextKind { Usual, Trouble, Attack, Lesson }
 /// A message of Pharaoh_MM.txt. Lessons take the whole screen, and news of the city a window over the map. The right
 /// button or the check mark closes it.
 /// </summary>
-public partial class MessageWindow : Control
+public partial class MessageWindow : ClosableWindow
 {
 	private const int FirstPicture = 294, FirstDrawing = 657; // in Pharaoh_Unloaded
 	private static readonly Rect2 DrawnArea = new(0, 28, 480, 448);
@@ -220,12 +219,9 @@ public partial class MessageWindow : Control
 		GetNode<RichTextLabel>("%Text").MetaClicked += link => Follow(link.AsInt32());
 	}
 
-	public override void _Input(InputEvent @event)
+	protected override void OnRightClick()
 	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		if (_mustAnswer) return;
-		QueueFree();
+		if (!_mustAnswer) QueueFree();
 	}
 
 	/// <summary>

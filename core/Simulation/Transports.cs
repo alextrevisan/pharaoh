@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
             if (++ship.Wait < StepsToLookAround) return false;
             ship.Wait = 0;
             var foe = _city.Figures().Where(other => WorthOf(other) > 0 && Combat.Distance(ship.At, other.At) <= FleeReach)
-                .OrderBy(other => Combat.Distance(ship.At, other.At)).Cast<Figure?>().FirstOrDefault();
+                .OrderBy(other => Combat.Distance(ship.At, other.At)).FirstOrNull();
             if (foe is not { } enemy) return false;
             int away = Math.Max(0, Array.IndexOf(Paths.Directions, (Math.Sign(ship.At.X - enemy.At.X), Math.Sign(ship.At.Y - enemy.At.Y))));
             // Straight away from it, or a little to a side if there is more room.
@@ -121,7 +122,7 @@ namespace Pharaoh.Core.Simulation
         private bool Reach(Figure ship, (int X, int Y) to)
         {
             if (ship.At != to && !walking.Sail(ship, to)) return false;
-            if (ship.At == to) _city.ClearRoute(ship);
+            if (ship.At == to) _city.FigureStore.ClearRoute(ship);
             ship.Destination = to;
             return true;
         }

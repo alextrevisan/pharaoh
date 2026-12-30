@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Entertainment(CityScene scene, Walking walking)
     {
-        public const int Juggler = 15, JugglerImage = 7488, Musician = 16, MusicianImage = 9767, Dancer = 17, DancerImage = 7384, Player = 18, PlayerImage = 22366, Zookeeper = 105, ZookeeperImage = 21960;
+        public const int Juggler = FigureType.Juggler, JugglerImage = 7488, Musician = FigureType.Musician, MusicianImage = 9767, Dancer = FigureType.Dancer, DancerImage = 7384, Player = FigureType.SenetPlayer, PlayerImage = 22366, Zookeeper = FigureType.Zookeeper, ZookeeperImage = 21960;
 
         /// <summary>Walking from the stage past the houses.</summary>
         public const FigureAction Performing = (FigureAction)12;
@@ -44,7 +45,8 @@ namespace Pharaoh.Core.Simulation
 
         private readonly SavedCity _city = scene.City;
 
-        public static bool IsGoing(Figure figure) => figure.Type is Juggler or Musician or Dancer && figure.Action == ToStage;
+        public static bool IsPerformer(int type) => type is Juggler or Musician or Dancer;
+        public static bool IsGoing(Figure figure) => IsPerformer(figure.Type) && figure.Action == ToStage;
 
         /// <summary>Makes the stages of a venue that has just been put on the map.</summary>
         public void Build((int Type, int X, int Y) venue)
@@ -53,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             var stages = new List<Building>();
             foreach (var piece in pieces.Where(piece => piece.Stage != 0))
             {
-                if (_city.NewBuilding() is not { } stage) break;
+                if (_city.BuildingStore.New() is not { } stage) break;
                 stage.Create(piece.Stage, venue.X + piece.X, venue.Y + piece.Y, piece.Size, scene.Map);
                 if (stages.Count > 0)
                 {
@@ -67,9 +69,9 @@ namespace Pharaoh.Core.Simulation
             var main = stages[0];
             main.IsMainStage = true;
             // The floor belongs to the first stage.
-            foreach (var at in Venues.CellsOf(venue.Type)) _city.SetBuildingAt(venue.X + at.X, venue.Y + at.Y, main.Id);
+            foreach (var at in Venues.CellsOf(venue.Type)) _city.BuildingStore.SetAt(venue.X + at.X, venue.Y + at.Y, main.Id);
             foreach (var stage in stages)
-                for (int i = 0; i < stage.Size * stage.Size; i++) _city.SetBuildingAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
+                for (int i = 0; i < stage.Size * stage.Size; i++) _city.BuildingStore.SetAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
         }
 
         /// <summary>
@@ -117,7 +119,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(kind.Figure, school.Road, ToStage) is not { } performer) return;
             if (!walking.Head(performer, stage.Road, onRoads: true))
             {
-                _city.DeleteFigure(performer);
+                _city.FigureStore.Delete(performer);
                 return;
             }
             performer.Building = school.Id;
@@ -148,7 +150,7 @@ namespace Pharaoh.Core.Simulation
                     CountShows(stage);
                 }
             }
-            _city.DeleteFigure(performer);
+            _city.FigureStore.Delete(performer);
         }
 
         /// <summary>The houses on the way to the stage enjoy it as much as those on the walks of the stage.</summary>

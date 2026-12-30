@@ -17,7 +17,7 @@ public class BlessingsOfComplexTests
 
     private Building Build(int god, int upgrades = 0)
     {
-        var hall = _city.NewBuilding()!.Value;
+        var hall = _city.BuildingStore.New()!.Value;
         hall.Create(BuildingCatalog.FirstComplex + god, 30, 30, 3, _city.Map);
         hall.Altars = (byte)upgrades;
         return hall;
@@ -75,9 +75,9 @@ public class BlessingsOfComplexTests
     [Fact]
     public void TheOracleOfRaMakesWagesLookBetter()
     {
-        Assert.Equal(30, _life.ExpectedWages);
+        Assert.Equal(30, _life.Records.ExpectedWages);
         Build(Ra, Oracle);
-        Assert.Equal((28, 30), (_life.ExpectedWages, _city.UsualWages));
+        Assert.Equal((28, 30), (_life.Records.ExpectedWages, _city.Workforce.UsualWages));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class BlessingsOfComplexTests
     {
         Build(Bast, upgrades);
         var scene = new CityScene(_city, CityLifeTests.CityModels, new Random(1));
-        var home  = _city.NewBuilding()!.Value;
+        var home  = _city.BuildingStore.New()!.Value;
         home.Create(from, 25, 25, 1, _city.Map);
         var walking = new Walking(scene);
         var sick    = walking.Appear(Health.Plagued, (12, 10), (FigureAction)10)!.Value;

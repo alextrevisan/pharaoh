@@ -5,7 +5,7 @@ using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.View;
 
-public partial class OptionsDialog : Control
+public partial class OptionsDialog : ClosableWindow
 {
 	public override void _Ready()
 	{
@@ -62,9 +62,5 @@ public partial class OptionsDialog : Control
 		void ShowColor() => GetNode<Label>("%CrtColorLabel").Text = GameText.Own("CRT Color {0}%", color.Value);
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-			QueueFree();
-	}
+	protected override bool KeepsClick => false;
 }

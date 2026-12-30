@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
@@ -101,7 +100,7 @@ public partial class CityStatus : Control
 	{
 		if (Originals.Length < 2) return;
 		int needed = _city.Scenario.OpenPlay ? 0 : _city.Scenario.Population ?? 0;
-		Originals[1].TooltipText = $"{_usualTip}{(needed > 0 ? "\n" + GameText.Own("Needed: {0}", Numbers.Of(needed)) : string.Empty)}\n{GameText.Own("Room for {0}", Numbers.Of(_city.Room))}";
+		Originals[1].TooltipText = $"{_usualTip}{(needed > 0 ? "\n" + GameText.Own("Needed: {0}", Numbers.Of(needed)) : string.Empty)}\n{GameText.Own("Room for {0}", Numbers.Of(_city.People.Room))}";
 	}
 
 	/// <summary>In the box, a debt is red.</summary>
@@ -114,11 +113,11 @@ public partial class CityStatus : Control
 	private void Write(bool hasNames, Control side = null)
 	{
 		var goals = _city.Scenario;
-		Rate("%Culture", 1, "Culture", _city.Culture, goals.Culture);
-		Rate("%Prosperity", 2, "Prosperity", _city.Prosperity, goals.Prosperity);
-		Rate("%Monument", 3, "Monument", _city.Monument, goals.Monument);
-		Rate("%Kingdom", 4, "Kingdom", _city.Kingdom, goals.Kingdom);
-		Fill("%Health", GameText.Own("Health"), $"{_city.Health}", _city.Health > Healthy ? Good : _city.Health < Sick ? Bad : Usual, 0);
+		Rate("%Culture", 1, "Culture", _city.Ratings.Culture, goals.Culture);
+		Rate("%Prosperity", 2, "Prosperity", _city.Ratings.Prosperity, goals.Prosperity);
+		Rate("%Monument", 3, "Monument", _city.Ratings.Monument, goals.Monument);
+		Rate("%Kingdom", 4, "Kingdom", _city.Ratings.Kingdom, goals.Kingdom);
+		Fill("%Health", GameText.Own("Health"), $"{_city.Ratings.Health}", _city.Ratings.Health > Healthy ? Good : _city.Ratings.Health < Sick ? Bad : Usual, 0);
 		var family = _city.Family;
 		var (color, gift) = family.CanSend(GiftSize.Lavish) ? (Good, GameText.Own("Enough for a lavish gift")) : family.CanSend(GiftSize.Generous) ? (Usual, GameText.Own("Enough for a generous gift"))
 			: family.CanSend(GiftSize.Modest) ? (Low, GameText.Own("Enough for a modest gift")) : (Bad, GameText.Own("Not enough for a gift"));

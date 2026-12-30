@@ -42,10 +42,10 @@ public class MonumentAccountTests
         city.Map.Monument = plan.Archive.ToLowerInvariant();
         Assert.Equal(BuildResult.Done, Place(construction, plan.Type, west + plan.Handle.X, north + plan.Handle.Y));
         var scene     = new CityScene(city, CityModels, new Random(1));
-        var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
+        var monuments = MonumentsOf(scene, new Walking(scene), new Storage(scene));
         Building Door() => city.Buildings().First(b => b.Type == BuildingCatalog.Monument);
 
-        var first = monuments.AccountOf(Door());
+        var first = monuments.Pyramids.AccountOf(Door());
         Assert.InRange(first.Percent, 0, 4);
         Assert.Equal((0, 0), (first.Courses, first.Course.Count)); // the ground comes first
         Assert.Equal(first.Total, first.Left);
@@ -53,11 +53,11 @@ public class MonumentAccountTests
         Assert.All(first.Total, each => Assert.True(each.Loads > 0));
 
         var seen = new List<MonumentAccount>();
-        while (!monuments.IsDone(Door()) && seen.Count < 20000)
+        while (!monuments.Pyramids.IsDone(Door()) && seen.Count < 20000)
         {
-            city.StepsOfHelp = 2;
-            monuments.ContinueHelp();
-            seen.Add(monuments.AccountOf(Door()));
+            city.Gods.StepsOfHelp = 2;
+            monuments.Pyramids.ContinueHelp();
+            seen.Add(monuments.Pyramids.AccountOf(Door()));
         }
         var last = seen[^1];
         Assert.Equal((100, 0), (last.Percent, last.Left.Sum(each => each.Loads)));

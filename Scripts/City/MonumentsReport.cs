@@ -11,7 +11,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>What is missing in the tombs, which the player sends from here, and how the monuments go.</summary>
 public partial class MonumentsReport : OverseerReport
 {
-	private const int Texts = 199, Goods = 23, Problems = 5;
+	private static readonly TextSection Texts = new(199);
+	private const int Goods = 23, Problems = 5;
 	private const int InStorage = 1, Finished = 2, ClickToSend = 3, NothingAsked = 12, SeeTheSite = 13, SiteTip = 56, OneBlock = 57, Blocks = 58;
 	private const int FirstPlural = 54;
 
@@ -25,14 +26,14 @@ public partial class MonumentsReport : OverseerReport
 	{
 		(_city, _life) = (city, life);
 		Refresh();
-		foreach (var (monument, row) in life.MonumentsAsked.Zip(GetNode("%Monuments").GetChildren().Cast<Button>()))
+		foreach (var (monument, row) in life.Records.MonumentsAsked.Zip(GetNode("%Monuments").GetChildren().Cast<Button>()))
 		{
 			var (first, second) = About(monument);
 			row.Visible = true;
 			row.GetNode<Label>("First").Text  = first;
 			row.GetNode<Label>("Second").Text = second;
 			if (monument.Progress == null) continue;
-			row.TooltipText = Text(SiteTip);
+			row.TooltipText = Texts[SiteTip];
 			row.Pressed    += () => Visited?.Invoke(new Vector2I(monument.At.X, monument.At.Y));
 		}
 	}
@@ -46,15 +47,15 @@ public partial class MonumentsReport : OverseerReport
 			old.QueueFree();
 		}
 		var asked = _city.Provisions.Asked.ToArray();
-		GetNode<Label>("%Advice").Text  = asked.Length > 0 ? Text(ClickToSend) : string.Empty;
-		GetNode<Label>("%Nothing").Text = asked.Length > 0 ? string.Empty : Text(NothingAsked);
+		GetNode<Label>("%Advice").Text  = asked.Length > 0 ? Texts[ClickToSend] : string.Empty;
+		GetNode<Label>("%Nothing").Text = asked.Length > 0 ? string.Empty : Texts[NothingAsked];
 		var scene = GD.Load<PackedScene>("res://Ui/provision_row.tscn");
 		foreach (int resource in asked)
 		{
 			var row = scene.Instantiate<Button>();
 			row.GetNode<TextureRect>("Icon").Texture = CommerceReport.IconOf(resource);
 			int missing = _city.Provisions.Missing(resource);
-			row.GetNode<Label>("Missing").Text = missing == 0 ? Text(Finished) : AmountOf(resource, missing);
+			row.GetNode<Label>("Missing").Text = missing == 0 ? Texts[Finished] : AmountOf(resource, missing);
 			row.GetNode<Label>("Stock").Text   = StockOf(resource);
 			row.Pressed += () => Choose(resource);
 			list.AddChild(row);
@@ -67,8 +68,8 @@ public partial class MonumentsReport : OverseerReport
 
 	private string StockOf(int resource)
 	{
-		int stock = _life.StockOf(resource), loads = stock / 100;
-		return IsStone(resource) ? $"{loads} {Text(loads == 1 ? OneBlock : Blocks)}" : $"{(IsByLoad(resource) ? loads : stock)} {Text(InStorage)}";
+		int stock = _life.Records.StockOf(resource), loads = stock / 100;
+		return IsStone(resource) ? $"{loads} {Texts[loads == 1 ? OneBlock : Blocks]}" : $"{(IsByLoad(resource) ? loads : stock)} {Texts[InStorage]}";
 	}
 
 	internal static bool IsByLoad(int resource) => IsStone(resource) || resource is BuildingCatalog.Weapons or BuildingCatalog.Chariot;
@@ -77,7 +78,7 @@ public partial class MonumentsReport : OverseerReport
 	private void Choose(int resource)
 	{
 		const int completed = 32, notEnough = 30;
-		int? problem = _city.Provisions.Missing(resource) == 0 ? completed : _life.MostToBury(resource) == 0 ? notEnough : null;
+		int? problem = _city.Provisions.Missing(resource) == 0 ? completed : _life.Records.MostToBury(resource) == 0 ? notEnough : null;
 		if (problem is { } line)
 		{
 			ConfirmDialog.ShowNotice(this, GameText.Get(Problems, line, string.Empty), GameText.Get(Problems, line + 1, string.Empty));
@@ -120,12 +121,10 @@ public partial class MonumentsReport : OverseerReport
 				22 or 23         => (BuildingCatalog.Granite, Obelisk.Numbered(monument.Number)!.Blocks),
 				_                => default,
 			};
-			if (needed.Blocks == 0) return (Text(first), Text(first + 1));
-			int stored = _life.StockOf(needed.Resource) / 100;
-			return ($"{Text(first)} {needed.Blocks}", $"{Text(first + 1)} {stored} {Text(stored == 1 ? OneBlock : Blocks)}");
+			if (needed.Blocks == 0) return (Texts[first], Texts[first + 1]);
+			int stored = _life.Records.StockOf(needed.Resource) / 100;
+			return ($"{Texts[first]} {needed.Blocks}", $"{Texts[first + 1]} {stored} {Texts[stored == 1 ? OneBlock : Blocks]}");
 		}
-		return progress < 100 ? ($"{Text(first + 2)} {progress}% {Text(Finished)}", Text(SeeTheSite)) : (Text(first + (isForTheDead ? 4 : 3)), string.Empty);
+		return progress < 100 ? ($"{Texts[first + 2]} {progress}% {Texts[Finished]}", Texts[SeeTheSite]) : (Texts[first + (isForTheDead ? 4 : 3)], string.Empty);
 	}
-
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

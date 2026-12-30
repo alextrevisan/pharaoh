@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fishing(CityScene scene, Walking walking, Industry industry)
     {
-        public const int Boat = 25;
+        public const int Boat = FigureType.FishingBoat;
 
         public const FigureAction Sinking = (FigureAction)4, New = (FigureAction)8, GoingToFish = (FigureAction)9, AtWork = (FigureAction)10,
             GoingToWharf = (FigureAction)11, Moored = (FigureAction)12, Returning = (FigureAction)13;
@@ -45,7 +46,7 @@ namespace Pharaoh.Core.Simulation
             boat.Frame = (byte)((boat.Frame + 1) % Frames);
             if (boat.Action != Sinking) Act(boat);
             if (boat.Action != Sinking) Draw(boat);
-            else if (boat.Wait >= Fleets.StepsToSink) _city.DeleteFigure(boat);
+            else if (boat.Wait >= Fleets.StepsToSink) _city.FigureStore.Delete(boat);
             else Fleets.Sink(boat, SinkingImage);
         }
 
@@ -123,7 +124,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Building? FreeWharfFor(Figure boat) =>
-            _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && (b.Ship == 0 || b.Ship == boat.Id)).Cast<Building?>().FirstOrDefault();
+            _city.Buildings().Where(b => b.Type == BuildingCatalog.FishingWharf && (b.Ship == 0 || b.Ship == boat.Id)).FirstOrNull();
 
         private void Moor(Figure boat, Building? to)
         {
@@ -145,7 +146,7 @@ namespace Pharaoh.Core.Simulation
         private void Go(Figure boat, (int X, int Y) to, FigureAction action)
         {
             (boat.Action, boat.Wait) = (action, 0);
-            if (!walking.Sail(boat, to)) _city.ClearRoute(boat); // finds out in the next step
+            if (!walking.Sail(boat, to)) _city.FigureStore.ClearRoute(boat); // finds out in the next step
         }
 
         private void Arrive(Figure boat)

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -36,7 +37,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public (TradeCity City, int Slot)? Sender(bool isBySea, int daysBetween)
         {
-            bool isClosed = _city.MonthsOf(DivineEffect.NoTrade) > 0 || _city.TradeDelay(isBySea) > 0;
+            bool isClosed = _city.Gods.MonthsOf(DivineEffect.NoTrade) > 0 || _city.TradeDelay(isBySea) > 0;
             foreach (var each in _commerce.Partners.Where(city => city.IsOpen && city.IsBySea == isBySea))
             {
                 var city = each;
@@ -65,10 +66,10 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The city that a caravan or a ship comes from, or null.</summary>
         public TradeCity? HomeOf(Figure trader) =>
-            _commerce.Cities.Where(city => city.Number == trader.TradeCity).Select(city => (TradeCity?)city).FirstOrDefault();
+            _commerce.Cities.Where(city => city.Number == trader.TradeCity).FirstOrNull();
 
         /// <summary>Whoever came is gone, and another one may come.</summary>
-        public void Dismiss(Figure trader) => _city.DeleteFigure(trader);
+        public void Dismiss(Figure trader) => _city.FigureStore.Delete(trader);
 
         public bool MayBuy(TradeCity city, int resource) => city.Buys(resource) && LoadsToBuy(city, resource) > 0;
 
@@ -92,7 +93,7 @@ namespace Pharaoh.Core.Simulation
         {
             storage.Take(yard, resource, Commerce.Load);
             var (paid, received) = _commerce.PriceOf(resource);
-            if (_city.MonthsOf(DivineEffect.DearExports) > 0) received = received * BlessedPrice / 100;
+            if (_city.Gods.MonthsOf(DivineEffect.DearExports) > 0) received = received * BlessedPrice / 100;
             _city.Funds += received;
             _city.Accounts.Add(Entry.Exports, received);
             _commerce.CountLoad(city, resource);

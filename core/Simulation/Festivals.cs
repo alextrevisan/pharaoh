@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -67,7 +68,7 @@ namespace Pharaoh.Core.Simulation
 
         public FestivalProblem Problem => Preparing != FestivalSize.None ? FestivalProblem.Preparing
             : _city.Funds <= Construction.CreditLimit ? FestivalProblem.NoCredit
-            : _city.Square == null ? FestivalProblem.NoSquare : FestivalProblem.None;
+            : _city.Gods.Square == null ? FestivalProblem.NoSquare : FestivalProblem.None;
 
         /// <summary>Pays for the festival that was chosen, which starts being prepared. False if it cannot be.</summary>
         public bool Order()
@@ -103,7 +104,7 @@ namespace Pharaoh.Core.Simulation
             this[FestivalFact.Joy]        = 1;
             this[FestivalFact.God]        = 0;
             Prepare();
-            for (int god = 0; god < Gods.Bast; god++) _city.SetMonthsSinceFestival(god, 0);
+            for (int god = 0; god < Gods.Bast; god++) _city.Gods.SetMonthsSinceFestival(god, 0);
         }
 
         private void Prepare()
@@ -116,7 +117,7 @@ namespace Pharaoh.Core.Simulation
             if (this[FestivalFact.Joy] <= 0) Please(size, god, size == Gift ? (JoyOfGift, KindnessOfGift) : First[size - 1]);
             else if (this[FestivalFact.Glow] <= 0) Please(size, god, Second[size - 1]);
             this[FestivalFact.MonthsSince] = 1;
-            _city.SetMonthsSinceFestival(god, 0);
+            _city.Gods.SetMonthsSinceFestival(god, 0);
             this[FestivalFact.Size]       = 0;
             this[FestivalFact.MonthsLeft] = 0;
             if (size != Gift) Held?.Invoke(FirstMessage + size - 1);
@@ -126,14 +127,14 @@ namespace Pharaoh.Core.Simulation
         private void Please(int size, int god, (int Joy, int Kindness) gain)
         {
             foreach (int each in size == Gift ? Enumerable.Range(0, Gods.Bast) : [god])
-                _city.SetDivine(Divine.Mood, each, _city.DivineOf(Divine.Mood, each) + gain.Kindness);
+                _city.Gods.SetDivine(Divine.Mood, each, _city.Gods.DivineOf(Divine.Mood, each) + gain.Kindness);
             _city.ChangeSpirits(gain.Joy);
         }
 
         private int this[FestivalFact fact]
         {
-            get => _city.FestivalOf(fact);
-            set => _city.SetFestival(fact, value);
+            get => _city.Gods.FestivalOf(fact);
+            set => _city.Gods.SetFestival(fact, value);
         }
     }
 }

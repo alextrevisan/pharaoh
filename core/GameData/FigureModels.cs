@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.GameData
 {
@@ -46,7 +45,7 @@ namespace Pharaoh.Core.GameData
             [56] = new(FigureSide.Enemy, 200, 15, 8, 6, 10, 8, 120, 21),
             [77] = new(FigureSide.Soldier, 75),
             [78] = new(FigureSide.Soldier, 300, 100, 0, 0, 15, 8, 30, Run: 4, Stamina: 800),
-            [Sentries.Sentry] = new(FigureSide.Soldier, 100, 5, 0, 4, 8, 15, 50, 9),
+            [42] = new(FigureSide.Soldier, 100, 5, 0, 4, 8, 15, 50, 9), // the sentry
             [82] = new(FigureSide.Animal, 8, 10, 12, 18),
             [83] = new(FigureSide.Animal, 10, 5),
             [84] = new(FigureSide.Animal, 6, 20, 16, 19),

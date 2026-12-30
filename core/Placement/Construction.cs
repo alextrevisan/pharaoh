@@ -1,0 +1,537 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
+
+namespace Pharaoh.Core.Placement
+{
+    /// <summary>What the mouse builds: houses, roads, nothing (clearing) or a building of some kind.</summary>
+    public readonly record struct BuildTool
+    {
+        private enum Action { House, Road, Clear, Building }
+
+        private readonly Action _action;
+
+        private BuildTool(Action action, BuildingKind? kind = null, bool isTurned = false) => (_action, Kind, IsTurned) = (action, kind, isTurned);
+
+        public static readonly BuildTool House = new(Action.House), Road = new(Action.Road), Clear = new(Action.Clear);
+        public static BuildTool For(BuildingKind kind) => new(Action.Building, kind);
+
+        /// <summary>Null for houses, roads and clearing.</summary>
+        public BuildingKind? Kind { get; }
+
+        /// <summary>A gatehouse or a temple complex goes along the other axis of the map. Other buildings are seen as in a mirror.</summary>
+        public bool IsTurned { get; }
+        public bool IsMirrored => IsTurned && BuildingCatalog.CanMirror(Kind?.Type ?? 0);
+        /// <summary>The same the other way, if it makes a difference. A statue also goes through all its styles.</summary>
+        public BuildTool Turned() =>
+            Kind is { } statue && Statues.Has(statue.Type) ? new(_action, statue with { Image = Statues.After(statue.Type, statue.Image) })
+            : Kind?.Type == BuildingCatalog.Gatehouse || TempleComplex.Has(Kind?.Type ?? 0) || BuildingCatalog.CanMirror(Kind?.Type ?? 0) ? new(_action, Kind, !IsTurned) : this;
+    }
+
+    /// <summary>What the player is asked about before clearing it.</summary>
+    public enum Doubt { None, Monument, TempleComplex, Fort, Bridge }
+
+    public enum BuildResult { Done, Blocked, OutOfCredit, PlotsTooFar, NoRoad, WrongSite, OnlyOne, NoPalace, TooManyForts, TooManyDocks, TooManyWarshipWharves, NoRiver, BusyBridge, NeedsOtherBank, NoOtherBank, NoWall, ObeliskUnderWay, NoGraniteForSmallObelisk, NoGraniteForLargeObelisk, SunTempleUnderWay, NoSandstoneForSunTemple, NoSandstoneForMausoleum, NoWayToWater, NotInCliff, NoWayIn, Indestructible, NoComplex, NotOnComplex, HasUpgrade }
+
+    /// <summary>
+    /// Builds on the map. As in the original, dragging already changes the map: <see cref="Preview"/> undoes the
+    /// previous preview and makes the new one, <see cref="Commit"/> charges and <see cref="Cancel"/> restores it all.
+    /// </summary>
+    public class Construction
+    {
+        /// <summary>Debt beyond which nothing more can be built.</summary>
+        public const int CreditLimit = -5000;
+
+        // Added to the edge of the floodplain when something cannot go there. The files do not have it.
+        private const Terrain Edge = (Terrain)0x80000000;
+
+        internal static readonly GameImage Lot = new("Pharaoh_General", 792);
+        private static readonly GameImage Grid = new("Pharaoh_Terrain", 581); // plots, while dragging
+
+        // Road image by which neighbors are also roads: north 1, east 2, south 4 and west 8.
+        private const int FirstRoad = 1005, LastRoad = 1022;
+        private const int ToFloodplainRoad = 344, ToPavedRoad = -49; // the same roads, over mud and in pleasant places
+        private static readonly int[] Roads =
+            [1017, 1013, 1014, 1009, 1015, 1005, 1010, 1018, 1016, 1012, 1006, 1021, 1011, 1020, 1019, 1022];
+
+        /// <summary>Every image that building can put on the map.</summary>
+        public static IEnumerable<GameImage> Images =>
+            Enumerable.Range(FirstRoad, LastRoad - FirstRoad + 1).SelectMany(index => new[] { index, index + ToFloodplainRoad, index + ToPavedRoad })
+                .Select(index => new GameImage("Pharaoh_Terrain", index))
+                .Concat(Ground.Images).Concat(PlainEdge.Images).Concat(HouseImages.All).Concat(Ruins.Images).Concat(Rifts.Images)
+                .Concat(BuildingCatalog.All.Select(kind => kind.Image))
+                .Concat(Floodplain.Images).Concat(Statues.Images).Concat(Shore.Images).Concat(Bridges.Images).Concat(StorageImages.All)
+                .Concat(Venues.Images).Concat(Ditches.Images).Concat(Lifts.Images).Concat(Beautification.Images).Concat(Walls.Images).Concat(Gatehouse.Images).Concat(TempleComplex.Images).Append(Forts.GroundImage).Append(Lot).Append(Grid).Distinct();
+
+        private readonly CityMap _map;
+        private BuildingModels _models;
+        private readonly ITreasury _treasury;
+
+        // What the preview changes in the map.
+        private readonly MapDraft _draft;
+        private readonly Clearing _clearing;
+        private BuildTool _tool;
+        private BuildResult _refusal; // why the building being placed cannot be there
+        private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
+
+        /// <summary>The costs, which depend on the difficulty.</summary>
+        public BuildingModels Models { internal get => _models; set => _models = value; }
+
+        public Construction(CityMap map, BuildingModels models, ITreasury treasury)
+        {
+            _map      = map;
+            _draft    = new MapDraft(map);
+            _models   = models;
+            _treasury = treasury;
+            Ferries   = new FerryPair(this);
+            _clearing = new Clearing(this);
+        }
+
+        /// <summary>What the city says about what is built and cleared.</summary>
+        public ICityRules Rules { get; set; } = new BareCity();
+
+        /// <summary>The god whose statues the gatehouses have, from 0.</summary>
+        public int Patron { get; set; }
+
+        /// <summary>Where ships come into the map. Docks must be within their reach.</summary>
+        public (int X, int Y)? RiverEntry { get; set; }
+
+        /// <summary>Price of what the preview shows.</summary>
+        public int Cost { get; internal set; }
+
+        /// <summary>The first thing to ask about in the ground that is about to be cleared.</summary>
+        public Doubt Doubt => _clearing.Doubt;
+
+        /// <summary>The cells whose buildings, roads or trees the preview clears.</summary>
+        public IReadOnlyCollection<(int X, int Y)> Doomed => _clearing.Doomed;
+
+        /// <summary>All the cells that the preview changes, with those around that only look different.</summary>
+        public IReadOnlyCollection<(int X, int Y)> Previewed => _draft.Changed;
+
+        /// <summary>All the cells of the building or bridge that is there. None if there is neither.</summary>
+        public IReadOnlyCollection<(int X, int Y)> BuildingAt(int x, int y) => _clearing.BuildingAt(x, y);
+
+        public bool CanUndo => _undo != null;
+
+        /// <summary>Cells whose image changed.</summary>
+        public event Action<IReadOnlyCollection<(int X, int Y)>>? Changed;
+
+        /// <summary>Cells where a building was confirmed or undone, and which one it is if it was confirmed.</summary>
+        public event Action<IReadOnlyCollection<(int X, int Y)>, BuildingKind?>? Settled;
+
+        /// <summary>
+        /// Accepts what changed in the map from elsewhere: neither cancel nor undo may bring back what was there.
+        /// </summary>
+        public void Forget(IReadOnlyCollection<(int X, int Y)> cells)
+        {
+            foreach (var at in cells)
+            {
+                _draft.Accept(at);
+                if (_undo?.Before.ContainsKey(at) == true) _undo = null;
+            }
+        }
+
+        /// <summary>
+        /// What the tool would put on the map: images, how many cells each one covers, and where its north corner is from
+        /// the cell under the mouse. From north to south.
+        /// </summary>
+        public IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(BuildTool tool, int x, int y)
+        {
+            if (tool == BuildTool.House) return [(0, 0, Lot, 1)];
+            if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
+            return tool.Kind == null ? [] : PlacementRule.For(tool.Kind).GhostOf(this, tool, x, y);
+        }
+
+        /// <summary>The cells a building takes. The mouse holds it by the north corner, or a monument by its door.</summary>
+        public static IEnumerable<(int X, int Y)> CellsOf(BuildTool tool, int x, int y)
+        {
+            if (tool.Kind is { } fort && Forts.Has(fort.Type))
+            {
+                foreach (var cell in Forts.Cells) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (tool.Kind is { } complex && TempleComplex.Has(complex.Type))
+            {
+                foreach (var cell in TempleComplex.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
+            {
+                foreach (var cell in Gatehouse.CellsOf(tool.IsTurned)) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            if (MonumentLayouts.CellsOf(tool.Kind?.Type ?? 0) is { } layout)
+            {
+                foreach (var cell in layout) yield return (x + cell.X, y + cell.Y);
+                yield break;
+            }
+            var (columns, rows) = tool.Kind is { } kind ? (kind.Size, kind.Rows) : (1, 1);
+            for (int row = 0; row < rows; row++)
+                for (int column = 0; column < columns; column++) yield return (x + column, y + row);
+        }
+
+        /// <summary>The cells of <see cref="CellsOf"/>, and those of the causeway of a pyramid if it has one and there is room for it.</summary>
+        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind).SiteOf(this, tool, x, y);
+
+        /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
+        public bool IsFree(int x, int y) => _map.Contains(x, y)
+            && (Accepts(_tool, InTheWay(_tool, x, y)) || (_tool == BuildTool.House || _tool.Kind != null) && _draft.Has((x, y)));
+
+        /// <summary>As <see cref="IsFree(int, int)"/>, also counting people and animals in the way of a building.</summary>
+        public bool IsFree(BuildTool tool, int x, int y) => _map.Contains(x, y)
+            && (Accepts(tool, InTheWay(tool, x, y)) || tool == _tool && (tool == BuildTool.House || tool.Kind != null) && _draft.Has((x, y)))
+            && (tool.Kind == null || !Rules.IsOccupied(x, y));
+
+        /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
+        public bool[] FreeCells(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind).FreeCells(this, tool, x, y);
+
+        /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
+        public bool MayBuild(BuildTool tool, int x, int y)
+        {
+            if (IsShown(tool)) return true;
+            if (tool != BuildTool.Clear && _treasury.Funds <= CreditLimit) return false;
+            if (!FreeCells(tool, x, y).All(free => free)) return false;
+            return tool.Kind is not { } kind || WhyNot(kind) == null && PlacementRule.For(kind).WhyNot(this, tool, x, y) == null;
+        }
+
+        /// <summary>What prevents the building anywhere in the city, or null.</summary>
+        private BuildResult? WhyNot(BuildingKind kind) =>
+            Forts.Has(kind.Type) && Rules.HasAllForts ? BuildResult.TooManyForts
+            : Obelisk.OfType(kind.Type) is { } obelisk && Rules.WhyNoObelisk(obelisk) is { } reason ? reason
+            : kind.Type == BuildingCatalog.Dock && Rules.HasAllDocks ? BuildResult.TooManyDocks
+            : kind.Type == BuildingCatalog.WarshipWharf && Rules.HasAllWarshipWharves ? BuildResult.TooManyWarshipWharves
+            : (kind.Type is BuildingCatalog.FestivalSquare or BuildingCatalog.Academy or BuildingCatalog.Recruiter or Sphinx.Type || BuildingCatalog.IsMansion(kind.Type)
+                || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && Rules.HasBuilding(kind.Type) == true ? BuildResult.OnlyOne
+            : kind.Type == BuildingCatalog.TaxCollector && Rules.HasBuilding(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
+            : null;
+
+        // ---- What the rules of each kind of building and the clearing go by, with some of the members below.
+
+        internal CityMap Map => _map;
+        internal MapDraft Draft => _draft;
+        /// <summary>The tool is the one in hand, and what it would build is already on the map.</summary>
+        internal bool IsShown(BuildTool tool) => tool == _tool && !_draft.IsEmpty;
+        /// <summary>The same with one of its cells.</summary>
+        internal bool IsShown(BuildTool tool, (int X, int Y) at) => tool == _tool && _draft.Has(at);
+
+        internal bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
+
+        /// <summary>A road that the tool in hand could go over, or did. It goes by that one even when another is asked about.</summary>
+        internal bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _draft.Has(at);
+
+        /// <param name="allowed">After asking: the only thing worth asking about that may be cleared. Null shows everything.</param>
+        public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to, Doubt? allowed = null)
+        {
+            Revert();
+            _tool = tool;
+            if (tool == BuildTool.Road)
+                foreach (var at in Route(from, to, Terrain.Ditch).Where(at => Accepts(tool, InTheWay(tool, at.X, at.Y))))
+                {
+                    if (Ditches.Has(_map, at)) _draft.Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(Ditches.IsFull(_map.ImageAt(at.X, at.Y)), isPaved: false));
+                    else _draft.Place(at, Terrain.Road, new GameImage("Pharaoh_Terrain", FirstRoad));
+                    Cost += _models.RoadCost;
+                }
+            else if (tool == BuildTool.House)
+                foreach (var at in Rectangle(from, to).Where(at => HasNothing(InTheWay(tool, at.X, at.Y))))
+                {
+                    _draft.Place(at, Terrain.Building, Grid);
+                    Cost += _models.HouseCost;
+                }
+            else
+            {
+                var result = tool.Kind is { } kind ? WhyNot(kind) ?? PlacementRule.For(kind).Drag(this, tool, from, to) : _clearing.Clear(from, to, allowed);
+                if (result != BuildResult.Done) _refusal = result;
+            }
+            if (tool != BuildTool.Clear) Cost += _models.ClearCost * _draft.Before.Values.Count(cell => (cell.Terrain & Terrain.Tree) != 0);
+            JoinRoads();
+            JoinDitches();
+            JoinBeauties();
+            JoinWalls();
+            Announce();
+        }
+
+        /// <summary>Pays for and keeps what the preview shows. If it cannot, restores the map.</summary>
+        public BuildResult Commit()
+        {
+            if (_tool.Kind is { Type: BuildingCatalog.Ferry } ferry) return CommitFerry(ferry);
+            if (_draft.IsEmpty) return _clearing.IsBridgeBusy ? BuildResult.BusyBridge : _refusal;
+            if (_treasury.Funds <= CreditLimit)
+            {
+                Cancel();
+                return BuildResult.OutOfCredit;
+            }
+
+            var lots = _tool == BuildTool.House ? _draft.Changed.Where(at => _map.ImageAt(at.X, at.Y) == Grid).ToArray() : [];
+            foreach (var at in lots) _draft.SetImage(at, Lot);
+
+            _treasury.Pay(Cost);
+            bool isolated = _tool.Kind is { NeedsRoad: true } && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Paths.HasRoadInLine(_map, at));
+            bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
+            var built = _draft.Changed.ToArray();
+            RedrawGround(built);
+            var before = _draft.Keep();
+            // The original does not allow undoing a clearing.
+            _undo   = _tool == BuildTool.Clear ? null : (before, Cost);
+            _clearing.Doomed.Clear();
+            Cost    = 0;
+            Announce();
+            Settled?.Invoke(built, _tool.Kind);
+            if (isLone) return BuildResult.NoWall;
+            if (isolated) return BuildResult.NoRoad;
+            if (_clearing.IsBridgeBusy) return BuildResult.BusyBridge;
+            return lots.All(HasRoadNear) ? BuildResult.Done : BuildResult.PlotsTooFar;
+        }
+
+        public void Cancel()
+        {
+            Revert();
+            Announce();
+        }
+
+        public void Undo()
+        {
+            if (IsFerryWaiting)
+            {
+                Abandon();
+                return;
+            }
+            if (_undo is not { } last) return;
+
+            Cancel();
+            foreach (var (at, cell) in last.Before) _draft.Write(at, cell);
+            _treasury.Pay(-last.Cost);
+            _undo  = null;
+            Announce();
+            Settled?.Invoke(last.Before.Keys, null);
+        }
+
+        private void Revert()
+        {
+            _draft.Revert();
+            Cost = 0;
+            _refusal = BuildResult.Blocked;
+            _clearing.Reset();
+            Ferries.Landing = null;
+        }
+
+        private void Announce()
+        {
+            if (_draft.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
+        }
+
+        internal static bool HasNothing(Terrain terrain) => (terrain & ~Ground.Free) == 0;
+
+        /// <summary>
+        /// A choice of the player, which the original does not have: the trees where something is built are cleared with it, for the
+        /// price of clearing them. The ground of a monument is still to be cleared before.
+        /// </summary>
+        public bool ClearsTrees { get; set; }
+
+        /// <summary>What is in a cell, without what goes away by itself when that is built there.</summary>
+        internal Terrain InTheWay(BuildTool tool, int x, int y) =>
+            _map.TerrainAt(x, y) & ~(ClearsTrees && tool != BuildTool.Clear && tool.Kind is not { IsMonument: true } ? Terrain.Tree : 0)
+            | (IsRefusedByEdge(tool, (x, y)) ? Edge : 0);
+
+        /// <summary>Those of the shore have their own rules, and roads that are there stay.</summary>
+        private bool IsRefusedByEdge(BuildTool tool, (int X, int Y) at) => tool != BuildTool.Clear && tool.Kind?.Site is not (Site.Shore or Site.Bank or Site.River)
+            && PlainEdge.Has(_map, at) && !(tool == BuildTool.Road && (HasRoad(at) || PlainEdge.RoadAt(_map, at) != null));
+
+        /// <summary>Only farms go on the floodplain. Roads may cross it, and nothing more.</summary>
+        internal static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Farmland
+            ? (terrain & ~(Ground.Free | Terrain.Floodplain)) == 0
+            : (terrain & ~(tool == BuildTool.Road ? Ground.Kept | Terrain.Ditch : tool.Kind?.Type == BuildingCatalog.Ditch ? Ground.Kept | Terrain.Road : Ground.Free)) == 0;
+
+        internal bool IsPlainRoad((int X, int Y) at) => IsPlainRoad(_map, at);
+        internal bool IsBareRoad((int X, int Y) at) => IsPlainRoad(at) && !Ditches.Has(_map, at);
+        internal bool IsPavedRoad((int X, int Y) at) => IsBareRoad(at) && IsPaved(_map.ImageAt(at.X, at.Y));
+
+        /// <summary>A road, paved or not, and nothing over it. Plazas and bridges have other images.</summary>
+        internal static bool IsPlainRoad(CityMap map, (int X, int Y) at) => map.Contains(at.X, at.Y)
+            && (map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0
+            && (IsPaved(map.ImageAt(at.X, at.Y)) || Ditches.IsCrossing(map.ImageAt(at.X, at.Y))
+            || PlainEdge.IsRoad(map.ImageAt(at.X, at.Y)) || map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain",
+                Index: >= FirstRoad and <= LastRoad or >= FirstRoad + ToFloodplainRoad and <= LastRoad + ToFloodplainRoad });
+
+        private static bool IsPaved(GameImage? image) =>
+            Ditches.IsPaved(image) || image is { Archive: "Pharaoh_Terrain", Index: >= FirstRoad + ToPavedRoad and <= LastRoad + ToPavedRoad };
+
+        private bool HasRoadBeside((int X, int Y) at) => Cells.Sides.Any(side =>
+            _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & (Terrain.Road | Terrain.Water)) == Terrain.Road);
+
+        // ---- Ferries come in pairs, and the second landing pays for both.
+
+        internal FerryPair Ferries { get; }
+
+        /// <summary>Two landings were placed for one another.</summary>
+        public event Action<(int X, int Y), (int X, int Y)>? FerriesJoined;
+
+        /// <summary>A landing waits for the one on the other bank.</summary>
+        public bool IsFerryWaiting => Ferries.First != null;
+
+        /// <summary>The corners of where the landing on the other bank might be, while it is waited for.</summary>
+        public (int X, int Y)[] OtherBanks => Ferries.OtherBanks;
+
+        private BuildResult CommitFerry(BuildingKind kind)
+        {
+            if (Ferries.Landing is not { } at) return _refusal;
+            if (_treasury.Funds <= CreditLimit)
+            {
+                Cancel();
+                return BuildResult.OutOfCredit;
+            }
+            Ferries.Landing = null;
+            _treasury.Pay(Cost);
+            var (before, cost) = (_draft.Keep(), Cost);
+            Cost = 0;
+            Announce();
+            if (before.Count > 0) Settled?.Invoke(before.Keys.ToArray(), kind);
+            if (Ferries.First is not { } first)
+            {
+                Ferries.First = (at, Shore.Find(_map.ImageAt(at.X, at.Y))!.Value.Side, before);
+                _undo = null;
+                return BuildResult.NeedsOtherBank;
+            }
+            Ferries.First = null;
+            FerriesJoined?.Invoke(first.At, at);
+            foreach (var (cell, old) in first.Before) before[cell] = old;
+            _undo = before.Count > 0 ? (before, cost) : null;
+            return new[] { first.At, at }.All(corner => Rectangle(corner, (corner.X + kind.Size - 1, corner.Y + kind.Size - 1)).Any(HasRoadBeside)) ? BuildResult.Done : BuildResult.NoRoad;
+        }
+
+        /// <summary>Gives up the second landing, and the first goes with it if it was new.</summary>
+        public void Abandon()
+        {
+            if (Ferries.First is not { } first) return;
+            Cancel();
+            Ferries.First = null;
+            if (first.Before.Count == 0) return;
+            foreach (var (at, cell) in first.Before) _draft.Write(at, cell);
+            Announce();
+            Settled?.Invoke(first.Before.Keys, null);
+        }
+
+        /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
+        internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>
+            Cells.Square(north.X, north.Y, size).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
+
+        private bool HasRoadNear((int X, int Y) at) =>
+            Rectangle((at.X - Paths.RoadReach, at.Y - Paths.RoadReach), (at.X + Paths.RoadReach, at.Y + Paths.RoadReach))
+                .Any(near => (_map.TerrainAt(near.X, near.Y) & Terrain.Road) != 0);
+
+        internal IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b, bool isInside = true) =>
+            from y in Enumerable.Range(Math.Min(a.Y, b.Y), Math.Abs(a.Y - b.Y) + 1)
+            from x in Enumerable.Range(Math.Min(a.X, b.X), Math.Abs(a.X - b.X) + 1)
+            where !isInside || _map.Contains(x, y)
+            select (x, y);
+
+        /// <summary>
+        /// Shortest path through free cells and roads. Among those of equal length, the original's: retraced from
+        /// the end to the start, trying the sides in this order.
+        /// </summary>
+        internal List<(int X, int Y)> Route((int X, int Y) from, (int X, int Y) to, Terrain crossed)
+        {
+            var path = new List<(int X, int Y)>();
+            if (!CanCross(from) || !CanCross(to)) return path;
+
+            var steps = new Dictionary<(int X, int Y), int> { [from] = 0 };
+            var queue = new Queue<(int X, int Y)>([from]);
+            while (queue.Count > 0 && !steps.ContainsKey(to))
+            {
+                var at = queue.Dequeue();
+                foreach (var next in Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)))
+                    if (CanCross(next) && CanStep(at, next) && steps.TryAdd(next, steps[at] + 1)) queue.Enqueue(next);
+            }
+            if (!steps.ContainsKey(to)) return path;
+
+            var order = SidesToward(from.X - to.X, from.Y - to.Y).Select(side => Cells.Sides[side]).ToArray();
+            path.Add(to);
+            for (var at = to; at != from; path.Add(at))
+                at = order.Select(side => (at.X + side.X, at.Y + side.Y))
+                    .First(next => steps.TryGetValue(next, out int step) && step == steps[at] - 1 && CanStep(next, at));
+            return path;
+
+            bool CanStep((int X, int Y) at, (int X, int Y) next) => Ditches.CanStep(_map, at, next, crossed) && PlainEdge.CanStep(_map, at, next);
+        }
+
+        private static int[] SidesToward(int x, int y)
+        {
+            if (y < 0 && x >= 0) return [0, 1, 3, 2];
+            if (x > 0) return [1, 2, 0, 3];
+            if (y > 0) return [2, 3, 1, 0];
+            return [3, 0, 2, 1];
+        }
+
+        private bool CanCross((int X, int Y) at) => _map.Contains(at.X, at.Y)
+            && ((InTheWay(_tool, at.X, at.Y) & ~(Ground.Kept | Terrain.Ditch)) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y) || _map.BridgeAt(at.X, at.Y) != 0);
+
+        /// <summary>Leaves bare the ground of something that is there before the city begins.</summary>
+        internal void Prepare(IEnumerable<(int X, int Y)> cells)
+        {
+            foreach (var at in cells) _draft.Place(at, Terrain.Building, MonumentPlan.Dirt(_map.RandomAt(at.X, at.Y)));
+        }
+
+        private void JoinRoads()
+        {
+            var near = _draft.Changed.SelectMany(at => Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
+                .Distinct().Where(IsPlainRoad).ToArray();
+            foreach (var at in near) _draft.SetImage(at, RoadFor(_map, at));
+        }
+
+        private void JoinDitches()
+        {
+            foreach (var (at, image) in Ditches.Outdated(_map, _draft.Changed).ToArray()) _draft.SetImage(at, image);
+        }
+
+        /// <summary>Grass near something is not like the grass in the open.</summary>
+        private void RedrawGround(IReadOnlyCollection<(int X, int Y)> changed)
+        {
+            foreach (var (at, image) in Ground.Lay(_map, changed, isCleared: _tool == BuildTool.Clear))
+                if (_map.ImageAt(at.X, at.Y) != image)
+                    _draft.Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y)), remember: true);
+        }
+
+        /// <summary>Walls are drawn according to what is around them.</summary>
+        private void JoinWalls()
+        {
+            foreach (var (at, image) in Walls.Outdated(_map, _draft.Changed).ToArray()) _draft.SetImage(at, image);
+        }
+
+        /// <summary>Gardens and plazas are drawn again when there is one more or one less.</summary>
+        private void JoinBeauties()
+        {
+            if (_draft.Before.Any(cell => IsGarden(cell.Value.Terrain) || IsGarden(_map.TerrainAt(cell.Key.X, cell.Key.Y)))) Redraw(Beautification.DrawGardens(_map));
+            if (_draft.Before.Any(cell => Beautification.IsPlaza(_map.ImageOf(cell.Value)) || Beautification.IsPlaza(_map.ImageAt(cell.Key.X, cell.Key.Y))))
+                Redraw(Beautification.DrawPlazas(_map));
+
+            bool IsGarden(Terrain terrain) => (terrain & Terrain.Garden) != 0;
+
+            void Redraw(IEnumerable<((int X, int Y) At, GameImage Image, byte Edge)> cells)
+            {
+                foreach (var (at, image, edge) in cells.ToArray())
+                {
+                    var cell = new CityCell(_map.NumberOf(image), edge, _map.TerrainAt(at.X, at.Y));
+                    if (_map.CellAt(at.X, at.Y) != cell) _draft.Write(at, cell, remember: true);
+                }
+            }
+        }
+
+        /// <summary>The image of a road that joins those around it. It stays paved if it was.</summary>
+        internal static GameImage RoadFor(CityMap map, (int X, int Y) at) => RoadFor(map, at, IsPaved(map.ImageAt(at.X, at.Y)));
+
+        internal static GameImage RoadFor(CityMap map, (int X, int Y) at, bool isPaved)
+        {
+            if (Ditches.Has(map, at)) return Ditches.For(map, at, Ditches.IsFull(map.ImageAt(at.X, at.Y)), isPaved);
+            if (PlainEdge.RoadAt(map, at) is { } crossing) return crossing;
+            int joined = 0;
+            for (int side = 0; side < Cells.Sides.Length; side++)
+            {
+                var (x, y) = (at.X + Cells.Sides[side].X, at.Y + Cells.Sides[side].Y);
+                if (map.Contains(x, y) && ((map.TerrainAt(x, y) & Terrain.Road) != 0 || map.IsLanding(x, y))) joined |= 1 << side;
+            }
+            bool isOverMud = (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;
+            return new GameImage("Pharaoh_Terrain", Roads[joined] + (isOverMud ? ToFloodplainRoad : isPaved ? ToPavedRoad : 0));
+        }
+    }
+}

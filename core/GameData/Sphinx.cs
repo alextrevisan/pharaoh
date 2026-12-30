@@ -17,7 +17,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The head is on the last piece, to the east.</summary>
         internal static GameImage PieceAt(int piece, int stage) => new(FileAt(piece, stage), WholeImage);
         /// <summary>Which one it is, from the west. Saved games add three if the map was turned when it was built.</summary>
-        internal static int PieceOf(Simulation.Building piece) => piece.Level % Pieces;
+        internal static int PieceOf(int level) => level % Pieces;
         /// <summary>A piece on the map, whatever its stage.</summary>
         internal static GameImage OnSite(int piece) => GameImage.OfSite(piece, WholeImage);
         // The pieces change one at a time, from the west.

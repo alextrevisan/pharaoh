@@ -17,7 +17,7 @@ public class BridgesTests
     private BridgesTests(SavedCity city)
     {
         _city = city;
-        _construction = new Construction(_city.Map, Models, _city) { IsOccupied = (x, y) => _city.FiguresAt(x, y).Any() };
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { IsOccupied = (x, y) => _city.FiguresAt(x, y).Any() } };
         _city.Funds = 1000;
     }
 

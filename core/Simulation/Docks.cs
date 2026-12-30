@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Docks(CityScene scene, Walking walking, Storage storage, Trade trade)
     {
-        public const int Docker = 38, Most = 3;
+        public const int Docker = FigureType.Docker, Most = 3;
 
         public const FigureAction Idle = (FigureAction)8;
         private const FigureAction Unloading = (FigureAction)9, Loading = (FigureAction)10, ToYard = (FigureAction)11, ToFetch = (FigureAction)12,
@@ -47,7 +48,7 @@ namespace Pharaoh.Core.Simulation
             if (present > wanted)
             {
                 int last = Enumerable.Range(0, Most).Last(i => dock.Docker(i) != 0);
-                _city.DeleteFigure(_city.Figure(dock.Docker(last)));
+                _city.FigureStore.Delete(_city.Figure(dock.Docker(last)));
                 dock.SetDocker(last, 0);
             }
             else if (present < wanted && walking.Appear(Docker, dock.Road, Idle) is { } added)
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
             var dock = _city.Building(docker.Building);
             if (dock is not { InUse: true, Type: BuildingCatalog.Dock })
             {
-                _city.DeleteFigure(docker);
+                _city.FigureStore.Delete(docker);
                 return;
             }
             if (dock.Ship != 0 && _city.Figure(dock.Ship) is var gone && (!gone.InUse || gone.Type != Ships.Ship || gone.Action == Ships.Leaving)) dock.Ship = 0;
@@ -147,7 +148,7 @@ namespace Pharaoh.Core.Simulation
             docker.Wait = 0;
             if (action == Returning) docker.Resource = 0;
             if (dock.HasRoad && GoTo(docker, dock.Road, action)) return;
-            _city.DeleteFigure(docker);
+            _city.FigureStore.Delete(docker);
         }
 
         /// <summary>What could not be left in the yard goes back to the ship.</summary>
@@ -191,7 +192,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Goes around the resources, so that every one has its turn.</summary>
         private static int? Next(int last, Func<int, bool> isGood) => Enumerable.Range(1, Commerce.Resources - 1).Where(isGood)
-            .OrderBy(resource => resource <= last).ThenBy(resource => resource).Select(resource => (int?)resource).FirstOrDefault();
+            .OrderBy(resource => resource <= last).ThenBy(resource => resource).FirstOrNull();
 
         /// <summary>The closest yard where at least a whole load fits, better if it has more room.</summary>
         private Building? YardFor(Figure docker, Building dock, int resource)
@@ -210,7 +211,7 @@ namespace Pharaoh.Core.Simulation
              let gain = worth(yard)
              where gain > 0
              orderby Math.Max(Math.Abs(yard.X - docker.At.X), Math.Abs(yard.Y - docker.At.Y)) + Math.Abs(yard.EntryDistance - dock.EntryDistance) - gain
-             select (Building?)yard).FirstOrDefault();
+             select yard).FirstOrNull();
 
         /// <summary>Returns how many loads the yard took.</summary>
         private int Store(Figure docker, Building dock)

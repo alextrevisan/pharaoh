@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -44,8 +46,8 @@ namespace Pharaoh.Core.Simulation
             var scene = new CityScene(city, new BuildingModels(), new Random());
             foreach (var (type, heirloom) in _all.Where(each => IsIn(each.Key, heritage, city.File.Mission)).OrderBy(each => each.Key).ToArray())
             {
-                var cells = heirloom.Parts.SelectMany(part => Enumerable.Range(0, part.Size * part.Size).Select(i => (X: part.X + i % part.Size, Y: part.Y + i / part.Size))).ToArray();
-                if (cells.Any(at => !city.Map.Contains(at.X, at.Y) || city.BuildingAt(at.X, at.Y) != 0) || city.NewBuildings(heirloom.Parts.Length) is not { } parts) continue;
+                var cells = heirloom.Parts.SelectMany(part => Cells.Square(part.X, part.Y, part.Size)).ToArray();
+                if (cells.Any(at => !city.Map.Contains(at.X, at.Y) || city.BuildingAt(at.X, at.Y) != 0) || city.BuildingStore.New(heirloom.Parts.Length) is not { } parts) continue;
                 new Construction(city.Map, scene.Models, city).Prepare(cells);
                 for (int i = 0; i < parts.Length; i++)
                 {
@@ -56,7 +58,7 @@ namespace Pharaoh.Core.Simulation
                     else part.StartInSite(i, 0);
                     if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                     part.Inherit(heirloom.Origin, heirloom.IsTurned);
-                    foreach (var at in CityScene.SquareFrom(part)) city.SetBuildingAt(at.X, at.Y, part.Id);
+                    foreach (var at in part.Cells()) city.BuildingStore.SetAt(at.X, at.Y, part.Id);
                 }
                 Show(scene, parts, heirloom.IsTurned);
             }
@@ -80,8 +82,8 @@ namespace Pharaoh.Core.Simulation
         private static void Show(CityScene scene, Building[] parts, bool isTurned)
         {
             var whole = parts[0];
-            if (RoyalTomb.OfType(whole.Type) != null) new RoyalTombs(scene, null!, null!, null!).ShowInherited(whole);
-            else if (AlexandrianMonument.OfType(whole.Type) != null) new AlexandrianWorks(scene, null!, null!, null!).ShowInherited(whole);
+            if (RoyalTomb.OfType(whole.Type) != null) new RoyalTombs(scene, null!, null!).ShowInherited(whole);
+            else if (AlexandrianMonument.OfType(whole.Type) != null) new AlexandrianWorks(scene, null!, null!).ShowInherited(whole);
             else
             {
                 // The walls have a file of their own, and the yard has that of the mausoleum of the scenario.

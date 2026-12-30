@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -31,8 +32,8 @@ namespace Pharaoh.Core.Simulation
         private static Matter Sentiment(SavedCity city)
         {
             const int loathed = 20, idolized = 31, because = 31, adviceOnComplaint = 37, content = 42, bad = 30, fair = 50, most = 100;
-            var complaint = (Complaint)city[PeopleFact.Complaint];
-            int mood      = city.Mood;
+            var complaint = (Complaint)city.People[PeopleFact.Complaint];
+            int mood      = city.People.Mood;
             if (mood >= most) return Say(idolized, Urgency.None, null, Expert.None);
             if (mood >= fair) return Say(loathed + 1 + mood / PerLine, Urgency.None, content, Expert.None);
             var expert = complaint switch
@@ -51,7 +52,7 @@ namespace Pharaoh.Core.Simulation
             if (people.IsAtWar) return Say(war, Urgency.Urgent, null, Expert.None);
             if (people.Reason == null) return Say(coming, Urgency.None, adviceComing, Expert.None);
             if (people.Reason == Population.NoRoom) return Say(noRoom, Urgency.Urgent, adviceNoRoom, Expert.Granaries);
-            var (reason, expert) = (Complaint)city[PeopleFact.Complaint] switch
+            var (reason, expert) = (Complaint)city.People[PeopleFact.Complaint] switch
             {
                 Complaint.Wages => (0, Expert.Workers), Complaint.Jobs => (1, Expert.Workers), Complaint.Food => (2, Expert.Granaries),
                 Complaint.Taxes => (3, Expert.Treasury), Complaint.Slums => (4, Expert.None), _ => (5, Expert.None),
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
         private static Matter Employment(SavedCity city)
         {
             const int idle = 76, missing = 80, fine = 84, adviceOnIdle = 85, adviceOnMissing = 89, adviceWhenFine = 93, few = 5, employees = 13;
-            int unemployment = city.Unemployment, needed = city.WorkersNeeded;
+            int unemployment = city.Workforce.Unemployment, needed = city.Workforce.Missing;
             if (unemployment <= few && needed <= few) return Say(fine, Urgency.None, adviceWhenFine, Expert.Workers);
             if (unemployment > 0)
             {
@@ -94,7 +95,7 @@ namespace Pharaoh.Core.Simulation
         private static Matter Health(SavedCity city)
         {
             const int worst = 103, adviceOnWorst = 114;
-            int step = city.Health / PerLine;
+            int step = city.Ratings.Health / PerLine;
             return Say(worst + step, step switch { < 2 => Urgency.Urgent, 2 => Urgency.Serious, _ => Urgency.None }, adviceOnWorst + step, Expert.Health);
         }
 
@@ -102,7 +103,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int severalAngry = 125, content = 133, adviceOnAngry = 138, adviceWhenContent = 146, terrible = 20, most = 4;
             const int angry = 30, happy = 70, nearlyAngry = 40, nearlyHappy = 60; // the advice comes sooner than the news
-            var moods = Enumerable.Range(0, BuildingCatalog.Gods).Select(god => city.DivineOf(Divine.Mood, god)).ToArray();
+            var moods = Enumerable.Range(0, BuildingCatalog.Gods).Select(god => city.Gods.DivineOf(Divine.Mood, god)).ToArray();
             int isTerrible = moods.Min() < terrible ? 1 : 0;
             int toCalm = Math.Min(most, moods.Count(mood => mood < nearlyAngry));
             int advice = toCalm > 0 ? adviceOnAngry + (most - toCalm) * 2 + isTerrible : adviceWhenContent + Math.Min(most, moods.Count(mood => mood > nearlyHappy));

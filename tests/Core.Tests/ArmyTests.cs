@@ -7,7 +7,7 @@ namespace Core.Tests;
 public class ArmyTests
 {
     private const int Size = 40, Road = 1022, Sand = 321, Academy = 94;
-    private const int StepsPerMonth = SavedCity.StepsPerDay * SavedCity.DaysPerMonth;
+    private const int StepsPerMonth = CityClock.StepsPerDay * CityClock.DaysPerMonth;
 
     private static readonly BuildingModels Models = BuildingModels.Parse(
         "44,Archers,{,1000,-20,2,2,6,0,0,0,0,0,}\n45,Infantry,{,1000,-20,2,2,6,0,0,0,0,0,}\n40,Charioteers,{,1000,-20,2,2,6,0,0,0,0,0,}\n"
@@ -40,8 +40,8 @@ public class ArmyTests
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
         _life.Warned += _warnings.Add;
-        _construction = new Construction(_city.Map, Models, _city) { HasAllForts = () => _life.HasAllForts };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { HasAllForts = () => _life.Site.HasAllForts } };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int fort, int x, int y)
@@ -52,12 +52,12 @@ public class ArmyTests
 
     private Building Add(int type, int x, int size, int workers)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, 11, size, _city.Map);
         for (int i = 0; i < size * size; i++)
         {
             var at = (X: x + i % size, Y: 11 + i / size);
-            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
             _city.Map.SetCell(at.X, at.Y, _city.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         (building.Road, building.EntryDistance, building.Workers) = ((x, 10), 1, workers);
@@ -122,7 +122,7 @@ public class ArmyTests
         var news = new List<string>();
         life.Told += each => news.Add(each.Reason);
         var construction = new Construction(city.Map, Models, city);
-        construction.Settled += life.OnBuilt;
+        construction.Settled += life.Site.OnBuilt;
         void Put(BuildTool tool, int x, int y)
         {
             construction.Preview(tool, (x, y), (x, y));
@@ -162,12 +162,12 @@ public class ArmyTests
         Build(fort, 5, 20);
         var record = _city.OwnCompanies().Single();
         record.Formation = formation;
-        var company = _life.Companies.Single();
-        Assert.Equal(overGround, _life.PointerFor(company, 30, 30));
-        var enemy = _city.NewFigure()!.Value;
+        var company = _life.Records.Companies.Single();
+        Assert.Equal(overGround, _life.View.PointerFor(company, 30, 30));
+        var enemy = _city.FigureStore.New()!.Value;
         enemy.Type = Fighters.Bedouin;
-        _city.MoveFigure(enemy, (30, 30));
-        Assert.Equal(overEnemy, _life.PointerFor(company, 30, 30));
+        _city.FigureStore.Move(enemy, (30, 30));
+        Assert.Equal(overEnemy, _life.View.PointerFor(company, 30, 30));
     }
 
     [Fact]
@@ -176,9 +176,9 @@ public class ArmyTests
         Add(BuildingCatalog.Recruiter, 20, 3, 10);
         Build(Forts.Archers, 5, 20);
         var record = _city.OwnCompanies().Single();
-        record.Enlist(_city.NewFigure()!.Value, 1);
+        record.Enlist(_city.FigureStore.New()!.Value, 1);
         record.Morale = 100;
-        var company = _life.Companies.Single();
+        var company = _life.Records.Companies.Single();
         Assert.False(company.CanGoBack);
         Assert.True(company.Send(30, 30));
         Assert.False(company.CanGoBack);
@@ -198,7 +198,7 @@ public class ArmyTests
             var company = _city.NewCompany()!.Value;
             company.Create(name, type, 0, (5, 5));
             company.Experience = experience;
-            for (int i = 0; i < count; i++) company.Enlist(_city.NewFigure()!.Value, 1);
+            for (int i = 0; i < count; i++) company.Enlist(_city.FigureStore.New()!.Value, 1);
         }
         Assert.Equal([new Veterans(Army.Archer, 2, 40, 5)], Veterans.Of(_city.OwnCompanies()));
     }
@@ -229,7 +229,7 @@ public class ArmyTests
         var recruiter = Add(BuildingCatalog.Recruiter, 20, 3, workers);
         Build(Forts.Archers, 5, 20);
 
-        Pass(12 * SavedCity.StepsPerDay, (recruiter, workers));
+        Pass(12 * CityClock.StepsPerDay, (recruiter, workers));
 
         Assert.Equal(trained, Soldiers().Length);
     }
@@ -346,17 +346,17 @@ public class ArmyTests
         _life.Told      += each => news.Add(each.Text);
         _life.Announced += messages.Add;
         var request = AskForTroops(asked, months: 4);
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
 
         Pass(StepsPerMonth);
         Assert.Contains("egyptian_city_attacked_initial_announcement_C", news);
-        Assert.Equal(request.Number, Assert.Single(_life.Battles).Number);
-        Assert.Equal(3, _life.MonthsToLeave(request)); // of the four, one is of the way
-        Assert.False(_life.SendTroops()); // nobody was chosen
+        Assert.Equal(request.Number, Assert.Single(_life.Records.Battles).Number);
+        Assert.Equal(3, _life.Records.MonthsToLeave(request)); // of the four, one is of the way
+        Assert.False(_life.Commands.SendTroops()); // nobody was chosen
 
-        var company = Assert.Single(_life.Companies);
+        var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(company.IsAway);
         Assert.False(company.Send(20, 20));
 
@@ -373,7 +373,19 @@ public class ArmyTests
         Assert.Contains(287, messages);
         Assert.False(company.IsAway);
         Assert.All(Soldiers(), soldier => Assert.True(!soldier.IsHidden && soldier.At is { X: >= 8 and < 12, Y: >= 19 and < 23 }));
-        Assert.Empty(_life.Battles);
+        Assert.Empty(_life.Records.Battles);
+    }
+
+    [Fact]
+    public void SendingTheTroopsTellsNothing()
+    {
+        AskForTroops(8, months: 4);
+        Pass(StepsPerMonth);
+        var told = CityNewsTests.Listen(_life);
+        Assert.False(_life.Commands.SendTroops()); // nobody was chosen
+        Assert.Single(_life.Records.Companies).IsChosen = true;
+        Assert.True(_life.Commands.SendTroops());
+        Assert.Empty(told);
     }
 
     [Fact]
@@ -381,9 +393,9 @@ public class ArmyTests
     {
         var request = AskForTroops(40, months: 3);
         Pass(StepsPerMonth);
-        var company = Assert.Single(_life.Companies);
+        var company = Assert.Single(_life.Records.Companies);
         company.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
 
         Pass(3 * StepsPerMonth);
 
@@ -397,14 +409,14 @@ public class ArmyTests
     {
         var request = AskForTroops(40, months: 3);
         Pass(StepsPerMonth);
-        Assert.Single(_life.Companies).IsChosen = true;
-        Assert.True(_life.SendTroops());
-        _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
+        Assert.Single(_life.Records.Companies).IsChosen = true;
+        Assert.True(_life.Commands.SendTroops());
+        _city.Gods.SetMonthsOf(DivineEffect.ProtectsSoldiers, 10);
 
         Pass(3 * StepsPerMonth);
 
         Assert.Equal(TroopState.Winners, request.Troops);
-        Assert.Equal((Company.Most, 0), (Soldiers().Length, _city.MonthsOf(DivineEffect.ProtectsSoldiers)));
+        Assert.Equal((Company.Most, 0), (Soldiers().Length, _city.Gods.MonthsOf(DivineEffect.ProtectsSoldiers)));
     }
 
     [Fact]
@@ -414,8 +426,8 @@ public class ArmyTests
         _life.Announced += messages.Add;
         var request = AskForTroops(1, months: 8, monthsOfWay: 6);
         Pass(6 * StepsPerMonth);
-        Assert.Single(_life.Companies).IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.Single(_life.Records.Companies).IsChosen = true;
+        Assert.True(_life.Commands.SendTroops());
 
         Pass(4 * StepsPerMonth);
         Assert.Equal(TroopState.Latecomers, request.Troops);

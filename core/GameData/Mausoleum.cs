@@ -48,6 +48,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>The one a scenario asks for with this number, or null.</summary>
         public static Mausoleum? Numbered(int number) => All.FirstOrDefault(each => each.Number == number);
         internal static bool Has(int number) => Numbered(number) != null;
+        /// <summary>Which of the three has this place among the monuments of a scenario. Only the scenario tells.</summary>
+        internal static Mausoleum? Of(IReadOnlyList<int> asked, int place) =>
+            All.FirstOrDefault(each => each.Number == asked.ElementAtOrDefault(place)) ?? All.FirstOrDefault(each => asked.Contains(each.Number));
 
         private Mausoleum(int number) => Number = number;
 

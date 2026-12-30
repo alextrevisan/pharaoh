@@ -1,4 +1,5 @@
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
 using Xunit;
 
 public class ConstructionTests
@@ -289,11 +290,29 @@ public class ConstructionTests
         var (_, city) = City(1000, (5, 5, Sand, 0x40, (uint)Terrain.Groundwater));
         city.Preview(Tool(BuildingCatalog.Well), (4, 5), (4, 5));
         Assert.Equal(BuildResult.WrongSite, city.Commit());
-        city.IsOccupied = (x, y) => (x, y) == (5, 5);
+        city.Rules = new TestRules { IsOccupied = (x, y) => (x, y) == (5, 5) };
         city.Preview(Tool(BuildingCatalog.Well), (5, 5), (5, 5));
         Assert.Equal(BuildResult.Blocked, city.Commit());
-        city.IsOccupied = null;
+        city.Rules = new TestRules();
         city.Preview(Tool(BuildingCatalog.Well), (5, 5), (5, 5));
         Assert.Equal(BuildResult.Done, city.Commit());
     }
+
+    [Fact]
+    public void WithoutRulesNothingIsRefused()
+    {
+        var (_, city) = City();
+        city.Preview(BuildTool.Road, (2, 6), (6, 6));
+        city.Commit();
+        city.Preview(Tool(BuildingCatalog.TaxCollector), (2, 4), (2, 4));
+        Assert.Equal(BuildResult.Done, city.Commit()); // nobody knows whether there is a palace
+        city.Rules = new TestRules { HasBuilding = _ => false };
+        city.Preview(Tool(BuildingCatalog.TaxCollector), (4, 4), (4, 4));
+        Assert.Equal(BuildResult.NoPalace, city.Commit());
+    }
+
+    /// <summary>A member of another signature would be left to the interface, which refuses nothing.</summary>
+    [Fact]
+    public void TheSiteAnswersEveryRuleItself() =>
+        Assert.All(typeof(CitySite).GetInterfaceMap(typeof(ICityRules)).TargetMethods, method => Assert.NotEqual(typeof(ICityRules), method.DeclaringType));
 }

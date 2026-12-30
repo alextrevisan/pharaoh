@@ -5,7 +5,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Changes the difficulty in the middle of a mission. A right click closes it.</summary>
-public partial class DifficultyOptions : Control
+public partial class DifficultyOptions : ClosableWindow
 {
 	public event Action Closed;
 
@@ -28,10 +28,8 @@ public partial class DifficultyOptions : Control
 
 	private void ShowLevel() => GetNode<Label>("%Level").Text = Difficulty.Name(SettingsManager.Instance.Difficulty);
 
-	public override void _Input(InputEvent @event)
+	protected override void OnRightClick()
 	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
 		SettingsManager.Instance.SaveSettings();
 		Closed?.Invoke();
 		QueueFree();

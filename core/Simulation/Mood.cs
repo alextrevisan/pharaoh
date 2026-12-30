@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -41,11 +42,11 @@ namespace Pharaoh.Core.Simulation
             var houses = _city.Buildings().Where(b => b.IsHouse).ToArray();
             bool isTown  = _city.Population >= Town;
             int start    = Starts[_city.Difficulty];
-            int ofJobs   = isTown ? OfJobs(_city.Unemployment) : 0;
+            int ofJobs   = isTown ? OfJobs(_city.Workforce.Unemployment) : 0;
             int ofTaxes  = isTown ? Taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
-            int ofWages  = isTown ? OfWages(_city.Wages - TempleComplexes.ExpectedWages(_city)) : 0;
-            int ofSlums  = _city.IsTimeForSlums ? OfSlums(houses) : 0;
-            _city.IsTimeForSlums = !_city.IsTimeForSlums;
+            int ofWages  = isTown ? OfWages(_city.Workforce.Wages - TempleComplexes.ExpectedWages(_city)) : 0;
+            int ofSlums  = _city.People.IsTimeForSlums ? OfSlums(houses) : 0;
+            _city.People.IsTimeForSlums = !_city.People.IsTimeForSlums;
 
             int hungry = 0, eaters = 0, slums = 0, homes = 0;
             foreach (var each in houses)
@@ -85,16 +86,16 @@ namespace Pharaoh.Core.Simulation
                     (Complaint.Slums, homes > 0 ? slums / homes : 0),
                 }.MinBy(each => each.Item2);
             // As in the original, the last complaint stays when there is none.
-            if (worst.Item2 < 0) _city[PeopleFact.Complaint] = (int)worst.Item1;
+            if (worst.Item2 < 0) _city.People[PeopleFact.Complaint] = (int)worst.Item1;
             Tell(mood);
-            _city[PeopleFact.Mood] = _city[PeopleFact.LastMood] = mood;
+            _city.People[PeopleFact.Mood] = _city.People[PeopleFact.LastMood] = mood;
         }
 
         private void Tell(int mood)
         {
-            if (_city.File.Mission is >= 0 and < MissionsWithoutWarnings || _city.Population <= Town || mood / 10 == _city[PeopleFact.LastMood] / 10) return;
+            if (_city.File.Mission is >= 0 and < MissionsWithoutWarnings || _city.Population <= Town || mood / 10 == _city.People[PeopleFact.LastMood] / 10) return;
             Warned?.Invoke(mood <= 0 ? Loathed : mood >= Most ? Idolized : FirstMood + mood / 10);
-            if (mood < Bad && _city[PeopleFact.Complaint] is not 0 and var complaint) Warned?.Invoke(Idolized + complaint);
+            if (mood < Bad && _city.People[PeopleFact.Complaint] is not 0 and var complaint) Warned?.Invoke(Idolized + complaint);
         }
 
         private static int OfJobs(int unemployment) => unemployment switch { > 25 => -3, > 17 => -2, > 10 => -1, < 5 => 1, _ => 0 };

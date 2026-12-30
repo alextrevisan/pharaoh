@@ -15,8 +15,8 @@ public class NavyTests
     public NavyTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllWarshipWharves = () => _life.HasAllWarshipWharves };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, Rules = new TestRules { HasAllWarshipWharves = () => _life.Site.HasAllWarshipWharves } };
+        _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 9000;
     }
 
@@ -55,7 +55,7 @@ public class NavyTests
 
     private bool Until(Func<bool> isDone, int days = 40)
     {
-        for (int step = 0; step < days * SavedCity.StepsPerDay; step++)
+        for (int step = 0; step < days * CityClock.StepsPerDay; step++)
         {
             if (isDone()) return true;
             foreach (var each in _city.Buildings().Where(b => Models[b.Type].Employees > 0))
@@ -81,7 +81,7 @@ public class NavyTests
         BuildPort();
         Assert.True(Until(() => Ships is [var ship] && ship.Action == Navy.Engaging));
         var (x, y) = Ship.At;
-        return _life.ShipAt(x, y)!;
+        return _life.Commands.ShipAt(x, y)!;
     }
 
     private Figure Enemy(int type, int x, int y, int life = 100)
@@ -131,7 +131,7 @@ public class NavyTests
     public void TheBoatIsOnTheSlipWhileItIsBuilt()
     {
         BuildPort();
-        IEnumerable<ShoreWork> OnSlip() => _life.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
+        IEnumerable<ShoreWork> OnSlip() => _life.View.MovingImages().Where(each => _city.BuildingAt(each.At.X, each.At.Y) == Shipwright.Id).Select(each => each.OnShore!.Value);
         Assert.Empty(OnSlip());
         Assert.True(Until(() => Shipwright.Order != 0));
         Assert.Equal(new ShoreWork(2538, 1, 12, 85, 20), OnSlip().Single());
@@ -246,7 +246,7 @@ public class NavyTests
         Moored();
         var (x, y) = Ship.At;
         Enemy(Fleets.Transport, x + 4, y, life: 5000);
-        Assert.True(Until(() => _life.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
+        Assert.True(Until(() => _life.Records.Warships.Any() && Combat.Distance(Ship.At, (x + 4, y)) == 0, days: 6));
         var images = new List<int>();
         for (int i = 0; i < 60; i++)
         {
@@ -277,9 +277,9 @@ public class NavyTests
     public void AMerchantShipThatIsHitSinks()
     {
         Moored();
-        var merchant = _city.NewFigure()!.Value;
+        var merchant = _city.FigureStore.New()!.Value;
         (merchant.Type, merchant.Action) = (Pharaoh.Core.Simulation.Ships.Ship, Pharaoh.Core.Simulation.Ships.Moored);
-        _city.MoveFigure(merchant, (40, 28));
+        _city.FigureStore.Move(merchant, (40, 28));
         merchant.Fine = (40 * Figure.CellLength + 7, 28 * Figure.CellLength + 7);
         int id = merchant.Id;
         Hunter(44, 28);
@@ -340,15 +340,15 @@ public class NavyTests
 
     // ---- In the service of the kingdom
 
-    private const int StepsPerMonth = 16 * SavedCity.StepsPerDay;
+    private const int StepsPerMonth = 16 * CityClock.StepsPerDay;
 
     private ShipOrders Called(int amount, bool isBySea, out ScenarioEvent request)
     {
         Moored();
-        var ship = Assert.Single(_life.Warships);
+        var ship = Assert.Single(_life.Records.Warships);
         request  = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea);
         int number = request.Number;
-        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
+        Assert.True(Until(() => _life.Records.Battles.Any(each => each.Number == number)));
         return ship;
     }
 
@@ -357,13 +357,13 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: true, out var request);
         int life = Ship.Life, number = request.Number;
-        Assert.Equal((true, false), (_life.AreTroopsNeeded(isBySea: true), _life.AreTroopsNeeded(isBySea: false)));
-        Assert.False(_life.SendTroops()); // none was chosen
+        Assert.Equal((true, false), (_life.Records.AreTroopsNeeded(isBySea: true), _life.Records.AreTroopsNeeded(isBySea: false)));
+        Assert.False(_life.Commands.SendTroops()); // none was chosen
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.Equal((true, number), (ship.IsAway, Ship.Event));
         Assert.False(ship.CanTake(ShipOrder.Return));
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
 
         Assert.True(Until(() => Ship.IsHidden));
         Assert.Equal((Navy.Abroad, _city.Scenario.RiverEntry), (Ship.Action, Ship.At));
@@ -383,7 +383,7 @@ public class NavyTests
         var ship = Called(amount: 5000, isBySea: true, out var request);
         int number = request.Number;
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 100));
         Assert.Empty(Ships);
         Assert.Equal((0, 0), ((int)Wharf.OrderedBoat, (int)Wharf.Ship));
@@ -398,7 +398,7 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: false, out _);
         ship.IsChosen = true;
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
         Assert.False(ship.IsAway);
     }
 
@@ -407,7 +407,7 @@ public class NavyTests
     {
         var ship = Called(amount: 1, isBySea: true, out _);
         ship.IsChosen = true;
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(Until(() => Ship.IsHidden));
         _ = new CityLife(_city, Models, seed: 2);
         Assert.Equal((17 + 1, true), (_city.File[21][Ship.Id * Figure.RecordSize + 56], Ship.IsForEvent));

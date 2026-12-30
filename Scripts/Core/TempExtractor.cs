@@ -4,7 +4,7 @@ using Pharaoh.Core.Formats;
 using Pharaoh.Core.Formats.Util;
 using System.Drawing; // Might need a library for this, but let's see if we can use a simpler approach
 
-namespace Pharaoh.Scripts.Core
+namespace pharaoh.Scripts.Core
 {
 	public class TempExtractor
 	{

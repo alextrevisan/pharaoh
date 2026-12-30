@@ -59,7 +59,7 @@ public partial class SettingsManager : Node
     /// <summary>And also the roads where those who leave it would pass.</summary>
     public bool ShowsRounds { get; set; }
 
-    /// <summary>Trees do not get in the way of what is built. See <see cref="Pharaoh.Core.GameData.Construction.ClearsTrees"/>.</summary>
+    /// <summary>Trees do not get in the way of what is built. See <see cref="Pharaoh.Core.Placement.Construction.ClearsTrees"/>.</summary>
     public bool ClearsTrees { get; set; }
 
     /// <summary>New granaries and storage yards take nothing until told to.</summary>
@@ -80,7 +80,7 @@ public partial class SettingsManager : Node
     /// <summary>The same, only around what is being built.</summary>
     public bool ShowsGridAround { get; set; }
 
-    /// <summary>A workplace may be closed without being demolished. See <see cref="CityLife.CloseAt"/>.</summary>
+    /// <summary>A workplace may be closed without being demolished. See <see cref="CityCommands.CloseAt"/>.</summary>
     public bool ClosesBuildings { get; set; }
 
     /// <summary>The special orders of a store may be given to others of its kind.</summary>

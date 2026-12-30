@@ -40,8 +40,8 @@ public class CivicServicesTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { IsOccupied = _life.IsOccupied, HasBuilding = _life.HasBuilding };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { IsOccupied = _life.Site.IsOccupied, HasBuilding = _life.Site.HasBuilding } };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int type, int x, int y)
@@ -55,7 +55,7 @@ public class CivicServicesTests
     /// <summary>Days go by, and every workplace has this percentage of its workers.</summary>
     private void Days(int days, Action? each = null, int staff = 100)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++)
         {
             foreach (var building in _city.Buildings().Where(b => b.InUse && (!Venues.Has(b.Type) || b.IsFirstStage)))
             {
@@ -160,7 +160,7 @@ public class CivicServicesTests
         Assert.Equal([15, 16, Dancer], kinds.Order());
         Assert.Equal(3, most);
         Assert.True(Only(BuildingCatalog.Pavilion).DaysOfDance > 0);
-        var report = _life.ReportOn(13, 9)!; // over the stage of the musicians
+        var report = _life.Records.ReportOn(13, 9)!; // over the stage of the musicians
         Assert.Contains(report.Text, line => line.Parts.Contains(new GameTextLine(74, 3)));
     }
 
@@ -172,7 +172,7 @@ public class CivicServicesTests
         Build(BuildingCatalog.Architect, 11, 11);
         Building Yard() => _city.Buildings().Single(b => b.Type == BuildingCatalog.StorageYard);
         int least = 1000;
-        for (int i = 0; i < 60 * SavedCity.StepsPerDay && least == 1000; i++)
+        for (int i = 0; i < 60 * CityClock.StepsPerDay && least == 1000; i++)
         {
             foreach (var building in _city.Buildings())
             {
@@ -197,8 +197,8 @@ public class CivicServicesTests
         for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);
         var architect = Assert.Single(Architects());
         int number = architect.Id;
-        _city.DeleteFigure(architect);
-        var other = _city.NewFigure()!.Value;
+        _city.FigureStore.Delete(architect);
+        var other = _city.FigureStore.New()!.Value;
         Assert.Equal(number, other.Id);
         other.Type = 255; // nobody that moves
         for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);
@@ -238,7 +238,7 @@ public class CivicServicesTests
     [Fact]
     public void TheZooNeedsMeatAndStraw()
     {
-        Assert.Equal([235, 236, 80, 146], _life.WarningsAbout(BuildingCatalog.Zoo));
+        Assert.Equal([235, 236, 80, 146], _life.Site.WarningsAbout(BuildingCatalog.Zoo));
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Zoo, 20, 11));
         var zoo = Only(BuildingCatalog.Zoo);
         Assert.Equal(6, zoo.Size);
@@ -287,7 +287,7 @@ public class CivicServicesTests
     [Fact]
     public void AHouseWithAllTheServicesIsWellTaughtAndHealthy()
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(BuildingCatalog.Dentist, 20, 11, 1, _city.Map);
         (house.School, house.Library, house.Physician, house.Mortuary) = (5, 1, 5, 5);
         house.ForgetServices();

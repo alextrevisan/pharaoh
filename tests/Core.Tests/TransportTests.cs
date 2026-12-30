@@ -15,8 +15,8 @@ public class TransportTests
     public TransportTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllForts = () => _life.HasAllForts };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, Rules = new TestRules { HasAllForts = () => _life.Site.HasAllForts } };
+        _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 9000;
     }
 
@@ -55,7 +55,7 @@ public class TransportTests
 
     private bool Until(Func<bool> isDone, int days = 40)
     {
-        for (int step = 0; step < days * SavedCity.StepsPerDay; step++)
+        for (int step = 0; step < days * CityClock.StepsPerDay; step++)
         {
             if (isDone()) return true;
             foreach (var each in _city.Buildings().Where(b => Models[b.Type].Employees > 0))
@@ -77,7 +77,7 @@ public class TransportTests
         Assert.True(Until(() => Ships is [var ship] && ship.Action == Navy.Evading));
     }
 
-    private ShipOrders Orders => _life.ShipAt(Ship.At.X, Ship.At.Y)!;
+    private ShipOrders Orders => _life.Commands.ShipAt(Ship.At.X, Ship.At.Y)!;
     private Company Company => Assert.Single(_city.OwnCompanies());
     private Figure[] Soldiers => _city.Figures().Where(f => f.Type == Army.Archer).ToArray();
 
@@ -192,8 +192,8 @@ public class TransportTests
     private int Call(int amount, bool isBySea)
     {
         int number = KingdomCalls.Add(_city, amount, months: 4, isBySea: isBySea).Number;
-        Assert.True(Until(() => _life.Battles.Any(each => each.Number == number)));
-        Assert.Single(_life.Companies).IsChosen = true;
+        Assert.True(Until(() => _life.Records.Battles.Any(each => each.Number == number)));
+        Assert.Single(_life.Records.Companies).IsChosen = true;
         return number;
     }
 
@@ -202,7 +202,7 @@ public class TransportTests
     {
         Board();
         int number = Call(amount: 1, isBySea: true);
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.Equal(number, Company.Battle);
         Assert.True(Until(() => Ship.IsHidden));
         Assert.True(_city.Figure(Company.Standard).IsHidden);
@@ -217,7 +217,7 @@ public class TransportTests
     {
         Board();
         int number = Call(amount: 5000, isBySea: true);
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
         Assert.True(Until(() => _city.Events[number].Troops == TroopState.Over, days: 150));
         Assert.Empty(Ships);
         Assert.Empty(Soldiers);
@@ -230,11 +230,11 @@ public class TransportTests
         Moor();
         Enlist();
         Call(amount: 1, isBySea: true);
-        Assert.False(_life.SendTroops()); // it is on land
+        Assert.False(_life.Commands.SendTroops()); // it is on land
         Orders.Give(ShipOrder.Embark);
         Assert.True(Orders.Send(Company.Post.X, Company.Post.Y));
         Assert.True(Until(() => Ship.HasTroops, days: 30));
-        Assert.True(_life.SendTroops());
+        Assert.True(_life.Commands.SendTroops());
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class TransportTests
     {
         Board();
         Call(amount: 1, isBySea: false);
-        Assert.False(_life.SendTroops());
+        Assert.False(_life.Commands.SendTroops());
         Assert.False(Company.IsAway);
     }
 }

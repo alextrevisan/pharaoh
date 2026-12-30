@@ -30,7 +30,7 @@ public class StoreUsersTests
     {
         Assert.Equal(BuildResult.Done, CityLifeTests.Place(_construction, type, 21, y));
         var building = _city.Buildings().Single(b => b.Type == type && b.Y == y);
-        for (int i = 0; i < SavedCity.StepsPerDay; i++) _life.Advance(); // it finds its road
+        for (int i = 0; i < CityClock.StepsPerDay; i++) _life.Advance(); // it finds its road
         building.Workers = CityLifeTests.CityModels[type].Employees;
         return building;
     }
@@ -92,7 +92,7 @@ public class StoreUsersTests
         for (int i = 0; i < 8 && _city.Figures().All(f => f.Type != Food.Buyer); i++)
         {
             food.Send(bazaar);
-            for (int step = 0; step < SavedCity.StepsPerDay; step++) _life.Advance();
+            for (int step = 0; step < CityClock.StepsPerDay; step++) _life.Advance();
             bazaar.Workers = CityLifeTests.CityModels[BuildingCatalog.Bazaar].Employees;
             _life.StoresChooseUsers = isChosen;
         }
@@ -148,8 +148,8 @@ public class StoreUsersTests
     public void OnlyBazaarsAndOtherStoresUseAGranary()
     {
         Have(BuildingCatalog.Granary, 12);
-        Assert.Equal([StoreUsers.Bazaars, StoreUsers.Stores], _life.InstructionsAt(21, 12)!.Users);
+        Assert.Equal([StoreUsers.Bazaars, StoreUsers.Stores], _life.Commands.InstructionsAt(21, 12)!.Users);
         Have(BuildingCatalog.StorageYard, 17);
-        Assert.Equal(10, _life.InstructionsAt(21, 17)!.Users.Count);
+        Assert.Equal(10, _life.Commands.InstructionsAt(21, 17)!.Users.Count);
     }
 }

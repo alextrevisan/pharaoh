@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
@@ -7,7 +8,7 @@ using Xunit;
 
 public class HerdsTests
 {
-    private const int Turn = SavedCity.StepsPerDay / 2, Villager = 107;
+    private const int Turn = CityClock.StepsPerDay / 2, Villager = 107;
     private static readonly FigureModels Fighters = FigureModels.Parse(
         "107,Villager,{,1,10,0,0,0,0,0,0,0,6,0,0,0,0,0,}\n102,Asp,{,7,10,5,0,0,0,0,0,7,0,0,0,0,0,}\n103,Lion,{,7,12,10,0,0,0,0,0,7,0,0,0,0,0,}\n104,Scorpion,{,7,7,4,0,0,0,0,0,6,0,0,0,0,0,}\n");
     private readonly SavedCity _city = CityLifeTests.Village().City;
@@ -23,9 +24,9 @@ public class HerdsTests
 
     private Figure Put(int type, (int X, int Y) at, int company = 0)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action, figure.Source, figure.Wait, figure.Company) = (type, (FigureAction)18, at, 60, company);
-        _city.MoveFigure(figure, at);
+        _city.FigureStore.Move(figure, at);
         figure.Fine = (at.X * Figure.CellLength + 7, at.Y * Figure.CellLength + 7);
         return figure;
     }
@@ -75,7 +76,7 @@ public class HerdsTests
         Assert.True(Count(Beasts.Asp) > 0);
         Assert.Equal(2, Count(Beasts.Lion));
 
-        foreach (var each in _city.Figures().Where(f => f.Type == Beasts.Lion).ToArray()) _city.DeleteFigure(each);
+        foreach (var each in _city.Figures().Where(f => f.Type == Beasts.Lion).ToArray()) _city.FigureStore.Delete(each);
         for (int i = 0; i < 30 * Turn; i++) life.Advance();
         Assert.Equal(0, Count(Beasts.Lion));
     }
@@ -141,7 +142,7 @@ public class HerdsTests
         for (int i = 0; i < 12 * Turn; i++) life.Advance();
         Assert.Equal(7, Count(Hunting.Birds));
 
-        _city.DeleteFigure(shot);
+        _city.FigureStore.Delete(shot);
         for (int i = 0; i < 4 * Turn; i++) life.Advance();
         Assert.Equal(6, Count(Hunting.Birds));
         for (int i = 0; i < 2 * Turn; i++) life.Advance();
@@ -231,10 +232,10 @@ public class HerdsTests
         for (int i = 0; i < 30; i++) life.Advance();
         var site = Enumerable.Range(0, 9).Select(i => (X: 27 + i % 3, Y: 27 + i / 3)).ToArray();
         Assert.Contains(animal.At, site);
-        life.MakeRoom(site);
-        life.MakeRoom([hyena.At]);
+        life.Site.MakeRoom(site);
+        life.Site.MakeRoom([hyena.At]);
         for (int i = 0; i < 60; i++) life.Advance();
-        Assert.DoesNotContain(site, at => life.IsOccupied(at.X, at.Y));
+        Assert.DoesNotContain(site, at => life.Site.IsOccupied(at.X, at.Y));
         Assert.InRange(Combat.Distance(animal.At, (28, 28)), 2, 2);
     }
 
@@ -266,13 +267,7 @@ public class HerdsTests
     [Fact]
     public void ANewMapHasItsHerdsInTheMarkedPlaces()
     {
-        var scenario = _city.File[75];
-        BitConverter.TryWriteBytes(scenario.AsSpan(652), (short)25);
-        BitConverter.TryWriteBytes(scenario.AsSpan(660), (short)26);
-        BitConverter.TryWriteBytes(scenario.AsSpan(700), (short)1);
-        BitConverter.TryWriteBytes(scenario.AsSpan(1000), 32);
-        BitConverter.TryWriteBytes(scenario.AsSpan(1016), 33);
-        scenario[984] = 1;
+        MarkHerds(_city.File[75]);
         var city = SavedCity.From(_city.File)!;
         Herds.Create(city, new Random(1));
         Assert.Equal([(Beasts.Lion, 4), (Hunting.Antelope, 7)], city.Figures().Where(f => f.Company > 0).GroupBy(f => f.Type).Select(kind => (kind.Key, kind.Count())).OrderByDescending(kind => kind.Key));
@@ -280,5 +275,49 @@ public class HerdsTests
         var life = new CityLife(city, CityLifeTests.CityModels, seed: 1, figures: Fighters);
         for (int i = 0; i < 40; i++) life.Advance();
         Assert.All(city.Figures().Where(f => f.Company > 0), f => Assert.False(f.IsHidden));
+    }
+
+    // Lions and antelopes.
+    private static void MarkHerds(byte[] scenario)
+    {
+        BitConverter.TryWriteBytes(scenario.AsSpan(652), (short)25);
+        BitConverter.TryWriteBytes(scenario.AsSpan(660), (short)26);
+        BitConverter.TryWriteBytes(scenario.AsSpan(700), (short)1);
+        BitConverter.TryWriteBytes(scenario.AsSpan(1000), 32);
+        BitConverter.TryWriteBytes(scenario.AsSpan(1016), 33);
+        scenario[984] = 1;
+    }
+
+    [Fact]
+    public void AMapOutsideTheCampaignStartsWithItsHerds()
+    {
+        MarkHerds(_city.File[75]);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, MapFrom(_city.Snapshot()));
+            Assert.Empty(CityStart.OfMap(path, string.Empty)!.Figures());
+            var city = StandaloneMap.Start(path, string.Empty, difficulty: 2)!;
+            Assert.Equal([(Beasts.Lion, 4), (Hunting.Antelope, 7)], city.Figures().GroupBy(f => f.Type).Select(kind => (kind.Key, kind.Count())).OrderByDescending(kind => kind.Key));
+            Assert.Equal(2, city.Herds.Count());
+            Assert.Null(StandaloneMap.Start("/does/not/exist.map", string.Empty, difficulty: 2));
+        }
+        finally { File.Delete(path); }
+    }
+
+    // The header, the table of the chunks and the chunks that a saved game also has, none of them compressed.
+    private static byte[] MapFrom(SaveFile save)
+    {
+        const int entrySize = 20, version = 160;
+        byte[] header = [.. "MAPS"u8, .. BitConverter.GetBytes(version), 0, 0, 0, 0], table = new byte[300 * entrySize];
+        var chunks = new SortedDictionary<int, byte[]> { [0] = header, [1] = table };
+        foreach (var (map, saved) in new[] { (4, 7), (5, 8), (6, 10), (7, 13), (8, 15), (12, 43), (13, 44), (14, 75), (15, 135), (16, 136), (17, 141), (19, 143), (20, 144), (22, 53), (23, 170) })
+            chunks[map] = save[saved];
+        foreach (var (index, chunk) in chunks)
+        {
+            BitConverter.TryWriteBytes(table.AsSpan(index * entrySize + 8), chunk.Length);
+            BitConverter.TryWriteBytes(table.AsSpan(index * entrySize + 12), 1);
+        }
+        return [.. chunks.Values.SelectMany(chunk => chunk)];
     }
 }

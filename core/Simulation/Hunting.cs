@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Hunting(CityScene scene, Walking walking, Herds herds)
     {
-        public const int Hunter = 73, Spear = 74;
+        public const int Hunter = FigureType.Hunter, Spear = FigureType.HunterSpear;
 
         /// <summary>A hunter threw a spear.</summary>
         public event Action<Figure>? Shot;
@@ -24,7 +25,7 @@ namespace Pharaoh.Core.Simulation
         internal const FigureAction Dying = (FigureAction)12;
         private const FigureAction Reborn = (FigureAction)24, Idle = (FigureAction)18;
 
-        internal const int Birds = 68, Ostrich = 69, Antelope = 70;
+        internal const int Birds = FigureType.Birds, Ostrich = FigureType.Ostrich, Antelope = FigureType.Antelope;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
         private const int ThrowTime = 9, LongestShot = 300, PickUpTime = 18, RetryTime = 20, LongestDelay = 32, BodyTime = 500;
@@ -62,7 +63,7 @@ namespace Pharaoh.Core.Simulation
             var lodge = _city.Building(hunter.Building);
             if (!lodge.InUse || lodge.Type != BuildingCatalog.HuntingLodge)
             {
-                _city.DeleteFigure(hunter);
+                _city.FigureStore.Delete(hunter);
                 return;
             }
             hunter.Frame = (byte)((hunter.Frame + 1) % Walking.Frames);
@@ -77,7 +78,7 @@ namespace Pharaoh.Core.Simulation
                     Show(hunter, WalkImage);
                     if (--hunter.Wait > 0) return;
                     if (Find(hunter, AnyWay) is { } first) Chase(hunter, first);
-                    else if (hunter.At == lodge.Road) _city.DeleteFigure(hunter);
+                    else if (hunter.At == lodge.Road) _city.FigureStore.Delete(hunter);
                     else GoTo(hunter, lodge.Road, GoingHome);
                     return;
                 case Chasing:
@@ -108,12 +109,12 @@ namespace Pharaoh.Core.Simulation
                 case Carrying:
                     if (Advance(hunter, CarryImage) != true) return;
                     lodge.Goods += MeatPerAnimal;
-                    _city.DeleteFigure(hunter);
+                    _city.FigureStore.Delete(hunter);
                     return;
                 case GoingHome:
                     if (Advance(hunter, WalkImage) is not { } isHome) return;
                     if (looksAround && Find(hunter, WayHome) is { } other) Chase(hunter, other);
-                    else if (isHome) _city.DeleteFigure(hunter);
+                    else if (isHome) _city.FigureStore.Delete(hunter);
                     return;
                 default:
                     (hunter.Action, hunter.Wait) = (Choosing, 0);
@@ -139,20 +140,20 @@ namespace Pharaoh.Core.Simulation
                 }
                 if (!walking.Head(hunter, hunter.Destination))
                 {
-                    _city.DeleteFigure(hunter);
+                    _city.FigureStore.Delete(hunter);
                     return null;
                 }
             }
             bool isGoing = walking.Walk(hunter);
             if (!hunter.InUse || hunter.Action != action) return null;
             if (isGoing) Show(hunter, image);
-            else _city.ClearRoute(hunter);
+            else _city.FigureStore.ClearRoute(hunter);
             return !isGoing;
         }
 
         private void GoTo(Figure hunter, (int X, int Y) to, FigureAction action)
         {
-            _city.ClearRoute(hunter);
+            _city.FigureStore.ClearRoute(hunter);
             (hunter.Destination, hunter.Action) = (to, action);
         }
 
@@ -165,7 +166,7 @@ namespace Pharaoh.Core.Simulation
             if (hunter.RouteLength > longestWay) return null;
             var preys = new Dictionary<(int X, int Y), Figure>();
             foreach (var prey in _city.Figures().Where(f => IsAlive(f.Id) && (f.HuntedBy == 0 || f.HuntedBy == hunter.Building)).Take(MostPreys)) preys[prey.At] = prey;
-            return Paths.FirstOf(scene.Map, hunter.At, preys.Keys, Paths.CrossingOf(Hunter)) is { } at ? preys[at] : null;
+            return Paths.FirstOf(scene.Map, hunter.At, preys.Keys, FigureType.CrossingOf(Hunter)) is { } at ? preys[at] : null;
         }
 
         private void Chase(Figure hunter, Figure prey)
@@ -206,9 +207,9 @@ namespace Pharaoh.Core.Simulation
             bool isWaited = hunter is { InUse: true, Type: Hunter, Action: Shooting };
             foreach (int type in new[] { Antelope, Birds, Ostrich })
             {
-                if (_city.FiguresAt(spear.At.X, spear.At.Y).Where(f => f.Type == type).Cast<Figure?>().FirstOrDefault() is not { } prey) continue;
+                if (_city.FiguresAt(spear.At.X, spear.At.Y).Where(f => f.Type == type).FirstOrNull() is not { } prey) continue;
                 if (!IsAlive(prey.Id)) break;
-                _city.ClearRoute(prey);
+                _city.FigureStore.ClearRoute(prey);
                 (prey.Action, prey.Wait, prey.Frame) = (Dying, 0, 0);
                 Hit?.Invoke(prey);
                 if (isWaited)
@@ -216,7 +217,7 @@ namespace Pharaoh.Core.Simulation
                     GoTo(hunter, prey.At, Fetching);
                     hunter.Target = prey.Id;
                 }
-                _city.DeleteFigure(spear);
+                _city.FigureStore.Delete(spear);
                 return;
             }
             if (isFlying && ++spear.Wait <= LongestFlight)
@@ -225,12 +226,12 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (isWaited) hunter.Action = Choosing;
-            _city.DeleteFigure(spear);
+            _city.FigureStore.Delete(spear);
         }
 
         private void Start(Figure figure, FigureAction action, int wait)
         {
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             (figure.Action, figure.Wait) = (action, wait);
         }
 
@@ -246,12 +247,12 @@ namespace Pharaoh.Core.Simulation
             if (prey is not { InUse: true, Type: Birds or Ostrich or Antelope }) return;
             if (herds.Has(prey))
             {
-                _city.DeleteFigure(prey);
+                _city.FigureStore.Delete(prey);
                 return;
             }
             int last = _city.Figures().Where(f => f.Type == prey.Type && f.Action == Reborn).Select(f => f.Wait).DefaultIfEmpty(0).Max();
-            _city.ClearRoute(prey);
-            _city.MoveFigure(prey, prey.Source);
+            _city.FigureStore.ClearRoute(prey);
+            _city.FigureStore.Move(prey, prey.Source);
             prey.Fine     = (prey.Source.X * Figure.CellLength, prey.Source.Y * Figure.CellLength);
             prey.IsHidden = true;
             prey.HuntedBy = 0;
@@ -311,7 +312,7 @@ namespace Pharaoh.Core.Simulation
                 case Strolling when walking.Walk(animal, look.Pace): isWatching = Walking.IsAtCrossing(animal); break; // it only stops in the middle of a cell
                 case Running when walking.Walk(animal, FigureModels.TwiceAsFast(look.Pace)): break;
                 case Running: // it stops, as alert as it was
-                    _city.ClearRoute(animal);
+                    _city.FigureStore.ClearRoute(animal);
                     (animal.Action, animal.Frame) = (Alert, 0);
                     break;
                 case Alert or Uneasy: isWatching = true; break;
@@ -362,7 +363,7 @@ namespace Pharaoh.Core.Simulation
                     break;
                 default:
                     if (--birds.Wait > 0) break;
-                    _city.ClearRoute(birds);
+                    _city.FigureStore.ClearRoute(birds);
                     if (herds.SendNearHerd(birds)) birds.Action = Strolling;
                     else birds.Wait = RestAfterLosingWay;
                     break;
@@ -379,7 +380,7 @@ namespace Pharaoh.Core.Simulation
             if (animal.Wait > 0) animal.Wait--;
             if (animal.Frame < Poses - 1) return false;
             if (animal.Wait > 0) return true;
-            _city.ClearRoute(animal);
+            _city.FigureStore.ClearRoute(animal);
             if (next() is not { } action) animal.Wait = RestAfterLosingWay;
             else (animal.Action, animal.Frame) = (action, 0);
             return false;
@@ -420,7 +421,7 @@ namespace Pharaoh.Core.Simulation
 
         private Figure? Closest(Figure animal, int reach, Func<Figure, bool> isIt) =>
             _city.Figures().Where(f => f.Id != animal.Id && !f.IsHidden && Distance(f.At, animal.At) <= reach && isIt(f))
-                .OrderBy(f => Distance(f.At, animal.At)).Cast<Figure?>().FirstOrDefault();
+                .OrderBy(f => Distance(f.At, animal.At)).FirstOrNull();
 
         /// <summary>
         /// Goes to a cell beside it, the first one it can from the side opposite to the danger on. The original looks at that
@@ -441,7 +442,7 @@ namespace Pharaoh.Core.Simulation
         private bool Run(Figure animal, (int X, int Y) to)
         {
             if (to == animal.At) return false;
-            _city.ClearRoute(animal);
+            _city.FigureStore.ClearRoute(animal);
             if (!walking.Head(animal, to)) return false;
             (animal.Action, animal.Frame) = (Running, 0);
             return true;

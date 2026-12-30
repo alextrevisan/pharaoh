@@ -24,7 +24,7 @@ public class DefeatTests
     {
         for (int i = 0; i < count; i++)
         {
-            var figure = city.NewFigure()!.Value;
+            var figure = city.FigureStore.New()!.Value;
             figure.Create();
             figure.Type = (byte)type;
         }

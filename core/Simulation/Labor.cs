@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -43,7 +44,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How many people it has work for, or zero if it finds nobody by itself.</summary>
         public int PlacesOf(Building building) =>
-            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || TempleComplex.IsAnotherHall(building)
+            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || building.IsAnotherHall
                 ? 0 : scene.Models[building.Type].Employees;
 
         /// <summary>The houses found are forgotten little by little.</summary>
@@ -60,15 +61,15 @@ namespace Pharaoh.Core.Simulation
             if (IsShared)
                 foreach (var building in employers) building.HousesFound = building.HasRoad ? WellKnown : 0;
 
-            int able = _city.PeopleAged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
+            int able = _city.People.Aged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
             var active    = employers.Where(b => b.HousesFound > 0 && b.Sector != Sector.None).ToLookup(b => b.Sector);
             var needs     = active.ToDictionary(sector => sector.Key, sector => sector.Sum(EmployeesOf));
             var shares    = Share(needs, workforce);
 
             foreach (var sector in Turns.Select(turn => turn.Sector))
-                _city.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
+                _city.Workforce.SetSector(sector, needs.GetValueOrDefault(sector), shares.GetValueOrDefault(sector),
                     active[sector].Sum(b => b.HousesFound), active[sector].Count());
-            _city.SetWorkforce(able, serving, workforce, shares.Values.Sum(), needs.Values.Sum());
+            _city.Workforce.Set(able, serving, workforce, shares.Values.Sum(), needs.Values.Sum());
 
             foreach (var building in employers.Where(b => b.HousesFound <= 0)) building.Workers = 0;
             foreach (var sector in active) Employ(sector.ToArray(), shares[sector.Key]);
@@ -87,7 +88,7 @@ namespace Pharaoh.Core.Simulation
             if (needs.Values.Sum() <= workforce) return needs;
 
             var shares = needs.ToDictionary(need => need.Key, _ => 0);
-            foreach (var sector in needs.Keys.Where(sector => _city.PriorityOf(sector) > 0).OrderBy(_city.PriorityOf))
+            foreach (var sector in needs.Keys.Where(sector => _city.Workforce.PriorityOf(sector) > 0).OrderBy(_city.Workforce.PriorityOf))
                 Give(sector, needs[sector]);
             while (workforce > 0 && shares.Any(share => share.Value < needs[share.Key]))
                 foreach (var (sector, workers) in Turns)
@@ -138,7 +139,7 @@ namespace Pharaoh.Core.Simulation
             if (!building.InUse || building.Recruiter != figure.Id || IsShared)
             {
                 if (building.InUse && building.Recruiter == figure.Id) building.Recruiter = 0;
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (Walking.IsAtCrossing(figure))
@@ -148,7 +149,7 @@ namespace Pharaoh.Core.Simulation
             if (!walking.Patrol(figure, building, FigureAction.Roaming))
             {
                 building.Recruiter = 0;
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             Walking.Animate(figure, RecruiterImage);
@@ -157,8 +158,8 @@ namespace Pharaoh.Core.Simulation
         private int HousesAround((int X, int Y) at)
         {
             int houses = 0;
-            for (int y = at.Y - Construction.RoadReach; y <= at.Y + Construction.RoadReach; y++)
-                for (int x = at.X - Construction.RoadReach; x <= at.X + Construction.RoadReach; x++)
+            for (int y = at.Y - Paths.RoadReach; y <= at.Y + Paths.RoadReach; y++)
+                for (int x = at.X - Paths.RoadReach; x <= at.X + Paths.RoadReach; x++)
                     if (scene.Map.Contains(x, y) && _city.BuildingAt(x, y) is not 0 and var id
                         && _city.Building(id) is { IsHouse: true, Population: > 0 }) houses++;
             return houses;

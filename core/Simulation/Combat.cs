@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -106,7 +107,7 @@ namespace Pharaoh.Core.Simulation
                 if (++figure.Wait >= StepsToVanish)
                 {
                     Vanishing?.Invoke(figure);
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                 }
                 else if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
                 else figure.Image = first + DeathFrame(figure.Wait);
@@ -141,7 +142,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         // Beasts and guards are heard all the time that they fight, and the others with each blow.
-        private static bool IsLoud(int type) => Beasts.Has(type) || type is Sentries.Sentry or 22 or 88 or Fighters.Bedouin;
+        private static bool IsLoud(int type) => Beasts.Has(type) || type is Sentries.Sentry or FigureType.Protester or Crime.Constable or Fighters.Bedouin;
 
         private static int DeathFrame(int wait) => (wait / 2) switch { < 4 => wait / 2, < 16 => 4, < 36 => 5, _ => 6 };
 
@@ -372,11 +373,11 @@ namespace Pharaoh.Core.Simulation
                     int attack = Models.For(missile.Resource, Nation).MissileAttack, armor = Math.Clamp(ModelOf(each).MissileArmor, 0, MostArmor);
                     Hurt(each, (MostArmor - armor) * attack / MostArmor, missile.Company);
                     if (CompanyOf(each) is { } company) (company.MissileAlert, company.ShotBy) = (MissileHalt, missile.Company);
-                    _city.DeleteFigure(missile);
+                    _city.FigureStore.Delete(missile);
                     return;
                 }
                 if (isFlying) continue;
-                _city.DeleteFigure(missile);
+                _city.FigureStore.Delete(missile);
                 return;
             }
         }

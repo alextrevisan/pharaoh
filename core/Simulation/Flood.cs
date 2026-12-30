@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -12,7 +14,7 @@ namespace Pharaoh.Core.Simulation
     internal class Flood(CityScene scene)
     {
         private const int StepsPerCycle = 25;
-        private const int DaysPerMonth = SavedCity.DaysPerMonth, StepsPerDay = SavedCity.StepsPerDay;
+        private const int DaysPerMonth = CityClock.DaysPerMonth, StepsPerDay = CityClock.StepsPerDay;
         private const int CyclesBeforeHarvest = 22, CyclesOfWarning = 49, MostRows = 30;
         private const int PerfectFlood = 100, MostFertile = 99;
         // What a year may bring over the usual flood of the place, and how often in 100 years.
@@ -49,12 +51,12 @@ namespace Pharaoh.Core.Simulation
         private int Highest => _highest ??= Math.Min(MostRows, Rows.Values.DefaultIfEmpty().Max());
 
         private int StepOfYear => (_city.CurrentMonth * DaysPerMonth + _city.CurrentDay) * StepsPerDay + _city.CurrentStep;
-        private const int StepsPerYear = SavedCity.MonthsPerYear * DaysPerMonth * StepsPerDay;
+        private const int StepsPerYear = CityClock.MonthsPerYear * DaysPerMonth * StepsPerDay;
         // A late flood leaves in the first days of the next year, and until then they belong to the year before.
         private int StepOfFlood => StepOfYear < End * StepsPerCycle + StepsPerCycle - StepsPerYear ? StepOfYear + StepsPerYear : StepOfYear;
-        private int Start => _city.River(River.Season) * 105 / 100 + 15;
+        private int Start => _city.Land.River(River.Season) * 105 / 100 + 15;
         private int Harvest => Start - CyclesBeforeHarvest;
-        private int End => Start + _city.River(River.Duration) + 2 * Highest;
+        private int End => Start + _city.Land.River(River.Duration) + 2 * Highest;
 
         /// <summary>From the harvest until the fields are dry again nothing grows.</summary>
         public bool IsSeason => StepOfFlood / StepsPerCycle is var cycle && cycle >= Harvest && cycle < End;
@@ -64,27 +66,27 @@ namespace Pharaoh.Core.Simulation
         private const int CyclesOfReaping = 28;
 
         /// <summary>The water is near, rising or high: until it starts to leave, nobody goes back to a farm of the floodplain.</summary>
-        public bool KeepsPeopleAway => _city.River(River.Season) != 0 && StepOfFlood / StepsPerCycle is var cycle
-            && cycle > Start - CyclesOfReaping && cycle < End - Highest * _city.River(River.Current) / PerfectFlood;
+        public bool KeepsPeopleAway => _city.Land.River(River.Season) != 0 && StepOfFlood / StepsPerCycle is var cycle
+            && cycle > Start - CyclesOfReaping && cycle < End - Highest * _city.Land.River(River.Current) / PerfectFlood;
 
         /// <summary>The month when the water starts to climb.</summary>
         public int Month => Start * StepsPerCycle / (DaysPerMonth * StepsPerDay);
 
         /// <summary>The month that farmers expect it in.</summary>
-        internal static int MonthIn(SavedCity city) => city.River(River.Season) / 30;
+        internal static int MonthIn(SavedCity city) => city.Land.River(River.Season) / 30;
 
         /// <summary>The next flood will be better, or worse if negative, than was foretold.</summary>
         public void Improve(int change) =>
-            _city.SetRiver(River.NextCopy, Math.Clamp(_city.River(River.NextCopy) + change, 0, PerfectFlood));
+            _city.Land.SetRiver(River.NextCopy, Math.Clamp(_city.Land.River(River.NextCopy) + change, 0, PerfectFlood));
 
         /// <summary>The water takes every farm away with it, if Osiris said so.</summary>
         private void Wash()
         {
-            if (_city.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
-            _city.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
+            if (_city.Gods.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
+            _city.Gods.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
             foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && scene.IsOnFloodplain(b)).ToArray())
             {
-                var cells = CityScene.SquareFrom(farm);
+                var cells = farm.Cells();
                 scene.Remove(farm);
                 foreach (var at in cells)
                     scene.SetCell(at, new CityCell(_map.NumberOf(LandAt(at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building));
@@ -93,14 +95,14 @@ namespace Pharaoh.Core.Simulation
 
         public void Advance()
         {
-            if (Rows.Count == 0 || _city.River(River.Season) == 0) return;
+            if (Rows.Count == 0 || _city.Land.River(River.Season) == 0) return;
             int now = StepOfFlood, cycle = now / StepsPerCycle, step = now % StepsPerCycle;
             if (step == 0 && cycle == Start - CyclesOfWarning) HarvestNears?.Invoke();
             if (step == 0 && cycle == Harvest) HarvestTime?.Invoke();
             if (step == 0 && cycle == Start - 1) Settle();
             if (step == 0 && cycle == Start) Wash();
 
-            int rising = cycle - Start + 1, falling = End - cycle, highest = Highest * _city.River(River.Current) / PerfectFlood;
+            int rising = cycle - Start + 1, falling = End - cycle, highest = Highest * _city.Land.River(River.Current) / PerfectFlood;
             if (_city.CurrentStep == 1 && !(rising >= 1 && rising <= highest)) ComeCloser();
             if (now % StepsPerYear == MonthOfForecast * DaysPerMonth * StepsPerDay) Foretold?.Invoke(Forecast);
             if (rising >= 1 && rising <= highest) Turn(rising, step, Wet);
@@ -135,7 +137,7 @@ namespace Pharaoh.Core.Simulation
             if ((terrain & Terrain.Water) != 0) return;
             if ((terrain & Terrain.Road) != 0) terrain = terrain & ~Terrain.Road | Terrain.SunkenRoad;
             terrain &= ~(Terrain.Building | Terrain.Rubble); // only the number of a farm stays while it is under water
-            _city.SetFertility(at.X, at.Y, FertilityOf(Rows[at]));
+            _city.Land.SetFertility(at.X, at.Y, FertilityOf(Rows[at]));
             scene.SetCell(at, new CityCell(_map.NumberOf(LandAt(at)), EdgeOf(at), terrain | Terrain.Water));
             ShowWaterAround(at);
         }
@@ -157,7 +159,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.BuildingAt(at.X, at.Y) is not (not 0 and var id)) return;
             var farm = _city.Building(id);
             if (Enumerable.Range(0, farm.Size * farm.Size).All(i => !IsWet((farm.X + i % farm.Size, farm.Y + i / farm.Size))))
-                scene.Show(farm, Floodplain.Soil(CityScene.SquareFrom(farm).Select(cell => (int)_city.FertilityAt(cell.X, cell.Y)).ToArray()));
+                scene.Show(farm, Floodplain.Soil(farm.Cells().Select(cell => (int)_city.Land.FertilityAt(cell.X, cell.Y)).ToArray()));
         }
 
         /// <summary>Each cell of a flooded farm is drawn by itself, but remembers its place in it.</summary>
@@ -219,29 +221,29 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The land of the floodplain with nothing on it.</summary>
         public GameImage LandAt((int X, int Y) at) =>
-            Floodplain.Dry(_city.FertilityAt(at.X, at.Y), _map.RandomAt(at.X, at.Y), Rows.TryGetValue(at, out int row) && row < _growth.Length ? _growth[row] : 0);
+            Floodplain.Dry(_city.Land.FertilityAt(at.X, at.Y), _map.RandomAt(at.X, at.Y), Rows.TryGetValue(at, out int row) && row < _growth.Length ? _growth[row] : 0);
 
         // What is expected of this flood is what it will be. Whoever has a complex of Osiris gets some more.
-        private int Expected => Math.Min(PerfectFlood, _city.River(River.Next) + (HasComplexOfOsiris ? GiftOfOsiris : 0));
+        private int Expected => Math.Min(PerfectFlood, _city.Land.River(River.Next) + (HasComplexOfOsiris ? GiftOfOsiris : 0));
         private bool HasComplexOfOsiris => _city.Buildings().Any(b => b.Type == BuildingCatalog.FirstComplex + Gods.Osiris);
         private int Forecast => (_city.Permissions.RoleOf(Gods.Osiris) != 0 ? ForecastsWithOsiris : Forecasts)[Quality];
         /// <summary>How good the next flood should be, from 0, none at all, to 5.</summary>
         public int Quality => (Expected + ForecastStep - 1) / ForecastStep;
         /// <summary>When it should come, in halves of a month since the year began. The season is in days of months of 30.</summary>
-        public int HalfMonth => _city.River(River.Season) / 15;
+        public int HalfMonth => _city.Land.River(River.Season) / 15;
 
         /// <summary>What people expect gets closer to what will come, little by little.</summary>
         private void ComeCloser()
         {
-            int expected = _city.River(River.Next), coming = _city.River(River.NextCopy);
-            if (expected != coming) _city.SetRiver(River.Next, expected + Math.Clamp(coming - expected, -DailyStep, DailyStep));
+            int expected = _city.Land.River(River.Next), coming = _city.Land.River(River.NextCopy);
+            if (expected != coming) _city.Land.SetRiver(River.Next, expected + Math.Clamp(coming - expected, -DailyStep, DailyStep));
         }
 
         /// <summary>The water is about to climb: this flood is settled, and the one of the next year is drawn.</summary>
         private void Settle()
         {
-            _city.SetRiver(River.Current, Expected);
-            _city.SetRiver(River.NextCopy, Math.Clamp(_city.River(River.Usual) + ChangeOf(scene.Random.Next(Rolls) + 1), 0, PerfectFlood));
+            _city.Land.SetRiver(River.Current, Expected);
+            _city.Land.SetRiver(River.NextCopy, Math.Clamp(_city.Land.River(River.Usual) + ChangeOf(scene.Random.Next(Rolls) + 1), 0, PerfectFlood));
         }
 
         internal static int ChangeOf(int roll)

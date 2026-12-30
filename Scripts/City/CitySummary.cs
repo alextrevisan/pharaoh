@@ -83,7 +83,7 @@ public partial class CitySummary : PanelContainer
 
 		Write("%SpeedValue", $"{SettingsManager.Instance.GameSpeed}%");
 		ShowEmployment();
-		var threat = _life.Threat;
+		var threat = _life.Records.Threat;
 		Write("%ThreatsValue", GameText.Get(Chief, FirstThreat + threat switch { Threat.None => 0, Threat.Coming => 1, Threat.Here => 2, _ => 3 }, string.Empty), threat != Threat.None);
 		ShowGods();
 		ShowRequests();
@@ -93,14 +93,14 @@ public partial class CitySummary : PanelContainer
 
 	private void ShowEmployment()
 	{
-		int missing = _city.MissingWorkers;
-		Write("%EmploymentValue", $"{_city.Unemployment}% ({_city.Unemployed - missing})", missing > 0);
-		GetNode<Control>("%EmploymentValue").TooltipText = GameText.Own("Unemployed: {0}\nWorkers missing: {1}", _city.Unemployed, missing);
+		int missing = _city.Workforce.Missing;
+		Write("%EmploymentValue", $"{_city.Workforce.Unemployment}% ({_city.Workforce.Unemployed - missing})", missing > 0);
+		GetNode<Control>("%EmploymentValue").TooltipText = GameText.Own("Unemployed: {0}\nWorkers missing: {1}", _city.Workforce.Unemployed, missing);
 	}
 
 	private void ShowGods()
 	{
-		var known = _life.Worship.Select((standing, god) => (Standing: standing, God: god)).Where(each => each.Standing.Role != 0).ToArray();
+		var known = _life.Records.Worship.Select((standing, god) => (Standing: standing, God: god)).Where(each => each.Standing.Role != 0).ToArray();
 		int angry = known.Count(each => each.Standing.Anger > 0);
 		Write("%Angry", angry.ToString(), angry > 0);
 		Write("%Kind", known.Count(each => each.Standing.Kindness > 0).ToString());
@@ -111,12 +111,12 @@ public partial class CitySummary : PanelContainer
 	private void ShowRatings()
 	{
 		var goals = _city.Scenario;
-		Fill("%Culture", GameText.Get(Ratings, 1, "Culture"), _city.Culture, goals.Culture);
-		Fill("%Prosperity", GameText.Get(Ratings, 2, "Prosperity"), _city.Prosperity, goals.Prosperity);
-		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Monument, goals.Monument);
-		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Kingdom, goals.Kingdom);
+		Fill("%Culture", GameText.Get(Ratings, 1, "Culture"), _city.Ratings.Culture, goals.Culture);
+		Fill("%Prosperity", GameText.Get(Ratings, 2, "Prosperity"), _city.Ratings.Prosperity, goals.Prosperity);
+		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Ratings.Monument, goals.Monument);
+		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Ratings.Kingdom, goals.Kingdom);
 		Fill("%People", GameText.Get(6, 1, "Pop"), _city.Population, goals.Population);
-		Write("%Room", GameText.Own("Room for {0}", _city.Room), _city.Room < _city.MissingWorkers);
+		Write("%Room", GameText.Own("Room for {0}", _city.People.Room), _city.People.Room < _city.Workforce.Missing);
 
 		void Fill(string path, string name, int value, int? goal)
 		{
@@ -132,7 +132,7 @@ public partial class CitySummary : PanelContainer
 	/// <summary>The most urgent ones first. The rows stay from one time to the next, so that nothing gets in the way of a click.</summary>
 	private void ShowRequests()
 	{
-		_requests = _life.Battles.Where(each => each.Troops == TroopState.Waiting).Concat(_life.Requests).OrderBy(MonthsOf).ToArray();
+		_requests = _life.Records.Battles.Where(each => each.Troops == TroopState.Waiting).Concat(_life.Records.Requests).OrderBy(MonthsOf).ToArray();
 		var rows = GetNode("%Requests");
 		while (rows.GetChildCount() < _requests.Count)
 		{
@@ -146,12 +146,12 @@ public partial class CitySummary : PanelContainer
 		for (int i = 0; i < _requests.Count; i++) Fill(rows.GetChild(i), _requests[i]);
 	}
 
-	private int MonthsOf(ScenarioEvent request) => request.IsForTroops ? _life.MonthsToLeave(request) : request.MonthsLeft;
+	private int MonthsOf(ScenarioEvent request) => request.IsForTroops ? _life.Records.MonthsToLeave(request) : request.MonthsLeft;
 
 	private void Fill(Node row, ScenarioEvent request)
 	{
 		int months  = MonthsOf(request);
-		bool isDone = request.IsForTroops || _life.CanAnswer(request);
+		bool isDone = request.IsForTroops || _life.Records.CanAnswer(request);
 		var amount  = row.GetNode<Label>("What/Amount");
 		var time    = row.GetNode<Label>("Time");
 		var answer  = row.GetNode<Button>("Answer");
@@ -171,7 +171,7 @@ public partial class CitySummary : PanelContainer
 	/// <summary>What there is of what is asked for, both counted in the same way.</summary>
 	private string StockText(ScenarioEvent request)
 	{
-		int asked = EventTexts.AmountOf(request.Item, request.Amount), stock = _life.StockFor(request);
+		int asked = EventTexts.AmountOf(request.Item, request.Amount), stock = _life.Records.StockFor(request);
 		if (request.Item == EventItems.Deben) return $"{stock}/{asked} {GameText.Get(6, 0, "Db")}"; // it has the icon of gold
 		return $"{(asked == request.Amount ? stock / Commerce.Load : stock)}/{asked}";
 	}
@@ -181,7 +181,7 @@ public partial class CitySummary : PanelContainer
 		if (index >= _requests.Count) return;
 		var request = _requests[index];
 		if (request.IsForTroops) OverseerAsked?.Invoke(Overseers.Military);
-		else if (_life.CanAnswer(request)) SendAsked?.Invoke(request);
+		else if (_life.Records.CanAnswer(request)) SendAsked?.Invoke(request);
 		else if (request.Item != EventItems.Deben) _city.Commerce.SetStockpiled(request.Item, !_city.Commerce.IsStockpiled(request.Item));
 		Refresh();
 	}

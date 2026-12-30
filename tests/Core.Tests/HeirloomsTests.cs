@@ -6,15 +6,15 @@ public class HeirloomsTests
 {
     private const int Valley = 38, SecondValley = 39, ThirdValley = 40, LastValley = 44, Alexandria = 48, Pharos = 49, Actium = 51;
 
-    private static SavedCity? Start(int mission) => Environment.GetEnvironmentVariable("PHARAOH_DIR") is { } folder ? SavedCity.StartMission(Path.Combine(folder, "mission1.pak"), mission) : null;
+    private static SavedCity? Start(int mission) => Environment.GetEnvironmentVariable("PHARAOH_DIR") is { } folder ? CityStart.OfMission(Path.Combine(folder, "mission1.pak"), mission) : null;
 
     /// <summary>Puts one of these in the first place that has room for it.</summary>
     private static void Build(SavedCity city, int type)
     {
         var models = new BuildingModels();
         var life   = new CityLife(city, models, seed: 1);
-        var construction = new Construction(city.Map, models, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, models, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
+        construction.Settled += life.Site.OnBuilt;
         var tool = BuildTool.For(BuildingCatalog.Find(type)!);
         var spot = (from y in Enumerable.Range(0, city.Map.Size) from x in Enumerable.Range(0, city.Map.Size) where construction.FreeCells(tool, x, y).All(free => free) select (x, y)).First();
         construction.Preview(tool, spot, spot);
@@ -43,8 +43,8 @@ public class HeirloomsTests
         Assert.True(RoyalTombs.IsUnderCliff(second, tomb.X, tomb.Y + tomb.Size - 1, out var hall) && hall != null);
         // It is not one of those that this mission asks for.
         var life = new CityLife(second, new BuildingModels(), seed: 1);
-        Assert.True(life.Allows(BuildingCatalog.MediumTomb));
-        Assert.Equal(0, second.Monument);
+        Assert.True(life.Site.Allows(BuildingCatalog.MediumTomb));
+        Assert.Equal(0, second.Ratings.Monument);
 
         Build(second, BuildingCatalog.MediumTomb);
         heirlooms.Take(second);
@@ -92,6 +92,6 @@ public class HeirloomsTests
         var library = WholesOf(again).Single(b => b.Type == BuildingCatalog.GreatLibrary);
         Assert.Equal(last.Map.ImageAt(library.X, library.Y), again.Map.ImageAt(library.X, library.Y));
         Assert.Equal(AlexandrianMonument.Library.ImageAt(0, AlexandrianMonument.Library.Finished), again.Map.ImageAt(library.X, library.Y));
-        Assert.True(new CityLife(again, new BuildingModels(), seed: 1).Allows(Mausoleum.Numbered(27)!.Type));
+        Assert.True(new CityLife(again, new BuildingModels(), seed: 1).Site.Allows(Mausoleum.Numbered(27)!.Type));
     }
 }

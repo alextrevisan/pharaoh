@@ -1,5 +1,6 @@
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
 
 namespace Pharaoh.Core.Simulation
 {

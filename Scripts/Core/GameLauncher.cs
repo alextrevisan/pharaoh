@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Godot;
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.City;
 using pharaoh.Scripts.View;
@@ -135,11 +134,11 @@ public static class GameLauncher
 				var heritage = Keeps(mission.MissionId, Received) switch { 'V' => Heritage.Valley, 'A' => Heritage.Alexandria, _ => Heritage.None };
 				return () =>
 				{
-					var city = SavedCity.StartMission(campaign, mission.MissionId, difficulty, savings);
+					var city = CityStart.OfMission(campaign, mission.MissionId, difficulty, savings);
 					if (city != null) _heirlooms.GiveTo(city, heritage, keepsTroops);
 					return city;
 				};
-			case StartMap file: return () => SavedCity.StartMap(file.Path, campaign, difficulty);
+			case StartMap file: return () => StandaloneMap.Start(file.Path, campaign, difficulty);
 			default: return () => null;
 		}
 	}

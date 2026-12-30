@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 
@@ -18,7 +17,7 @@ public partial class ChiefReport : OverseerReport
 
 	public override void Show(SavedCity city, CityLife life)
 	{
-		var (matters, flood) = life.Review;
+		var (matters, flood) = life.Records.Review;
 		var list = GetNode("%Matters");
 		var row  = GetNode<Button>("%Matter");
 		for (int i = 0; i < matters.Count; i++)

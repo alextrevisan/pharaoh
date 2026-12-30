@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fleets(CityScene scene, Walking walking, Combat combat, Invasions invasions)
     {
-        public const int Transport = 92, Warship = 93, EgyptianWarship = 100, EgyptianTransport = 101;
+        public const int Transport = FigureType.EnemyTransport, Warship = FigureType.EnemyWarship, EgyptianWarship = FigureType.EgyptianWarship, EgyptianTransport = FigureType.EgyptianTransport;
 
         public const FigureAction Sinking = Combat.Dying, Waiting = (FigureAction)8, Hunting = (FigureAction)10, Landing = (FigureAction)13,
             Patrolling = (FigureAction)17, Leaving = (FigureAction)18;
@@ -84,7 +85,7 @@ namespace Pharaoh.Core.Simulation
             if (ship.Action == Sinking)
             {
                 Sink(ship, Fighters.SinkingOf(ship.Type, _city.Scenario.Enemy));
-                if (ship.Wait >= StepsToSink) _city.DeleteFigure(ship);
+                if (ship.Wait >= StepsToSink) _city.FigureStore.Delete(ship);
                 return;
             }
 
@@ -159,11 +160,11 @@ namespace Pharaoh.Core.Simulation
                 Head(ship, _city.Scenario.RiverEntry, Patrolling);
                 return false;
             }
-            if (ship.Action != Leaving && (ship.MonthHere + MonthsHere) % SavedCity.MonthsPerYear == _city.CurrentMonth) Head(ship, _city.Scenario.RiverExit, Leaving);
+            if (ship.Action != Leaving && (ship.MonthHere + MonthsHere) % CityClock.MonthsPerYear == _city.CurrentMonth) Head(ship, _city.Scenario.RiverExit, Leaving);
             if (ship.Action == Leaving)
             {
                 if (Sail(ship, isFast: true)) return true;
-                _city.DeleteFigure(ship);
+                _city.FigureStore.Delete(ship);
                 return false;
             }
 
@@ -221,7 +222,7 @@ namespace Pharaoh.Core.Simulation
                 if (prey is { } soldier && !IsPrey(soldier.Type))
                 {
                     ship.Prey = soldier.Id;
-                    _city.ClearRoute(ship);
+                    _city.FigureStore.ClearRoute(ship);
                     return false;
                 }
                 if (prey is not { } boat || !walking.Sail(ship, boat.At))
@@ -255,7 +256,7 @@ namespace Pharaoh.Core.Simulation
         {
             (ship.Action, ship.Wait) = (action, 0);
             if (walking.Sail(ship, to)) return true;
-            _city.ClearRoute(ship);
+            _city.FigureStore.ClearRoute(ship);
             return false;
         }
 

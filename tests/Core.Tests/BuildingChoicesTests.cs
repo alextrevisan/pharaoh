@@ -12,7 +12,7 @@ public class BuildingChoicesTests
 {
     private static void Pass(CityLife life, int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) life.Advance();
     }
 
     private static (SavedCity City, CityLife Life, Construction Construction) Mine()
@@ -30,11 +30,11 @@ public class BuildingChoicesTests
         var (city, life, _) = Mine();
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
         Assert.True(mine.Workers > 0);
-        Assert.False(life.IsClosedAt(5, 8));
+        Assert.False(life.Commands.IsClosedAt(5, 8));
 
-        life.CloseAt(6, 9, true);
+        life.Commands.CloseAt(6, 9, true);
         Assert.Equal(0, mine.Workers);
-        int needed = city.MissingWorkers;
+        int needed = city.Workforce.Missing;
         Pass(life, 40);
         Assert.Equal(0, mine.Workers);
         Assert.Equal(0, needed); // nobody is missed there
@@ -43,9 +43,9 @@ public class BuildingChoicesTests
         city.File.Write(file);
         file.Position = 0;
         var again = SavedCity.From(SaveFile.Read(file)!)!;
-        Assert.True(new CityLife(again, CityLifeTests.CityModels, seed: 1).IsClosedAt(5, 8));
+        Assert.True(new CityLife(again, CityLifeTests.CityModels, seed: 1).Commands.IsClosedAt(5, 8));
 
-        life.CloseAt(5, 8, false);
+        life.Commands.CloseAt(5, 8, false);
         Assert.True(mine.Workers > 0);
     }
 
@@ -53,9 +53,9 @@ public class BuildingChoicesTests
     public void HousesAndRoadsCannotClose()
     {
         var (_, life, _) = Mine();
-        Assert.Null(life.IsClosedAt(8, 11));
-        Assert.Null(life.IsClosedAt(8, 10));
-        Assert.Null(life.IsClosedAt(-1, 0));
+        Assert.Null(life.Commands.IsClosedAt(8, 11));
+        Assert.Null(life.Commands.IsClosedAt(8, 10));
+        Assert.Null(life.Commands.IsClosedAt(-1, 0));
     }
 
     [Fact]
@@ -64,11 +64,11 @@ public class BuildingChoicesTests
         var (city, life, _) = Mine();
         var scene = new CityScene(city, CityLifeTests.CityModels, new Random(1));
         Assert.Equal(BuildingCatalog.GoldMine, Copying.ToolAt(scene, 6, 9)?.Kind?.Type);
-        Assert.Null(life.ToolAt(6, 9)); // not in a mission that does not allow it
-        Assert.Equal(BuildTool.House, life.ToolAt(8, 11));
-        Assert.Equal(BuildTool.Road, life.ToolAt(8, 10));
-        Assert.Null(life.ToolAt(30, 30));
-        Assert.Null(life.ToolAt(-1, 0));
+        Assert.Null(life.Commands.ToolAt(6, 9)); // not in a mission that does not allow it
+        Assert.Equal(BuildTool.House, life.Commands.ToolAt(8, 11));
+        Assert.Equal(BuildTool.Road, life.Commands.ToolAt(8, 10));
+        Assert.Null(life.Commands.ToolAt(30, 30));
+        Assert.Null(life.Commands.ToolAt(-1, 0));
     }
 
     [Fact]
@@ -76,23 +76,23 @@ public class BuildingChoicesTests
     {
         var (city, life, _) = Mine();
         var mine = city.Buildings().Single(b => b.Type == BuildingCatalog.GoldMine);
-        life.Choose(Overlay.Employment);
+        life.View.Choose(Overlay.Employment);
         int employees = CityLifeTests.CityModels[BuildingCatalog.GoldMine].Employees;
-        Assert.Equal([mine.Workers, employees], life.TipAt(5, 8)!.Value.Values);
-        Assert.Null(life.TipAt(8, 11));
-        life.Choose(Overlay.Efficiency);
-        Assert.StartsWith("Working at", life.TipAt(5, 8)?.Words);
-        life.Choose(Overlay.Mood);
-        Assert.StartsWith("Mood", life.TipAt(8, 11)?.Words);
-        Assert.Null(life.TipAt(5, 8));
+        Assert.Equal([mine.Workers, employees], life.View.TipAt(5, 8)!.Value.Values);
+        Assert.Null(life.View.TipAt(8, 11));
+        life.View.Choose(Overlay.Efficiency);
+        Assert.StartsWith("Working at", life.View.TipAt(5, 8)?.Words);
+        life.View.Choose(Overlay.Mood);
+        Assert.StartsWith("Mood", life.View.TipAt(8, 11)?.Words);
+        Assert.Null(life.View.TipAt(5, 8));
 
-        life.Choose(Overlay.Closed);
-        Assert.Null(life.TipAt(5, 8));
-        var drawn = CityScene.SquareFrom(mine).Single(at => city.Map.IsDrawn(at.X, at.Y));
-        Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.ImageAt(drawn.X, drawn.Y));
-        life.CloseAt(5, 8, true);
-        Assert.Equal("Disabled", life.TipAt(5, 8)?.Words);
-        Assert.Equal(city.Map.ImageAt(drawn.X, drawn.Y), life.ImageAt(drawn.X, drawn.Y));
+        life.View.Choose(Overlay.Closed);
+        Assert.Null(life.View.TipAt(5, 8));
+        var drawn = mine.Cells().Single(at => city.Map.IsDrawn(at.X, at.Y));
+        Assert.NotEqual(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
+        life.Commands.CloseAt(5, 8, true);
+        Assert.Equal("Disabled", life.View.TipAt(5, 8)?.Words);
+        Assert.Equal(city.Map.ImageAt(drawn.X, drawn.Y), life.View.ImageAt(drawn.X, drawn.Y));
         Assert.All(OverlayMenu.Others.Items, overlay => Assert.NotNull(OverlayMenu.NameOf((int)overlay)));
     }
 
@@ -100,13 +100,13 @@ public class BuildingChoicesTests
     public void AProducerThatStopsIsLessAndLessEfficient()
     {
         var (city, life, _) = Mine();
-        life.Choose(Overlay.Efficiency);
+        life.View.Choose(Overlay.Efficiency);
         int before = Share();
-        life.CloseAt(5, 8, true);
+        life.Commands.CloseAt(5, 8, true);
         Pass(life, 48);
         Assert.InRange(Share(), 1, before - 1);
 
-        int Share() => (int)life.TipAt(5, 8)!.Value.Values.Single();
+        int Share() => (int)life.View.TipAt(5, 8)!.Value.Values.Single();
     }
 
     /// <summary>Without food there is a line of text instead of the first row, and without traders there is nothing else.</summary>
@@ -123,7 +123,7 @@ public class BuildingChoicesTests
         foreach (int food in Enumerable.Range(1, Building.FoodKinds)) bazaar.AddToBazaar(food, 100);
         Assert.Equal((0, 2, true), Shape());
 
-        (int, int, bool) Shape() => life.ReportOn(12, 8) is var report ? (report.Text.Count, report.Stocks.Count, report.IsBazaar) : default;
+        (int, int, bool) Shape() => life.Records.ReportOn(12, 8) is var report ? (report.Text.Count, report.Stocks.Count, report.IsBazaar) : default;
     }
 
     [Fact]
@@ -145,9 +145,9 @@ public class BuildingChoicesTests
     public void TheHousesOfEachLevelAddUp()
     {
         var (city, life, _) = CityLifeTests.Village();
-        Assert.Equal(city.Population, life.Houses.Sum(each => each.People));
-        Assert.Equal(city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 }), life.Houses.Sum(each => each.Houses));
-        Assert.InRange(life.HighestProsperity, 0, 100);
+        Assert.Equal(city.Population, life.Records.Houses.Sum(each => each.People));
+        Assert.Equal(city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 }), life.Records.Houses.Sum(each => each.Houses));
+        Assert.InRange(life.Records.HighestProsperity, 0, 100);
     }
 
     [Fact]

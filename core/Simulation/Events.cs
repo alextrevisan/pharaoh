@@ -2,26 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>What the player may answer to a gift.</summary>
-    [Flags]
-    public enum GiftAnswer { None = 0, Refuse = 1, Postpone = 2, Accept = 4 }
-
     /// <summary>What the military overseer knows about armies, from the least to the worst.</summary>
     public enum Threat { None, Coming, Here, Pharaoh }
-
-    /// <summary>
-    /// News of an event: the names of its title, text and reason in the file of phrases, with what each one mentions. The
-    /// gifts also have what may be answered.
-    /// </summary>
-    public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers,
-        int Invasion = 0, (int X, int Y)? Place = null)
-    {
-        /// <summary>An army is here, and not only on its way.</summary>
-        public bool TellsAttack => Title.Contains("_attacks_you", StringComparison.Ordinal) && Text.EndsWith("_alert", StringComparison.Ordinal);
-    }
 
     /// <summary>
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of
@@ -96,7 +82,7 @@ namespace Pharaoh.Core.Simulation
         private bool IsTime(ScenarioEvent each)
         {
             if (each.IsActive || each.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.RequestCopy or EventTrigger.Copy)) return false;
-            int late = Now - (each.Year * SavedCity.MonthsPerYear + each.Month);
+            int late = Now - (each.Year * CityClock.MonthsPerYear + each.Month);
             return each.Trigger == EventTrigger.Once ? late == 0 : late >= 0;
         }
 
@@ -107,7 +93,7 @@ namespace Pharaoh.Core.Simulation
             {
                 int start = _city.Scenario.StartYear, now = _city.CurrentYear;
                 int years = now - start - (start < 0 && now > 0 ? 1 : 0); // there is no year 0
-                return years * SavedCity.MonthsPerYear + _city.CurrentMonth;
+                return years * CityClock.MonthsPerYear + _city.CurrentMonth;
             }
         }
 
@@ -151,7 +137,7 @@ namespace Pharaoh.Core.Simulation
                     ChangeWages(each);
                     break;
                 case EventKind.BadWater:
-                    _city.Health = Math.Max(0, _city.Health - BadWaterHarm.First(harm => _city.Health > harm.Health).Loss);
+                    _city.Ratings.Health = Math.Max(0, _city.Ratings.Health - BadWaterHarm.First(harm => _city.Ratings.Health > harm.Health).Loss);
                     Tell(each);
                     break;
                 case EventKind.MineCollapse:
@@ -186,7 +172,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (each.Trigger == EventTrigger.Recurring && !each.IsForTroops)
             {
-                int now = Now / SavedCity.MonthsPerYear;
+                int now = Now / CityClock.MonthsPerYear;
                 each.RollYear(scene.Random);
                 each.Year = now + Math.Max(1, each.Year);
             }
@@ -200,7 +186,7 @@ namespace Pharaoh.Core.Simulation
             copy.CopyFrom(List[number]); // the original stays, to happen again
             copy.Roll(scene.Random);
             int when = Now + Math.Max(0, copy.Year);
-            (copy.Year, copy.Month) = (when / SavedCity.MonthsPerYear, when % SavedCity.MonthsPerYear);
+            (copy.Year, copy.Month) = (when / CityClock.MonthsPerYear, when % CityClock.MonthsPerYear);
             copy.Trigger   = copy.Kind == EventKind.Request ? EventTrigger.RequestCopy : EventTrigger.Copy;
             copy.State     = EventState.New;
             copy.IsActive  = copy.IsOverdue = false;
@@ -219,7 +205,7 @@ namespace Pharaoh.Core.Simulation
         private void Advance(ScenarioEvent army)
         {
             if (army.Kind != EventKind.Invasion || army.Trigger is not (EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy)) return;
-            int begun = Now - (army.Year * SavedCity.MonthsPerYear + army.Month), left = army.Months - begun;
+            int begun = Now - (army.Year * CityClock.MonthsPerYear + army.Month), left = army.Months - begun;
             if (begun < 0) return;
             if (left < 0) // it was missed, in games saved before there were armies
             {
@@ -227,7 +213,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (army.Item == (int)ArmyKind.Pharaoh || army.Item == (int)ArmyKind.Egyptian)
-                if (IsFromDisfavor(army) && _city.Kingdom >= Forgiven)
+                if (IsFromDisfavor(army) && _city.Ratings.Kingdom >= Forgiven)
                 {
                     Announced?.Invoke(ArmyRecalled);
                     army.Trigger = EventTrigger.Spent;
@@ -265,12 +251,12 @@ namespace Pharaoh.Core.Simulation
         /// <summary>When the kingdom has lost all its respect for the city, it sends an army, once.</summary>
         private void Punish()
         {
-            if (_city.Kingdom > 0) return;
-            if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).Select(each => (ScenarioEvent?)each).FirstOrDefault() is not { } army
+            if (_city.Ratings.Kingdom > 0) return;
+            if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).FirstOrNull() is not { } army
                 || List.Add(army.Number) is not { } copy) return;
             copy.CopyFrom(army);
             copy.Roll(scene.Random);
-            (copy.Year, copy.Month) = (Now / SavedCity.MonthsPerYear, Now % SavedCity.MonthsPerYear);
+            (copy.Year, copy.Month) = (Now / CityClock.MonthsPerYear, Now % CityClock.MonthsPerYear);
             copy.Trigger = EventTrigger.Copy;
             copy.Parent  = army.Number;
             copy.Notices = 0;
@@ -374,7 +360,7 @@ namespace Pharaoh.Core.Simulation
             Tell(request, "initial_announcement");
         }
 
-        private int MonthsToDeadline(ScenarioEvent request) => request.Year * SavedCity.MonthsPerYear + request.Month + request.Months - Now;
+        private int MonthsToDeadline(ScenarioEvent request) => request.Year * CityClock.MonthsPerYear + request.Month + request.Months - Now;
 
         /// <summary>Months in which troops may still leave and arrive in time.</summary>
         public int MonthsToLeave(ScenarioEvent battle) => Math.Max(0, MonthsToDeadline(battle) - _city.Commerce.MonthsTo(battle.Route));
@@ -437,8 +423,8 @@ namespace Pharaoh.Core.Simulation
         private bool Fight(ScenarioEvent request)
         {
             int strength = army.StrengthAt(request.Number) + navy.StrengthAt(request.Number), spare = strength - request.Amount;
-            bool isBlessed = _city.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
-            if (isBlessed) _city.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
+            bool isBlessed = _city.Gods.MonthsOf(DivineEffect.ProtectsSoldiers) > 0;
+            if (isBlessed) _city.Gods.SetMonthsOf(DivineEffect.ProtectsSoldiers, 0);
             bool isWon = isBlessed || spare >= 0;
             int losses = isBlessed ? 0 : isWon ? LossesOfWinners.First(each => spare * 100 / Math.Max(1, strength) < each.Below).Losses : AllDie;
             navy.Lose(request.Number, losses);
@@ -481,7 +467,7 @@ namespace Pharaoh.Core.Simulation
                 if (here.Any(company => List.Has(company.Event) && List[company.Event].Item == (int)ArmyKind.Pharaoh)) return Threat.Pharaoh;
                 if (here.Length > 0) return Threat.Here;
                 return List.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger is EventTrigger.Once or EventTrigger.Recurring or EventTrigger.Copy
-                    && Now >= each.Year * SavedCity.MonthsPerYear + each.Month) ? Threat.Coming : Threat.None;
+                    && Now >= each.Year * CityClock.MonthsPerYear + each.Month) ? Threat.Coming : Threat.None;
             }
         }
 
@@ -581,7 +567,7 @@ namespace Pharaoh.Core.Simulation
         // ---- Trade
 
         private TradeCity? CityOf(ScenarioEvent each) => each.Route <= 0 ? null
-            : _city.Commerce.Cities.Where(city => city.InUse && city.Kind != CityKind.Ours && city.Route == each.Route).Select(city => (TradeCity?)city).FirstOrDefault();
+            : _city.Commerce.Cities.Where(city => city.InUse && city.Kind != CityKind.Ours && city.Route == each.Route).FirstOrNull();
 
         /// <summary>A city trades more or less of something in a year. Only those with an open route tell.</summary>
         private void ChangeDemand(ScenarioEvent each)
@@ -640,10 +626,10 @@ namespace Pharaoh.Core.Simulation
 
         private void ChangeWages(ScenarioEvent each)
         {
-            int next = _city.UsualWages + (each.Kind == EventKind.WagesRise ? each.Amount : -each.Amount);
-            int offered = next + TempleComplexes.ExpectedWages(_city) - _city.UsualWages;
+            int next = _city.Workforce.UsualWages + (each.Kind == EventKind.WagesRise ? each.Amount : -each.Amount);
+            int offered = next + TempleComplexes.ExpectedWages(_city) - _city.Workforce.UsualWages;
             if (each.Kind == EventKind.WagesRise ? offered > HighestWages : offered < LowestWages) return;
-            _city[PeopleFact.UsualWages] = next;
+            _city.Workforce.UsualWages = next;
             Tell(each);
         }
 
@@ -651,7 +637,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>One of these buildings is lost. Returns where it was, or null if there was none.</summary>
         private (int X, int Y)? LoseOne(int type)
         {
-            if (_city.Buildings().Where(b => b.InUse && b.Type == type).Select(b => (Building?)b).FirstOrDefault() is not { } building) return null;
+            if (_city.Buildings().Where(b => b.InUse && b.Type == type).FirstOrNull() is not { } building) return null;
             var place = (building.X, building.Y);
             fires.Raze(building);
             return place;

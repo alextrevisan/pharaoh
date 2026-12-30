@@ -5,7 +5,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Sound options. Changes are heard immediately, and Cancel goes back to what it was.</summary>
-public partial class SoundOptions : Control
+public partial class SoundOptions : ClosableWindow
 {
 	private const int TextSection = 46;
 
@@ -56,12 +56,7 @@ public partial class SoundOptions : Control
 		GetNode<Button>("%Cancel").Pressed += Cancel;
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled(); // otherwise it would also close the window below
-		Cancel();
-	}
+	protected override void OnRightClick() => Cancel();
 
 	private void Cancel()
 	{

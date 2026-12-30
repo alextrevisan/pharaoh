@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -169,14 +170,15 @@ namespace Pharaoh.Core.Simulation
 
         private static readonly Dictionary<int, string> Animals = new()
         {
-            [Hunting.Birds] = "bird", [Hunting.Ostrich] = "ostrich", [Hunting.Antelope] = "antelop", [82] = "croc", [83] = "hyena", [84] = "hippo",
-            [102] = "asp", [103] = "lion", [104] = "scorpion",
+            [Hunting.Birds] = "bird", [Hunting.Ostrich] = "ostrich", [Hunting.Antelope] = "antelop", [Beasts.Crocodile] = "croc", [Beasts.Hyena] = "hyena", [Beasts.Hippopotamus] = "hippo",
+            [Beasts.Asp] = "asp", [Beasts.Lion] = "lion", [Beasts.Scorpion] = "scorpion",
         };
 
         private const int Deaths = 8;
 
         internal static bool CarriesFar(int type) =>
-            Army.IsSoldier(type) || Fighters.IsMissile(type) || type is Fighters.Bedouin or (>= 43 and <= 45) or (>= 54 and <= 56) || IsShip(type);
+            Army.IsSoldier(type) || Fighters.IsMissile(type) || type is Fighters.Bedouin or (>= FigureType.ForeignArcher and <= FigureType.ForeignCharioteer)
+                or (>= FigureType.EgyptianInfantryman and <= FigureType.EgyptianCharioteer) || IsShip(type);
 
         private static bool IsShip(int type) => Navy.Has(type) || Fleets.Has(type);
 
@@ -199,7 +201,7 @@ namespace Pharaoh.Core.Simulation
                     Army.Infantryman or Fighters.ForeignInfantryman or Fighters.EgyptianInfantryman => "spear_atk",
                     Army.Charioteer or Fighters.ForeignCharioteer or Fighters.EgyptianCharioteer => "chariot_atk",
                     Sentries.Sentry => "sentry_atk",
-                    22 or 88 or Fighters.Bedouin => "police_atk",
+                    FigureType.Protester or Crime.Constable or Fighters.Bedouin => "police_atk",
                     _ when IsShip(type) => "ship_arrow",
                     Beasts.Lion or Beasts.Asp or Beasts.Scorpion => Animals[type] + Asked,
                     _ => Animals.TryGetValue(type, out string? animal) ? animal + "atk" : null,

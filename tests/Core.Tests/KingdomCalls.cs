@@ -15,7 +15,7 @@ internal static class KingdomCalls
 
         var added  = city.Events.Add(-1)!.Value;
         var record = city.File[136].AsSpan(4 + added.Number * 124, 124);
-        int next   = (city.CurrentYear - city.Scenario.StartYear) * SavedCity.MonthsPerYear + city.CurrentMonth + 1;
+        int next   = (city.CurrentYear - city.Scenario.StartYear) * CityClock.MonthsPerYear + city.CurrentMonth + 1;
         (record[2], record[3], record[96]) = ((byte)EventKind.Request, (byte)(next % 12), (byte)RequestKind.CityUnderAttack);
         (record[97], record[98]) = (2, 1);
         foreach (var (at, value) in new[] { (4, EventItems.Troops), (12, amount), (20, next / 12), (28, Route), (36, -1), (38, -1), (44, months), (52, -1), (82, -1), (84, -1) })

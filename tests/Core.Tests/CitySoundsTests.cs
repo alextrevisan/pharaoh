@@ -108,12 +108,12 @@ public class CitySoundsTests
     public void AVillageSoundsLikeHousesAndItsFieldsDoNot()
     {
         var (city, life, construction) = CityLifeTests.Village();
-        Assert.Equal("Audio/Ambient/MEADOW.mp3", life.BackgroundAt(30, 30));
+        Assert.Equal("Audio/Ambient/MEADOW.mp3", life.View.BackgroundAt(30, 30));
         foreach (int y in new[] { 11, 13, 15 }) foreach (int x in new[] { 21, 23, 25 }) CityLifeTests.Place(construction, BuildingCatalog.Bazaar, x, y);
-        Assert.Equal("Audio/Ambient/HOUSING1.mp3", life.BackgroundAt(24, 14));
-        Assert.Equal("Audio/Wavs/market.wav", life.SpotSoundAt(21, 11));
-        Assert.Equal("Audio/Wavs/market_r.wav", life.AskedSoundAt(21, 11));
-        Assert.Null(life.BackgroundAt(-50, -50));
+        Assert.Equal("Audio/Ambient/HOUSING1.mp3", life.View.BackgroundAt(24, 14));
+        Assert.Equal("Audio/Wavs/market.wav", life.View.SpotSoundAt(21, 11));
+        Assert.Equal("Audio/Wavs/market_r.wav", life.View.AskedSoundAt(21, 11));
+        Assert.Null(life.View.BackgroundAt(-50, -50));
         Assert.False(life.IsInvaded);
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -16,7 +17,7 @@ namespace Pharaoh.Core.Simulation
     /// <summary>How the population of the city goes.</summary>
     internal static class Population
     {
-        private const int MonthsPerYear = SavedCity.MonthsPerYear, Load = 100;
+        private const int MonthsPerYear = CityClock.MonthsPerYear, Load = 100;
         /// <summary>The line about the lack of places in the houses.</summary>
         public const int NoRoom = 20;
         private const int EnemiesToFear = 3, SlowFlow = 80, ManyArrivals = 5;
@@ -64,7 +65,7 @@ namespace Pharaoh.Core.Simulation
         public static void TurnMonth(SavedCity city)
         {
             foreach (int type in new[] { BuildingCatalog.HuntingLodge, BuildingCatalog.FishingWharf }) city.TurnMonthOfFood(type, Working(city, type));
-            city.RecordPopulation();
+            city.People.Record();
         }
 
         public static PopulationStanding Of(CityScene scene)
@@ -72,16 +73,16 @@ namespace Pharaoh.Core.Simulation
             const int war = 26, coming = 25;
             var city = scene.City;
             int share = TempleComplexes.FoodShare(city);
-            int fed   = FoodPerMonth(scene) * 100 / share, flow = city[PeopleFact.Flow];
+            int fed   = FoodPerMonth(scene) * 100 / share, flow = city.People[PeopleFact.Flow];
             var granaries = city.Buildings().Where(b => b.Type == BuildingCatalog.Granary && b.Workers * 2 >= scene.Models[b.Type].Employees).ToArray();
             int stock = granaries.Sum(b => Enumerable.Range(1, Building.FoodKinds).Sum(b.GranaryStock)), eaten = city.Population * share / 100;
             int months = eaten > 0 ? stock / eaten : stock > 0 ? 1 : 0;
 
-            bool isAtWar = IsAtWar(city), comes = city.ArrivalsThisMonth >= ManyArrivals, hasRoom = city[PeopleFact.Refused] == 0 && city.Room > 0;
+            bool isAtWar = IsAtWar(city), comes = city.People.ArrivalsThisMonth >= ManyArrivals, hasRoom = city.People[PeopleFact.Refused] == 0 && city.People.Room > 0;
             bool isSlow  = !comes && hasRoom && flow < SlowFlow;
-            int? reason  = isAtWar || comes ? null : !hasRoom ? NoRoom : isSlow ? ReasonOf((Complaint)city[PeopleFact.Complaint]) : null;
-            return new PopulationStanding(fed, BalanceOf(city.Population > 0 ? fed * 100 / city.Population : 0, flow), granaries.Length, months, StockOf(months, stock, eaten), city.Room,
-                isAtWar || isSlow ? war : coming, reason, city.ArrivalsThisMonth, isAtWar);
+            int? reason  = isAtWar || comes ? null : !hasRoom ? NoRoom : isSlow ? ReasonOf((Complaint)city.People[PeopleFact.Complaint]) : null;
+            return new PopulationStanding(fed, BalanceOf(city.Population > 0 ? fed * 100 / city.Population : 0, flow), granaries.Length, months, StockOf(months, stock, eaten), city.People.Room,
+                isAtWar || isSlow ? war : coming, reason, city.People.ArrivalsThisMonth, isAtWar);
         }
 
         /// <summary>Each one has a line for a city that stays as it is, another for one that people leave and another for one that they come to.</summary>

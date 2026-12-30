@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -39,14 +40,14 @@ namespace Pharaoh.Core.GameData
         }
 
         /// <summary>The first piece that is marked on the ground and not there yet, or null.</summary>
-        internal static ((int X, int Y) At, int Type)? FirstMissing(SavedCity city, (int X, int Y) start)
+        /// <param name="typeAt">The type of the building in a cell, or null if there is none.</param>
+        internal static ((int X, int Y) At, int Type)? FirstMissing(CityMap map, (int X, int Y) start, Func<(int X, int Y), int?> typeAt)
         {
-            var map = city.Map;
             for (var at = start; map.Contains(at.X, at.Y) && at.X < start.X + (LongestRoad + 2) * PieceSize; at.X += PieceSize)
             {
-                int id = city.BuildingAt(at.X, at.Y);
-                if (id != 0 && Has(city.Building(id).Type)) continue;
-                if (id != 0 || (map.TerrainAt(at.X, at.Y) & Terrain.OpenSite) == 0) return null;
+                var type = typeAt(at);
+                if (type is { } piece && Has(piece)) continue;
+                if (type != null || (map.TerrainAt(at.X, at.Y) & Terrain.OpenSite) == 0) return null;
                 return (at, at == start ? Temple : IsShore(map, at) ? Landing : Road);
             }
             return null;

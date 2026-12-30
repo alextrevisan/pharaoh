@@ -1,13 +1,14 @@
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>The fish that jump out of the water where there are plenty, and go on after a while.</summary>
     internal class Shoals(CityScene scene)
     {
-        public const int Shoal = 95;
+        public const int Shoal = FigureType.Shoal;
         /// <summary>It marks the place of a shoal, and is never seen.</summary>
-        public const int Mark = 65;
+        public const int Mark = FigureType.ShoalMark;
 
         private const int FirstImage = 15996, LastFrame = 24;
         private const int ShortestWait = 25, WaitRange = 100;

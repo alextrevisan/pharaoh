@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -8,9 +9,10 @@ namespace Pharaoh.Core.Simulation
     internal static class PeopleReports
     {
         private const int Most = 7, Types = 64, Buildings = 28, Resources = 23, Trade = 129, UnitsOf = 20, CityNames = 195;
-        private const int FirstAnimal = 68, LastAnimal = 70;
-        private static readonly int[] Beasts = [82, 83, 84, 102, 103, 104, 106];
-        private const int Priest = 27;
+        private const int FirstAnimal = FigureType.Birds, LastAnimal = FigureType.Antelope;
+        private static readonly int[] Beasts =
+            [FigureType.Crocodile, FigureType.Hyena, FigureType.Hippopotamus, FigureType.Asp, FigureType.Lion, FigureType.Scorpion, FigureType.Frog];
+        private const int Priest = FigureType.Priest;
 
         // Sections of names, with how many there are in each.
         private static readonly (int Section, int Count) People = (254, 128), Women = (259, 32), Entertainers = (264, 32), Healers = (272, 32), Boys = (260, 16);
@@ -49,7 +51,7 @@ namespace Pharaoh.Core.Simulation
         {
             var leader = figure;
             for (int i = 0; i < 4 && leader.Type == Caravans.Donkey && leader.Follows > 0; i++) leader = scene.City.Figure(leader.Follows);
-            var city = scene.City.Commerce.Cities.Where(c => c.Number == leader.TradeCity).Select(c => (TradeCity?)c).FirstOrDefault();
+            var city = scene.City.Commerce.Cities.Where(c => c.Number == leader.TradeCity).FirstOrNull();
             var (bought, sold) = scene.City.TraderLoads(leader.Trader);
             const int hasBought = 4, hasSold = 5;
             return report with
@@ -82,11 +84,11 @@ namespace Pharaoh.Core.Simulation
             if (GodOf(scene, figure) is { } god) return new GameTextLine(FirstGodNames + god, figure.Id % GodNames);
             var (section, count) = Celebrants.RoleOf(figure) switch
             {
-                Food.Trader or Food.Buyer => Women,
-                Food.Boy                  => Boys,
-                >= 15 and <= 18           => Entertainers,
-                >= 31 and <= 34           => Healers,
-                _                         => People,
+                Food.Trader or Food.Buyer                           => Women,
+                Food.Boy                                            => Boys,
+                >= FigureType.Juggler and <= FigureType.SenetPlayer => Entertainers,
+                >= FigureType.Dentist and <= FigureType.Embalmer    => Healers,
+                _                                                   => People,
             };
             return new GameTextLine(section, figure.Id % count);
         }
