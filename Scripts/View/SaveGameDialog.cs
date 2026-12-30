@@ -7,7 +7,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Saves the open city among the family's games, under a new name or over another one.</summary>
-public partial class SaveGameDialog : Control
+public partial class SaveGameDialog : ClosableWindow
 {
 	private const string DefaultName = "My Egyptian City";
 
@@ -34,13 +34,6 @@ public partial class SaveGameDialog : Control
 		_name.GrabFocus();
 		_name.CaretColumn = _name.Text.Length;
 		UpdateButton();
-	}
-
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		GetViewport().SetInputAsHandled();
-		QueueFree();
 	}
 
 	// Same rules as the family name: both become file names.

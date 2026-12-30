@@ -72,6 +72,9 @@ namespace Pharaoh.Core.GameData
         /// <summary>The one a scenario asks for with this number, or null.</summary>
         public static RoyalTomb? Numbered(int number) => All.FirstOrDefault(each => each.Number == number);
 
+        /// <summary>The start of the name of the messages about it.</summary>
+        internal string Message => this == Small ? "smalltomb" : this == Medium ? "medtomb" : this == Large ? "largetomb" : "grandtomb";
+
         private static TombPart Room(int x, int y, int size, int kind, int side, int steps, params int[] next) => new(x, y, size, kind, side, false, next) { Steps = steps };
         private static TombPart Lavish(int x, int y, int size, int kind, int side, int steps, params int[] next) => new(x, y, size, kind, side, true, next) { Steps = steps };
 

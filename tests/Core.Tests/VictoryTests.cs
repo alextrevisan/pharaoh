@@ -19,7 +19,7 @@ public class VictoryTests
 
     private static void AddHouse(SavedCity city, int level, int people)
     {
-        var house = city.NewBuilding()!.Value;
+        var house = city.BuildingStore.New()!.Value;
         (house.Type, house.Level, house.Population) = (Building.FirstHouse + level, level, people);
     }
 

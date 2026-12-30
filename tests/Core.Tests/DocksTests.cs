@@ -18,8 +18,8 @@ public class DocksTests
     public DocksTests()
     {
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, HasAllDocks = () => _life.HasAllDocks };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { RiverEntry = _city.Scenario.RiverEntry, Rules = new TestRules { HasAllDocks = () => _life.Site.HasAllDocks } };
+        _construction.Settled += _life.Site.OnBuilt;
         _city.Funds = 5000;
         _storage = new Storage(new CityScene(_city, Models, new Random(1)));
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.StorageYard, 20, 11));
@@ -116,7 +116,7 @@ public class DocksTests
         Build(BuildingCatalog.Dock, 20, North - 2);
         // Another construction does not know what was there.
         var later = new Construction(_city.Map, Models, _city);
-        later.Settled += _life.OnBuilt;
+        later.Settled += _life.Site.OnBuilt;
         later.Preview(BuildTool.Clear, (21, North - 1), (21, North - 1));
         later.Commit();
 
@@ -233,12 +233,12 @@ public class DocksTests
         Build(BuildingCatalog.Dock, 20, North - 2);
         OpenRoute();
         Pass(1);
-        Assert.Equal(new GameTextLine(101, 9), Assert.IsType<GameTextLine>(_life.ReportOn(21, North - 1).Text.Single().Parts[0]));
+        Assert.Equal(new GameTextLine(101, 9), Assert.IsType<GameTextLine>(_life.Records.ReportOn(21, North - 1).Text.Single().Parts[0]));
         _storage.Add(_yard, Papyrus, 2000);
         _city.Commerce.SetOrder(Papyrus, TradeOrder.Export);
         for (int day = 0; day < 40 && !FiguresOf(Ships.Ship).Any(Ships.IsAt); day++) Pass(1);
-        Assert.Equal(new GameTextLine(101, 5), Assert.IsType<GameTextLine>(_life.ReportOn(21, North - 1).Text.Single().Parts[0]));
+        Assert.Equal(new GameTextLine(101, 5), Assert.IsType<GameTextLine>(_life.Records.ReportOn(21, North - 1).Text.Single().Parts[0]));
         var at = FiguresOf(Ships.Ship).Single(Ships.IsAt).At;
-        Assert.Contains(new GameTextLine(129, 7), _life.ReportOn(at.X, at.Y).People[0].Lines.SelectMany(line => line.Parts).OfType<GameTextLine>());
+        Assert.Contains(new GameTextLine(129, 7), _life.Records.ReportOn(at.X, at.Y).People[0].Lines.SelectMany(line => line.Parts).OfType<GameTextLine>());
     }
 }

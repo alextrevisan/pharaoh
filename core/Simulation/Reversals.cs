@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -28,7 +29,7 @@ namespace Pharaoh.Core.Simulation
                     if (!building.IsMausoleumTurned && turn is 1 or 2) yield return (building.X - margin, building.Y - margin, length, width);
                     else if (building.IsMausoleumTurned && turn is 2 or 3) yield return (building.X - margin, building.Y - margin, width, length);
                 }
-                else if (building.Type == Sphinx.Type && Sphinx.PieceOf(building) == 0 && turn is 1 or 2)
+                else if (building.Type == Sphinx.Type && Sphinx.PieceOf(building.Level) == 0 && turn is 1 or 2)
                     yield return AreaOfSphinx(building);
                 else if (building is { Type: BuildingCatalog.GreatLibrary, Level: 0 } && turn is 2 or 3)
                     yield return AreaOfLibrary(building);

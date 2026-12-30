@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -12,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Health(CityScene scene, Walking walking)
     {
-        public const int Plagued = 98;
+        public const int Plagued = FigureType.Plagued;
 
         private const int PlaguedImage = 10391, StepsToLive = 500, DoorReach = 2, Contagion = 2;
         private const FigureAction Leaving = FigureAction.Arriving, Wandering = (FigureAction)10;
@@ -46,13 +47,13 @@ namespace Pharaoh.Core.Simulation
 
         public void TurnMonth()
         {
-            _city.Malarias = 0;
+            _city.Ratings.Malarias = 0;
             bool isSafe = _city.File.Mission is >= 0 and < MissionsWithoutSickness;
-            if (isSafe) _city.Health = _city.HealthDeserved = HealthOfThose;
+            if (isSafe) _city.Ratings.Health = _city.Ratings.HealthDeserved = HealthOfThose;
             else
             {
                 GrowRisks();
-                if (scene.Random.Next(128) % 100 < FearOfPlague - _city.Health) StartPlague(isSent: false);
+                if (scene.Random.Next(128) % 100 < FearOfPlague - _city.Ratings.Health) StartPlague(isSent: false);
                 Change();
             }
             Reopen();
@@ -71,7 +72,7 @@ namespace Pharaoh.Core.Simulation
                 var house = each;
                 people += house.Population;
                 var model = scene.Models.House(house.Level);
-                house.DiseaseRisk += model.Disease + 2 * (FairHealth - _city.Health);
+                house.DiseaseRisk += model.Disease + 2 * (FairHealth - _city.Ratings.Health);
                 house.WaterDistance = hasWater ? DistanceTo(Terrain.Water, house) : scene.Map.Size;
                 house.MarshDistance = hasMarsh ? DistanceTo(Terrain.Marsh, house) : scene.Map.Size;
                 house.MalariaRisk += MalariaIn(house, model);
@@ -85,7 +86,7 @@ namespace Pharaoh.Core.Simulation
                 healthy += HealthOf(house) * house.Population / Most;
             }
             int gain = Gains.Where(each => _city.Population < each.People).Select(each => each.Gain).FirstOrDefault();
-            _city.HealthDeserved = gain + (people > 0 ? healthy * Most / people : 0);
+            _city.Ratings.HealthDeserved = gain + (people > 0 ? healthy * Most / people : 0);
         }
 
         private int MalariaIn(Building house, HouseModel model)
@@ -93,7 +94,7 @@ namespace Pharaoh.Core.Simulation
             const int humid = 0, desert = 2;
             int water = scene.Map.Climate == humid ? 1 : house.WaterDistance;
             var (more, share) = scene.Map.Climate == desert ? (8, 2) : (16, 1);
-            return (model.Malaria - _city.Health + 2 * (FarFromMarsh - house.MarshDistance) - water + more) / share;
+            return (model.Malaria - _city.Ratings.Health + 2 * (FarFromMarsh - house.MarshDistance) - water + more) / share;
         }
 
         private static int HealthOf(Building house)
@@ -106,11 +107,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The health goes a step towards what the city deserves, and people hear of it if it is low.</summary>
         private void Change()
         {
-            int before = _city.Health, deserved = _city.HealthDeserved;
+            int before = _city.Ratings.Health, deserved = _city.Ratings.HealthDeserved;
             if (before == deserved) return;
             bool isBetter = before < deserved;
             int now = isBetter ? Math.Min(before + Step, deserved) : Math.Max(before - Step, deserved);
-            _city.Health = Math.Clamp(now, 0, Most);
+            _city.Ratings.Health = Math.Clamp(now, 0, Most);
 
             int level = now / 10;
             bool isNews = level != before / 10 && _city.Population > PeopleToWarn;
@@ -131,7 +132,7 @@ namespace Pharaoh.Core.Simulation
                 house = houses[scene.Random.Next(houses.Length)];
             }
             Strike(house);
-            _city.Plagues++;
+            _city.Ratings.Plagues++;
             _news[Disaster.Plague] = (house.Type, (house.X, house.Y));
             if (walking.Appear(Plagued, (house.X, house.Y), FigureAction.Waiting) is not { } figure) return;
             figure.Image    = PlaguedImage;
@@ -142,12 +143,12 @@ namespace Pharaoh.Core.Simulation
         private void StartMalaria(Building house)
         {
             Strike(house);
-            _city.Malarias++;
+            _city.Ratings.Malarias++;
             _news[Disaster.Malaria] = (house.Type, (house.X, house.Y));
 
             const int healthPerCell = 20, farthest = 4;
             bool isWarm = _city.CurrentMonth is >= 9 and <= 11;
-            int reach = Math.Min(farthest, (Most - _city.Health) / healthPerCell + (isWarm ? 1 : 0));
+            int reach = Math.Min(farthest, (Most - _city.Ratings.Health) / healthPerCell + (isWarm ? 1 : 0));
             if (reach <= 0) return;
             foreach (var each in scene.BuildingsAround(house.X, house.Y, 1, reach).Where(b => b is { IsHouse: true, Population: > 0 }))
             {
@@ -177,7 +178,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Nobody lives there for some months.</summary>
         public void Empty(Building house, int months)
         {
-            _city.RemovePeople(house.Population, scene.Random);
+            _city.People.Remove(house.Population, scene.Random);
             house.Population = 0;
             house.Room       = 0;
             house.Immigrant  = 0;
@@ -216,7 +217,7 @@ namespace Pharaoh.Core.Simulation
                     Walking.Animate(figure, PlaguedImage);
                     return;
                 default:
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
             }
         }
@@ -229,7 +230,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var (sick, healer) = figure.Type == Plagued ? (figure, other) : (other, figure);
                 if (sick is not { Type: Plagued, Action: Wandering } || !Heals(healer)) continue;
-                _city.DeleteFigure(sick);
+                _city.FigureStore.Delete(sick);
                 if (sick.Id == figure.Id) return;
             }
         }

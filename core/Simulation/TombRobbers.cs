@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -9,9 +10,9 @@ namespace Pharaoh.Core.Simulation
     /// Criminals who go for the dead instead of the treasury: they plunder the monuments of the missions before, or take
     /// what was buried in those of this one. Either way the kingdom hears of it.
     /// </summary>
-    internal class TombRobbers(CityScene scene, Walking walking, Monuments monuments, RoyalTombs tombs)
+    internal class TombRobbers(CityScene scene, Walking walking, PyramidWorks pyramids, RoyalTombs tombs)
     {
-        public const int Robber = 24;
+        public const int Robber = FigureType.TombRobber;
 
         private const FigureAction ToTomb = (FigureAction)9;
         private const int LastStepOfPlan = 40, Speed = 2;
@@ -52,13 +53,13 @@ namespace Pharaoh.Core.Simulation
                         if (!walking.Walk(robber))
                         {
                             Rob(_city.Building(robber.Target));
-                            _city.DeleteFigure(robber);
+                            _city.FigureStore.Delete(robber);
                             return;
                         }
                     Walking.Animate(robber, Fighters.TombRobberWalk);
                     return;
             }
-            _city.DeleteFigure(robber);
+            _city.FigureStore.Delete(robber);
         }
 
         /// <summary>The body of one who was killed is gone. It counts only if someone fought them.</summary>
@@ -87,7 +88,7 @@ namespace Pharaoh.Core.Simulation
         {
             bool hasProvisions = _city.Provisions.Buried.Any();
             if (hasProvisions)
-                foreach (var (door, way) in monuments.WaysTo(distances)) yield return (door, way, distances[way.X, way.Y]);
+                foreach (var (door, way) in pyramids.WaysTo(distances)) yield return (door, way, distances[way.X, way.Y]);
             foreach (var whole in _city.Buildings().Where(b => b.Level == 0 && IsTomb(b) && (hasProvisions || b.IsInherited)))
             {
                 bool isRoyal = whole.Type != BuildingCatalog.Mausoleum;
@@ -128,6 +129,6 @@ namespace Pharaoh.Core.Simulation
             if (!provisions.AreComplete) tombs.OpenAll();
         }
 
-        private void ChangeKingdom(int change) => _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, 100);
+        private void ChangeKingdom(int change) => _city.Ratings.Kingdom = Math.Clamp(_city.Ratings.Kingdom + change, 0, 100);
     }
 }

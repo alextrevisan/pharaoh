@@ -39,7 +39,7 @@ public class HealthTests
             }
         var city = SavedCity.From(file)!;
         city.Population = 2000;
-        city.Health     = 60;
+        city.Ratings.Health = 60;
         var life = new CityLife(city, Models, seed: 1);
         life.Announced += _messages.Add;
         life.Warned    += _warnings.Add;
@@ -50,10 +50,10 @@ public class HealthTests
 
     private static Building AddHouse(SavedCity city, int x, int y = 11, int people = 5)
     {
-        var house = city.NewBuilding()!.Value;
+        var house = city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse, x, y, 1, city.Map);
         house.Population = people;
-        city.SetBuildingAt(x, y, house.Id);
+        city.BuildingStore.SetAt(x, y, house.Id);
         return house;
     }
 
@@ -66,11 +66,11 @@ public class HealthTests
         house.Population = 100;
         (house.Physician, house.FoodsEaten) = (96, 2);
         _life.Health.TurnMonth();
-        Assert.Equal((70, 62), (_city.HealthDeserved, _city.Health));
+        Assert.Equal((70, 62), (_city.Ratings.HealthDeserved, _city.Ratings.Health));
 
         (house.Physician, house.FoodsEaten) = (0, 0);
         _life.Health.TurnMonth();
-        Assert.Equal((0, 60), (_city.HealthDeserved, _city.Health));
+        Assert.Equal((0, 60), (_city.Ratings.HealthDeserved, _city.Ratings.Health));
     }
 
     [Fact]
@@ -79,17 +79,17 @@ public class HealthTests
         AddHouse(5);
         _city.Population = 199;
         _life.Health.TurnMonth();
-        Assert.Equal(100, _city.HealthDeserved);
+        Assert.Equal(100, _city.Ratings.HealthDeserved);
         _city.Population = 1499;
         _life.Health.TurnMonth();
-        Assert.Equal(10, _city.HealthDeserved);
+        Assert.Equal(10, _city.Ratings.HealthDeserved);
     }
 
     [Fact]
     public void RisksGrowWithPoorHealthAndDistances()
     {
         var house = AddHouse(5);
-        _city.Health = 45;
+        _city.Ratings.Health = 45;
         _life.Health.TurnMonth();
         Assert.Equal(50, house.DiseaseRisk); // 40 of the table and twice 5
         Assert.Equal((Size, Size), (house.WaterDistance, house.MarshDistance));
@@ -113,16 +113,16 @@ public class HealthTests
     {
         var (house, neighbour) = (AddHouse(5), AddHouse(6));
         house.DiseaseRisk = 990;
-        _city.Health      = 50;
+        _city.Ratings.Health = 50;
         _life.Health.TurnMonth();
         Assert.Equal([Disaster.Disease], _disasters);
         Assert.Equal((0, true, 0, 1995), (house.Population, house.IsSick, house.DiseaseRisk, _city.Population));
         Assert.Equal((5, false), (neighbour.Population, neighbour.IsSick));
-        Assert.Equal([(house.X, house.Y)], _life.VisiblePiles().Select(mark => mark.At)); // the skull
+        Assert.Equal([(house.X, house.Y)], _life.View.VisiblePiles().Select(mark => mark.At)); // the skull
 
         _life.Health.TurnMonth();
         Assert.Equal((0, false), (house.MonthsShut, house.IsSick));
-        Assert.Empty(_life.VisiblePiles());
+        Assert.Empty(_life.View.VisiblePiles());
     }
 
     [Fact]
@@ -130,13 +130,13 @@ public class HealthTests
     {
         var houses = Enumerable.Range(5, 6).Select(x => AddHouse(x)).ToArray();
         houses[0].MalariaRisk = Building.WorstRisk;
-        _city.Health = 50; // it goes two cells away
+        _city.Ratings.Health = 50; // it goes two cells away
         _life.Health.TurnMonth();
         Assert.Equal([Disaster.Malaria], _disasters);
         Assert.Equal([0, 0, 5, 5, 5, 5], houses.Select(house => house.Population));
         _life.Health.TurnMonth();
         Assert.Equal([0, 0, 0, 5, 5, 5], houses.Select(house => house.Population));
-        Assert.Equal(0, _city.Malarias); // none broke out this month, it only spread
+        Assert.Equal(0, _city.Ratings.Malarias); // none broke out this month, it only spread
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class HealthTests
         AddHouse(5).DiseaseRisk = 500;
         for (int x = 8; x < 30; x++) AddHouse(x);
         _life.Health.StartPlague(isSent: false);
-        Assert.Equal((1, 1995), (_city.Plagues, _city.Population));
+        Assert.Equal((1, 1995), (_city.Ratings.Plagues, _city.Population));
         for (int step = 0; step < 700 && _city.Figures().Any(f => f.Type == Health.Plagued); step++)
             foreach (var figure in _city.Figures().Where(f => f.Type == Health.Plagued).ToArray()) _life.Health.Move(figure);
         Assert.DoesNotContain(_city.Figures(), figure => figure.Type == Health.Plagued);
@@ -168,17 +168,17 @@ public class HealthTests
     public void PeopleHearOfPoorHealth()
     {
         AddHouse(5);
-        _city.Health = 40;
+        _city.Ratings.Health = 40;
         _life.Health.TurnMonth();
         _life.Health.TurnMonth();
         Assert.Equal([96], _warnings); // only once in each ten
 
-        _city.Health = 1;
+        _city.Ratings.Health = 1;
         _life.Health.TurnMonth();
         Assert.Equal([96, 93], _warnings);
 
         _city.Population = 1350; // which deserves 20
-        _city.Health = 19;
+        _city.Ratings.Health = 19;
         _life.Health.TurnMonth();
         Assert.Equal([96, 93, 98], _warnings);
     }
@@ -190,7 +190,7 @@ public class HealthTests
         var house = AddHouse(city, 5);
         house.DiseaseRisk = Building.WorstRisk;
         life.Health.TurnMonth();
-        Assert.Equal((75, 5), (city.Health, house.Population));
+        Assert.Equal((75, 5), (city.Ratings.Health, house.Population));
     }
 
     [Fact]

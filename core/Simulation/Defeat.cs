@@ -1,5 +1,5 @@
 using System.Linq;
-using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -16,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (!Victory.HasGoals(city.Scenario)) return false;
             bool isEmpty = city.Population <= 0;
-            if (!isEmpty && city.Population >= city.MostPeople / PartOfPeople) return false;
+            if (!isEmpty && city.Population >= city.People.Most / PartOfPeople) return false;
 
             int enemies = 0, soldiers = 0;
             foreach (var figure in city.Figures())

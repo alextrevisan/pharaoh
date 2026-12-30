@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -22,13 +23,13 @@ namespace Pharaoh.Core.Simulation
             var last = tower;
             for (int i = 1; i < Side * Side; i++)
             {
-                if (_city.NewBuilding() is not { } space) return;
+                if (_city.BuildingStore.New() is not { } space) return;
                 var (x, y) = (tower.X + i % Side, tower.Y + i / Side);
                 space.Create(BuildingCatalog.StorageSpace, x, y, 1, scene.Map);
                 space.Previous = last.Id;
                 last.Next      = space.Id;
                 last           = space;
-                _city.SetBuildingAt(x, y, space.Id);
+                _city.BuildingStore.SetAt(x, y, space.Id);
             }
         }
 

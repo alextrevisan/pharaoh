@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Godot;
-using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
@@ -16,26 +15,26 @@ public partial class GiftDialog : FamilyDialog
 
 	protected override void Show(Family family)
 	{
-		Write("%Title", Text(69));
-		Write("%Since", $"{Text(50)}  {family.MonthsSinceGift} {GameText.Get(Units, family.MonthsSinceGift == 1 ? 4 : 5, "Months")}");
-		Write("%TooPoor", Text(70));
+		this.Write("%Title", Texts[69]);
+		this.Write("%Since", $"{Texts[50]}  {family.MonthsSinceGift} {GameText.Get(Units, family.MonthsSinceGift == 1 ? 4 : 5, "Months")}");
+		this.Write("%TooPoor", Texts[70]);
 		var sizes = Enum.GetValues<GiftSize>();
 		GetNode<CanvasItem>("%TooPoor").Visible = !sizes.Any(family.CanSend);
 
 		var send = GetNode<Button>("%Send");
 		send.Visible = family.CanSend(_size);
-		send.Text    = Text(FirstOrder + (int)_size);
+		send.Text    = Texts[FirstOrder + (int)_size];
 		var rows = GetNode("%Sizes").GetChildren();
 		foreach (var size in sizes)
 		{
 			var row = (Button)rows[(int)size];
 			row.Visible = family.CanSend(size);
-			row.GetNode<Label>("Size").Text = Text(FirstSize + (int)size);
-			row.GetNode<Label>("Name").Text = Text(FirstName + (int)size * NamesPerSize + family.NameOf(size)) + $"  {Deben(family.CostOf(size))}";
+			row.GetNode<Label>("Size").Text = Texts[FirstSize + (int)size];
+			row.GetNode<Label>("Name").Text = Texts[FirstName + (int)size * NamesPerSize + family.NameOf(size)] + $"  {Deben(family.CostOf(size))}";
 			row.Pressed += () =>
 			{
 				_size     = size;
-				send.Text = Text(FirstOrder + (int)size);
+				send.Text = Texts[FirstOrder + (int)size];
 			};
 		}
 		send.Pressed += () =>

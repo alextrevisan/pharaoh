@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -21,19 +22,24 @@ namespace Pharaoh.Core.Simulation
         private static readonly Overseer[] Experts =
             [Overseer.Health, Overseer.Chief, Overseer.Military, Overseer.Workers, Overseer.Temples, Overseer.Ratings, Overseer.Workers, Overseer.Diversions];
 
-        private const int FirstGodSection = 230, Priest = 27, Physician = 32, Herbalist = 33, Embalmer = 34, Protester = 22, TaxCollector = 7, Architect = 8, Magistrate = 89, Plagued = 98;
+        private const int FirstGodSection = 230, Priest = FigureType.Priest, Physician = FigureType.Physician, Herbalist = FigureType.Herbalist, Embalmer = FigureType.Embalmer, Protester = FigureType.Protester,
+            TaxCollector = FigureType.TaxCollector, Architect = FigureType.Architect, Magistrate = FigureType.Magistrate, Plagued = FigureType.Plagued;
         private const int GameSection = 210, OstrichSection = 209, AntelopeSection = 208, FarAway = 25;
         private static readonly Dictionary<int, int> Sections = new()
         {
             [Figure.Immigrant] = 202, [Figure.Emigrant] = 203, [Figure.Homeless] = 204, [Carts.Man] = 222, [Figure.Recruiter] = 213, [TaxCollector] = 245, [Architect] = 243,
-            [Industry.YardMan] = 222, [Fires.Marshal] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229, [Caravans.Leader] = 225, [Ships.Ship] = 224, [Caravans.Donkey] = 225,
-            [Crime.Thief] = 205, [TombRobbers.Robber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [29] = 235, [30] = 236, [31] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
-            [Docks.Docker] = 222, [Food.Buyer] = 219, [40] = 207, [Sentries.Sentry] = 252, [Food.Boy] = 221, [Gathering.TreeCutter] = 214, [Navy.Transport] = 250, [Navy.Warship] = 249,
-            [Monuments.Carpenter] = 216, [Monuments.Bricklayer] = 217, [Monuments.Stonemason] = 218, [Farming.Peasant] = 212, [87] = 237, [Crime.Constable] = 244, [Magistrate] = 246,
-            [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [105] = 309, [RoyalTombs.Artisan] = 247,
+            [Industry.YardMan] = 222, [Fires.Marshal] = 242, [Entertainment.Juggler] = 226, [Entertainment.Musician] = 227, [Entertainment.Dancer] = 228, [Entertainment.Player] = 229, [Caravans.Leader] = 225, [Ships.Ship] = 224, [Caravans.Donkey] = 225,
+            [Crime.Thief] = 205, [TombRobbers.Robber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [FigureType.Teacher] = 235, [FigureType.Librarian] = 236, [FigureType.Dentist] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
+            [Docks.Docker] = 222, [Food.Buyer] = 219, [FigureType.Scribe] = 207, [Sentries.Sentry] = 252, [Food.Boy] = 221, [Gathering.TreeCutter] = 214, [Navy.Transport] = 250, [Navy.Warship] = 249,
+            [Monuments.Carpenter] = 216, [Monuments.Bricklayer] = 217, [Monuments.Stonemason] = 218, [Farming.Peasant] = 212, [FigureType.WaterCarrier] = 237, [Crime.Constable] = 244, [Magistrate] = 246,
+            [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [Entertainment.Zookeeper] = 309, [RoyalTombs.Artisan] = 247,
         };
         // Those that also talk about the city.
-        private static readonly int[] Citizens = [5, 7, 10, 15, 16, 17, 18, 27, 29, 30, 31, 32, 34, 35, 39, 40, 87, 88, 89, 105];
+        private static readonly int[] Citizens =
+        [
+            Figure.Recruiter, TaxCollector, FigureType.Marshal, FigureType.Juggler, FigureType.Musician, FigureType.Dancer, FigureType.SenetPlayer, Priest, FigureType.Teacher, FigureType.Librarian,
+            FigureType.Dentist, Physician, Embalmer, FigureType.Worker, FigureType.BazaarBuyer, FigureType.Scribe, FigureType.WaterCarrier, FigureType.Constable, Magistrate, FigureType.Zookeeper,
+        ];
 
         /// <summary>What it says first, and then what it says each time that the player wants to know more.</summary>
         public static IReadOnlyList<Saying> Of(CityScene scene, Figure figure, Func<int, int> roll)
@@ -63,24 +69,24 @@ namespace Pharaoh.Core.Simulation
         internal static int[] Worries(CityScene scene)
         {
             var city    = scene.City;
-            var sectors = Enumerable.Range(0, SavedCity.Sectors).Select(each => (Sector)each).ToArray();
-            int needed  = sectors.Sum(city.NeededIn), employed = sectors.Sum(city.EmployedIn);
+            var sectors = Enumerable.Range(0, WorkforceRecord.Sectors).Select(each => (Sector)each).ToArray();
+            int needed  = sectors.Sum(city.Workforce.NeededIn), employed = sectors.Sum(city.Workforce.EmployedIn);
             var homes   = city.Buildings().Where(b => b.IsHouse).ToArray();
             int shows   = homes.Length > 0 ? homes.Sum(b => b.Entertainment) / homes.Length : 0;
-            int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.DivineOf(Divine.Mood, god));
+            int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.Gods.DivineOf(Divine.Mood, god));
             bool isUndefended = IsUndefended(city);
             // Whoever saw the army of the Pharaoh does not talk about it.
             bool wasPunished  = city.Events.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger.HasFlag(EventTrigger.KingdomFavor | EventTrigger.Spent));
 
             int[] worries =
             [
-                city.Health switch { < 20 => Grave, < 30 => Serious, < 40 => Slight, _ => Calm },
+                city.Ratings.Health switch { < 20 => Grave, < 30 => Serious, < 40 => Slight, _ => Calm },
                 Population.Of(scene).MonthsOfFood switch { < 1 => Serious, < 2 => Slight, _ => Calm },
                 isUndefended ? Grave : Calm,
                 needed == 0 ? Calm : (100 - employed * 100 / needed) switch { > 20 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 angriest switch { <= 20 => Serious, <= 30 => Slight, _ => Calm },
-                wasPunished ? 0 : city.Kingdom switch { <= 0 => Grave, < 20 => Serious, < 40 => Slight, _ => Calm },
-                city.Population == 0 ? Calm : (city.Unemployed * 100 / city.Population) switch { > 17 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
+                wasPunished ? 0 : city.Ratings.Kingdom switch { <= 0 => Grave, < 20 => Serious, < 40 => Slight, _ => Calm },
+                city.Population == 0 ? Calm : (city.Workforce.Unemployed * 100 / city.Population) switch { > 17 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 shows switch { <= 0 => Serious, < 20 => Slight, _ => Calm },
             ];
             // Nobody misses jobs and workers at the same time.
@@ -95,9 +101,9 @@ namespace Pharaoh.Core.Simulation
 
         private static bool IsArmyComing(SavedCity city)
         {
-            int now = (city.CurrentYear - city.Scenario.StartYear) * SavedCity.MonthsPerYear + city.CurrentMonth;
+            int now = (city.CurrentYear - city.Scenario.StartYear) * CityClock.MonthsPerYear + city.CurrentMonth;
             return city.Events.All.Any(each => each.Kind == EventKind.Invasion && (each.Trigger & (EventTrigger.OnlyByEvent | EventTrigger.KingdomFavor)) == 0
-                && now - (each.Year * SavedCity.MonthsPerYear + each.Month) is >= 0 and var months && months <= each.Months);
+                && now - (each.Year * CityClock.MonthsPerYear + each.Month) is >= 0 and var months && months <= each.Months);
         }
 
         private static int? SectionOf(SavedCity city, Figure figure) => Celebrants.RoleOf(figure) switch
@@ -117,7 +123,7 @@ namespace Pharaoh.Core.Simulation
             {
                 case Figure.Immigrant: return (NextOf(figure, 3), null);
                 case Figure.Emigrant:
-                    return (Complaint)city[PeopleFact.Complaint] switch
+                    return (Complaint)city.People[PeopleFact.Complaint] switch
                     {
                         Complaint.Food => (1, Overseer.Workers), Complaint.Jobs => (0, Overseer.Workers), Complaint.Taxes => (2, Overseer.Treasury), _ => (3, Overseer.Workers),
                     };
@@ -132,7 +138,7 @@ namespace Pharaoh.Core.Simulation
                     return DoFarmsWait(scene) ? (11, null) : figure.Action is >= Monuments.ToYard and not ((FigureAction)24 or (FigureAction)25 or (FigureAction)27 or (FigureAction)28 or (FigureAction)29)
                         ? (12, works) : (null, null);
                 case Monuments.Puller: return (12, works);
-                case Figure.Recruiter: return (city.Unemployment > 5 ? 10 : city.WorkersNeeded > 5 ? 11 : null, null);
+                case Figure.Recruiter: return (city.Workforce.Unemployment > 5 ? 10 : city.Workforce.Missing > 5 ? 11 : null, null);
                 case Gathering.TreeCutter or Gathering.ReedCutter: return (action == 11 ? 1 : 0, trade);
                 case Monuments.Bricklayer: return (action == 10 ? 0 : 1, works);
                 case Monuments.Carpenter or Monuments.Stonemason or RoyalTombs.Artisan: return (action == 9 ? 0 : 1, works);
@@ -148,8 +154,8 @@ namespace Pharaoh.Core.Simulation
                     return (figure.Action == Caravans.Leaving && city.TraderLoads(figure.Trader) == (0, 0) ? 0 : 2 + NextOf(figure, 2), trade);
                 case Celebrants.Celebrant: return (10, Overseer.Temples);
                 case Priest:       return LineOfPriest(scene, figure);
-                case Physician:    return (city.Health < 40 ? 10 : null, Overseer.Health);
-                case Embalmer:     return (city.Health < 30 ? 10 : null, Overseer.Health);
+                case Physician:    return (city.Ratings.Health < 40 ? 10 : null, Overseer.Health);
+                case Embalmer:     return (city.Ratings.Health < 30 ? 10 : null, Overseer.Health);
                 case Herbalist:    return (1, Overseer.Health);
                 case Fires.Marshal: return (action == 13 ? NextOf(figure, 13) : null, null);
                 case Architect:    return (10, null);
@@ -188,12 +194,12 @@ namespace Pharaoh.Core.Simulation
             var temple = city.Building(priest.Building);
             return BuildingCatalog.GodOf(temple.Type) switch
             {
-                0 when city.River(River.Season) != 0 && city.River(River.Next) < 60 => (11, Overseer.Chief),
-                1 when city.Kingdom < 20       => (11, Overseer.Ratings),
-                2 when city.WorkersNeeded > 10 => (11, Overseer.Workers),
-                3 when IsArmyComing(city)     => (11, Overseer.Military),
+                0 when city.Land.River(River.Season) != 0 && city.Land.River(River.Next) < 60 => (11, Overseer.Chief),
+                1 when city.Ratings.Kingdom < 20 => (11, Overseer.Ratings),
+                2 when city.Workforce.Missing > 10 => (11, Overseer.Workers),
+                3 when IsArmyComing(city) => (11, Overseer.Military),
                 4 when temple.Altars is 2 or 3 => (13, Overseer.Health),
-                4 when city.Mood < 60          => (11, Overseer.Chief),
+                4 when city.People.Mood < 60 => (11, Overseer.Chief),
                 4 when city.Buildings().Where(b => b.IsHouse).Select(b => (int)b.Entertainment).DefaultIfEmpty(0).Average() < 60 => (12, Overseer.Diversions),
                 _ => (null, null),
             };

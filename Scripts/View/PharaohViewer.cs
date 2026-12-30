@@ -4,7 +4,7 @@ using System.IO;
 using System.Collections.Generic;
 using Pharaoh.Core.Formats;
 using System.Text.Json;
-using Pharaoh.Scripts.Core;
+using pharaoh.Scripts.Core;
 
 public partial class PharaohViewer : Control
 {

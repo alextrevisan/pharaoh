@@ -23,14 +23,14 @@ public class EventsTests
         BitConverter.TryWriteBytes(file[37], -100);
         City(file, Neighbor, CityKind.EgyptianTrading, isOpen: true);
         City(file, Stranger, CityKind.Foreign, isOpen: false);
-        _city         = SavedCity.From(file)!;
-        _city.Kingdom = 50;
-        _city.Funds   = 1000;
+        _city = SavedCity.From(file)!;
+        _city.Ratings.Kingdom = 50;
+        _city.Funds = 1000;
 
         var scene = new CityScene(_city, Models, new Random(1));
         var walking = new Walking(scene);
         _storage = new Storage(scene);
-        _yard    = _city.NewBuilding()!.Value;
+        _yard    = _city.BuildingStore.New()!.Value;
         _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
         _storage.Build(_yard);
         var yard = _yard;
@@ -81,7 +81,7 @@ public class EventsTests
     {
         for (int i = 0; i < months; i++)
         {
-            while (_city.AdvanceClock() is not (TimePassed.Month or TimePassed.Year)) { }
+            while (_city.Clock.Advance() is not (TimePassed.Month or TimePassed.Year)) { }
             _events.TurnMonth();
         }
     }
@@ -96,10 +96,10 @@ public class EventsTests
         PassMonths(1);
         Assert.Empty(_news);
         PassMonths(1);
-        Assert.Equal(57, _city.Kingdom);
+        Assert.Equal(57, _city.Ratings.Kingdom);
         Assert.Equal(("rating_change_title_I", "rating_change_no_reason_I_A"), (_news.Single().Title, _news.Single().Reason));
         PassMonths(24);
-        Assert.Equal(57, _city.Kingdom); // only once
+        Assert.Equal(57, _city.Ratings.Kingdom); // only once
     }
 
     [Fact]
@@ -109,11 +109,11 @@ public class EventsTests
         var record = _city.File[136].AsSpan(4 + each.Number * 124);
         foreach (var (at, value) in new[] { (22, -1), (24, 2), (26, 3) }) BitConverter.TryWriteBytes(record[at..], (short)value); // every two years
         PassMonths(2);
-        Assert.Equal((47, 2), (_city.Kingdom, each.Year));
+        Assert.Equal((47, 2), (_city.Ratings.Kingdom, each.Year));
         PassMonths(23);
-        Assert.Equal(47, _city.Kingdom);
+        Assert.Equal(47, _city.Ratings.Kingdom);
         PassMonths(1);
-        Assert.Equal((44, 4), (_city.Kingdom, each.Year));
+        Assert.Equal((44, 4), (_city.Ratings.Kingdom, each.Year));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class EventsTests
         Assert.False(_events.Answer(request.Number));
 
         PassMonths(4); // it takes some time to get there
-        Assert.Equal(59, _city.Kingdom);
+        Assert.Equal(59, _city.Ratings.Kingdom);
         Assert.Equal(EventTrigger.OnlyByEvent, reward.Trigger); // it was a copy that happened
         Assert.Equal("general_request_comply_reason_C_A", _news.Last().Reason);
         Assert.Equal(Barley, _news.Last().ReasonFacts.Item);
@@ -201,13 +201,13 @@ public class EventsTests
         Assert.Equal("general_request_reminder_C", _news.Last().Text);
         PassMonths(6);
         Assert.Equal("general_request_overdue_C", _news.Last().Text);
-        Assert.Equal(47, _city.Kingdom);
+        Assert.Equal(47, _city.Ratings.Kingdom);
         Assert.Single(_events.Requests); // it is late, but still counts
         PassMonths(24);
         Assert.Empty(_events.Requests);
-        Assert.Equal((EventState.Failed, 47), (request.State, _city.Kingdom));
+        Assert.Equal((EventState.Failed, 47), (request.State, _city.Ratings.Kingdom));
         PassMonths(2); // what comes next takes two months
-        Assert.Equal(41, _city.Kingdom);
+        Assert.Equal(41, _city.Ratings.Kingdom);
         Assert.Equal("general_request_refuse_reason_C_C", _news.Last().Reason);
     }
 
@@ -220,7 +220,7 @@ public class EventsTests
         _storage.Add(_yard, Barley, 500);
         Assert.True(_events.Answer(request.Number));
         PassMonths(4);
-        Assert.Equal(46, _city.Kingdom);
+        Assert.Equal(46, _city.Ratings.Kingdom);
         Assert.Equal("general_request_too_late_reason_C_B", _news.Last().Reason);
     }
 
@@ -320,7 +320,7 @@ public class EventsTests
         Assert.Equal("gift_insufficient_space_C", _news.Last().Text);
         PassMonths(1);
         Assert.Equal(["gift_forfeited_C", "rating_change_initial_announcement_D"], _news.Skip(2).Select(each => each.Text));
-        Assert.Equal(45, _city.Kingdom);
+        Assert.Equal(45, _city.Ratings.Kingdom);
     }
 
     [Fact]
@@ -373,14 +373,14 @@ public class EventsTests
     [Fact]
     public void TheWagesOfTheKingdomChangeWithinLimits()
     {
-        _city[PeopleFact.UsualWages] = 30;
+        _city.People[PeopleFact.UsualWages] = 30;
         Add(EventKind.WagesRise, 1, (Amount, 10));
         Add(EventKind.WagesRise, 2, (Amount, 6)); // too much
         Add(EventKind.WagesFall, 3, (Amount, 4));
         PassMonths(2);
-        Assert.Equal((40, "wage_change_title_I"), (_city.UsualWages, _news.Single().Title));
+        Assert.Equal((40, "wage_change_title_I"), (_city.Workforce.UsualWages, _news.Single().Title));
         PassMonths(1);
-        Assert.Equal((36, "wage_change_title_D"), (_city.UsualWages, _news.Last().Title));
+        Assert.Equal((36, "wage_change_title_D"), (_city.Workforce.UsualWages, _news.Last().Title));
     }
 
     [Theory]
@@ -390,16 +390,16 @@ public class EventsTests
     [InlineData(10, 0)]
     public void BadWaterHarmsTheHealthiestTheMost(int before, int after)
     {
-        _city.Health = before;
+        _city.Ratings.Health = before;
         Add(EventKind.BadWater, 1);
         PassMonths(1);
-        Assert.Equal((after, "bad_water_title"), (_city.Health, _news.Single().Title));
+        Assert.Equal((after, "bad_water_title"), (_city.Ratings.Health, _news.Single().Title));
     }
 
     [Fact]
     public void AMineFallsIfThereIsOne()
     {
-        var mine = _city.NewBuilding()!.Value;
+        var mine = _city.BuildingStore.New()!.Value;
         mine.Create(BuildingCatalog.GoldMine, 5, 5, 2, _city.Map);
         Add(EventKind.MineCollapse, 1);
         Add(EventKind.MineCollapse, 2);
@@ -411,7 +411,7 @@ public class EventsTests
     [Fact]
     public void AFloodedPitHasAMessageOfItsOwn()
     {
-        var pit = _city.NewBuilding()!.Value;
+        var pit = _city.BuildingStore.New()!.Value;
         pit.Create(BuildingCatalog.ClayPit, 5, 5, 2, _city.Map);
         List<int> messages = [];
         _events.AnnouncedAt += (message, _) => messages.Add(message);
@@ -425,14 +425,14 @@ public class EventsTests
     [Fact]
     public void FloodsTurnOutBetterOrWorse()
     {
-        _city.SetRiver(River.NextCopy, 50);
+        _city.Land.SetRiver(River.NextCopy, 50);
         Add(EventKind.FailedFlood, 1);
         Add(EventKind.PerfectFlood, 2);
         PassMonths(1);
-        int worse = _city.River(River.NextCopy);
+        int worse = _city.Land.River(River.NextCopy);
         Assert.InRange(worse, 0, 20);
         PassMonths(1);
-        Assert.InRange(_city.River(River.NextCopy), worse + 30, 100);
+        Assert.InRange(_city.Land.River(River.NextCopy), worse + 30, 100);
         Assert.Equal(["flood_fails_title", "perfect_flood_title"], _news.Select(news => news.Title));
     }
 

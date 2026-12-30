@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -21,10 +22,10 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Starts a figure standing in a cell.</summary>
         public Figure? Appear(int type, (int X, int Y) at, FigureAction action)
         {
-            if (_city.NewFigure() is not { } figure) return null;
+            if (_city.FigureStore.New() is not { } figure) return null;
             figure.Type     = type;
             figure.Previous = figure.Source = figure.Destination = at;
-            _city.MoveFigure(figure, at);
+            _city.FigureStore.Move(figure, at);
             figure.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
             figure.Action   = action;
             figure.Progress = Figure.CellLength;
@@ -40,7 +41,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Traces the way there. False, staying put, if there is none.</summary>
         public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) =>
-            Head(figure, to, (x, y) => (x, y) == to && (_map.TerrainAt(x, y) & Terrain.OpenSite) != 0 || Paths.CanWalk(_map, x, y, onRoads, Paths.CrossingOf(figure.Type)));
+            Head(figure, to, (x, y) => (x, y) == to && (_map.TerrainAt(x, y) & Terrain.OpenSite) != 0 || Paths.CanWalk(_map, x, y, onRoads, FigureType.CrossingOf(figure.Type)));
 
         /// <summary>The same by water.</summary>
         public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);
@@ -49,7 +50,7 @@ namespace Pharaoh.Core.Simulation
         public bool Head(Figure figure, (int X, int Y) to, Func<int, int, bool> canPass)
         {
             figure.Destination = to;
-            if (Paths.Find(_map, figure.At, to, canPass) is not { } path || !_city.SetRoute(figure, path)) return false;
+            if (Paths.Find(_map, figure.At, to, canPass) is not { } path || !_city.FigureStore.SetRoute(figure, path)) return false;
             figure.Progress = Figure.CellLength;
             return true;
         }
@@ -58,7 +59,7 @@ namespace Pharaoh.Core.Simulation
         public bool Follow(Figure figure, (int X, int Y) to, byte[] way)
         {
             figure.Destination = to;
-            if (!_city.SetRoute(figure, way)) return false;
+            if (!_city.FigureStore.SetRoute(figure, way)) return false;
             figure.Progress = Figure.CellLength;
             return true;
         }
@@ -67,7 +68,7 @@ namespace Pharaoh.Core.Simulation
         public ((int X, int Y) At, int Side)? NextCell(Figure figure)
         {
             if (!IsAtCrossing(figure) || figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return null;
-            int side = _city.RouteDirection(figure) % Paths.Directions.Length;
+            int side = _city.FigureStore.RouteDirection(figure) % Paths.Directions.Length;
             return ((figure.At.X + Paths.Directions[side].X, figure.At.Y + Paths.Directions[side].Y), side);
         }
 
@@ -78,7 +79,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return false;
                 if (Ferries?.Stop(figure) == true) return true;
-                Turn(figure, _city.RouteDirection(figure));
+                Turn(figure, _city.FigureStore.RouteDirection(figure));
             }
             else figure.Progress++;
             Step(figure);
@@ -249,7 +250,7 @@ namespace Pharaoh.Core.Simulation
             if (!figure.IsWandering)
             {
                 if (!MeetsRoadblock(figure) && Walk(figure)) return true;
-                _city.ClearRoute(figure);
+                _city.FigureStore.ClearRoute(figure);
                 figure.IsWandering     = true;
                 figure.RoamLength      = 0;
                 figure.StepsBeforeTurn = 100;
@@ -332,7 +333,7 @@ namespace Pharaoh.Core.Simulation
         private bool MeetsRoadblock(Figure figure)
         {
             if (!IsAtCrossing(figure) || figure.Route == 0 || figure.RouteStep >= figure.RouteLength) return false;
-            var side = Paths.Directions[_city.RouteDirection(figure) % Paths.Directions.Length];
+            var side = Paths.Directions[_city.FigureStore.RouteDirection(figure) % Paths.Directions.Length];
             return _map.IsRoadblock(figure.At.X + side.X, figure.At.Y + side.Y);
         }
 
@@ -351,7 +352,7 @@ namespace Pharaoh.Core.Simulation
             // Counts as being in the next cell from halfway there.
             if (figure.Progress != (Figure.CellLength + 1) / 2) return;
             figure.Previous = figure.At;
-            _city.MoveFigure(figure, (figure.At.X + side.X, figure.At.Y + side.Y));
+            _city.FigureStore.Move(figure, (figure.At.X + side.X, figure.At.Y + side.Y));
             if (_map.BridgeAt(figure.At.X, figure.At.Y) is > 0 and var piece) figure.Climb(Bridges.HeightOf(piece));
         }
 
@@ -386,7 +387,7 @@ namespace Pharaoh.Core.Simulation
             var cell = (figure.Fine.X / Figure.CellLength, figure.Fine.Y / Figure.CellLength);
             if (cell == figure.At) return true;
             figure.Previous = figure.At;
-            _city.MoveFigure(figure, cell);
+            _city.FigureStore.Move(figure, cell);
             return true;
         }
 

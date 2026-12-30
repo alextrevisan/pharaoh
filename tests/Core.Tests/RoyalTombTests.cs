@@ -37,18 +37,17 @@ public class RoyalTombTests
                 BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)(Terrain.Rock | Terrain.Cliff));
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
-        var storage = new Storage(scene);
-        var works   = new RoyalTombs(scene, null!, storage, null!);
+        var works   = new RoyalTombs(scene, null!, null!);
         var news    = new List<string>();
         var warnings = new List<int>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
         int Count() => city.Buildings().Count(b => b.Type == tomb.Type);
-        string Report() => string.Join(",", life.ReportOn(x + 3, y - 7).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x + 3, y - 7).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         GameImage? Look() => city.Map.ImageAt(x + 3, y - 6);
         bool IsPlateau() => Cliffs.IsTop(city.Map.ImageAt(x, y - 11)!.Value);
         void Fill(int from, int resource)
@@ -60,7 +59,7 @@ public class RoyalTombTests
             }
         }
 
-        Assert.Equal((true, false, true, true), (life.Allows(tomb.Type), life.Allows(RoyalTomb.Medium.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.ArtisansGuild)));
+        Assert.Equal((true, false, true, true), (life.Site.Allows(tomb.Type), life.Site.Allows(RoyalTomb.Medium.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.ArtisansGuild)));
         Assert.Equal(BuildResult.NotInCliff, Place(construction, tomb.Type, 25, 25));
         Assert.Equal(BuildResult.NoWayIn, Place(construction, tomb.Type, x - 1, y));
         Assert.Equal(BuildResult.Done, Place(construction, tomb.Type, x, y));
@@ -68,7 +67,7 @@ public class RoyalTombTests
         // The cliff behind it ends in a wall.
         Assert.False(IsPlateau());
         Assert.Equal("148", Report()); // the road is too far
-        Assert.False(life.Allows(tomb.Type));
+        Assert.False(life.Site.Allows(tomb.Type));
         construction.Undo();
         Assert.True(IsPlateau());
         Assert.Equal((0, true), (Count(), Cliffs.Has(city.Map, x, y)));
@@ -113,33 +112,33 @@ public class RoyalTombTests
         // The dead still need something.
         Assert.Equal(("145", false, 0), (Report(), RoyalTombs.IsDone(Whole()), news.Count));
         Fill(4, linen);
-        Assert.True(life.Bury(linen, 1));
+        Assert.True(life.Commands.Bury(linen, 1));
         Assert.Equal(("146", true, "smalltomb_congratulations"), (Report(), RoyalTombs.IsDone(Whole()), Assert.Single(news)));
 
         // The cliff hides it, unless the player hides the cliffs.
         Assert.Equal("Expansion", Look()!.Value.Archive);
         Assert.True(IsPlateau());
-        life.Choose(Overlay.HiddenCliffs);
-        Assert.Equal(tomb.ImageOf(0, RoomStage.Ready, false, true, 0), life.ImageAt(x + 3, y - 6));
-        life.Choose(Overlay.Normal);
+        life.View.Choose(Overlay.HiddenCliffs);
+        Assert.Equal(tomb.ImageOf(0, RoomStage.Ready, false, true, 0), life.View.ImageAt(x + 3, y - 6));
+        life.View.Choose(Overlay.Normal);
 
         // A robber goes in and takes what was buried, so that it opens until there is more.
         life.Warned += warnings.Add;
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         var robber = new Walking(scene).Appear(TombRobbers.Robber, (20, 10), FigureAction.Waiting)!.Value;
         for (int day = 0; day < 20 && robber.InUse; day++) Run();
-        Assert.Equal((false, 0, false, 47), (robber.InUse, city.Provisions.Sent(linen), RoyalTombs.IsDone(Whole()), city.Kingdom));
+        Assert.Equal((false, 0, false, 47), (robber.InUse, city.Provisions.Sent(linen), RoyalTombs.IsDone(Whole()), city.Ratings.Kingdom));
         Assert.Contains(251, warnings);
         Assert.Equal(("145", open), (Report(), Pictures()));
         Fill(4, linen);
-        Assert.True(life.Bury(linen, 1));
+        Assert.True(life.Commands.Bury(linen, 1));
         Assert.Equal((true, true), (RoyalTombs.IsDone(Whole()), IsPlateau()));
 
         void Run(int days = 1)
         {
-            for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

@@ -43,8 +43,8 @@ public class WoodAndBricksTests
         _city = SavedCity.From(file)!;
         _city.Funds = 30000;
         _life = new CityLife(_city, Models, seed: 1);
-        _construction = new Construction(Map, Models, _city) { IsOccupied = _life.IsOccupied, HasBuilding = _life.HasBuilding };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(Map, Models, _city) { Rules = new TestRules { IsOccupied = _life.Site.IsOccupied, HasBuilding = _life.Site.HasBuilding } };
+        _construction.Settled += _life.Site.OnBuilt;
     }
 
     private BuildResult Build(int type, int x, int y)
@@ -58,7 +58,7 @@ public class WoodAndBricksTests
     /// <summary>Days go by, and every workplace has all its workers.</summary>
     private void Days(int days, Action? each = null)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++)
         {
             foreach (var building in _city.Buildings().Where(b => b.InUse && Models[b.Type].Employees > 0))
             {
@@ -75,7 +75,7 @@ public class WoodAndBricksTests
     {
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
         Days(3);
-        foreach (var man in _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray()) _city.DeleteFigure(man); // killed by the enemy
+        foreach (var man in _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray()) _city.FigureStore.Delete(man); // killed by the enemy
         Assert.Equal(0, Only(BuildingCatalog.WoodCutter).Team);
 
         Days(3);
@@ -126,10 +126,10 @@ public class WoodAndBricksTests
 
         Assert.Equal(3, mostOut);
         Assert.True(wasCutting);
-        Assert.True(_life.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.StockOf(BuildingCatalog.Wood)}");
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.Records.StockOf(BuildingCatalog.Wood)}");
         // The trees remain, but have to grow again.
         Assert.Equal(25, Trees().Count());
-        Assert.Contains(Trees(), at => _city.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
+        Assert.Contains(Trees(), at => _city.Land.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
 
         IEnumerable<(int X, int Y)> Trees() => from y in Enumerable.Range(0, Size) from x in Enumerable.Range(0, Size)
             where (Map.TerrainAt(x, y) & Terrain.Tree) != 0 select (x, y);
@@ -141,7 +141,7 @@ public class WoodAndBricksTests
     {
         for (int y = 13; y < 18; y++)
             for (int x = 20; x < 25; x++)
-                if (x is 20 or 24 || y is 13 or 17) _city.SetGrowth(x, y, 0);
+                if (x is 20 or 24 || y is 13 or 17) _city.Land.SetGrowth(x, y, 0);
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
 
         var cut = new HashSet<(int X, int Y)>();
@@ -195,7 +195,7 @@ public class WoodAndBricksTests
         Days(48);
         Assert.Equal((100, 75), (works.Goods, works.OtherGoods));
         Days(20);
-        Assert.True(_life.StockOf(BuildingCatalog.Bricks) >= 100);
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Bricks) >= 100);
     }
 
 
@@ -213,7 +213,7 @@ public class WoodAndBricksTests
         Days(48);
         Assert.Equal((100, 0), (maker.Goods, maker.OtherGoods));
         Days(20);
-        Assert.True(_life.StockOf(BuildingCatalog.Lamps) >= 100);
+        Assert.True(_life.Records.StockOf(BuildingCatalog.Lamps) >= 100);
         Assert.Contains(_city.Buildings(), b => b.Stored == BuildingCatalog.Lamps && StorageImages.For(b.Stored, b.Goods) == new GameImage("Expansion", 255));
     }
     [Fact]
@@ -258,19 +258,19 @@ public class WoodAndBricksTests
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.Academy, 4, 11));
         Assert.Equal(BuildResult.OnlyOne, Build(BuildingCatalog.Academy, 12, 11));
         Days(1);
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(135, 3)));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(135, 3)));
     }
 
     [Fact]
     public void StrawOfTheHarvestGoesBesideTheGrain()
     {
         BuildYard(10, 11);
-        var farm = _city.NewBuilding()!.Value;
+        var farm = _city.BuildingStore.New()!.Value;
         farm.Create(BuildingCatalog.GrainFarm, 3, 7, 3, Map);
         (farm.Road, farm.EntryDistance) = ((5, 10), 1);
-        foreach (var at in CityScene.SquareFrom(farm))
+        foreach (var at in farm.Cells())
         {
-            _city.SetBuildingAt(at.X, at.Y, farm.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, farm.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         var scene = new CityScene(_city, Models, new Random(1));
@@ -278,7 +278,7 @@ public class WoodAndBricksTests
         Assert.NotEqual(0, farm.StrawMan);
 
         Days(20);
-        Assert.Equal(100, _life.StockOf(BuildingCatalog.Straw));
+        Assert.Equal(100, _life.Records.StockOf(BuildingCatalog.Straw));
         Assert.Equal(0, farm.StrawMan);
     }
 
@@ -305,7 +305,7 @@ public class WoodAndBricksTests
 
         Days(12);
         Assert.Equal(100, Only(BuildingCatalog.CattleRanch).Goods);
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(23, BuildingCatalog.Straw)));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(23, BuildingCatalog.Straw)));
 
         Days(40);
         Assert.Equal(0, Only(BuildingCatalog.CattleRanch).Goods);
@@ -324,9 +324,9 @@ public class WoodAndBricksTests
 
         Days(25);
 
-        Assert.Equal(100, _life.StockOf(stone));
-        Assert.Contains(_life.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(section, 2)));
-        Assert.Equal(2, _life.ReportOn(4, 11).Text.Count);
+        Assert.Equal(100, _life.Records.StockOf(stone));
+        Assert.Contains(_life.Records.ReportOn(4, 11).Text, line => line.Parts.Contains(new GameTextLine(section, 2)));
+        Assert.Equal(2, _life.Records.ReportOn(4, 11).Text.Count);
     }
 
     [Theory]

@@ -49,13 +49,13 @@ public class TurningTests
         var (city, life, construction) = CityLifeTests.Village();
         construction.Preview(BuildTool.For(BuildingCatalog.Find(BuildingCatalog.Physician)!), (10, 8), (10, 8));
         Assert.Equal(BuildResult.Done, construction.Commit());
-        for (int i = 0; i < 5000 && !life.VisibleFigures().Any(); i++) life.Advance();
-        var usual = life.VisibleFigures().ToArray();
+        for (int i = 0; i < 5000 && !life.View.VisibleFigures().Any(); i++) life.Advance();
+        var usual = life.View.VisibleFigures().ToArray();
         Assert.NotEmpty(usual);
         foreach (int turn in Turns)
         {
-            life.Turn = turn;
-            var seen = life.VisibleFigures().ToArray();
+            life.View.Turn = turn;
+            var seen = life.View.VisibleFigures().ToArray();
             Assert.Equal(usual.Select(f => (f.Id, f.X, f.Y)), seen.Select(f => (f.Id, f.X, f.Y))); // the city is the same
             foreach (var (before, now) in usual.Zip(seen))
             {
@@ -63,22 +63,22 @@ public class TurningTests
                 Assert.Equal(before.Image - side + Turning.Direction(side, turn), now.Image);
             }
         }
-        life.Turn = 4;
-        Assert.Equal(usual, life.VisibleFigures());
+        life.View.Turn = 4;
+        Assert.Equal(usual, life.View.VisibleFigures());
     }
 
     [Fact]
     public void ABuildingKeepsItsGroundWhenTheViewTurns()
     {
         var (city, life, _) = CityLifeTests.Village();
-        life.Choose(Overlay.Fire);
+        life.View.Choose(Overlay.Fire);
         var house = city.Buildings().First(b => b.InUse && b.IsHouse);
         foreach (int turn in Turns)
         {
-            life.Turn = turn;
+            life.View.Turn = turn;
             var left = Turning.LeftOf(house.X, house.Y + house.Size - 1, house.Size, turn);
-            Assert.Contains(life.VisiblePiles(), each => each.At == left);
-            Assert.NotNull(life.ImageAt(house.X, house.Y));
+            Assert.Contains(life.View.VisiblePiles(), each => each.At == left);
+            Assert.NotNull(life.View.ImageAt(house.X, house.Y));
         }
         Assert.Same(Reversals.None, Reversals.Of(city, 0));
         Assert.Equal((5, 6), Reversals.Of(city, 2).PlaceOf(5, 6)); // without monuments nothing changes places
@@ -88,7 +88,7 @@ public class TurningTests
     public void AMissileTurnsWithTheView()
     {
         var (city, _, _) = CityLifeTests.Village();
-        var arrow = city.NewFigure()!.Value;
+        var arrow = city.FigureStore.New()!.Value;
         arrow.Type  = Fighters.Arrow;
         arrow.Image = Fighters.MissileOf(Fighters.Arrow) + 3;
         Assert.Equal([3, 27, 19, 11], Turns.Select(turn => Sides.ImageOf(arrow, turn) - Fighters.MissileOf(Fighters.Arrow)));

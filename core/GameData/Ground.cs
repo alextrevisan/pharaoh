@@ -22,13 +22,17 @@ namespace Pharaoh.Core.GameData
         private const int GrassSearch = 8, GrassReach = 5;
         private const int WaterOfFullGrass = 96, ShoulderFlag = 0x80;
 
+        /// <summary>What does not stop anything from being built on a cell.</summary>
+        internal const Terrain Free = Terrain.Groundwater | Terrain.Meadow | Terrain.Watered;
+        /// <summary>What stays in the ground whatever is built on it.</summary>
+        internal const Terrain Kept = Free | Terrain.Floodplain;
+
         // What may be under a cell that is still empty.
         private const Terrain Under = Terrain.Groundwater | Terrain.Meadow | Terrain.Watered | Terrain.OpenSite | (Terrain)0x2000;
 
         // The pieces of sand, from the largest: how wide, where their images start, and how many like it there are.
         private static readonly (int Size, int First, int Count)[] Pieces = [(4, 42, 1), (3, 24, 2), (2, 8, 4)];
         private const int SandMargin = 3;
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
         private static readonly (int X, int Y)[] Around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
@@ -80,7 +84,7 @@ namespace Pharaoh.Core.GameData
             }
             return ground;
 
-            bool Fits((int X, int Y) at, int size) => Square(at, size).All(cell => bare.Contains(cell) && Sides.All(side =>
+            bool Fits((int X, int Y) at, int size) => Square(at, size).All(cell => bare.Contains(cell) && Cells.Sides.All(side =>
                 map.Contains(cell.X + side.X * SandMargin, cell.Y + side.Y * SandMargin)));
 
             void Put((int X, int Y) at, int size, int image)

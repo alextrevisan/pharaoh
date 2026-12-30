@@ -6,7 +6,7 @@ using pharaoh.Scripts.Core;
 namespace pharaoh.Scripts.View;
 
 /// <summary>Lists the saved games of the family open in FamilyHome, to load one or only to delete them.</summary>
-public partial class LoadGameDialog : Control
+public partial class LoadGameDialog : ClosableWindow
 {
 	public event Action Closed;
 
@@ -44,13 +44,7 @@ public partial class LoadGameDialog : Control
 		Populate();
 	}
 
-	public override void _Input(InputEvent @event)
-	{
-		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }) return;
-		// Otherwise the screen below would go back too.
-		GetViewport().SetInputAsHandled();
-		Close();
-	}
+	protected override void OnRightClick() => Close();
 
 	private string Selected => _list.Selected < 0 ? null : _saves[_list.Selected];
 

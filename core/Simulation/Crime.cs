@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Crime(CityScene scene, Walking walking)
     {
-        public const int Thief = 23, Constable = 88;
+        public const int Thief = FigureType.Thief, Constable = FigureType.Constable;
 
         private const FigureAction ToMoney = (FigureAction)9, RobbingMiner = (FigureAction)10;
 
@@ -48,7 +49,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Another day of peace or discontent in each house.</summary>
         public void Grow()
         {
-            int change = (CalmMood - _city.Mood) / MoodPerCrime - (TempleComplexes.IsOf(_city, Gods.Ra, TempleComplex.HasAltar) ? PeaceOfRa : 0);
+            int change = (CalmMood - _city.People.Mood) / MoodPerCrime - (TempleComplexes.IsOf(_city, Gods.Ra, TempleComplex.HasAltar) ? PeaceOfRa : 0);
             foreach (var each in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
                 var house = each;
@@ -76,7 +77,7 @@ namespace Pharaoh.Core.Simulation
             for (int i = 0; i < thieves; i++)
             {
                 var worst = _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0, CrimeRisk: > 0 } && !HasThief(b))
-                    .OrderByDescending(b => b.CrimeRisk).Select(b => (Building?)b).FirstOrDefault();
+                    .OrderByDescending(b => b.CrimeRisk).FirstOrNull();
                 if (worst is not { } house) return;
                 SendThief(house, HaveRobbersWork);
             }
@@ -131,7 +132,7 @@ namespace Pharaoh.Core.Simulation
                     if (++thief.Wait <= LastStepOfPlan) return;
                     if (ChoosePlace(thief) is not { } place || !walking.Head(thief, place.Road))
                     {
-                        _city.DeleteFigure(thief);
+                        _city.FigureStore.Delete(thief);
                         return;
                     }
                     thief.Target = place.Id;
@@ -143,7 +144,7 @@ namespace Pharaoh.Core.Simulation
                         if (!walking.Walk(thief))
                         {
                             Steal(_city.Building(thief.Target));
-                            _city.DeleteFigure(thief);
+                            _city.FigureStore.Delete(thief);
                             return;
                         }
                     Walking.Animate(thief, ThiefImage);
@@ -154,7 +155,7 @@ namespace Pharaoh.Core.Simulation
                     Warned?.Invoke(MinerRobbed);
                     break;
             }
-            _city.DeleteFigure(thief);
+            _city.FigureStore.Delete(thief);
         }
 
         /// <summary>The closest place with money that can be reached.</summary>
@@ -227,7 +228,7 @@ namespace Pharaoh.Core.Simulation
                 thief.Action = RobbingMiner;
                 thief.Wait   = 0;
                 if (_city.Building(man.Building) is { InUse: true } mine && mine.Walker == man.Id) mine.Walker = 0;
-                _city.DeleteFigure(man);
+                _city.FigureStore.Delete(man);
                 return;
             }
         }

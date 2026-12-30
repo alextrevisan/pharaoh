@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -78,7 +80,7 @@ namespace Pharaoh.Core.Simulation
                     cells.Add(new PatrolledCell(last.X, last.Y, 1, false, false));
                 }
                 if (walker.At == (walker.Action == roaming ? building.Road : walker.Destination)) cells.Add(new PatrolledCell(last.X, last.Y, 0, false, IsEntrance: true));
-                _deserted.DeleteFigure(walker);
+                _deserted.FigureStore.Delete(walker);
             }
             return Together(cells);
         }

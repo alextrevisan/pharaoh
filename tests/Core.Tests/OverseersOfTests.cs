@@ -18,7 +18,7 @@ public class OverseersOfTests
     public OverseersOfTests() => (_city, _, _construction) = Village();
 
     // What the mission asks for is read when the city starts.
-    private IReadOnlyList<Overseer> Look(int x, int y) => new CityLife(SavedCity.From(_city.File)!, Models, seed: 1).ReportOn(x, y).Overseers;
+    private IReadOnlyList<Overseer> Look(int x, int y) => new CityLife(SavedCity.From(_city.File)!, Models, seed: 1).Records.ReportOn(x, y).Overseers;
 
     private IReadOnlyList<Overseer> At(int type)
     {

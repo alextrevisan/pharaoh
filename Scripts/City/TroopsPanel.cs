@@ -37,7 +37,7 @@ public partial class TroopsPanel : Control
 		}
 		foreach (var (path, line) in new[] { ("%Visit", GoTip), ("%Serve", ServeTip) }) GetNode<Control>(path).TooltipText = TipOf(line);
 		GetNode<BaseButton>("%List").Pressed += List;
-		GetNode<PopupMenu>("%All").IdPressed += number => Show(_life.Companies.First(each => each.Number == number), isVisited: true);
+		GetNode<PopupMenu>("%All").IdPressed += number => Show(_life.Records.Companies.First(each => each.Number == number), isVisited: true);
 		OnPressed(GetNode<BaseButton>("%Previous"), () => Turn(-1));
 		OnPressed(GetNode<BaseButton>("%Next"), () => Turn(1));
 		OnPressed(GetNode<BaseButton>("%Visit"), Visit);
@@ -74,7 +74,7 @@ public partial class TroopsPanel : Control
 	/// <summary>The one before or after, which waits for orders if it can obey.</summary>
 	private void Turn(int step)
 	{
-		var all = _life.Companies;
+		var all = _life.Records.Companies;
 		int at  = all.ToList().FindIndex(each => each.Number == _company.Number);
 		Show(all[(at + step + all.Count) % all.Count]);
 	}
@@ -93,19 +93,19 @@ public partial class TroopsPanel : Control
 	{
 		var list = GetNode<PopupMenu>("%All");
 		list.Clear();
-		foreach (var company in _life.Companies) list.AddItem(NameOf(company), company.Number);
+		foreach (var company in _life.Records.Companies) list.AddItem(NameOf(company), company.Number);
 		list.ResetSize();
 		list.Position = (Vector2I)(GetScreenPosition() - new Vector2(list.Size.X + ListGap, 0));
 		list.Popup();
 	}
 
 	private Button ButtonOf(int order) => GetNode("%Orders").GetChild<Button>(order);
-	private static string NameOf(CompanyOrders company) => CompanyPanel.Text(company.Name);
-	private static string TipOf(int line) => $"{MilitaryReport.Text(line)} {MilitaryReport.Text(line + 1)}";
+	private static string NameOf(CompanyOrders company) => CompanyPanel.Texts[company.Name];
+	private static string TipOf(int line) => $"{MilitaryReport.Texts[line]} {MilitaryReport.Texts[line + 1]}";
 
 	private void Serve()
 	{
-		bool isNeeded = _life.AreTroopsNeeded(_company.IsAboard);
+		bool isNeeded = _life.Records.AreTroopsNeeded(_company.IsAboard);
 		if (!isNeeded) Refused?.Invoke();
 		_company.IsChosen = isNeeded && !_company.IsChosen;
 	}
@@ -123,12 +123,12 @@ public partial class TroopsPanel : Control
 		Write("%Name", NameOf(_company));
 		Write("%Soldiers", $"{_company.Count} {CompanyPanel.KindOf(_company)}");
 		foreach (var (label, line) in new[] { ("%HealthLabel", CompanyPanel.HealthLabel), ("%MoraleLabel", CompanyPanel.MoraleLabel) })
-			Write(label, CompanyPanel.Text(line));
+			Write(label, CompanyPanel.Texts[line]);
 		Write("%Health", CompanyPanel.HealthOf(_company), _company.Health < Low);
 		Write("%Morale", CompanyPanel.MoraleOf(_company), _company.Morale < Low);
-		GetNode<Control>("%Soldiers").TooltipText = $"{CompanyPanel.Text(CompanyPanel.ExperienceLabel)}: {CompanyPanel.ExperienceOf(_company)}";
+		GetNode<Control>("%Soldiers").TooltipText = $"{CompanyPanel.Texts[CompanyPanel.ExperienceLabel]}: {CompanyPanel.ExperienceOf(_company)}";
 
-		GetNode<CanvasItem>("%Previous").Visible = GetNode<CanvasItem>("%Next").Visible = _life.Companies.Count > 1;
+		GetNode<CanvasItem>("%Previous").Visible = GetNode<CanvasItem>("%Next").Visible = _life.Records.Companies.Count > 1;
 		GetNode<CanvasItem>("%Facts").Visible  = hasSoldiers;
 		GetNode<CanvasItem>("%Orders").Visible = hasSoldiers && !_company.IsAway;
 		for (int i = 0; i < _company.Orders.Count; i++) CompanyPanel.ShowOrder(ButtonOf(i), _company, i);
@@ -137,10 +137,10 @@ public partial class TroopsPanel : Control
 		var recall = GetNode<Button>("%Recall");
 		recall.Icon        = MilitaryReport.FortIcon(_company.IsHome && !_company.CanGoBack);
 		recall.TooltipText = _company.CanGoBack ? CompanyPanel.GoBackLabel : TipOf(ReturnTip);
-		GetNode<Button>("%Serve").Icon  = MilitaryReport.ServiceIcon(_life.AreTroopsNeeded(_company.IsAboard), _company.IsChosen);
+		GetNode<Button>("%Serve").Icon  = MilitaryReport.ServiceIcon(_life.Records.AreTroopsNeeded(_company.IsAboard), _company.IsChosen);
 
-		string about = _company.IsAway ? MilitaryReport.Text(MilitaryReport.Abroad) : _company.IsCursed ? CompanyPanel.Text(CompanyPanel.Cursed)
-			: !hasSoldiers ? CompanyPanel.Text(CompanyPanel.NobodyYet) : string.Empty;
+		string about = _company.IsAway ? MilitaryReport.Texts[MilitaryReport.Abroad] : _company.IsCursed ? CompanyPanel.Texts[CompanyPanel.Cursed]
+			: !hasSoldiers ? CompanyPanel.Texts[CompanyPanel.NobodyYet] : string.Empty;
 		Write("%About", about);
 		GetNode<CanvasItem>("%About").Visible = about.Length > 0;
 	}

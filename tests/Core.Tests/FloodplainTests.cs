@@ -46,10 +46,10 @@ public class FloodplainTests
         file.Mission  = 2;
         file[75][1032 + 7 * 2] = 1; // otherwise it would be the first mission
         _city         = SavedCity.From(file)!;
-        (_city.Funds, _city.Health) = (9000, 50);
+        (_city.Funds, _city.Ratings.Health) = (9000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
-        _construction.Settled += _life.OnBuilt;
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 
@@ -102,7 +102,7 @@ public class FloodplainTests
 
     private void Days(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     private void Settle()
@@ -137,7 +137,7 @@ public class FloodplainTests
             for (int x = 12; x < 15; x++)
             {
                 _city.Map.SetCell(x, y, _city.Map.CellAt(x, y) with { Terrain = Terrain.Meadow });
-                _city.SetFertility(x, y, fertility);
+                _city.Land.SetFertility(x, y, fertility);
             }
     }
 
@@ -157,28 +157,28 @@ public class FloodplainTests
     public void WaterRenewsTheLandByItsDistanceToTheRiver(int flood, int first, int second, int last)
     {
         for (int y = 0; y < Size; y++)
-            for (int x = River; x < Dry; x++) _city.SetFertility(x, y, 1);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, flood);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, flood);
+            for (int x = River; x < Dry; x++) _city.Land.SetFertility(x, y, 1);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.NextCopy, flood);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.Next, flood);
         for (int i = 0; i < 280 * 25; i++) _life.Advance();
-        Assert.Equal((first, second, last), (_city.FertilityAt(3, 20), _city.FertilityAt(4, 20), _city.FertilityAt(6, 20)));
+        Assert.Equal((first, second, last), (_city.Land.FertilityAt(3, 20), _city.Land.FertilityAt(4, 20), _city.Land.FertilityAt(6, 20)));
         Assert.Equal((flood == 100, flood > 20), (IsWet(6, 20), IsWet(3, 20)));
     }
 
     [Fact]
     public void TheFloodIsTheOnePeopleExpectAndTheNextIsDrawnBeforeTheWaterComes()
     {
-        int River(global::Pharaoh.Core.GameData.River fact) => _city.River(fact);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.Next, 40);
-        _city.SetRiver(global::Pharaoh.Core.GameData.River.NextCopy, 52);
+        int River(global::Pharaoh.Core.State.River fact) => _city.Land.River(fact);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.Next, 40);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.NextCopy, 52);
         Days(1);
-        Assert.Equal(45, River(global::Pharaoh.Core.GameData.River.Next));
+        Assert.Equal(45, River(global::Pharaoh.Core.State.River.Next));
         var messages = new List<int>();
         _life.Announced += messages.Add;
         Days(10);
-        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Next));
+        Assert.Equal(52, River(global::Pharaoh.Core.State.River.Next));
         while (_city.CurrentMonth != 11) Days(1);
-        Assert.Equal(52, River(global::Pharaoh.Core.GameData.River.Current));
+        Assert.Equal(52, River(global::Pharaoh.Core.State.River.Current));
         Assert.Contains(messages, message => message is 347); // a good one
     }
 
@@ -199,7 +199,7 @@ public class FloodplainTests
     {
         // The map came with grass.
         Assert.Equal(0, StageOf(_city.Map.ImageAt(3, 20)));
-        Days(5 * SavedCity.DaysPerMonth);
+        Days(5 * CityClock.DaysPerMonth);
         Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(0, StageOf(_city.Map.ImageAt(x, 20))));
         while (_city.CurrentMonth != 11) Days(1);
         Assert.All(Enumerable.Range(River, Dry - River), x => Assert.Equal(5, StageOf(_city.Map.ImageAt(x, 20))));
@@ -254,7 +254,7 @@ public class FloodplainTests
         Assert.InRange(farm.Progress, 0, 10);
         var man = _city.Figure(farm.Walker);
         Assert.Equal(Carts.Man, man.Type);
-        Assert.Equal(50, _city.FertilityAt(12, 11)); // the land does not get tired
+        Assert.Equal(50, _city.Land.FertilityAt(12, 11)); // the land does not get tired
 
         int before = farm.Progress;
         Days(10);
@@ -322,18 +322,18 @@ public class FloodplainTests
     public void ThePlantsOfACellStartBeforeThoseOfTheOneBeforeAreGrown()
     {
         var farm = Sow(progress: 700);
-        Assert.Equal([5, 5, 3, 1, 0, 0, 0, 0, 0], _life.VisibleCrops().Select(crop => crop.Image.Index - Floodplain.Crop(farm.Type, 0).Index));
+        Assert.Equal([5, 5, 3, 1, 0, 0, 0, 0, 0], _life.View.VisibleCrops().Select(crop => crop.Image.Index - Floodplain.Crop(farm.Type, 0).Index));
     }
 
     [Fact]
     public void ThePeopleOfAFarmTillItAndThenSowTheCellThatGrows()
     {
         Sow(progress: 300);
-        Assert.Equal((FarmWork.Tilling, (5, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Assert.Equal((FarmWork.Tilling, (5, 12)), (_life.View.VisibleFarmhands().Single().Work, _life.View.VisibleFarmhands().Single().At));
         Sow(progress: 1200);
-        Assert.Equal((FarmWork.Sowing, (6, 12)), (_life.VisibleFarmhands().Single().Work, _life.VisibleFarmhands().Single().At));
+        Assert.Equal((FarmWork.Sowing, (6, 12)), (_life.View.VisibleFarmhands().Single().Work, _life.View.VisibleFarmhands().Single().At));
         Sow(progress: 1200, workers: 0);
-        Assert.Empty(_life.VisibleFarmhands());
+        Assert.Empty(_life.View.VisibleFarmhands());
     }
 
     [Fact]
@@ -341,7 +341,7 @@ public class FloodplainTests
     {
         while (_city.CurrentMonth != 7 || _city.CurrentDay != 11) _life.Advance();
         Sow(progress: 1200);
-        Assert.Equal(FarmWork.Reaping, _life.VisibleFarmhands().Single().Work);
+        Assert.Equal(FarmWork.Reaping, _life.View.VisibleFarmhands().Single().Work);
     }
 
     private Building Sow(int progress, int workers = 10)
@@ -358,9 +358,9 @@ public class FloodplainTests
     [InlineData(Beasts.Crocodile, 1, 11, 683 + 1621, 683 + 1533)]
     public void TheBeastsOfTheWaterRestAndSwimThere(int type, int x, int frames, int rest, int move)
     {
-        var beast = _city.NewFigure()!.Value;
+        var beast = _city.FigureStore.New()!.Value;
         (beast.Type, beast.Action, beast.Source, beast.Image) = (type, (FigureAction)24, (x, 8), 9148);
-        _city.MoveFigure(beast, (x, 8));
+        _city.FigureStore.Move(beast, (x, 8));
         var life = new CityLife(_city, Models, seed: 1);
         Assert.InRange(beast.Image, rest, rest + 7); // whatever the file of the mission said
 
@@ -390,9 +390,9 @@ public class FloodplainTests
     [Fact]
     public void AHippopotamusKeepsItsMouthOpenForAWhileAndGoesBackToItsHerd()
     {
-        var beast = _city.NewFigure()!.Value;
+        var beast = _city.FigureStore.New()!.Value;
         (beast.Type, beast.Action, beast.Wait) = (Beasts.Hippopotamus, (FigureAction)26, 20);
-        _city.MoveFigure(beast, (1, 8));
+        _city.FigureStore.Move(beast, (1, 8));
         beast.Source = (1, 2);
         var life = new CityLife(_city, Models, seed: 1);
         var frames = new List<int>();
@@ -404,7 +404,7 @@ public class FloodplainTests
         Assert.Equal(12, frames.Distinct().Count());
         Assert.Equal(21, frames.Count(frame => frame == 5));
 
-        _city.ClearRoute(beast);
+        _city.FigureStore.ClearRoute(beast);
         (beast.Action, beast.Wait) = ((FigureAction)18, 1);
         life.Advance();
         for (int step = 0; beast.Action == (FigureAction)9 && step < 3000; step++) life.Advance();
@@ -417,9 +417,9 @@ public class FloodplainTests
 
     private Figure Put(int type, (int X, int Y) at)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action, figure.Source, figure.Wait) = (type, Resting, at, 5000);
-        _city.MoveFigure(figure, at);
+        _city.FigureStore.Move(figure, at);
         return figure;
     }
 
@@ -463,7 +463,7 @@ public class FloodplainTests
             Assert.NotEqual(Hunting, hippo.Action);
         }
         Assert.True(ashore.InUse);
-        _city.DeleteFigure(ashore);
+        _city.FigureStore.Delete(ashore);
 
         var bather = Put(Villager, (hippo.At.X, hippo.At.Y + 2));
         for (int step = 0; step < 6000 && bather.InUse; step++)
@@ -518,15 +518,15 @@ public class FloodplainTests
         var farm = Only(BuildingCatalog.FigFarm);
         Assert.InRange(farm.Progress, 200, 900);
         Assert.Equal(10, farm.Workers);
-        Assert.Equal(9, _life.VisibleCrops().Count());
+        Assert.Equal(9, _life.View.VisibleCrops().Count());
 
         // The harvest is at cycle 245, on day 120 of the year.
         while (_city.CurrentMonth != 7 || _city.CurrentDay != 14) _life.Advance();
         Assert.Equal(0, farm.Progress);
         Assert.InRange(Only(BuildingCatalog.Granary).GranaryStock(6), 300, 800);
-        Assert.Equal(Fertility / 5, _city.FertilityAt(4, 11));
+        Assert.Equal(Fertility / 5, _city.Land.FertilityAt(4, 11));
         while (_city.CurrentMonth != 8 || _city.CurrentDay != 14) _life.Advance();
-        Assert.Equal(95, _city.FertilityAt(4, 11));
+        Assert.Equal(95, _city.Land.FertilityAt(4, 11));
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public class FloodplainTests
         var man = _city.Figure(farm.Walker);
         int load = man.Amount;
         bool IsSunken() => (_city.Map.TerrainAt(man.At.X, man.At.Y) & Terrain.SunkenRoad) != 0;
-        bool IsSeen() => _life.VisibleFigures().Any(figure => figure.Id == man.Id);
+        bool IsSeen() => _life.View.VisibleFigures().Any(figure => figure.Id == man.Id);
 
         Assert.True(!IsSunken() && IsSeen());
         while (!IsSunken()) _life.Advance();
@@ -608,7 +608,7 @@ public class FloodplainTests
         Assert.Equal(9, _city.Buildings().Count(b => !b.IsHouse));
         Assert.Equal(new GameImage("Pharaoh_General", 1370), _city.Map.ImageAt(16, 13));
         // Close to water, and not on the floodplain: there is none, so it is made here.
-        var pit = _city.NewBuilding()!.Value;
+        var pit = _city.BuildingStore.New()!.Value;
         pit.Create(BuildingCatalog.ClayPit, 8, 8, 2, _city.Map);
         Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Potter, 12, 8));
         Days(140);

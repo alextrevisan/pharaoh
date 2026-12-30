@@ -2,92 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using static System.Buffers.Binary.BinaryPrimitives;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>Who waits for the boat of a landing, first come, first served.</summary>
-    internal readonly struct FerryQueue(byte[] records, int id)
-    {
-        public const int RecordSize = 224, Count = 50;
-        private const int Places = 50, FirstPlace = 20;
-
-        public int Id => id;
-        public bool InUse   { get => Get(0) != 0; set => Set(0, value ? 1 : 0); }
-        private int First   { get => Get(4); set => Set(4, value); }
-        private int End     { get => Get(8); set => Set(8, value); }
-        public int Building { get => Get(220); set => Set(220, value); }
-        public int Length => (End - First + Places) % Places;
-
-        public void Start(int building)
-        {
-            records.AsSpan(id * RecordSize, RecordSize).Clear();
-            Set(12, Places);
-            InUse    = true;
-            Building = building;
-        }
-
-        public bool Add(int figure)
-        {
-            if (Length == Places - 1) return false;
-            Set(FirstPlace + End * sizeof(int), figure);
-            End = (End + 1) % Places;
-            return true;
-        }
-
-        public int Take()
-        {
-            int figure = Get(FirstPlace + First * sizeof(int));
-            First = (First + 1) % Places;
-            return figure;
-        }
-
-        public bool Has(int figure)
-        {
-            for (int i = First; i != End; i = (i + 1) % Places)
-                if (Get(FirstPlace + i * sizeof(int)) == figure) return true;
-            return false;
-        }
-
-        private int Get(int at) => ReadInt32LittleEndian(records.AsSpan(id * RecordSize + at));
-        private void Set(int at, int value) => WriteInt32LittleEndian(records.AsSpan(id * RecordSize + at), value);
-    }
-
-    /// <summary>Who is in the boat.</summary>
-    internal readonly struct FerryLoad(byte[] records, int id)
-    {
-        public const int RecordSize = 44, Count = 50, Seats = 4;
-        private const int Places = 10, Nobody = -1;
-
-        public int Id => id;
-        public bool InUse { get => records[id * RecordSize] != 0; set => records[id * RecordSize] = value ? (byte)1 : (byte)0; }
-
-        public int this[int seat]
-        {
-            get => ReadInt32LittleEndian(records.AsSpan(id * RecordSize + 4 + seat * sizeof(int)));
-            set => WriteInt32LittleEndian(records.AsSpan(id * RecordSize + 4 + seat * sizeof(int)), value);
-        }
-
-        public void Empty()
-        {
-            for (int seat = 0; seat < Places; seat++) this[seat] = Nobody;
-        }
-
-        public bool Has(int figure)
-        {
-            for (int seat = 0; seat < Seats; seat++)
-                if (this[seat] == figure) return true;
-            return false;
-        }
-    }
-
     /// <summary>
     /// The ferries. Each landing has a boat that goes to the other one, with up to four people, and comes back. Those who
     /// come to live in the city, or leave it, have boats of their own and need no workers.
     /// </summary>
     internal class Ferries(CityScene scene, Walking walking)
     {
-        public const int Boat = 76;
+        public const int Boat = FigureType.FerryBoat;
 
         private const FigureAction Sinking = (FigureAction)4, Aboard = (FigureAction)6, InQueue = (FigureAction)7, New = (FigureAction)8, Going = (FigureAction)9,
             ComingBack = (FigureAction)10, Moored = (FigureAction)11, BackHome = (FigureAction)12, Loading = (FigureAction)13, Across = (FigureAction)14;
@@ -185,7 +110,7 @@ namespace Pharaoh.Core.Simulation
 
         private int StaffOf(Building building) => building.Workers * 100 / Math.Max(1, scene.Models[building.Type].Employees);
 
-        private FerryLoad? NewLoad() => Enumerable.Range(1, FerryLoad.Count - 1).Select(_city.FerryLoad).Where(load => !load.InUse).Cast<FerryLoad?>().FirstOrDefault();
+        private FerryLoad? NewLoad() => Enumerable.Range(1, FerryLoad.Count - 1).Select(_city.FerryLoad).Where(load => !load.InUse).FirstOrNull();
 
         // ---- Passengers
 
@@ -212,13 +137,13 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public bool Stop(Figure figure)
         {
-            if (Paths.CrossingOf(figure.Type) != Crossing.Ferry) return false;
+            if (FigureType.CrossingOf(figure.Type) != Crossing.Ferry) return false;
             var at = figure.At;
             if (_map.IsLanding(at.X, at.Y)) return false;
             int landing = 0;
             for (int step = figure.RouteStep; step < figure.RouteLength; step++)
             {
-                var side = Paths.Directions[_city.RouteDirection(figure, step) % Paths.Directions.Length];
+                var side = Paths.Directions[_city.FigureStore.RouteDirection(figure, step) % Paths.Directions.Length];
                 at = (at.X + side.X, at.Y + side.Y);
                 if (!_map.Contains(at.X, at.Y)) return false;
                 if (landing == 0)
@@ -239,7 +164,7 @@ namespace Pharaoh.Core.Simulation
             if (from.FerryQueue == 0 || !QueueOf(from).Add(figure.Id)) return true; // stands there until there is room
             figure.ActionBefore = figure.Action;
             figure.Action       = InQueue;
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             if (_city.Figure(from.Walker) is { InUse: true, Type: Boat } boat) boat.Wait = 0;
             return true;
         }
@@ -255,7 +180,7 @@ namespace Pharaoh.Core.Simulation
         {
             figure.Progress = Figure.CellLength;
             var to = figure.Destination;
-            if (!walking.Head(figure, to, onRoads: true) && !walking.Head(figure, to)) _city.DeleteFigure(figure);
+            if (!walking.Head(figure, to, onRoads: true) && !walking.Head(figure, to)) _city.FigureStore.Delete(figure);
         }
 
         /// <summary>The figure and all those that walk behind it.</summary>
@@ -280,7 +205,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     var one = each;
                     one.Image = 0;
-                    _city.Lift(one);
+                    _city.FigureStore.Lift(one);
                 }
             }
         }
@@ -300,7 +225,7 @@ namespace Pharaoh.Core.Simulation
                     one.Previous = at;
                     one.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
                     one.Progress = Figure.CellLength;
-                    _city.MoveFigure(one, at);
+                    _city.FigureStore.Move(one, at);
                 }
                 Resume(figure);
             }
@@ -316,7 +241,7 @@ namespace Pharaoh.Core.Simulation
             if (boat.Action == Sinking)
             {
                 Fleets.Sink(boat, SinkingImage);
-                if (boat.Wait >= Fleets.StepsToSink) _city.DeleteFigure(boat);
+                if (boat.Wait >= Fleets.StepsToSink) _city.FigureStore.Delete(boat);
                 return;
             }
             boat.Frame = (byte)((boat.Frame + 1) % Frames);
@@ -397,9 +322,9 @@ namespace Pharaoh.Core.Simulation
             var load = _city.FerryLoad(boat.FerryLoad);
             for (int seat = 0; seat < FerryLoad.Seats; seat++)
                 if (load[seat] > 0 && _city.Figure(load[seat]) is { InUse: true, Action: Aboard } figure)
-                    foreach (var each in PartyOf(figure)) _city.DeleteFigure(each);
+                    foreach (var each in PartyOf(figure)) _city.FigureStore.Delete(each);
             load.InUse = false;
-            _city.ClearRoute(boat);
+            _city.FigureStore.ClearRoute(boat);
             (boat.Action, boat.Wait) = (Sinking, 0);
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -15,7 +16,7 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Carving = (FigureAction)10;
 
         protected override int Type      => SunTemple.Type;
-        protected override int PartCount => SunTemple.Parts.Count;
+        protected override int CountOf(Building temple) => SunTemple.Parts.Count;
         protected override int Sandstone => SunTemple.Sandstone;
         public override int Points       => SunTemple.Points;
         public override int NumberOf(Building temple) => SunTemple.Number;
@@ -23,7 +24,7 @@ namespace Pharaoh.Core.Simulation
         public override bool IsDone(Building temple) => (temple.TempleWorks & TempleWorks.Foretemple) != 0;
 
         /// <summary>The scenario asks for one more than there are.</summary>
-        public bool CanBuild => All.Count() < City.Scenario.Monuments.Count(monument => monument == SunTemple.Number);
+        public override bool CanBuild(int type) => All.Count() < City.Scenario.Monuments.Count(monument => monument == SunTemple.Number);
 
         private static TemplePart KindOf(Building part) => SunTemple.Parts[part.Level].Kind;
 
@@ -35,10 +36,11 @@ namespace Pharaoh.Core.Simulation
         private static bool IsOfMasons(TemplePart kind) => kind != TemplePart.Obelisk && !SunTemple.IsYard(kind);
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public override bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
             var (x, y) = SunTemple.Handle;
             if (Create(cells, [.. SunTemple.Parts.Select(part => (part.X + x, part.Y + y, part.Size))], SunTemple.Number) is { } parts) ShowObelisk(parts[0]);
+            return true;
         }
 
         // ---- What there is to do.
@@ -112,7 +114,7 @@ namespace Pharaoh.Core.Simulation
             if (!IsDone(temple) && Are(kind => kind == TemplePart.Foretemple))
             {
                 temple.TempleWorks |= TempleWorks.Foretemple;
-                Finish();
+                Finish("sun_temple");
             }
 
             bool Are(Func<TemplePart, bool> which) => parts.Where(each => which(KindOf(each))).All(each => each.PartStage >= SunTemple.LastStage(KindOf(each)));
@@ -125,7 +127,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         private Figure? WorkerOf(Building temple) => City.Figures().Where(f => f.Type is Monuments.Carpenter or Monuments.Stonemason && f.Target == temple.Id
-            && f.Action == Carving && f.Wait > 0).Select(f => (Figure?)f).FirstOrDefault();
+            && f.Action == Carving && f.Wait > 0).FirstOrNull();
 
         /// <summary>The one on the scaffold, seen from the cell on the left of the obelisk.</summary>
         public ScaffoldWorker? OnScaffold()

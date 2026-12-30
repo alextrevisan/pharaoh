@@ -36,7 +36,7 @@ public class SavedCityTests
     public void ClockTurnsDaysMonthsAndYears()
     {
         var city = City();
-        var seen = Enumerable.Range(0, 51 * 16 * 12).Select(_ => city.AdvanceClock()).ToArray();
+        var seen = Enumerable.Range(0, 51 * 16 * 12).Select(_ => city.Clock.Advance()).ToArray();
         Assert.Equal((1, 11, 12 * 15), (seen.Count(t => t == TimePassed.Year), seen.Count(t => t == TimePassed.Month), seen.Count(t => t == TimePassed.Day)));
         Assert.Equal((-1, 0, 0, 0), (city.CurrentYear, city.CurrentMonth, city.CurrentDay, city.CurrentStep));
     }
@@ -45,7 +45,7 @@ public class SavedCityTests
     public void ThereIsNoYearZero()
     {
         var city = City(-1, 11, 15, 50);
-        Assert.Equal(TimePassed.Year, city.AdvanceClock());
+        Assert.Equal(TimePassed.Year, city.Clock.Advance());
         Assert.Equal(1, city.CurrentYear);
     }
 
@@ -86,18 +86,70 @@ public class SavedCityTests
                 stream.Position = slots * 4 + 4;
                 stream.Write(BitConverter.GetBytes(version));
             }
-            var started = SavedCity.StartMission(path, 0)!.File;
+            var started = CityStart.OfMission(path, 0)!.File;
             Assert.Equal((0, newImages, newFlag), (started[refresh][0], started[75][996], started[75][997]));
         }
         finally { File.Delete(path); }
     }
 
     [Fact]
+    public void LoadingAndSavingChangesNothing()
+    {
+        var saved = Scenes.SaveInTheMiddle("village");
+        var again = SavedCity.From(saved.Copy())!.Snapshot();
+        Assert.NotEmpty(SavedCity.From(saved.Copy())!.Figures());
+        Assert.Equal((saved.Version, saved.Count, saved.Mission), (again.Version, again.Count, again.Mission));
+        Assert.All(Enumerable.Range(0, saved.Count), chunk => Assert.Equal(saved[chunk], again[chunk]));
+    }
+
+    /// <summary>The city and its components show the same people and the same date.</summary>
+    [Fact]
+    public void ARecordSeesWhatAnotherWrites()
+    {
+        var city = City();
+        city.Population = 10;
+        Assert.Equal((10, 10), (city.People.Count, city.People.Most));
+        city.People.Count = 7;
+        Assert.Equal((7, 10), (city.Population, city.People.Most));
+
+        city.Clock.Start(-20);
+        city.Clock.Advance();
+        Assert.Equal((-20, 1), (city.CurrentYear, city.CurrentStep));
+    }
+
+    /// <summary>None of the components keeps a copy of what is in the save: each writes there, and sees what is written there.</summary>
+    [Fact]
+    public void TheComponentsReadAndWriteTheSave()
+    {
+        const int clock = 37, cityData = 28, fertility = 135, help = 106, x = 3, y = 4;
+        var city     = City();
+        var building = city.BuildingStore.New()!.Value;
+        var figure   = city.FigureStore.New()!.Value;
+        AssertShared(clock, 0, city.Clock.Start, () => city.Clock.Year);
+        AssertShared(cityData, 18940, value => city.People.Count = value, () => city.People.Count);
+        AssertShared(cityData, 30176, value => city.Workforce.Wages = value, () => city.Workforce.Wages);
+        AssertShared(cityData, 30180, value => city.Workforce.UsualWages = value, () => city.Workforce.UsualWages);
+        AssertShared(cityData, 36016, value => city.Ratings.Kingdom = value, () => city.Ratings.Kingdom);
+        AssertShared(fertility, city.Map.GridCell(x, y), value => city.Land.SetFertility(x, y, value), () => city.Land.FertilityAt(x, y));
+        AssertShared(help, 0, value => city.Gods.StepsOfHelp = value, () => city.Gods.StepsOfHelp);
+        AssertShared(32, building.Id * Building.RecordSize + 16, value => building.Type = value, () => city.BuildingStore[building.Id].Type);
+        AssertShared(21, figure.Id * Figure.RecordSize + 10, value => figure.Type = value, () => city.FigureStore[figure.Id].Type);
+
+        void AssertShared(int chunk, int at, Action<int> write, Func<int> read)
+        {
+            write(41);
+            Assert.Equal((41, 41), (city.File[chunk][at], read()));
+            city.File[chunk][at] = 42;
+            Assert.Equal(42, read());
+        }
+    }
+
+    [Fact]
     public void MissingFilesAreNull()
     {
         Assert.Null(SavedCity.Load("/does/not/exist.sav"));
-        Assert.Null(SavedCity.StartMission("/does/not/exist.pak", 0));
-        Assert.Null(SavedCity.StartMap("/does/not/exist.map", "/does/not/exist.pak"));
+        Assert.Null(CityStart.OfMission("/does/not/exist.pak", 0));
+        Assert.Null(CityStart.OfMap("/does/not/exist.map", "/does/not/exist.pak"));
     }
 
     [Fact]
@@ -117,16 +169,16 @@ public class SavedCityTests
     public void PrioritiesMakeRoomForEachOther()
     {
         var city = City(-300, 5);
-        city.SetPriority(Sector.Food, 1);
-        city.SetPriority(Sector.Religion, 1);
-        city.SetPriority(Sector.Military, 3);
+        city.Workforce.SetPriority(Sector.Food, 1);
+        city.Workforce.SetPriority(Sector.Religion, 1);
+        city.Workforce.SetPriority(Sector.Military, 3);
         Assert.Equal((2, 1, 3, 0), Priorities());
-        city.SetPriority(Sector.Religion, 3);
+        city.Workforce.SetPriority(Sector.Religion, 3);
         Assert.Equal((1, 3, 2, 0), Priorities());
-        city.SetPriority(Sector.Food, 0);
+        city.Workforce.SetPriority(Sector.Food, 0);
         Assert.Equal((0, 2, 1, 0), Priorities());
 
         (int, int, int, int) Priorities() =>
-            (city.PriorityOf(Sector.Food), city.PriorityOf(Sector.Religion), city.PriorityOf(Sector.Military), city.PriorityOf(Sector.Health));
+            (city.Workforce.PriorityOf(Sector.Food), city.Workforce.PriorityOf(Sector.Religion), city.Workforce.PriorityOf(Sector.Military), city.Workforce.PriorityOf(Sector.Health));
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -12,7 +13,6 @@ namespace Pharaoh.Core.Simulation
     internal class Irrigation(CityScene scene, Flood flood, Farming farming)
     {
         private const int Reach = 2;
-        private static readonly (int X, int Y)[] Sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
         private readonly SavedCity _city = scene.City;
         private readonly CityMap _map = scene.Map;
@@ -47,7 +47,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
             {
                 var farm = each;
-                bool isIrrigated = CityScene.SquareFrom(farm).Any(watered.Contains);
+                bool isIrrigated = farm.Cells().Any(watered.Contains);
                 if (farm.IsIrrigated == isIrrigated) continue;
                 farm.IsIrrigated = isIrrigated;
                 if (!scene.IsOnFloodplain(farm)) scene.Show(farm, farming.LookOf(farm));
@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
                 if (!Ditches.Has(_map, start) || IsWater(start) || !full.Add(start)) return;
                 var queue = new Queue<(int X, int Y)>([start]);
                 while (queue.TryDequeue(out var at))
-                    foreach (var side in Sides)
+                    foreach (var side in Cells.Sides)
                     {
                         var next = (X: at.X + side.X, Y: at.Y + side.Y);
                         if (!_map.Contains(next.X, next.Y)) continue;

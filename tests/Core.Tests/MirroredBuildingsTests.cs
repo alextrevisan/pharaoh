@@ -19,7 +19,7 @@ public class MirroredBuildingsTests
         Assert.Equal(BuildResult.Done, construction.Commit());
         construction.Preview(Tool(BuildingCatalog.Potter), (25, 8), (25, 8));
         Assert.Equal(BuildResult.Done, construction.Commit());
-        for (int step = 0; step < 3 * SavedCity.StepsPerDay; step++) life.Advance();
+        for (int step = 0; step < 3 * CityClock.StepsPerDay; step++) life.Advance();
 
         string path = Path.GetTempFileName();
         try

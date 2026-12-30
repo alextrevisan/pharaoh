@@ -1,5 +1,5 @@
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
+using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;
 
@@ -11,19 +11,19 @@ public partial class HealthReport : ServicesReport
 
 	private static readonly int[] Names = [39, 40, 42];
 
-	protected override int Texts => 56;
+	protected override TextSection Texts => new(56);
 
 	public override void Show(SavedCity city, CityLife life)
 	{
-		var health = life.PublicHealth;
-		Write("%Health", Text(city.Population < Village ? SmallSettlement : FirstHealth + city.Health / HealthPerLine));
-		Write("%WorkingHeader", Text(3));
-		Write("%PeopleHeader", Text(4));
-		Write("%CoverageHeader", Text(5));
+		var health = life.Records.PublicHealth;
+		this.Write("%Health", Texts[city.Population < Village ? SmallSettlement : FirstHealth + city.Ratings.Health / HealthPerLine]);
+		this.Write("%WorkingHeader", Texts[3]);
+		this.Write("%PeopleHeader", Texts[4]);
+		this.Write("%CoverageHeader", Texts[5]);
 		for (int i = 0; i < Names.Length; i++) Fill(i, health.Services[i], Names[i], unit: 6, noCoverage: 2, firstCoverage: 43);
 		int outbreaks = FirstOutbreaks + health.Outbreaks switch { 0 => 0, <= 2 => 1, <= 5 => 2, <= 8 => 3, _ => 4 };
-		Write("%Malaria", $"{health.Apothecaries}  {Text(59)}\n{Text(outbreaks)} {Text(60)}");
-		Write("%Foods", $"{health.Foods}  {Text(61)}");
-		Write("%Advice", Text(health.Advice));
+		this.Write("%Malaria", $"{health.Apothecaries}  {Texts[59]}\n{Texts[outbreaks]} {Texts[60]}");
+		this.Write("%Foods", $"{health.Foods}  {Texts[61]}");
+		this.Write("%Advice", Texts[health.Advice]);
 	}
 }

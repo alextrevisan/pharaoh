@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.View;
@@ -12,7 +11,8 @@ namespace pharaoh.Scripts.City;
 /// <summary>The map of the kingdom, with the cities to trade with. Time stops until it closes.</summary>
 public partial class KingdomMap : Control
 {
-	private const int Texts = 47, Questions = 5, Regions = 196, NewRoute = 142, Money = 8;
+	private static readonly TextSection Texts = new(47);
+	private const int Questions = 5, Regions = 196, NewRoute = 142, Money = 8;
 	private const int OnTheRight = 2; // side of the name of a city
 	private const float ScrollSpeed = 600, EdgeWidth = 3, PointGap = 8, NameGap = 3;
 	private const int TradedGap = -6;
@@ -51,7 +51,7 @@ public partial class KingdomMap : Control
 
 		GetNode<BaseButton>("%Close").Pressed    += QueueFree;
 		GetNode<BaseButton>("%Overseer").Pressed += () => OverseerAsked?.Invoke();
-		GetNode<BaseButton>("%Overseer").TooltipText = Text(8);
+		GetNode<BaseButton>("%Overseer").TooltipText = Texts[8];
 		GetNode<BaseButton>("%Open").Pressed     += () =>
 		{
 			if (_chosen is { } chosen) Ask(chosen);
@@ -160,13 +160,13 @@ public partial class KingdomMap : Control
 		var commerce = _city.Commerce;
 		bool isPartner = chosen is { CanTrade: true }, isOpen = isPartner && chosen.Value.IsOpen;
 		GetNode<Label>("%Name").Text = chosen is { } named ? NameOf(named) : string.Empty;
-		GetNode<Label>("%About").Text = chosen is not { } city ? Text(9) : isPartner ? string.Empty : Text(city.Kind switch
+		GetNode<Label>("%About").Text = chosen is not { } city ? Texts[9] : isPartner ? string.Empty : Texts[city.Kind switch
 		{
 			CityKind.Ours     => 1,
 			CityKind.Pharaoh  => 19,
 			CityKind.Egyptian => 13,
 			_                 => 0,
-		});
+		}];
 		GetNode<CanvasItem>("%Offer").Visible  = isPartner && !isOpen;
 		GetNode<CanvasItem>("%Trades").Visible = isOpen;
 		if (!isPartner) return;
@@ -175,13 +175,13 @@ public partial class KingdomMap : Control
 		string side = isOpen ? "Done" : "Offered";
 		foreach (var (list, title, trades) in new (string, int, Func<int, bool>)[] { ("%Sells", isOpen ? 11 : 5, partner.Sells), ("%Buys", isOpen ? 10 : 4, partner.Buys) })
 		{
-			GetNode<Label>($"{list}{side}Title").Text = Text(title);
+			GetNode<Label>($"{list}{side}Title").Text = Texts[title];
 			var place = GetNode($"{list}{side}");
 			foreach (var old in place.GetChildren()) old.QueueFree();
 			for (int resource = 1; resource < Commerce.Resources; resource++)
 				if (trades(resource)) place.AddChild(TradedGood.Create(commerce, partner, resource, TradedWidth, TradedGap, Visit));
 		}
-		GetNode<Label>("%Cost").Text = $"{Numbers.Of(partner.Cost)}  {GameText.Get(Money, 0, "Debens")}  {Text(partner.IsBySea ? 7 : 6)}";
+		GetNode<Label>("%Cost").Text = $"{Numbers.Of(partner.Cost)}  {GameText.Get(Money, 0, "Debens")}  {Texts[partner.IsBySea ? 7 : 6]}";
 	}
 
 	private void Ask(TradeCity city)
@@ -244,5 +244,4 @@ public partial class KingdomMap : Control
 	}
 
 	private static string NameOf(TradeCity city) => CityNames.Of(city.Name);
-	private static string Text(int line) => GameText.Get(Texts, line, string.Empty).Trim();
 }

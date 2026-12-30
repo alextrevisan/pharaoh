@@ -23,8 +23,8 @@ public class GodsTests
         file[166][(int)Lesson.Gods]    = 1;
         for (int god = 0; god < BuildingCatalog.Gods; god++)
         {
-            _city.SetDivine(Divine.Mood, god, 50);
-            _city.SetDivine(Divine.Deserved, god, 50);
+            _city.Gods.SetDivine(Divine.Mood, god, 50);
+            _city.Gods.SetDivine(Divine.Deserved, god, 50);
         }
         _city.Population = 1000;
         _life = new CityLife(_city, FloodplainTests.Models, seed: 1);
@@ -33,14 +33,14 @@ public class GodsTests
 
     private Building Add(int type, int x, int workers = 0)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, 5, 1, _city.Map);
         building.Workers = workers;
         return building;
     }
 
-    private int Mood(int god) => _city.DivineOf(Divine.Mood, god);
-    private int Deserved(int god) => _city.DivineOf(Divine.Deserved, god);
+    private int Mood(int god) => _city.Gods.DivineOf(Divine.Mood, god);
+    private int Deserved(int god) => _city.Gods.DivineOf(Divine.Deserved, god);
 
     [Fact]
     public void TemplesOfThePatronAreWorthHalf()
@@ -48,7 +48,7 @@ public class GodsTests
         Add(Temple + Gods.Osiris, 5, workers: 8);
         Add(Temple + Gods.Ptah, 10, workers: 8);
         Add(Temple + Gods.Ptah, 15); // nobody works there
-        _city.SetMonthsSinceFestival(Gods.Osiris, 2);
+        _city.Gods.SetMonthsSinceFestival(Gods.Osiris, 2);
         _life.Gods.Update();
 
         Assert.Equal((75 + 12 - 2, 37 + 12), (Deserved(Gods.Osiris), Deserved(Gods.Ptah)));
@@ -85,7 +85,7 @@ public class GodsTests
         for (int i = 0; i < 3; i++) Add(Temple + Gods.Osiris, 5 + i, workers: 8);
         for (int day = 0; day < 3000 && _messages.Count < 2; day++)
         {
-            _city.SetMonthsSinceFestival(Gods.Osiris, 0);
+            _city.Gods.SetMonthsSinceFestival(Gods.Osiris, 0);
             _life.Gods.Update();
         }
         Assert.Contains(_messages, message => message is 295 or 321 or 340);
@@ -95,12 +95,12 @@ public class GodsTests
     [Fact]
     public void GodsCalmDownAfterTheyAct()
     {
-        _city.SetDivine(Divine.Mood, Gods.Ptah, 5);
-        _city.SetDivine(Divine.Anger, Gods.Ptah, 50);
+        _city.Gods.SetDivine(Divine.Mood, Gods.Ptah, 5);
+        _city.Gods.SetDivine(Divine.Anger, Gods.Ptah, 50);
         _life.Gods.Act(Gods.Ptah, Deed.Wrath);
-        Assert.Equal((35, 0), (Mood(Gods.Ptah), _city.DivineOf(Divine.Anger, Gods.Ptah)));
+        Assert.Equal((35, 0), (Mood(Gods.Ptah), _city.Gods.DivineOf(Divine.Anger, Gods.Ptah)));
 
-        _city.SetDivine(Divine.Mood, Gods.Osiris, 90);
+        _city.Gods.SetDivine(Divine.Mood, Gods.Osiris, 90);
         _life.Gods.Act(Gods.Osiris, Deed.SmallBlessing);
         Assert.Equal(78, Mood(Gods.Osiris));
     }
@@ -129,10 +129,10 @@ public class GodsTests
     [Fact]
     public void FestivalOfBastPleasesTheOthers()
     {
-        _city.SetMonthsSinceFestival(Gods.Osiris, 9);
-        _city.SetMonthsSinceFestival(Gods.Bast, 9);
+        _city.Gods.SetMonthsSinceFestival(Gods.Osiris, 9);
+        _city.Gods.SetMonthsSinceFestival(Gods.Bast, 9);
         _life.Gods.Act(Gods.Bast, Deed.SmallBlessing);
-        Assert.Equal((53, 0, 9), (Mood(Gods.Osiris), _city.MonthsSinceFestival(Gods.Osiris), _city.MonthsSinceFestival(Gods.Bast)));
+        Assert.Equal((53, 0, 9), (Mood(Gods.Osiris), _city.Gods.MonthsSinceFestival(Gods.Osiris), _city.Gods.MonthsSinceFestival(Gods.Bast)));
     }
 
     [Fact]
@@ -147,12 +147,12 @@ public class GodsTests
         city.Population = 200;
         var life = new CityLife(city, FloodplainTests.Models, seed: 1);
         life.Gods.Update();
-        Assert.Equal(30, city.DivineOf(Divine.Mood, Gods.Bast));
+        Assert.Equal(30, city.Gods.DivineOf(Divine.Mood, Gods.Bast));
 
         city.Permissions.Give(Lesson.Gods);
-        for (int day = 0; day < 10 * SavedCity.StepsPerDay; day++) life.Advance();
-        Assert.False(city.Permissions.WasGiven(Lesson.Entertainment) && city.DivineOf(Divine.Mood, Gods.Bast) < Gods.BastToEntertain);
-        for (int day = 0; day < 2 * SavedCity.StepsPerDay; day++) life.Advance();
+        for (int day = 0; day < 10 * CityClock.StepsPerDay; day++) life.Advance();
+        Assert.False(city.Permissions.WasGiven(Lesson.Entertainment) && city.Gods.DivineOf(Divine.Mood, Gods.Bast) < Gods.BastToEntertain);
+        for (int day = 0; day < 2 * CityClock.StepsPerDay; day++) life.Advance();
         Assert.True(city.Permissions.WasGiven(Lesson.Entertainment));
     }
 }

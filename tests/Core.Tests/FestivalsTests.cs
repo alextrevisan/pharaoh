@@ -40,11 +40,11 @@ public class FestivalsTests
         _city = SavedCity.From(file)!;
         _city.Funds      = 5000;
         _city.Population = 1000;
-        for (int god = 0; god < BuildingCatalog.Gods; god++) _city.SetDivine(Divine.Mood, god, 50);
+        for (int god = 0; god < BuildingCatalog.Gods; god++) _city.Gods.SetDivine(Divine.Mood, god, 50);
         _life = new CityLife(_city, Models, seed: 1);
         _life.Announced += _messages.Add;
-        _construction = new Construction(_city.Map, Models, _city) { HasBuilding = _life.HasBuilding };
-        _construction.Settled += _life.OnBuilt;
+        _construction = new Construction(_city.Map, Models, _city) { Rules = new TestRules { HasBuilding = _life.Site.HasBuilding } };
+        _construction.Settled += _life.Site.OnBuilt;
         _life.Changed         += _construction.Forget;
     }
 
@@ -56,7 +56,7 @@ public class FestivalsTests
 
     private Building AddHouse()
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse, 5, 5, 1, _city.Map);
         house.Population = 7;
         house.Spirits    = 40;
@@ -69,12 +69,12 @@ public class FestivalsTests
         Assert.True(Festivals.Order());
     }
 
-    private int Mood(int god) => _city.DivineOf(Divine.Mood, god);
+    private int Mood(int god) => _city.Gods.DivineOf(Divine.Mood, god);
 
     /// <summary>Works whatever the test knows about it.</summary>
     private Building AddPlace(int type, int x, int y, int size)
     {
-        var place = _city.NewBuilding()!.Value;
+        var place = _city.BuildingStore.New()!.Value;
         place.Create(type, x, y, size, _city.Map);
         (place.Workers, place.EntryDistance, place.Road) = (5, 10, (x, 10));
         return place;
@@ -137,10 +137,10 @@ public class FestivalsTests
         Assert.Equal(BuildResult.WrongSite, PlaceSquare(17, 8));
         Assert.Equal(BuildResult.WrongSite, PlaceSquare(25, 20));
         Assert.Equal(BuildResult.Done, PlaceSquare(18, 8));
-        Assert.Equal((4500, (18, 8)), (_city.Funds, _city.Square!.Value));
+        Assert.Equal((4500, (18, 8)), (_city.Funds, _city.Gods.Square!.Value));
         var square = Assert.Single(_city.Buildings());
         Assert.Equal((BuildingCatalog.FestivalSquare, 5), (square.Type, square.Size));
-        Assert.True(_life.ReportOn(19, 9).IsFestivalSquare);
+        Assert.True(_life.Records.ReportOn(19, 9).IsFestivalSquare);
         for (int i = 0; i < 25; i++)
         {
             var (x, y) = (18 + i % 5, 8 + i / 5);
@@ -162,7 +162,7 @@ public class FestivalsTests
         _construction.Preview(BuildTool.Clear, (x, y), (x, y));
         _construction.Commit();
         Assert.Empty(_city.Buildings());
-        Assert.Null(_city.Square);
+        Assert.Null(_city.Gods.Square);
         for (int i = 0; i < 25; i++)
         {
             var (column, row) = (18 + i % 5, 8 + i / 5);
@@ -177,7 +177,7 @@ public class FestivalsTests
     {
         PlaceSquare(18, 8);
         _construction.Undo();
-        Assert.Equal((5000, true), (_city.Funds, _city.Square == null));
+        Assert.Equal((5000, true), (_city.Funds, _city.Gods.Square == null));
         Assert.Equal(BuildResult.Done, PlaceSquare(18, 8));
     }
 
@@ -208,14 +208,14 @@ public class FestivalsTests
     {
         var house = AddHouse();
         PlaceSquare(18, 8);
-        _city.SetMonthsSinceFestival(Gods.Osiris, 9);
+        _city.Gods.SetMonthsSinceFestival(Gods.Osiris, 9);
         Hold(FestivalSize.Lavish);
         for (int i = 0; i < 2; i++) Festivals.TurnMonth();
         Assert.Equal((FestivalSize.Lavish, 1, 50, 40), (Festivals.Preparing, Festivals.MonthsLeft, Mood(Gods.Osiris), house.Spirits));
         Festivals.TurnMonth();
         // The order itself is already remembered.
         Assert.Equal((FestivalSize.None, 52, 50, 43), (Festivals.Preparing, Mood(Gods.Osiris), Mood(Gods.Ptah), house.Spirits));
-        Assert.Equal((0, 1), (_city.MonthsSinceFestival(Gods.Osiris), Festivals.MonthsSinceLast));
+        Assert.Equal((0, 1), (_city.Gods.MonthsSinceFestival(Gods.Osiris), Festivals.MonthsSinceLast));
         Assert.Equal([138], _messages);
     }
 
@@ -263,9 +263,9 @@ public class FestivalsTests
     public void PriestsWarnAboutTheAngriestGod()
     {
         const int tooEarly = 13, aboutPtah = 17;
-        Assert.Equal(tooEarly, _life.WorshipAdvice);
-        _city.SetDivine(Divine.Anger, Gods.Ptah, 5);
-        Assert.Equal(aboutPtah, _life.WorshipAdvice);
-        Assert.Equal((Permissions.Patron, 5), (_life.Worship[Gods.Ptah].Role, _life.Worship[Gods.Ptah].Anger));
+        Assert.Equal(tooEarly, _life.Records.WorshipAdvice);
+        _city.Gods.SetDivine(Divine.Anger, Gods.Ptah, 5);
+        Assert.Equal(aboutPtah, _life.Records.WorshipAdvice);
+        Assert.Equal((Permissions.Patron, 5), (_life.Records.Worship[Gods.Ptah].Role, _life.Records.Worship[Gods.Ptah].Anger));
     }
 }

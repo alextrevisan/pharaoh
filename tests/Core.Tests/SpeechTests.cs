@@ -12,15 +12,15 @@ public class SpeechTests
     {
         (_city, _, _) = CityLifeTests.Village();
         _scene = new CityScene(_city, CityLifeTests.CityModels, new Random(1));
-        (_city.Health, _city.Kingdom) = (50, 50);
-        for (int god = 0; god < BuildingCatalog.Gods; god++) _city.SetDivine(Divine.Mood, god, 50);
+        (_city.Ratings.Health, _city.Ratings.Kingdom) = (50, 50);
+        for (int god = 0; god < BuildingCatalog.Gods; god++) _city.Gods.SetDivine(Divine.Mood, god, 50);
     }
 
     private Figure Someone(int type, int action = 1)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action) = (type, (FigureAction)action);
-        _city.MoveFigure(figure, (30, 10));
+        _city.FigureStore.Move(figure, (30, 10));
         return figure;
     }
 
@@ -38,20 +38,20 @@ public class SpeechTests
     [Fact]
     public void EachWorryComesFromTheCity()
     {
-        _city.Health = 25;
-        _city.SetDivine(Divine.Mood, 3, 10);
-        _city.Kingdom = 10;
+        _city.Ratings.Health = 25;
+        _city.Gods.SetDivine(Divine.Mood, 3, 10);
+        _city.Ratings.Kingdom = 10;
         var worries = Speech.Worries(_scene);
         Assert.Equal((6, 6, 6), (worries[0], worries[4], worries[5]));
-        _city.Health = 50;
+        _city.Ratings.Health = 50;
         Assert.Equal(1, Speech.Worries(_scene)[0]);
     }
 
     [Fact]
     public void EachWorryIsToldOnceAndItsOverseerKnowsMore()
     {
-        _city.Health = 10;
-        _city.SetDivine(Divine.Mood, 3, 10);
+        _city.Ratings.Health = 10;
+        _city.Gods.SetDivine(Divine.Mood, 3, 10);
         var sayings = Speech.Of(_scene, Someone(15), _ => 0);
         Assert.Equal(new Saying(new GameTextLine(226, 0), Overseer.Health), sayings[0]);
         Assert.Contains(new Saying(new GameTextLine(226, 4), Overseer.Temples), sayings);

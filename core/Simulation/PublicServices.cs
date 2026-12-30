@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -71,7 +72,7 @@ namespace Pharaoh.Core.Simulation
             return new HealthStanding(
             [
                 Of(BuildingCatalog.Physician, ratings.Physicians), Of(BuildingCatalog.Dentist, ratings.Dentists), Of(BuildingCatalog.Mortuary, ratings.Mortuaries),
-            ], Working(city, BuildingCatalog.Apothecary), city.Malarias, Foods(city, models), HealthAdvice(new Demand(city, models)));
+            ], Working(city, BuildingCatalog.Apothecary), city.Ratings.Malarias, Foods(city, models), HealthAdvice(new Demand(city, models)));
         }
 
         /// <summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -63,7 +64,7 @@ namespace Pharaoh.Core.Simulation
         public bool AreHere => Armies.Any();
 
         /// <summary>The first company of the last army that an event sent, if it is in the city.</summary>
-        public Company? LastOf(int number) => Armies.Where(company => company.Event == number).OrderByDescending(company => company.Invasion).Select(company => (Company?)company).FirstOrDefault();
+        public Company? LastOf(int number) => Armies.Where(company => company.Event == number).OrderByDescending(company => company.Invasion).FirstOrNull();
 
         // ---- Arrival
 
@@ -227,7 +228,7 @@ namespace Pharaoh.Core.Simulation
             if (companies.Sum(company => company.Count) > Reckless * troops.Sum(company => company.SoldierType == Army.Charioteer ? company.Count + company.Count / 2 : company.Count)) _reckless.Add(leader.Invasion);
             bool isReckless = _reckless.Contains(leader.Invasion), isFar = !troops.Any(company => Combat.Distance(company.Post, leader.Post) <= Far);
             var threat = isReckless ? null : troops.OrderBy(company => Combat.Distance(company.Post, leader.Post)).ThenByDescending(company => company.Count)
-                .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).Select(company => (Company?)company).FirstOrDefault();
+                .Where(company => Combat.Distance(company.Post, leader.Post) <= Near).FirstOrNull();
 
             Building? target = null;
             if (threat == null)
@@ -331,7 +332,7 @@ namespace Pharaoh.Core.Simulation
             var reached = Paths.DistancesFrom(scene.Map, leader.Post, (x, y) => Passage((x, y)) != null);
             var options = _city.Buildings().Where(b => Tearable(b) != null && reached[b.X, b.Y] > 0).ToLookup(b => b.Type);
             foreach (int type in Targets[Math.Clamp(leader.AttackKind, 0, Targets.Length - 1)].Concat(AnyTarget))
-                if (options[type].OrderBy(b => Combat.Distance((b.X, b.Y), leader.Post)).Select(b => (Building?)b).FirstOrDefault() is { } found) return found;
+                if (options[type].OrderBy(b => Combat.Distance((b.X, b.Y), leader.Post)).FirstOrNull() is { } found) return found;
             return null;
         }
 
@@ -342,7 +343,7 @@ namespace Pharaoh.Core.Simulation
             var company = _city.Company(figure.Company);
             if (!company.InUse)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (figure.IsHidden)
@@ -353,10 +354,10 @@ namespace Pharaoh.Core.Simulation
             if (company.IsFleeing && figure.Action != Fleeing && Walking.IsAtCrossing(figure))
             {
                 figure.Action = Fleeing;
-                _city.ClearRoute(figure);
+                _city.FigureStore.ClearRoute(figure);
                 if (!Head(figure, _city.Scenario.Exit) && !Head(figure, company.Home))
                 {
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
                 }
             }
@@ -385,7 +386,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 if (figure.Action == Fleeing)
                 {
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
                 }
                 Rest(figure);
@@ -472,7 +473,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The spaces of a storage yard fall with it.</summary>
         private Building WholeOf(Building building, (int X, int Y) at) => building.Type != BuildingCatalog.StorageSpace ? building
-            : _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains(at));
+            : _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && b.Cells().Contains(at));
 
         private void Show(Figure figure, bool isMoving)
         {

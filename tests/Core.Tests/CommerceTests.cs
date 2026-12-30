@@ -19,9 +19,9 @@ public class CommerceTests
         _life = new CityLife(_city, Models, seed: 1);
         _city.Funds = 5000;
         _storage = new Storage(new CityScene(_city, Models, new Random(1)));
-        _yard = _city.NewBuilding()!.Value;
+        _yard = _city.BuildingStore.New()!.Value;
         _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
-        _city.SetBuildingAt(20, YardRow, _yard.Id);
+        _city.BuildingStore.SetAt(20, YardRow, _yard.Id);
         for (int i = 0; i < 9; i++) BitConverter.TryWriteBytes(_city.File[10].AsSpan(Cell(20 + i % 3, YardRow + i / 3) * 4), (int)Terrain.Building);
         _storage.Build(_yard);
     }
@@ -75,7 +75,7 @@ public class CommerceTests
 
     private void Pass(int days)
     {
-        for (int i = 0; i < days * SavedCity.StepsPerDay; i++) _life.Advance();
+        for (int i = 0; i < days * CityClock.StepsPerDay; i++) _life.Advance();
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class CommerceTests
         Open(Partner);
         Pass(60);
         Assert.Equal(600, _storage.StockOf(Papyrus));
-        Pass(SavedCity.DaysPerMonth * SavedCity.MonthsPerYear - 60);
+        Pass(CityClock.DaysPerMonth * CityClock.MonthsPerYear - 60);
         Assert.Equal(0, _city.Commerce.TradedWith(city, Papyrus));
         Pass(60);
         Assert.Equal(400, _storage.StockOf(Papyrus));
@@ -205,7 +205,7 @@ public class CommerceTests
     {
         Open(Partner);
         Pass(12);
-        foreach (var figure in _city.Figures().ToArray()) _city.DeleteFigure(figure); // killed by the enemy
+        foreach (var figure in _city.Figures().ToArray()) _city.FigureStore.Delete(figure); // killed by the enemy
         Assert.All(Enumerable.Range(0, TradeCity.Slots), slot => Assert.Equal(0, City(Partner).Trader(slot)));
 
         Pass(12);
@@ -234,8 +234,8 @@ public class CommerceTests
         Open(Partner);
         Assert.True(_city.Commerce.CanBuy(Bricks, isOpen: true));
         Assert.True(_city.Commerce.CanSell(Papyrus, isOpen: true));
-        Assert.Contains(Bricks, _life.Goods);
-        Assert.Contains(Papyrus, _life.Goods);
+        Assert.Contains(Bricks, _life.Records.Goods);
+        Assert.Contains(Papyrus, _life.Records.Goods);
     }
 
     [Theory]

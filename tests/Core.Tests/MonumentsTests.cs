@@ -25,7 +25,7 @@ public class MonumentsTests
         Assert.DoesNotContain(city.Buildings(), b => b.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry);
 
         // The parts have numbers in a row, even when there are a few free ones before.
-        var between = city.NewBuildings(3)!;
+        var between = city.BuildingStore.New(3)!;
         between[0].Delete();
         Mark();
         Assert.Equal(Enumerable.Range(Door().Id, plan.Parts.Count), city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Id));
@@ -39,7 +39,7 @@ public class MonumentsTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 18, 18));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
         for (int day = 0; day < 24 * 16 && Door().Stage > 1; day++) SafeDay();
-        Assert.Equal((0, 0), (Door().Stage, city.Monument));
+        Assert.Equal((0, 0), (Door().Stage, city.Ratings.Monument));
         Assert.False(IsOpen());
         Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
 
@@ -62,14 +62,14 @@ public class MonumentsTests
                 wasStill |= each.Image is >= 6387 and < 6395;
                 wasMoving |= each.Image >= 6403;
             }
-            if (life.VisibleFigures().FirstOrDefault(f => f.Layers > 1) is { Layers: > 1 } above)
+            if (life.View.VisibleFigures().FirstOrDefault(f => f.Layers > 1) is { Layers: > 1 } above)
             {
                 wasAbove = true;
                 Assert.Contains(city.Buildings(), b => b.Type == BuildingCatalog.Monument && (b.X, b.Y + 1) == above.Blocks);
             }
-            if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Monument);
+            if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Ratings.Monument);
         }
-        Assert.Equal((0, finished), (Door().BlocksLeft, city.Monument));
+        Assert.Equal((0, finished), (Door().BlocksLeft, city.Ratings.Monument));
         Assert.True(wasStill && wasMoving && wasAbove);
         Assert.True(Door().IsAnnounced);
         Assert.Equal(["mastaba_congratulations"], news);
@@ -77,9 +77,9 @@ public class MonumentsTests
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
         // Nobody needs a way in any more, but tomb robbers can still get to it.
         var scene = new CityScene(city, CityModels, new Random(1));
-        var ways  = Monuments.Of(scene, new Walking(scene), new Storage(scene)).WaysTo(Paths.DistancesFrom(city.Map, (20, 10)));
+        var ways  = MonumentsOf(scene, new Walking(scene), new Storage(scene)).Pyramids.WaysTo(Paths.DistancesFrom(city.Map, (20, 10)));
         Assert.Equal(Door().Id, Assert.Single(ways).Door.Id);
-        Assert.False(life.Allows(plan.Type));
+        Assert.False(life.Site.Allows(plan.Type));
 
         // Without marshals nor architects the village would not last.
         void SafeDay()
@@ -89,7 +89,7 @@ public class MonumentsTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         }
     }
 
@@ -105,9 +105,9 @@ public class MonumentsTests
         var part = city.Buildings().First(b => b.Type == BuildingCatalog.Monument && b.Level == 0);
         part.Stage = (byte)GroundStage.Laying;
         var life   = new CityLife(city, CityModels, seed: 1);
-        var layer  = city.NewFigure()!.Value;
+        var layer  = city.FigureStore.New()!.Value;
         layer.Type = Monuments.Bricklayer;
-        city.MoveFigure(layer, (part.X, part.Y));
+        city.FigureStore.Move(layer, (part.X, part.Y));
         layer.Action = (FigureAction)11;
         layer.Fine = (147, 2);
         for (int step = 0; step < 100; step++) life.Advance();
@@ -252,9 +252,9 @@ public class MonumentsTests
         var news = new List<string>();
         life.Told += each => news.Add(each.Text);
         var made = new List<(int Type, int X)>();
-        for (int step = 0; step < 6 * 12 * 16 * SavedCity.StepsPerDay && news.Count == 0; step++)
+        for (int step = 0; step < 6 * 12 * 16 * CityClock.StepsPerDay && news.Count == 0; step++)
         {
-            if (step % SavedCity.StepsPerDay == 0)
+            if (step % CityClock.StepsPerDay == 0)
                 foreach (var each in city.Buildings())
                 {
                     var building = each;
@@ -262,14 +262,14 @@ public class MonumentsTests
                 }
             life.Advance();
             foreach (var b in city.Buildings().Where(b => Causeway.Has(b.Type) && !made.Contains((b.Type, b.X)))) made.Add((b.Type, b.X));
-            if (made.Count < 4) Assert.NotEqual(38, city.Monument);
+            if (made.Count < 4) Assert.NotEqual(38, city.Ratings.Monument);
         }
         Assert.Equal([(218, 24), (219, 26), (219, 28), (220, 30)], made);
         Assert.Equal(["stepped_pyramid_congratulations"], news);
-        Assert.Equal(38, city.Monument);
+        Assert.Equal(38, city.Ratings.Monument);
         Assert.Equal([420, 422, 422, 424], new[] { 24, 26, 28, 30 }.Select(x => city.Map.ImageAt(x, row)!.Value.Index));
         Assert.Equal(Terrain.Building | Terrain.Water, city.Map.TerrainAt(31, row));
-        Assert.Equal(life.ReportOn(west + 8, north + 8).Title, life.ReportOn(28, row).Title);
+        Assert.Equal(life.Records.ReportOn(west + 8, north + 8).Title, life.Records.ReportOn(28, row).Title);
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
     }
 
@@ -284,15 +284,15 @@ public class MonumentsTests
         foreach (int north in new[] { 13, 14 + plan.Rows }) // the way into the first one is beside the second too
             Assert.Equal(BuildResult.Done, Place(construction, plan.Type, 22 + plan.Handle.X, north + plan.Handle.Y));
 
-        var monuments = Monuments.Of(new CityScene(city, CityModels, new Random(1)), null!, null!);
+        var monuments = MonumentsOf(new CityScene(city, CityModels, new Random(1)), null!, null!);
         var doors     = city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 }).ToArray();
         var entries   = city.Buildings().Where(b => b.Type == BuildingCatalog.MonumentEntry).ToArray();
         Assert.Equal((2, 2), (doors.Length, entries.Length));
         foreach (var entry in entries)
         {
-            Assert.Equal(entry.Site, monuments.DoorOf(entry).Id);
-            Assert.Contains((entry.X, entry.Y), monuments.CellsOf(monuments.DoorOf(entry)));
-            Assert.NotEmpty(life.ReportOn(entry.X, entry.Y).Text);
+            Assert.Equal(entry.Site, monuments.Pyramids.DoorOf(entry).Id);
+            Assert.Contains((entry.X, entry.Y), monuments.Pyramids.CellsOf(monuments.Pyramids.DoorOf(entry)));
+            Assert.NotEmpty(life.Records.ReportOn(entry.X, entry.Y).Text);
         }
     }
 
@@ -349,7 +349,7 @@ public class MonumentsTests
         for (int day = 0; day < 6 * 12 * 16 && Heights().Sum() < plan.Parts.Count; day++) SafeDay();
         for (int day = 0; day < 2 * 16; day++) SafeDay();
         Assert.All(city.Buildings().Where(b => b.Type == BuildingCatalog.Monument), part => Assert.Equal(1, part.Height));
-        Assert.Empty(life.VisibleRamps());
+        Assert.Empty(life.View.VisibleRamps());
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.CarpentersGuild, 10, 8));
 
         int ramps = 0;
@@ -359,12 +359,12 @@ public class MonumentsTests
             ramps = Math.Max(ramps, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument && b.Ramp > 0));
             Assert.All(plan.Ramps, ramp => Assert.True(Part(ramp.Part).Ramp > 0 || Part(0).BlocksLeft == 0 || Lowest() <= ramp.Height));
         }
-        Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Monument));
+        Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Ratings.Monument));
         Assert.Equal(plan.Ramps.Count + plan.Ramps.Count(ramp => ramp.Partner != null), ramps);
         Assert.Equal([$"{plan.Archive.ToLowerInvariant()}_congratulations"], news);
-        Assert.Empty(life.VisibleRamps());
+        Assert.Empty(life.View.VisibleRamps());
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
-        Assert.Equal(6, CityLife.LayersUnder(city, Part(0).X, Part(0).Y));
+        Assert.Equal(6, CityView.LayersUnder(city, Part(0).X, Part(0).Y));
 
         IEnumerable<int> Heights() => city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Height);
         int Lowest() => city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Stage: 0 }).Select(b => b.Height).DefaultIfEmpty(0).Min();
@@ -381,7 +381,7 @@ public class MonumentsTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++) life.Advance();
+            for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
         }
     }
 
@@ -398,8 +398,8 @@ public class MonumentsTests
         BitConverter.TryWriteBytes(start.File[75].AsSpan(1292), (short)number);
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoObelisk = life.WhyNoObelisk };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied, WhyNoObelisk = life.Site.WhyNoObelisk } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var storage = new Storage(new CityScene(city, CityModels, new Random(1)));
         var news    = new List<string>();
@@ -444,10 +444,10 @@ public class MonumentsTests
             Run(1);
             pieces = Math.Max(pieces, obelisk.ScaffoldAt(Standing().Stage).Count());
             looks.Add(Shown(east));
-            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
-            if (Standing().Stage == 33 && life.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
+            wasOnScaffold |= life.View.VisibleFigures().Any(figure => figure.Perch != null);
+            if (Standing().Stage == 33 && life.View.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
         }
-        Assert.Equal((100, finished, most), (Standing().Stage, city.Monument, pieces));
+        Assert.Equal((100, finished, most), (Standing().Stage, city.Ratings.Monument, pieces));
         Assert.True(wasOnScaffold);
         Assert.Equal(carvings, looks.Count);
         Assert.Equal(["obelisk_congratulations"], news);
@@ -470,9 +470,9 @@ public class MonumentsTests
 
         void Run(int days)
         {
-            for (int i = 0; i < days * SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;
@@ -495,8 +495,8 @@ public class MonumentsTests
         start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied, WhyNoSunTemple = life.WhyNoSunTemple };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied, WhyNoSunTemple = life.Site.WhyNoSunTemple } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene   = new CityScene(city, CityModels, new Random(1));
         var storage = new Storage(scene);
@@ -506,10 +506,10 @@ public class MonumentsTests
         BuildResult Mark() => Place(construction, SunTemple.Type, x, y);
         Building Temple() => temples.All.Single();
         Building Part(TemplePart kind) => city.Building(Temple().Id + SunTemple.Parts.Select((part, i) => (part.Kind, i)).First(part => part.Kind == kind).i);
-        string Report() => string.Join(",", life.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(Temple().X, Temple().Y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
         int Stock() => storage.StockOf(BuildingCatalog.Sandstone);
 
-        Assert.Equal((true, true, true), (life.Allows(SunTemple.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(SunTemple.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NoSandstoneForSunTemple, Mark());
         for (int i = 0; i < 7; i++) Place(construction, BuildingCatalog.StorageYard, 3 + i * 4 % 16, 22 + i / 4 * 4);
         void Fill(int blocks)
@@ -531,7 +531,7 @@ public class MonumentsTests
         construction.Undo();
         Assert.Equal((22000, 0), (Stock(), city.Buildings().Count(b => b.Type == SunTemple.Type)));
         Assert.Equal(BuildResult.Done, Mark());
-        Assert.False(life.Allows(SunTemple.Type));
+        Assert.False(life.Site.Allows(SunTemple.Type));
         Assert.Equal("13", Report());
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 22, 7)); // the others are far from the roads
 
@@ -548,7 +548,7 @@ public class MonumentsTests
             brought += Math.Max(0, before - Stock());
             looks.Add(city.Map.ImageAt(x - 3, y - 4));
             pieces = Math.Max(pieces, SunTemple.ScaffoldAt(Temple().PartStage).Count());
-            wasOnScaffold |= life.VisibleFigures().Any(figure => figure.Perch != null);
+            wasOnScaffold |= life.View.VisibleFigures().Any(figure => figure.Perch != null);
             var works = Temple().TempleWorks;
             // One thing after the other.
             if ((works & TempleWorks.Obelisk) == 0) Assert.Equal(0, Part(TemplePart.Vestibule).PartStage);
@@ -556,7 +556,7 @@ public class MonumentsTests
             if ((works & (TempleWorks.Walls | TempleWorks.Yard)) != (TempleWorks.Walls | TempleWorks.Yard)) Assert.Equal(0, Part(TemplePart.Foretemple).PartStage);
         }
         Assert.True(temples.IsDone(Temple()), $"{temples.ProgressOf(Temple())}% {Temple().TempleWorks} {Temple().PartStage} {Report()}");
-        Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Monument, pieces, looks.Count, wasOnScaffold));
+        Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Ratings.Monument, pieces, looks.Count, wasOnScaffold));
         Assert.Equal(["sun_temple_congratulations"], news);
         Assert.Equal("57", Report());
         Assert.InRange(brought, 40 * 400, 44 * 400); // the walls, the vestibule and three times the temple before the gate
@@ -575,9 +575,9 @@ public class MonumentsTests
                 var space = each;
                 (space.Stored, space.Goods) = (BuildingCatalog.Sandstone, 400);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;
@@ -621,7 +621,86 @@ public class MonumentsTests
         BitConverter.TryWriteBytes(file[75].AsSpan(1288), (short)Mastaba.Medium.Number);
         file[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var life = new CityLife(SavedCity.From(file)!, CityModels, seed: 1);
-        Assert.True(life.Allows(BuildingCatalog.MediumMonument) && life.Allows(BuildingCatalog.BricklayersGuild));
-        Assert.False(life.Allows(BuildingCatalog.Monument));
+        Assert.True(life.Site.Allows(BuildingCatalog.MediumMonument) && life.Site.Allows(BuildingCatalog.BricklayersGuild));
+        Assert.False(life.Site.Allows(BuildingCatalog.Monument));
+    }
+
+    /// <summary>He is gone at once, and still counts as sent by the pyramid: the guild keeps all it had, and nobody else is asked.</summary>
+    [Fact]
+    public void ACarpenterWhoFindsNoWayCostsNothing()
+    {
+        var (city, guild, monuments, other) = GuildWithoutAWay();
+        Assert.True(monuments.Pyramids.Send(guild, Monuments.Carpenter, Monuments.CarpenterImage));
+        monuments.Send(guild);
+
+        Assert.Equal(0, other.Asked);
+        Assert.Equal((Industry.WorkshopProgress, Carts.Load), (guild.Progress, guild.Goods));
+        Assert.DoesNotContain(city.Figures(), f => f.Type == Monuments.Carpenter);
+    }
+
+    /// <summary>One on his way home may still have the number of a building that is gone, and that is now the part to build the ramp on.</summary>
+    [Fact]
+    public void AnOlderCarpenterOfThatRampMakesTheGuildPay()
+    {
+        const FigureAction goingHome = (FigureAction)11;
+        var (city, guild, monuments, other) = GuildWithoutAWay();
+        int ramp  = ((Pyramid)MonumentPlan.Numbered(8)!).Ramps[0].Part;
+        var older = city.FigureStore.New()!.Value;
+        (older.Type, older.Action, older.Target) = (Monuments.Carpenter, goingHome, city.Buildings().Single(b => b.Type == BuildingCatalog.Monument && b.Level == ramp).Id);
+        monuments.Send(guild);
+
+        Assert.Equal(0, other.Asked);
+        Assert.Equal((0, 0), (guild.Progress, guild.Goods));
+        Assert.Equal(older.Id, Assert.Single(city.Figures(), f => f.Type == Monuments.Carpenter).Id);
+    }
+
+    /// <summary>A pyramid that waits for a ramp, and a guild with all it takes but no way to get there.</summary>
+    private static (SavedCity City, Building Guild, Monuments Monuments, OtherWorks Other) GuildWithoutAWay()
+    {
+        const int east = 22, north = 14;
+        var plan = (Pyramid)MonumentPlan.Numbered(8)!;
+        var (city, _, construction) = Village();
+        BitConverter.TryWriteBytes(city.File[75].AsSpan(1288), (short)plan.Number);
+        city.Map.Monument = plan.Archive;
+        Assert.Equal(BuildResult.Done, Place(construction, plan.Type, east + plan.Handle.X, north + plan.Handle.Y));
+        // The ground is ready and high enough for a ramp.
+        foreach (var each in city.Buildings().Where(b => b.Type == BuildingCatalog.Monument))
+        {
+            var part = each;
+            (part.Stage, part.Height) = ((byte)GroundStage.Laying, 15);
+        }
+        // The road of the guild is a cell with water all around.
+        for (int y = 2; y <= 4; y++)
+            for (int x = 2; x <= 4; x++)
+                if ((x, y) != (3, 3)) city.Map.SetCell(x, y, city.Map.CellAt(x, y) with { Terrain = Terrain.Water });
+        var guild = city.BuildingStore.New()!.Value;
+        guild.Create(BuildingCatalog.CarpentersGuild, 6, 3, 2, city.Map);
+        (guild.Road, guild.Workers, guild.Progress, guild.Goods) = ((3, 3), 8, Industry.WorkshopProgress, Carts.Load);
+
+        var scene   = new CityScene(city, CityModels, new Random(1));
+        var walking = new Walking(scene);
+        var sleds   = new Sleds(scene, walking, new Storage(scene));
+        var other   = new OtherWorks();
+        return (city, guild, new Monuments(scene, walking, sleds, new PyramidWorks(scene, walking, sleds), [other]), other);
+    }
+
+    /// <summary>A kind of monument that only counts how often someone from a guild is offered to it.</summary>
+    private sealed class OtherWorks : IMonumentWorks
+    {
+        public int Asked { get; private set; }
+        public bool Send(Building guild, int type, int image) => ++Asked > 0;
+
+        public IEnumerable<Building> All => [];
+        public int NumberOf(Building whole) => 0;
+        public int PointsOf(Building whole) => 0;
+        public int ProgressOf(Building whole) => 0;
+        public bool Has(int type) => false;
+        public bool CanBuild(int type) => false;
+        public bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells) => false;
+        public void Remove(Building part) { }
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => [];
+        public event Action<string>? Finished { add { } remove { } }
+        public bool Employs(Figure figure) => false;
+        public bool Move(Figure figure, int walkingImage) => false;
     }
 }

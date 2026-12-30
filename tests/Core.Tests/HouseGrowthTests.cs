@@ -39,7 +39,7 @@ public class HouseGrowthTests
         for (int i = 0; i < size * size; i++)
         {
             var at = (X: x + i % size, Y: y + i / size);
-            _city.SetBuildingAt(at.X, at.Y, house.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, house.Id);
             Ground(at.X, at.Y, Terrain.Building);
         }
         scene.ShowHouse(house);
@@ -97,7 +97,7 @@ public class HouseGrowthTests
         (merged.Size, merged.HouseSize, merged.IsMerged) = (2, 2, true);
         for (int i = 0; i < 4; i++)
         {
-            _city.SetBuildingAt(11 + i % 2, 10 + i / 2, merged.Id);
+            _city.BuildingStore.SetAt(11 + i % 2, 10 + i / 2, merged.Id);
             Ground(11 + i % 2, 10 + i / 2, Terrain.Building);
         }
         Evolve();

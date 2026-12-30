@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 using static Pharaoh.Core.GameData.BuildingCatalog;
 
 namespace Pharaoh.Core.Simulation
@@ -68,34 +69,35 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The people and animals that are seen.</summary>
         private static readonly Dictionary<Overlay, HashSet<int>> Seen = new()
         {
-            [Overlay.Religion]      = [27],
-            [Overlay.Fire]          = [Fires.Marshal, 41, 64],
-            [Overlay.Damage]        = [8],
-            [Overlay.Crime]         = [Simulation.Crime.Constable, 89, 22, 23, 24, 11, 12, 13, 14],
-            [Overlay.Entertainment] = [15, 16, 17, 18, 105],
-            [Overlay.Jugglers]      = [15],
-            [Overlay.Musicians]     = [16],
-            [Overlay.Dancers]       = [17],
-            [Overlay.SenetPlayers]  = [18],
-            [Overlay.Zookeepers]    = [105],
-            [Overlay.Education]     = [29, 30],
-            [Overlay.Schools]       = [29],
-            [Overlay.Libraries]     = [30],
-            [Overlay.Dentists]      = [31],
-            [Overlay.Physicians]    = [32],
-            [Overlay.Apothecaries]  = [33],
-            [Overlay.Mortuaries]    = [34],
-            [Overlay.Taxes]         = [7],
-            [Overlay.Bazaars]       = [26, 39, 66, 25],
-            [Overlay.Disease]       = [32, 98],
-            [Overlay.Water]         = [87],
-            [Overlay.Malaria]       = [33],
-            [Overlay.Defenses]      = [11, 12, 13, 14, ..Enumerable.Range(41, 22), 77, 78, 88, 92, 93],
-            [Overlay.Magistrates]   = [89],
+            [Overlay.Religion]      = [FigureType.Priest],
+            [Overlay.Fire]          = [Fires.Marshal, FigureType.Native, FigureType.Missionary],
+            [Overlay.Damage]        = [FigureType.Architect],
+            [Overlay.Crime]         = [FigureType.Constable, FigureType.Magistrate, FigureType.Protester, FigureType.Thief, FigureType.TombRobber, FigureType.Archer, FigureType.Infantryman, FigureType.Charioteer, FigureType.Standard],
+            [Overlay.Entertainment] = [FigureType.Juggler, FigureType.Musician, FigureType.Dancer, FigureType.SenetPlayer, FigureType.Zookeeper],
+            [Overlay.Jugglers]      = [FigureType.Juggler],
+            [Overlay.Musicians]     = [FigureType.Musician],
+            [Overlay.Dancers]       = [FigureType.Dancer],
+            [Overlay.SenetPlayers]  = [FigureType.SenetPlayer],
+            [Overlay.Zookeepers]    = [FigureType.Zookeeper],
+            [Overlay.Education]     = [FigureType.Teacher, FigureType.Librarian],
+            [Overlay.Schools]       = [FigureType.Teacher],
+            [Overlay.Libraries]     = [FigureType.Librarian],
+            [Overlay.Dentists]      = [FigureType.Dentist],
+            [Overlay.Physicians]    = [FigureType.Physician],
+            [Overlay.Apothecaries]  = [FigureType.Herbalist],
+            [Overlay.Mortuaries]    = [FigureType.Embalmer],
+            [Overlay.Taxes]         = [FigureType.TaxCollector],
+            [Overlay.Bazaars]       = [FigureType.BazaarTrader, FigureType.BazaarBuyer, FigureType.BazaarBoy, FigureType.FishingBoat],
+            [Overlay.Disease]       = [FigureType.Physician, FigureType.Plagued],
+            [Overlay.Water]         = [FigureType.WaterCarrier],
+            [Overlay.Malaria]       = [FigureType.Herbalist],
+            [Overlay.Defenses]      = [FigureType.Archer, FigureType.Infantryman, FigureType.Charioteer, FigureType.Standard, ..Enumerable.Range(FigureType.Native, FigureType.Ballista - FigureType.Native + 1),
+                FigureType.Transport, FigureType.Warship, FigureType.Constable, FigureType.EnemyTransport, FigureType.EnemyWarship],
+            [Overlay.Magistrates]   = [FigureType.Magistrate],
             [Overlay.Efficiency]    = [Carts.Man],
             [Overlay.Employment]    = [Figure.Recruiter],
             [Overlay.Mood]          = [],
-            [Overlay.FoodStocks]    = [26, 39, 66, 25],
+            [Overlay.FoodStocks]    = [FigureType.BazaarTrader, FigureType.BazaarBuyer, FigureType.BazaarBoy, FigureType.FishingBoat],
             [Overlay.Closed]        = [],
         };
 
@@ -210,7 +212,6 @@ namespace Pharaoh.Core.Simulation
 
             bool IsEdge((int X, int Y) way) => !_map.Contains(x + way.X, y + way.Y) || BuildingOn(x + way.X, y + way.Y) is not { } beside || FirstOf(beside).Id != FirstOf(building).Id;
             static int PartOf(bool isLeft, bool isRight) => (isLeft, isRight) switch { (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 3 };
-            return new GameImage(Land, (building.IsHouse ? FlatHouse : Flat) + part);
         }
 
         private Building FirstOf(Building part)

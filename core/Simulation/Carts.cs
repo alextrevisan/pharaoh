@@ -1,11 +1,12 @@
 using System.Linq;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>Those who push a cart with a load of one resource, and the images of what they push.</summary>
     internal static class Carts
     {
-        public const int Man = 4, ManImage = 3235, Load = 100;
+        public const int Man = FigureType.DeliveryMan, ManImage = 3235, Load = 100;
         private const int SmallLoad = 200, MediumLoad = 400;
 
         private const int First = 5459, ImagesPerCart = 8, EmptySledge = 75, Sizes = 3;

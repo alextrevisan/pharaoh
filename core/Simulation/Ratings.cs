@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -41,10 +42,10 @@ namespace Pharaoh.Core.Simulation
 
         public void TurnMonth()
         {
-            if (_city.Scenario.OpenPlay) _city.Kingdom = KingdomOfOpenPlay;
-            _city.Culture = PointsIn(WorstService());
+            if (_city.Scenario.OpenPlay) _city.Ratings.Kingdom = KingdomOfOpenPlay;
+            _city.Ratings.Culture = PointsIn(WorstService());
             if (_city.CurrentMonth % MonthsPerProsperity == 0)
-                _city.Prosperity = Math.Clamp(Math.Min(_city.Prosperity + ProsperityChange().Change, HighestProsperity()), 0, Most);
+                _city.Ratings.Prosperity = Math.Clamp(Math.Min(_city.Ratings.Prosperity + ProsperityChange().Change, HighestProsperity()), 0, Most);
         }
 
         /// <summary>What the year did to the standing in the kingdom: tribute, profit, the salary of the player and the progress in the mission.</summary>
@@ -65,8 +66,8 @@ namespace Pharaoh.Core.Simulation
             change += isOnTime switch { true => 5, false => -LateProgress, null => 0 };
 
             ChangeKingdom(change);
-            _city[FamilyFact.Trend]           = Math.Sign(_city.Kingdom - _city[FamilyFact.KingdomLastYear]) + 1;
-            _city[FamilyFact.KingdomLastYear] = _city.Kingdom;
+            _city[FamilyFact.Trend]           = Math.Sign(_city.Ratings.Kingdom - _city[FamilyFact.KingdomLastYear]) + 1;
+            _city[FamilyFact.KingdomLastYear] = _city.Ratings.Kingdom;
             if (TempleComplexes.IsOf(_city, Gods.Ra)) ChangeKingdom(1);
         }
 
@@ -77,8 +78,8 @@ namespace Pharaoh.Core.Simulation
             int due   = Array.FindIndex(goals.Milestones, years => years > 0 && _city.CurrentYear == goals.StartYear + years);
             if (due < 0) return null;
             int percent = (due + 1) * 25;
-            return Meets(_city.Culture, goals.Culture) && Meets(_city.Prosperity, goals.Prosperity) && Meets(_city.Monument, goals.Monument)
-                && Meets(_city.Kingdom, goals.Kingdom) && Meets(_city.Population, goals.Population);
+            return Meets(_city.Ratings.Culture, goals.Culture) && Meets(_city.Ratings.Prosperity, goals.Prosperity) && Meets(_city.Ratings.Monument, goals.Monument)
+                && Meets(_city.Ratings.Kingdom, goals.Kingdom) && Meets(_city.Population, goals.Population);
 
             bool Meets(int value, int? goal) => value >= (goal ?? 0) * percent / 100;
         }
@@ -86,7 +87,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Notes that an event harmed the standing in the kingdom, for the overseer to tell.</summary>
         public void Blame(int amount) => _city[FamilyFact.Events] = amount;
 
-        public void ChangeKingdom(int change) => _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, Most);
+        public void ChangeKingdom(int change) => _city.Ratings.Kingdom = Math.Clamp(_city.Ratings.Kingdom + change, 0, Most);
 
         /// <summary>Lines of the section of texts about ratings, with what the overseer says of one of them.</summary>
         public int[] AdviceOn(Rating rating)
@@ -96,10 +97,10 @@ namespace Pharaoh.Core.Simulation
             const int great = 90;
             int value = rating switch
             {
-                Rating.Culture    => _city.Culture,
-                Rating.Prosperity => _city.Prosperity,
-                Rating.Monument   => _city.Monument,
-                _                 => _city.Kingdom,
+                Rating.Culture    => _city.Ratings.Culture,
+                Rating.Prosperity => _city.Ratings.Prosperity,
+                Rating.Monument   => _city.Ratings.Monument,
+                _                 => _city.Ratings.Kingdom,
             };
             if (value > great) return [splendid + (int)rating];
             switch (rating)
@@ -148,7 +149,7 @@ namespace Pharaoh.Core.Simulation
         {
             get
             {
-                int children = _city.PeopleAged(0, OldestPupil), places = PupilsPerSchool * _city.Buildings().Count(b => b.Type == BuildingCatalog.ScribalSchool && b.Workers > 0);
+                int children = _city.People.Aged(0, OldestPupil), places = PupilsPerSchool * _city.Buildings().Count(b => b.Type == BuildingCatalog.ScribalSchool && b.Workers > 0);
                 return children == 0 ? 0 : Math.Min(Most, places * Most / children);
             }
         }
@@ -182,9 +183,9 @@ namespace Pharaoh.Core.Simulation
             int change = 0, worst = 0, reason = 0;
             Add(profit > 0 ? 5 : profit + construction / 2 > 0 ? 3 : profit < 0 ? -8 : 0, finances);
             Add(Math.Sign(accounts.LastYear(Entry.Exports) - accounts.LastYear(Entry.Imports)), trade);
-            if (_city.WorkersNeeded > 0) Add(-1, workers);
-            else Add(_city.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 }, unemployment);
-            Add((_city[PeopleFact.WagesLastYear] / SavedCity.MonthsPerYear - TempleComplexes.ExpectedWages(_city)) switch { > 5 => 2, > 0 => 1, 0 => 0, < -10 => -3, < -5 => -2, _ => -1 }, wages);
+            if (_city.Workforce.Missing > 0) Add(-1, workers);
+            else Add(_city.Workforce.Unemployment switch { < 5 => 2, < 10 => 0, < 15 => -1, < 20 => -2, _ => -3 }, unemployment);
+            Add((_city.People[PeopleFact.WagesLastYear] / CityClock.MonthsPerYear - TempleComplexes.ExpectedWages(_city)) switch { > 5 => 2, > 0 => 1, 0 => 0, < -10 => -3, < -5 => -2, _ => -1 }, wages);
             if (houses.Select(house => house.Foods).DefaultIfEmpty().Max() < 2) change--; // the original does not say it
             if (ShareOfPeople(houses.Where(house => house.Level <= LastShantyLevel).Sum(house => house.Population)) > MostShanties) Add(-1, huts);
             if (ShareOfPeople(houses.Where(house => house.Level >= FirstManorLevel).Sum(house => house.Population)) > ManyManors) change += 2;

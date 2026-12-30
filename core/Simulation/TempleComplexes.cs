@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
         private readonly SavedCity _city = scene.City;
 
         /// <summary>The first hall, which stands for the whole. There is never another complex.</summary>
-        public Building? Whole => _city.Buildings().Where(b => TempleComplex.Has(b.Type) && b.Previous == 0).Select(b => (Building?)b).FirstOrDefault();
+        public Building? Whole => _city.Buildings().Where(b => TempleComplex.Has(b.Type) && b.Previous == 0).FirstOrNull();
 
         /// <summary>The city has a complex of the god, with this much added to it.</summary>
         public static bool IsOf(SavedCity city, int god, int upgrades = 0) => city.Buildings()
@@ -29,7 +30,7 @@ namespace Pharaoh.Core.Simulation
         public static bool GivesGame(SavedCity city) => IsOf(city, Gods.Osiris, Oracle);
 
         /// <summary>The oracle of Ra has people content with less than what the kingdom pays.</summary>
-        public static int ExpectedWages(SavedCity city) => city.UsualWages - (IsOf(city, Gods.Ra, Oracle) ? LessWages : 0);
+        public static int ExpectedWages(SavedCity city) => city.Workforce.UsualWages - (IsOf(city, Gods.Ra, Oracle) ? LessWages : 0);
 
         /// <summary>Ptah helps some of the makers, and his altar those who work with stone, bricks and wood.</summary>
         public static bool HelpsMaker(SavedCity city, int type) => type switch
@@ -59,7 +60,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Makes the halls of a complex that was just put on the map.</summary>
         public void Build((int X, int Y, int God, bool IsStanding) complex)
         {
-            if (_city.NewBuildings(TempleComplex.Halls) is not { } halls) return;
+            if (_city.BuildingStore.New(TempleComplex.Halls) is not { } halls) return;
             for (int i = 0; i < halls.Length; i++)
             {
                 var hall   = halls[i];
@@ -69,11 +70,11 @@ namespace Pharaoh.Core.Simulation
                 hall.Side  = complex.IsStanding ? TempleComplex.Standing : 0;
                 if (i > 0) (hall.Previous, halls[i - 1].Next) = (halls[i - 1].Id, hall.Id);
             }
-            _city.NoteComplex(halls[0]);
+            _city.Gods.NoteComplex(halls[0]);
             // The yard belongs to the first hall.
-            foreach (var at in CellsOf(halls[0])) _city.SetBuildingAt(at.X, at.Y, halls[0].Id);
+            foreach (var at in CellsOf(halls[0])) _city.BuildingStore.SetAt(at.X, at.Y, halls[0].Id);
             foreach (var hall in halls)
-                foreach (var at in CityScene.SquareFrom(hall)) _city.SetBuildingAt(at.X, at.Y, hall.Id);
+                foreach (var at in hall.Cells()) _city.BuildingStore.SetAt(at.X, at.Y, hall.Id);
         }
 
         /// <summary>Takes note of the altar and the oracle that are on the map.</summary>
@@ -99,9 +100,9 @@ namespace Pharaoh.Core.Simulation
             var halls = new List<Building> { first };
             while (halls.Count < TempleComplex.Halls && halls[^1].Next is > 0 and var next) halls.Add(_city.Building(next));
             foreach (var (x, y) in CellsOf(first))
-                if (scene.Map.Contains(x, y) && halls.Any(each => each.Id == _city.BuildingAt(x, y))) _city.SetBuildingAt(x, y, 0);
+                if (scene.Map.Contains(x, y) && halls.Any(each => each.Id == _city.BuildingAt(x, y))) _city.BuildingStore.SetAt(x, y, 0);
             foreach (var each in halls) each.Delete();
-            _city.NoteComplex(null);
+            _city.Gods.NoteComplex(null);
         }
     }
 }

@@ -37,24 +37,24 @@ public class SphinxTests
         start.File[75][1032 + 6 * 2] = 1; // work camps, as in any mission after the first
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var news = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building[] Pieces() => city.Buildings().Where(b => b.Type == Sphinx.Type).ToArray();
         string Look(SavedCity of) => string.Join(" ", Enumerable.Range(0, 3).Select(i => of.Map.ImageAt(x + 6 * i, y + 5)).Select(image => $"{image?.Archive}.{image?.Index}"));
-        string Report() => string.Join(",", life.ReportOn(x + 7, y + 2).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x + 7, y + 2).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(Sphinx.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(Sphinx.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.Blocked, Place(construction, Sphinx.Type, x - 1, y)); // over the road
         Assert.Equal(BuildResult.Done, Place(construction, Sphinx.Type, x, y));
         Assert.Equal((3, 1, "sphinx1a.201 sphinx1b.201 sphinx1c.201"), (Pieces().Length, city.SphinxStage, Look(city)));
         Assert.All(Enumerable.Range(0, 18 * 6), i => Assert.Equal(Pieces()[i % 18 / 6].Id, city.BuildingAt(x + i % 18, y + i / 18)));
-        Assert.False(life.Allows(Sphinx.Type));
+        Assert.False(life.Site.Allows(Sphinx.Type));
         construction.Undo();
         Assert.Equal((0, 0, 0), (Pieces().Length, city.SphinxStage, city.BuildingAt(x + 7, y)));
-        Assert.True(life.Allows(Sphinx.Type));
+        Assert.True(life.Site.Allows(Sphinx.Type));
         Assert.Equal(BuildResult.Done, Place(construction, Sphinx.Type, x, y));
 
         Assert.Equal("14", Report());
@@ -70,7 +70,7 @@ public class SphinxTests
                 var building = each;
                 (building.FireRisk, building.DamageRisk) = (0, 0);
             }
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
                 foreach (var each in city.Buildings().Where(b => b.Type is BuildingCatalog.StonemasonsGuild or BuildingCatalog.CarpentersGuild))
                 {
@@ -83,10 +83,10 @@ public class SphinxTests
                 last = city.SphinxStage;
             }
             reports.Add(Report());
-            most = Math.Max(most, life.VisibleFigures().Count(figure => figure.Perch != null));
-            if (city.SphinxStage == 9) halfway = city.Monument;
+            most = Math.Max(most, life.View.VisibleFigures().Count(figure => figure.Perch != null));
+            if (city.SphinxStage == 9) halfway = city.Ratings.Monument;
         }
-        Assert.Equal((16, 20, 13), (city.SphinxStage, city.Monument, halfway));
+        Assert.Equal((16, 20, 13), (city.SphinxStage, city.Ratings.Monument, halfway));
         Assert.Equal(["sphinx_congratulations"], news);
         Assert.InRange(most, 2, 3);
         Assert.Superset(new HashSet<string> { "45", "46", "47", "48" }, reports);

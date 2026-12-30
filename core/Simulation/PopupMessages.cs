@@ -1,4 +1,5 @@
 using System;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -14,7 +15,7 @@ namespace Pharaoh.Core.Simulation
     /// <param name="Line">In the text section of the warnings.</param>
     public readonly record struct Banner(PopupKind Kind, int Line)
     {
-        public const int EnoughDeben = 309, EnoughGoods = 314;
+        public const int EnoughDeben = MessageLog.EnoughDeben, EnoughGoods = MessageLog.EnoughGoods;
         private const string KingdomRises = "rating_change_title_I";
 
         /// <summary>The banner for a message of the game, or null if it always opens.</summary>

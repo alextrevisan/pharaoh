@@ -72,7 +72,7 @@ public partial class CityAudio : Node2D
 		}
 		if (IsStill) return;
 		var middle = _terrain.CellAt(_camera.View.GetCenter());
-		string file = _life.BackgroundAt(middle.X, middle.Y);
+		string file = _life.View.BackgroundAt(middle.X, middle.Y);
 		if (file == _backgroundFile) return;
 		_backgroundFile = file;
 		var stream = file == null ? null : await Read(file);
@@ -98,7 +98,7 @@ public partial class CityAudio : Node2D
 	{
 		var view = _camera.View;
 		var cell = _terrain.CellAt(view.Position + view.Size * new Vector2(Random.Shared.NextSingle(), Random.Shared.NextSingle()));
-		if (_life.SpotSoundAt(cell.X, cell.Y) is { } file) Play(file, _terrain.CenterOf(cell), SoundChannel.City);
+		if (_life.View.SpotSoundAt(cell.X, cell.Y) is { } file) Play(file, _terrain.CenterOf(cell), SoundChannel.City);
 	}
 
 	private void Hear(CitySound sound)

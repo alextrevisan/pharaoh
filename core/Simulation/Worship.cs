@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -22,13 +23,13 @@ namespace Pharaoh.Core.Simulation
             var built = city.Buildings().ToLookup(b => b.Type);
             return Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new GodStanding(city.Permissions.RoleOf(god),
                 built[BuildingCatalog.FirstComplex + god].Any() ? 1 : 0, built[BuildingCatalog.FirstTemple + god].Count(), built[BuildingCatalog.FirstShrine + god].Count(),
-                city.MonthsSinceFestival(god), city.DivineOf(Divine.Mood, god), city.DivineOf(Divine.Kindness, god), city.DivineOf(Divine.Anger, god))).ToArray();
+                city.Gods.MonthsSinceFestival(god), city.Gods.DivineOf(Divine.Mood, god), city.Gods.DivineOf(Divine.Kindness, god), city.Gods.DivineOf(Divine.Anger, god))).ToArray();
         }
 
         /// <summary>The line about the angriest god, or else about how many gods the houses ask for to get better.</summary>
         public static int Advice(SavedCity city, BuildingModels models)
         {
-            if (Unhappiest(city) is { } god && city.DivineOf(Divine.Anger, god) > Serious) return AllServed + 1 + god;
+            if (Unhappiest(city) is { } god && city.Gods.DivineOf(Divine.Anger, god) > Serious) return AllServed + 1 + god;
 
             const int most = 3;
             var wanting   = new int[most + 1];
@@ -55,10 +56,10 @@ namespace Pharaoh.Core.Simulation
         private static int? Unhappiest(SavedCity city)
         {
             var known = Enumerable.Range(0, BuildingCatalog.Gods).Where(god => city.Permissions.RoleOf(god) != 0).ToArray();
-            var angry = known.Where(god => city.DivineOf(Divine.Anger, god) > 0).ToArray();
-            if (angry.Length > 0) return angry.MaxBy(god => city.DivineOf(Divine.Anger, god));
-            var gloomy = known.Where(god => city.DivineOf(Divine.Mood, god) < Low).ToArray();
-            return gloomy.Length > 0 ? gloomy.MinBy(god => city.DivineOf(Divine.Mood, god)) : null;
+            var angry = known.Where(god => city.Gods.DivineOf(Divine.Anger, god) > 0).ToArray();
+            if (angry.Length > 0) return angry.MaxBy(god => city.Gods.DivineOf(Divine.Anger, god));
+            var gloomy = known.Where(god => city.Gods.DivineOf(Divine.Mood, god) < Low).ToArray();
+            return gloomy.Length > 0 ? gloomy.MinBy(god => city.Gods.DivineOf(Divine.Mood, god)) : null;
         }
     }
 }

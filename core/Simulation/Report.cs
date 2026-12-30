@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -132,8 +133,8 @@ namespace Pharaoh.Core.Simulation
 
         private static int NumberOf(CityScene scene, Building part)
         {
-            var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
-            return monuments.PlanOf(monuments.DoorOf(part)).Number;
+            var pyramids = new PyramidWorks(scene, new Walking(scene), new Sleds(scene, new Walking(scene), new Storage(scene)));
+            return pyramids.PlanOf(pyramids.DoorOf(part)).Number;
         }
 
         /// <summary>The building that answers for one: the first stage for the whole venue, and the yard for its spaces.</summary>
@@ -141,7 +142,7 @@ namespace Pharaoh.Core.Simulation
             Venues.Has(building.Type) ? scene.StagesOf(building)[0]
             : TempleComplex.Has(building.Type) ? new TempleComplexes(scene).FirstOf(building)
             : building.Type == BuildingCatalog.StorageSpace
-                ? scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y))) : building;
+                ? scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && b.Cells().Contains((x, y))) : building;
 
         private static Report Describe(CityScene scene, int x, int y, IReadOnlyList<int> known)
         {
@@ -322,7 +323,7 @@ namespace Pharaoh.Core.Simulation
         private static Report AboutRuin(SavedCity city, int x, int y, int section)
         {
             const int fromBottom = 173;
-            int building = city.RuinAt(x, y);
+            int building = city.Land.RuinAt(x, y);
             return Decoration(section) with { Below = building == 0 ? [Line(section, 1)] : [Line(TypeNames, building), Line(section, 1)], BelowFrom = building == 0 ? 143 : fromBottom, HasNameBelow = building != 0 };
         }
 
@@ -596,7 +597,7 @@ namespace Pharaoh.Core.Simulation
             return ForemanSays(line, new MonumentAccount(Obelisk.OfType(building.Type)!.Number, building.Stage, []));
 
             bool Has(int guild)       => scene.City.Buildings().Any(b => b.Type == guild);
-            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.HasWorker(worker);
         }
 
         private static Report AboutSphinx(CityScene scene)
@@ -614,7 +615,7 @@ namespace Pharaoh.Core.Simulation
             return ForemanSays(line, new MonumentAccount(Sphinx.Number, works.Progress, []));
 
             bool Has(int guild)        => scene.City.Buildings().Any(b => b.Type == guild);
-            bool IsMissing(int worker) => works.Needs(worker) && !works.Has(worker);
+            bool IsMissing(int worker) => works.Needs(worker) && !works.HasWorker(worker);
         }
 
         private static Report AboutAbuSimbel(CityScene scene, Building part)
@@ -640,7 +641,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int noCamp = 13, noMasonsGuild = 14, noCarpentersGuild = 16, noPeasants = 17, noMasons = 18, noCarpenters = 20, noGranite = 25, noMarble = 26, noCopper = 29, marbleIsKept = 101, graniteIsKept = 102, copperIsKept = 104, noWay = 149;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
-            var works = new AlexandrianWorks(scene, walking, storage, new Sleds(scene, walking, storage));
+            var works = new AlexandrianWorks(scene, walking, new Sleds(scene, walking, storage));
             var whole = works.WholeOf(part);
             var kind  = AlexandrianWorks.KindOf(whole);
             int stage = whole.PartStage;
@@ -700,7 +701,7 @@ namespace Pharaoh.Core.Simulation
         {
             const int noCamp = 13, noMasonsGuild = 14, noPeasants = 17, noMasons = 18, noArtisansGuild = 105, noArtisans = 106, noLamps = 143, working = 144, noProvisions = 145, ready = 146, lamps = 147, noWay = 148;
             var (walking, storage) = (new Walking(scene), new Storage(scene));
-            var tombs    = new RoyalTombs(scene, walking, storage, new Sleds(scene, walking, storage));
+            var tombs    = new RoyalTombs(scene, walking, new Sleds(scene, walking, storage));
             var whole    = tombs.WholeOf(part);
             int progress = tombs.ProgressOf(whole);
             bool needsMasons = tombs.HasRooms(whole, RoomStage.Digging), needsArtisans = tombs.HasRooms(whole, RoomStage.Plastering) || tombs.HasRooms(whole, RoomStage.Painting);
@@ -750,15 +751,15 @@ namespace Pharaoh.Core.Simulation
             const int noCamp = 13, noPeasants = 17;
             var storage   = new Storage(scene);
             var walking   = new Walking(scene);
-            var monuments = Monuments.Of(scene, walking, storage);
+            var pyramids  = new PyramidWorks(scene, walking, new Sleds(scene, walking, storage));
             var buildings = scene.City.Buildings().ToArray();
-            var door      = monuments.DoorOf(part);
-            var plan      = monuments.PlanOf(door);
-            bool isLeveled = !monuments.IsBeingLeveled(door);
-            int line = !isLeveled || !monuments.IsDone(door)
+            var door      = pyramids.DoorOf(part);
+            var plan      = pyramids.PlanOf(door);
+            bool isLeveled = !pyramids.IsBeingLeveled(door);
+            int line = !isLeveled || !pyramids.IsDone(door)
                 ? !Has(BuildingCatalog.WorkCamp) ? noCamp : !Works(BuildingCatalog.WorkCamp) ? noPeasants : plan is Pyramid ? AboutPyramid() : AboutMastaba()
                 : plan is Pyramid ? 38 : 41;
-            return ForemanSays(line, monuments.AccountOf(door));
+            return ForemanSays(line, pyramids.AccountOf(door));
 
             int AboutMastaba()
             {
@@ -778,7 +779,7 @@ namespace Pharaoh.Core.Simulation
                 // Each kind has three lines of its own: the ground is cleared, all goes well, and there is only the fine work left.
                 int own = !plan.IsSmoothed ? 36 : plan.Materials.Contains(BuildingCatalog.Bricks) ? 33 : 30, fine = own + 1, smoothing = own + 2;
                 if (!isLeveled)
-                    return monuments.GroundOf(door) switch
+                    return pyramids.GroundOf(door) switch
                     {
                         GroundStage.Paved or GroundStage.Trenched => trenches,
                         GroundStage.Flooded => water,
@@ -788,7 +789,7 @@ namespace Pharaoh.Core.Simulation
                         GroundStage.Tomb    => roofing,
                         _                   => plan.Materials.All(IsInStock) ? clearing : own,
                     };
-                var needed = plan.Materials.Where(material => monuments.Needs(door, material)).ToArray();
+                var needed = plan.Materials.Where(material => pyramids.Needs(door, material)).ToArray();
                 bool isSmoothing = needed.Length == 0;
                 foreach (int guild in isSmoothing ? [BuildingCatalog.StonemasonsGuild] : needed.Select(MonumentPlan.GuildFor).Distinct())
                 {
@@ -797,7 +798,7 @@ namespace Pharaoh.Core.Simulation
                     if (!Works(guild)) return isOfMasons ? noMasons : noBricklayers;
                 }
                 if (isSmoothing) return smoothing;
-                if (monuments.NeedsRamp(door))
+                if (pyramids.NeedsRamp(door))
                     return !Has(BuildingCatalog.CarpentersGuild) ? noCarpenters
                         : !Works(BuildingCatalog.CarpentersGuild) ? noCarpentersToday
                         : !buildings.Any(b => b.Type == BuildingCatalog.CarpentersGuild && b.Goods > 0) && !IsInStock(BuildingCatalog.Wood) ? noWood : waitingForCarpenter;

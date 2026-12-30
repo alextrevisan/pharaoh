@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -14,10 +15,11 @@ namespace Pharaoh.Core.Simulation
         private const FigureAction Raising = (FigureAction)10; // of a carpenter, for whom the one of the masons means to go home
 
         protected override int Type      => BuildingCatalog.Mausoleum;
-        protected override int PartCount => Mausoleum.Parts.Count;
+        protected override int CountOf(Building whole) => Mausoleum.Parts.Count;
         protected override int Sandstone => Mausoleum.Sandstone;
         public override int Points       => Mausoleum.Points;
         public override int NumberOf(Building whole) => KindOf(whole)?.Number ?? 0;
+        public override bool Has(int type) => Mausoleum.OfType(type) != null;
 
         private static MausoleumCell CellOf(Building part) => Mausoleum.Parts[part.Level];
         private Building WallOf(Building whole, int piece) => City.Building(whole.Id + piece);
@@ -25,7 +27,7 @@ namespace Pharaoh.Core.Simulation
         public override bool IsDone(Building whole) => Has(whole, MausoleumWorks.Walls | MausoleumWorks.Yard);
 
         /// <summary>The scenario asks for one more than there are.</summary>
-        public bool CanBuild(Mausoleum mausoleum) => City.Scenario.Monuments.Contains(mausoleum.Number) && All.Count() < City.Scenario.Monuments.Count(Mausoleum.Has);
+        public override bool CanBuild(int type) => Mausoleum.OfType(type) is { } mausoleum && City.Scenario.Monuments.Contains(mausoleum.Number) && All.Count() < City.Scenario.Monuments.Count(Mausoleum.Has);
 
         protected override int Loads => Mausoleum.Pieces * Mausoleum.StonesOfPiece;
         protected override int LoadsLeft(Building whole) => Loads - PartsOf(whole).Take(Mausoleum.Pieces).Sum(wall => BitOperations.PopCount(wall.Stones));
@@ -38,11 +40,12 @@ namespace Pharaoh.Core.Simulation
         }
 
         /// <summary>Makes the parts of one that was just put on the map.</summary>
-        public void Build(IReadOnlyCollection<(int X, int Y)> cells)
+        public override bool Build(int type, IReadOnlyCollection<(int X, int Y)> cells)
         {
-            if (Create(cells, [.. Mausoleum.Parts.Select(part => (part.X, part.Y, part.Size))], City.Scenario.Monuments.FirstOrDefault(Mausoleum.Has)) is not { } parts) return;
+            if (Create(cells, [.. Mausoleum.Parts.Select(part => (part.X, part.Y, part.Size))], City.Scenario.Monuments.FirstOrDefault(Mausoleum.Has)) is not { } parts) return true;
             foreach (var part in parts) part.SetOrigin(parts[0].X - Mausoleum.Parts[0].X, parts[0].Y - Mausoleum.Parts[0].Y);
             foreach (var wall in parts.Take(Mausoleum.Pieces)) Show(wall, parts[0]);
+            return true;
         }
 
         private static bool Has(Building whole, MausoleumWorks needed) => (whole.MausoleumWorks & needed) == needed;
@@ -61,7 +64,7 @@ namespace Pharaoh.Core.Simulation
             bool isLowerHalf = !Has(whole, MausoleumWorks.LowerHalf);
             if (!isLowerHalf && !Has(whole, Mausoleum.ScaffoldOf(piece))) return null;
             uint laid = WallOf(whole, piece).Stones, now = isLowerHalf ? Mausoleum.LowerStones : Mausoleum.AllStones;
-            return Mausoleum.StonesFrom(cell.Corner).Where(stone => (now & ~laid & 1u << stone) != 0).Select(stone => (int?)stone).FirstOrDefault();
+            return Mausoleum.StonesFrom(cell.Corner).Where(stone => (now & ~laid & 1u << stone) != 0).FirstOrNull();
         }
 
         /// <summary>The lower half is up, and some of the pieces have no scaffold yet.</summary>
@@ -130,7 +133,7 @@ namespace Pharaoh.Core.Simulation
             if (yard.All(each => each.PartStage > 0)) whole.MausoleumWorks |= MausoleumWorks.ClearedYard;
             if (IsDone(whole) || yard.Any(each => each.PartStage < 2)) return;
             whole.MausoleumWorks |= MausoleumWorks.Yard;
-            Finish();
+            Finish("mausoleum");
         }
 
         private void Advance(Building part, Building whole)
@@ -140,10 +143,7 @@ namespace Pharaoh.Core.Simulation
             else if (KindOf(whole) is { } mausoleum) ShowReady(part, mausoleum.ImageOf(CellOf(part).Kind, part.IsTurned), isGround: true);
         }
 
-        /// <summary>Which of the three it is, that only the scenario tells.</summary>
-        private Mausoleum? KindOf(Building whole) => Of(City.Scenario.Monuments, whole.MonumentSize);
-        internal static Mausoleum? Of(IReadOnlyList<int> asked, int place) =>
-            Mausoleum.All.FirstOrDefault(each => each.Number == asked.ElementAtOrDefault(place)) ?? Mausoleum.All.FirstOrDefault(each => asked.Contains(each.Number));
+        private Mausoleum? KindOf(Building whole) => Mausoleum.Of(City.Scenario.Monuments, whole.MonumentSize);
 
         private void Show(Building wall, Building whole)
         {

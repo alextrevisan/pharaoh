@@ -46,20 +46,20 @@ public class AbuSimbelTests
                 BitConverter.TryWriteBytes(start.File[10].AsSpan(((row + border) * CityMap.GridSize + column + border) * 4), (int)(Terrain.Rock | Terrain.Cliff));
         var city = SavedCity.From(start.File)!;
         var life = new CityLife(city, CityModels, seed: 1);
-        var construction = new Construction(city.Map, CityModels, city) { IsOccupied = life.IsOccupied };
-        construction.Settled += life.OnBuilt;
+        var construction = new Construction(city.Map, CityModels, city) { Rules = new TestRules { IsOccupied = life.Site.IsOccupied } };
+        construction.Settled += life.Site.OnBuilt;
         life.Changed         += construction.Forget;
         var scene = new CityScene(city, CityModels, new Random(1));
         var works = new AbuSimbelWorks(scene, null!, null!);
         var news  = new List<string>();
         life.Told += each => news.Add(each.Text);
         Building Whole() => works.All.Single();
-        string Report() => string.Join(",", life.ReportOn(x, y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
+        string Report() => string.Join(",", life.Records.ReportOn(x, y).Text[0].Parts.OfType<GameTextLine>().Select(line => line.Line));
 
-        Assert.Equal((true, true, true), (life.Allows(AbuSimbel.Type), life.Allows(BuildingCatalog.StonemasonsGuild), life.Allows(BuildingCatalog.CarpentersGuild)));
+        Assert.Equal((true, true, true), (life.Site.Allows(AbuSimbel.Type), life.Site.Allows(BuildingCatalog.StonemasonsGuild), life.Site.Allows(BuildingCatalog.CarpentersGuild)));
         Assert.Equal(BuildResult.NotInCliff, Place(construction, AbuSimbel.Type, 28, 26));
         Assert.Equal(BuildResult.Done, Place(construction, AbuSimbel.Type, x, y));
-        Assert.Equal((16, 0, false), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), works.ProgressOf(Whole()), life.Allows(AbuSimbel.Type)));
+        Assert.Equal((16, 0, false), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), works.ProgressOf(Whole()), life.Site.Allows(AbuSimbel.Type)));
         construction.Undo();
         Assert.Equal((0, true), (city.Buildings().Count(b => b.Type == AbuSimbel.Type), Cliffs.Has(city.Map, x, y)));
         Assert.Equal(BuildResult.Done, Place(construction, AbuSimbel.Type, x, y));
@@ -80,10 +80,10 @@ public class AbuSimbelTests
                 var worker = each;
                 worker.Wait = 60;
             }
-            var up = life.VisibleFigures().Where(f => f.Perch != null).ToArray();
+            var up = life.View.VisibleFigures().Where(f => f.Perch != null).ToArray();
             together = Math.Max(together, up.Length);
             foreach (var each in up) workers.Add(city.Figure(each.Id).Type);
-            Assert.Equal(works.Scaffolds().Count(), life.VisibleRamps().Count());
+            Assert.Equal(works.Scaffolds().Count(), life.View.VisibleRamps().Count());
             if (reports.Contains("14") && !city.Buildings().Any(b => b.Type == BuildingCatalog.StonemasonsGuild))
             {
                 Assert.Equal((12, 21), (works.Scaffolds().Count(), works.ProgressOf(Whole())));
@@ -99,9 +99,9 @@ public class AbuSimbelTests
 
         void Run()
         {
-            for (int i = 0; i < SavedCity.StepsPerDay; i++)
+            for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

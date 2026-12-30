@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -41,10 +41,10 @@ namespace Pharaoh.Core.Simulation
         public bool IsTributeMissing => _city[FamilyFact.TributeMissing] != 0;
 
         /// <summary>What the workers get each month. The wages are for ten of them in a year.</summary>
-        private int Payroll => _city.Employed * _city.Wages / 10 / SavedCity.MonthsPerYear;
+        private int Payroll => _city.Workforce.Employed * _city.Workforce.Wages / 10 / CityClock.MonthsPerYear;
 
         /// <summary>What the year costs if the wages and the workers stay as they are.</summary>
-        public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (SavedCity.MonthsPerYear - _city.CurrentMonth) * Payroll;
+        public int ExpectedPayroll => _city.Accounts.ThisYear(Entry.Wages) + (CityClock.MonthsPerYear - _city.CurrentMonth) * Payroll;
 
         /// <summary>Ra lowers it.</summary>
         private int InterestRate => Math.Max(0, _city.Scenario.InterestRate - (TempleComplexes.IsOf(_city, Gods.Ra) ? InterestSaved : 0));
@@ -54,8 +54,8 @@ namespace Pharaoh.Core.Simulation
         {
             CollectTaxes();
             Spend(Entry.Wages, Payroll);
-            _city[PeopleFact.WagesThisYear] += _city.Wages;
-            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / SavedCity.MonthsPerYear);
+            _city.People[PeopleFact.WagesThisYear] += _city.Workforce.Wages;
+            if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / CityClock.MonthsPerYear);
             _city.Family.TurnMonth();
             CountDebt();
         }
@@ -67,10 +67,10 @@ namespace Pharaoh.Core.Simulation
                 (_city[FamilyFact.MonthsInDebt], _city[FamilyFact.YearsInDebt]) = (0, 0);
                 return;
             }
-            if (++_city[FamilyFact.MonthsInDebt] % SavedCity.MonthsPerYear != 0) return;
+            if (++_city[FamilyFact.MonthsInDebt] % CityClock.MonthsPerYear != 0) return;
             var losses = DebtLosses[_city.Difficulty];
             int years  = ++_city[FamilyFact.YearsInDebt];
-            _city.Kingdom = Math.Max(0, _city.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
+            _city.Ratings.Kingdom = Math.Max(0, _city.Ratings.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
             Announced?.Invoke(YearInDebt);
         }
 
@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Simulation
             _city.Funds += help;
             _city.Accounts.Add(Entry.Donations, help);
             bool isPharaoh = _city.Family.Rank >= Family.HighestRank;
-            if (!isPharaoh) _city.Prosperity = Math.Max(0, _city.Prosperity - ProsperityOfHelp);
+            if (!isPharaoh) _city.Ratings.Prosperity = Math.Max(0, _city.Ratings.Prosperity - ProsperityOfHelp);
             Announced?.Invoke(isPharaoh ? HelpForPharaoh : HelpArrived);
         }
 
@@ -126,7 +126,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>What the year brings if the houses go on as they are.</summary>
         public int ExpectedTaxes() => _city.Accounts.ThisYear(Entry.Taxes)
-            + (SavedCity.MonthsPerYear - _city.CurrentMonth) * (Due(HousesOf(true, false)) + Due(HousesOf(true, true)));
+            + (CityClock.MonthsPerYear - _city.CurrentMonth) * (Due(HousesOf(true, false)) + Due(HousesOf(true, true)));
 
         private Building[] HousesOf(bool isTaxed, bool isNoble) => _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }
             && b.TaxCoverage > 0 == isTaxed && b.Level >= FirstNobleLevel == isNoble).ToArray();
@@ -147,8 +147,8 @@ namespace Pharaoh.Core.Simulation
                 var house = each;
                 house.PaidThisYear = 0;
             }
-            _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
-            _city[PeopleFact.WagesThisYear] = 0;
+            _city.People[PeopleFact.WagesLastYear] = _city.People[PeopleFact.WagesThisYear];
+            _city.People[PeopleFact.WagesThisYear] = 0;
             _city.Family.TurnYear();
             _city.TurnYearOfRobberies();
             // Pharaoh pays to nobody.
