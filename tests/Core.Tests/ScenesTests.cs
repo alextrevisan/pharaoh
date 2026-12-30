@@ -12,7 +12,6 @@ public class ScenesTests
     [Theory, MemberData(nameof(All))]
     public void TheCityGoesOnAsBefore(string scene)
     {
-        if (Environment.GetEnvironmentVariable("UPDATE_SCENES") == "1") WriteAll();
         string expected = Expected(scene), actual = Scenes.Run(scene);
         var (before, now) = (Moments(expected), Moments(actual));
         var different = before.Keys.Union(now.Keys).Where(moment => before.GetValueOrDefault(moment) != now.GetValueOrDefault(moment)).ToArray();
@@ -44,10 +43,18 @@ public class ScenesTests
 
     // Each line of the file begins with the name of its scene.
     private static string Expected(string scene) =>
-        string.Concat(File.ReadLines(ExpectedPath()).Where(line => line.StartsWith(scene + " ", StringComparison.Ordinal)).Select(line => line[(scene.Length + 1)..] + "\n"));
+        string.Concat(Before.Value.Where(line => line.StartsWith(scene + " ", StringComparison.Ordinal)).Select(line => line[(scene.Length + 1)..] + "\n"));
 
-    private static void WriteAll() => File.WriteAllText(ExpectedPath(), string.Concat(from scene in Scenes.Names
-        from line in Scenes.Run(scene).Split('\n', StringSplitOptions.RemoveEmptyEntries) select $"{scene} {line}\n"));
+    private static readonly Lazy<string[]> Before = new(() =>
+    {
+        if (Environment.GetEnvironmentVariable("UPDATE_SCENES") == "1")
+        {
+            File.WriteAllText(ExpectedPath(), string.Concat(from scene in Scenes.Names
+                from line in Scenes.Run(scene).Split('\n', StringSplitOptions.RemoveEmptyEntries) select $"{scene} {line}\n"));
+            throw new InvalidOperationException("Scenes.expected was written again and nothing was compared. Run the tests without UPDATE_SCENES.");
+        }
+        return File.ReadAllLines(ExpectedPath());
+    });
 
     private static string ExpectedPath([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "Scenes.expected");
 }
