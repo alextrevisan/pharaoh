@@ -60,7 +60,7 @@ namespace Pharaoh.Core.State
         /// <summary>It stands and hits what is in its way.</summary>
         public void Ram(int side) => (Record[17], Record[18]) = (Ramming, (byte)side);
         private const byte Ramming = 11;
-        /// <summary>To change it, use <see cref="SavedCity.MoveFigure"/>, which also updates the map.</summary>
+        /// <summary>To change it, use <see cref="FigureStore.Move"/>, which also updates the map.</summary>
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
         public int Cell                   { get => ReadInt32LittleEndian(Record[32..]); set => WriteInt32LittleEndian(Record[32..], value); }
@@ -230,7 +230,7 @@ namespace Pharaoh.Core.State
         }
         public void StopChasing() => Quarry = 0;
 
-        /// <summary>Only for <see cref="SavedCity.NewFigure"/>: the loops over the figures do not reach a record that something else puts in use.</summary>
+        /// <summary>Only for <see cref="FigureStore.New"/>: the loops over the figures do not reach a record that something else puts in use.</summary>
         public void Create()
         {
             Record.Clear();

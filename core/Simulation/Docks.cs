@@ -48,7 +48,7 @@ namespace Pharaoh.Core.Simulation
             if (present > wanted)
             {
                 int last = Enumerable.Range(0, Most).Last(i => dock.Docker(i) != 0);
-                _city.DeleteFigure(_city.Figure(dock.Docker(last)));
+                _city.FigureStore.Delete(_city.Figure(dock.Docker(last)));
                 dock.SetDocker(last, 0);
             }
             else if (present < wanted && walking.Appear(Docker, dock.Road, Idle) is { } added)
@@ -63,7 +63,7 @@ namespace Pharaoh.Core.Simulation
             var dock = _city.Building(docker.Building);
             if (dock is not { InUse: true, Type: BuildingCatalog.Dock })
             {
-                _city.DeleteFigure(docker);
+                _city.FigureStore.Delete(docker);
                 return;
             }
             if (dock.Ship != 0 && _city.Figure(dock.Ship) is var gone && (!gone.InUse || gone.Type != Ships.Ship || gone.Action == Ships.Leaving)) dock.Ship = 0;
@@ -148,7 +148,7 @@ namespace Pharaoh.Core.Simulation
             docker.Wait = 0;
             if (action == Returning) docker.Resource = 0;
             if (dock.HasRoad && GoTo(docker, dock.Road, action)) return;
-            _city.DeleteFigure(docker);
+            _city.FigureStore.Delete(docker);
         }
 
         /// <summary>What could not be left in the yard goes back to the ship.</summary>

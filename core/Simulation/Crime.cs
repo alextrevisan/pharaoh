@@ -132,7 +132,7 @@ namespace Pharaoh.Core.Simulation
                     if (++thief.Wait <= LastStepOfPlan) return;
                     if (ChoosePlace(thief) is not { } place || !walking.Head(thief, place.Road))
                     {
-                        _city.DeleteFigure(thief);
+                        _city.FigureStore.Delete(thief);
                         return;
                     }
                     thief.Target = place.Id;
@@ -144,7 +144,7 @@ namespace Pharaoh.Core.Simulation
                         if (!walking.Walk(thief))
                         {
                             Steal(_city.Building(thief.Target));
-                            _city.DeleteFigure(thief);
+                            _city.FigureStore.Delete(thief);
                             return;
                         }
                     Walking.Animate(thief, ThiefImage);
@@ -155,7 +155,7 @@ namespace Pharaoh.Core.Simulation
                     Warned?.Invoke(MinerRobbed);
                     break;
             }
-            _city.DeleteFigure(thief);
+            _city.FigureStore.Delete(thief);
         }
 
         /// <summary>The closest place with money that can be reached.</summary>
@@ -228,7 +228,7 @@ namespace Pharaoh.Core.Simulation
                 thief.Action = RobbingMiner;
                 thief.Wait   = 0;
                 if (_city.Building(man.Building) is { InUse: true } mine && mine.Walker == man.Id) mine.Walker = 0;
-                _city.DeleteFigure(man);
+                _city.FigureStore.Delete(man);
                 return;
             }
         }

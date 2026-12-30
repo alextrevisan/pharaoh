@@ -108,10 +108,10 @@ public class InvasionTests
         var company = _city.OwnCompanies().Last();
         for (int i = 0; i < Company.Most; i++)
         {
-            var figure = _city.NewFigure()!.Value;
+            var figure = _city.FigureStore.New()!.Value;
             var at     = (8 + i % 4, 19 + i / 4);
             (figure.Type, figure.Company, figure.IsAtRest, figure.Action) = (soldier, company.Id, true, (FigureAction)9);
-            _city.MoveFigure(figure, at);
+            _city.FigureStore.Move(figure, at);
             figure.Fine     = (at.Item1 * Figure.CellLength, at.Item2 * Figure.CellLength);
             figure.Progress = Figure.CellLength;
         }

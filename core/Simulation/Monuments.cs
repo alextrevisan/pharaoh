@@ -95,11 +95,11 @@ namespace Pharaoh.Core.Simulation
             if (peasant.Action == PeasantGoingHome)
             {
                 if (_walking.Walk(peasant)) Walking.Animate(peasant, Farming.PeasantImage);
-                else _city.DeleteFigure(peasant);
+                else _city.FigureStore.Delete(peasant);
                 return;
             }
             if (_works.FirstOrDefault(each => each.HasPeasant(peasant)) is { } site) site.MovePeasant(peasant, isNeededInFarms);
-            else _city.DeleteFigure(peasant);
+            else _city.FigureStore.Delete(peasant);
         }
 
         // ---- The guilds.
@@ -147,9 +147,9 @@ namespace Pharaoh.Core.Simulation
             if (figure.Action == goingHome)
             {
                 if (_walking.Walk(figure)) Walking.Animate(figure, walkingImage);
-                else _city.DeleteFigure(figure);
+                else _city.FigureStore.Delete(figure);
             }
-            else if (_works.FirstOrDefault(each => each.Employs(figure)) is not { } site) _city.DeleteFigure(figure);
+            else if (_works.FirstOrDefault(each => each.Employs(figure)) is not { } site) _city.FigureStore.Delete(figure);
             else if (!site.Move(figure, walkingImage)) _sleds.GoHome(figure, goingHome);
         }
 

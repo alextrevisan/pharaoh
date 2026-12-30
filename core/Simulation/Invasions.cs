@@ -343,7 +343,7 @@ namespace Pharaoh.Core.Simulation
             var company = _city.Company(figure.Company);
             if (!company.InUse)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (figure.IsHidden)
@@ -354,10 +354,10 @@ namespace Pharaoh.Core.Simulation
             if (company.IsFleeing && figure.Action != Fleeing && Walking.IsAtCrossing(figure))
             {
                 figure.Action = Fleeing;
-                _city.ClearRoute(figure);
+                _city.FigureStore.ClearRoute(figure);
                 if (!Head(figure, _city.Scenario.Exit) && !Head(figure, company.Home))
                 {
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
                 }
             }
@@ -386,7 +386,7 @@ namespace Pharaoh.Core.Simulation
                 }
                 if (figure.Action == Fleeing)
                 {
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
                 }
                 Rest(figure);

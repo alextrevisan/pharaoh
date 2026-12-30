@@ -241,7 +241,7 @@ namespace Pharaoh.Core.Simulation
                     Show(figure, LeavingImage);
                     return;
             }
-            _city.DeleteFigure(figure);
+            _city.FigureStore.Delete(figure);
         }
 
         /// <summary>People lose their house, and go to look for another one.</summary>
@@ -279,7 +279,7 @@ namespace Pharaoh.Core.Simulation
                 case FigureAction.Arriving when isExpected:
                     if (!walking.Walk(figure))
                     {
-                        _city.ClearRoute(figure);
+                        _city.FigureStore.ClearRoute(figure);
                         figure.OffRoute = true;
                         figure.Action   = FigureAction.Entering;
                         Walking.Aim(figure, (home.X, home.Y));
@@ -300,7 +300,7 @@ namespace Pharaoh.Core.Simulation
                     Show(figure, HomelessImage);
                     return;
             }
-            _city.DeleteFigure(figure);
+            _city.FigureStore.Delete(figure);
         }
 
         /// <summary>Heads to the closest house with room that nobody else is going to. False if there is none within reach.</summary>
@@ -311,7 +311,7 @@ namespace Pharaoh.Core.Simulation
             if (free.Length == 0) return false;
             var home = free.MinBy(house => Math.Max(Math.Abs(house.X - x), Math.Abs(house.Y - y)));
             if (Paths.RoadNear(_map, home.X, home.Y, home.Size) is not { } road) return false;
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             if (!walking.Head(figure, road)) return false;
             home.Immigrant  = figure.Id;
             figure.Home     = home.Id;
@@ -325,7 +325,7 @@ namespace Pharaoh.Core.Simulation
             var home = _city.Building(figure.Home);
             if (!home.IsHouse || home.Immigrant != figure.Id)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
 
@@ -337,7 +337,7 @@ namespace Pharaoh.Core.Simulation
                     if (Paths.RoadNear(_map, home.X, home.Y, home.Size) is not { } road || !walking.Head(figure, road))
                     {
                         home.Immigrant = 0;
-                        _city.DeleteFigure(figure);
+                        _city.FigureStore.Delete(figure);
                         return;
                     }
                     figure.IsHidden = false;
@@ -345,7 +345,7 @@ namespace Pharaoh.Core.Simulation
                     return;
                 case FigureAction.Arriving:
                     if (walking.Walk(figure)) break;
-                    _city.ClearRoute(figure);
+                    _city.FigureStore.ClearRoute(figure);
                     figure.OffRoute = true;
                     figure.Action   = FigureAction.Entering;
                     Walking.Aim(figure, (home.X, home.Y));
@@ -379,7 +379,7 @@ namespace Pharaoh.Core.Simulation
                 _city.People.Add(people, scene.Random);
                 scene.ShowHouse(home);
             }
-            _city.DeleteFigure(figure);
+            _city.FigureStore.Delete(figure);
         }
     }
 }

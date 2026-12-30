@@ -358,9 +358,9 @@ public class FloodplainTests
     [InlineData(Beasts.Crocodile, 1, 11, 683 + 1621, 683 + 1533)]
     public void TheBeastsOfTheWaterRestAndSwimThere(int type, int x, int frames, int rest, int move)
     {
-        var beast = _city.NewFigure()!.Value;
+        var beast = _city.FigureStore.New()!.Value;
         (beast.Type, beast.Action, beast.Source, beast.Image) = (type, (FigureAction)24, (x, 8), 9148);
-        _city.MoveFigure(beast, (x, 8));
+        _city.FigureStore.Move(beast, (x, 8));
         var life = new CityLife(_city, Models, seed: 1);
         Assert.InRange(beast.Image, rest, rest + 7); // whatever the file of the mission said
 
@@ -390,9 +390,9 @@ public class FloodplainTests
     [Fact]
     public void AHippopotamusKeepsItsMouthOpenForAWhileAndGoesBackToItsHerd()
     {
-        var beast = _city.NewFigure()!.Value;
+        var beast = _city.FigureStore.New()!.Value;
         (beast.Type, beast.Action, beast.Wait) = (Beasts.Hippopotamus, (FigureAction)26, 20);
-        _city.MoveFigure(beast, (1, 8));
+        _city.FigureStore.Move(beast, (1, 8));
         beast.Source = (1, 2);
         var life = new CityLife(_city, Models, seed: 1);
         var frames = new List<int>();
@@ -404,7 +404,7 @@ public class FloodplainTests
         Assert.Equal(12, frames.Distinct().Count());
         Assert.Equal(21, frames.Count(frame => frame == 5));
 
-        _city.ClearRoute(beast);
+        _city.FigureStore.ClearRoute(beast);
         (beast.Action, beast.Wait) = ((FigureAction)18, 1);
         life.Advance();
         for (int step = 0; beast.Action == (FigureAction)9 && step < 3000; step++) life.Advance();
@@ -417,9 +417,9 @@ public class FloodplainTests
 
     private Figure Put(int type, (int X, int Y) at)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action, figure.Source, figure.Wait) = (type, Resting, at, 5000);
-        _city.MoveFigure(figure, at);
+        _city.FigureStore.Move(figure, at);
         return figure;
     }
 
@@ -463,7 +463,7 @@ public class FloodplainTests
             Assert.NotEqual(Hunting, hippo.Action);
         }
         Assert.True(ashore.InUse);
-        _city.DeleteFigure(ashore);
+        _city.FigureStore.Delete(ashore);
 
         var bather = Put(Villager, (hippo.At.X, hippo.At.Y + 2));
         for (int step = 0; step < 6000 && bather.InUse; step++)

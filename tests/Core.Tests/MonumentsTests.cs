@@ -105,9 +105,9 @@ public class MonumentsTests
         var part = city.Buildings().First(b => b.Type == BuildingCatalog.Monument && b.Level == 0);
         part.Stage = (byte)GroundStage.Laying;
         var life   = new CityLife(city, CityModels, seed: 1);
-        var layer  = city.NewFigure()!.Value;
+        var layer  = city.FigureStore.New()!.Value;
         layer.Type = Monuments.Bricklayer;
-        city.MoveFigure(layer, (part.X, part.Y));
+        city.FigureStore.Move(layer, (part.X, part.Y));
         layer.Action = (FigureAction)11;
         layer.Fine = (147, 2);
         for (int step = 0; step < 100; step++) life.Advance();

@@ -88,8 +88,8 @@ namespace Pharaoh.Core.Simulation
 
         private void GoInside(Figure guard, Building tower)
         {
-            _city.ClearRoute(guard);
-            _city.MoveFigure(guard, (tower.X, tower.Y));
+            _city.FigureStore.ClearRoute(guard);
+            _city.FigureStore.Move(guard, (tower.X, tower.Y));
             guard.Previous = guard.Destination = guard.At;
             guard.Fine     = (tower.X * Figure.CellLength, tower.Y * Figure.CellLength);
             guard.Progress = Figure.CellLength;
@@ -108,7 +108,7 @@ namespace Pharaoh.Core.Simulation
         {
             var tower = _city.Building(guard.Building);
             if (tower.InUse && tower.Type == BuildingCatalog.Tower && tower.Walker == guard.Id) tower.Walker = 0;
-            _city.DeleteFigure(guard);
+            _city.FigureStore.Delete(guard);
         }
 
         private bool Head(Figure guard, (int X, int Y) to) => to != guard.At

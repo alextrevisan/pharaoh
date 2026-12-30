@@ -205,11 +205,11 @@ namespace Pharaoh.Core.Simulation
                     else
                     {
                         whole.Lamps += peasant.Amount;
-                        City.DeleteFigure(peasant);
+                        City.FigureStore.Delete(peasant);
                         Show(whole);
                     }
                     break;
-                default: City.DeleteFigure(peasant); break;
+                default: City.FigureStore.Delete(peasant); break;
             }
         }
 
@@ -222,7 +222,7 @@ namespace Pharaoh.Core.Simulation
             if (artisan.Action == GoingHome)
             {
                 if (Walking.Walk(artisan)) Walking.Animate(artisan, WalkingImage);
-                else City.DeleteFigure(artisan);
+                else City.FigureStore.Delete(artisan);
             }
             else if (!Employs(artisan) || !Move(artisan, WalkingImage)) sleds.GoHome(artisan, GoingHome);
         }
@@ -246,7 +246,7 @@ namespace Pharaoh.Core.Simulation
                     else Walking.Animate(figure, Monuments.CarvingImage, Monuments.CarvingFrames);
                     if (room.RoomStage is RoomStage.Digging or RoomStage.Plastering or RoomStage.Painting && --room.RoomWork > 0) return true;
                     if (RoadTo(whole) is { } road) Sleds.GoAcross(figure, road, Leaving);
-                    else City.DeleteFigure(figure);
+                    else City.FigureStore.Delete(figure);
                     EndWork(room, whole);
                     return true;
                 case Leaving:

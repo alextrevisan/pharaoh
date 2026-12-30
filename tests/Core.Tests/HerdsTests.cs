@@ -24,9 +24,9 @@ public class HerdsTests
 
     private Figure Put(int type, (int X, int Y) at, int company = 0)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action, figure.Source, figure.Wait, figure.Company) = (type, (FigureAction)18, at, 60, company);
-        _city.MoveFigure(figure, at);
+        _city.FigureStore.Move(figure, at);
         figure.Fine = (at.X * Figure.CellLength + 7, at.Y * Figure.CellLength + 7);
         return figure;
     }
@@ -76,7 +76,7 @@ public class HerdsTests
         Assert.True(Count(Beasts.Asp) > 0);
         Assert.Equal(2, Count(Beasts.Lion));
 
-        foreach (var each in _city.Figures().Where(f => f.Type == Beasts.Lion).ToArray()) _city.DeleteFigure(each);
+        foreach (var each in _city.Figures().Where(f => f.Type == Beasts.Lion).ToArray()) _city.FigureStore.Delete(each);
         for (int i = 0; i < 30 * Turn; i++) life.Advance();
         Assert.Equal(0, Count(Beasts.Lion));
     }
@@ -142,7 +142,7 @@ public class HerdsTests
         for (int i = 0; i < 12 * Turn; i++) life.Advance();
         Assert.Equal(7, Count(Hunting.Birds));
 
-        _city.DeleteFigure(shot);
+        _city.FigureStore.Delete(shot);
         for (int i = 0; i < 4 * Turn; i++) life.Advance();
         Assert.Equal(6, Count(Hunting.Birds));
         for (int i = 0; i < 2 * Turn; i++) life.Advance();

@@ -58,7 +58,7 @@ public class FigureMoversTests
     private static (SavedCity City, CityLife Life, Figure Figure) Someone()
     {
         var (city, life, _) = Village();
-        return (city, life, city.NewFigure()!.Value);
+        return (city, life, city.FigureStore.New()!.Value);
     }
 
     [Fact]

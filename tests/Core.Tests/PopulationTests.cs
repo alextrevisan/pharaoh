@@ -118,7 +118,7 @@ public class PopulationTests
 
     private void AddEnemy()
     {
-        var enemy = _city.NewFigure()!.Value;
+        var enemy = _city.FigureStore.New()!.Value;
         enemy.Type = Fighters.Bedouin;
     }
 

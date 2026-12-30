@@ -388,7 +388,7 @@ namespace Pharaoh.Core.Simulation
                     if (building.Walker == figure.Id) building.Walker = 0;
                     if (building.Recruiter == figure.Id) building.Recruiter = 0;
                 }
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
             }
         }
     }

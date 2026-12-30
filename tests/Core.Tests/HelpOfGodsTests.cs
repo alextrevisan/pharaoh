@@ -80,7 +80,7 @@ public class HelpOfGodsTests
     public void ThePeopleStandAsideMeanwhile()
     {
         var (city, life) = Site(18, 22, 14);
-        var peasant = city.NewFigure()!.Value;
+        var peasant = city.FigureStore.New()!.Value;
         (peasant.Type, peasant.Home, peasant.Action) = (Farming.Peasant, Door(city).Id, Monuments.ToSite);
         Help(city, life, Deed.GreatBlessing);
         Assert.DoesNotContain(city.Figures(), f => f.Type == Farming.Peasant);

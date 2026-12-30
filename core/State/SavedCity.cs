@@ -13,11 +13,8 @@ namespace Pharaoh.Core.State
     /// </summary>
     public class SavedCity : ITreasury
     {
-        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, FigureChunk = 21, CityData = 28;
-        private const int FigureCount = 2000, RouteCount = 1000;
+        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, CityData = 28;
         private const int ViewColumn = 43, ViewRow = 44;
-        private const int FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
-        private const int FigureSequence = 86;
         // The companies, and how many there are: the last one, those of the city, and the last of the city.
         private const int Companies = 24, CompanyCount = 50;
         private static readonly int[] CompanyTotals = [25, 26, 27];
@@ -104,6 +101,7 @@ namespace Pharaoh.Core.State
         public RatingsRecord Ratings { get; }
         public LandRecord Land { get; }
         internal BuildingStore BuildingStore { get; }
+        internal FigureStore FigureStore { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -120,14 +118,12 @@ namespace Pharaoh.Core.State
         public Family Family { get; }
         public BurialProvisions Provisions { get; }
 
-        // As in BuildingStore.
-        private int _highestFigure = FigureCount - 1;
-
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
             (File, Map, Scenario) = (file, map, scenario);
             BuildingStore = new BuildingStore(file, map);
-            while (_highestFigure > 0 && !Figure(_highestFigure).InUse) _highestFigure--;
+            Commerce      = new Commerce(file);
+            FigureStore   = new FigureStore(file, map, BuildingStore, Commerce);
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
@@ -137,7 +133,6 @@ namespace Pharaoh.Core.State
             Workforce   = new WorkforceRecord(file[CityData]);
             Ratings     = new RatingsRecord(file[CityData]);
             Land        = new LandRecord(file, map);
-            Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
         }
@@ -317,7 +312,7 @@ namespace Pharaoh.Core.State
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
             file.Mission = SaveFile.NoMission;
             BitConverter.TryWriteBytes(file[KindOfGame], MapOfItsOwn);
-            Array.Clear(file[FigureChunk]);
+            Array.Clear(file[FigureStore.Records]);
             Array.Clear(file[BuildingStore.Records]);
             foreach (var (from, to) in MapChunks)
             {
@@ -519,179 +514,15 @@ namespace Pharaoh.Core.State
             foreach (int total in CompanyTotals) Set(total, 0, total == CompanyTotals[1] ? companies.Length : last);
         }
 
-        internal Figure Figure(int id) => new(File[FigureChunk], id);
+        internal Figure Figure(int id) => FigureStore[id];
 
-        internal IEnumerable<Figure> Figures()
-        {
-            for (int id = 1; id <= _highestFigure; id++)
-                if (Figure(id) is { InUse: true } figure) yield return figure;
-        }
+        /// <summary>Those in use.</summary>
+        internal IEnumerable<Figure> Figures() => FigureStore.All();
+        internal IEnumerable<Figure> FiguresAt(int x, int y) => FigureStore.At(x, y);
 
-        internal Figure? NewFigure()
-        {
-            for (int id = 1; id < FigureCount; id++)
-            {
-                var figure = Figure(id);
-                if (figure.InUse) continue;
-                figure.Create();
-                _highestFigure = Math.Max(_highestFigure, id);
-                figure.Sequence = Next(FigureSequence);
-                return figure;
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// Takes the figure to another cell. The map stores the first one of each cell, and each figure the next; the
-        /// original hangs if this list is wrong.
-        /// </summary>
-        internal void MoveFigure(Figure figure, (int X, int Y) to)
-        {
-            Lift(figure);
-            figure.At   = to;
-            figure.Cell = Map.GridCell(to.X, to.Y);
-            var others = FiguresAt(to.X, to.Y).ToArray();
-            figure.PlaceInCell = others.Length;
-            if (others.Length == 0) SetFirstFigure(to, figure.Id);
-            else
-            {
-                var last = others[^1];
-                last.Next = figure.Id;
-            }
-        }
-
-        internal IEnumerable<Figure> FiguresAt(int x, int y)
-        {
-            var seen = new HashSet<int>();
-            int id   = BinaryPrimitives.ReadUInt16LittleEndian(File[FigureGrid].AsSpan(Map.GridCell(x, y) * 2));
-            while (id is > 0 and < FigureCount && seen.Add(id))
-            {
-                var figure = Figure(id);
-                yield return figure;
-                id = figure.Next;
-            }
-        }
-
-        /// <summary>Takes the figure off the map, to be put back with <see cref="MoveFigure"/>.</summary>
-        internal void Lift(Figure figure)
-        {
-            var at = figure.At;
-            if (!Map.IsOnGrid(at.X, at.Y)) return; // an arrow may be out of the map
-            var here = FiguresAt(at.X, at.Y).ToArray();
-            int place = Array.FindIndex(here, other => other.Id == figure.Id);
-            if (place == 0) SetFirstFigure(at, figure.Next);
-            else if (place > 0) here[place - 1].Next = figure.Next;
-            figure.Next = 0;
-        }
-
-        private void SetFirstFigure((int X, int Y) at, int id) =>
-            BinaryPrimitives.WriteUInt16LittleEndian(File[FigureGrid].AsSpan(Map.GridCell(at.X, at.Y) * 2), (ushort)id);
-
-        /// <summary>
-        /// Makes the lists of who is in each cell again if they are wrong, and tells whether they were. Older versions left in them
-        /// whoever went out of the map, such as an arrow, and the number was then given to someone else.
-        /// </summary>
-        internal bool MendCells()
-        {
-            var grid   = File[FigureGrid].AsSpan();
-            var listed = new HashSet<int>();
-            bool isRight = true;
-            for (int cell = 0; cell < CityMap.GridCells && isRight; cell++)
-                for (int id = BinaryPrimitives.ReadUInt16LittleEndian(grid[(cell * 2)..]); id != 0 && isRight; id = Figure(id).Next)
-                    isRight = id < FigureCount && listed.Add(id) && Figure(id) is { InUse: true } figure && figure.Cell == cell;
-            if (isRight) return false;
-
-            grid.Clear();
-            foreach (var each in Figures().ToArray())
-            {
-                var figure = each;
-                figure.Next = 0;
-                if (!IsAboard(figure) && Map.IsOnGrid(figure.At.X, figure.At.Y)) MoveFigure(figure, figure.At);
-            }
-            return true;
-        }
-
-        // On a boat, or behind someone who is. Nobody of these is on the map.
-        private bool IsAboard(Figure figure)
-        {
-            var loads = Enumerable.Range(1, State.FerryLoad.Count - 1).Select(FerryLoad).Where(load => load.InUse).ToArray();
-            for (int i = 0; i < LongestParty; i++)
-            {
-                if (figure.IsAboard || loads.Any(load => load.Has(figure.Id))) return true;
-                if (figure.Follows is not (> 0 and < FigureCount) || !Figure(figure.Follows).InUse) return false;
-                figure = Figure(figure.Follows);
-            }
-            return false;
-        }
-        private const int LongestParty = 10;
-
-        internal void DeleteFigure(Figure figure)
-        {
-            if (figure.TradeCity != 0)
-                foreach (var city in Commerce.Cities.Where(city => city.Number == figure.TradeCity)) city.Forget(figure.Id); // and it may send another
-            if (HasTeam(figure.Type) && figure.Building > 0)
-            {
-                var house = Building(figure.Building);
-                house.Team = Math.Max(0, house.Team - 1); // whatever happened to them, another may leave
-            }
-            Lift(figure);
-            ClearRoute(figure);
-            figure.Delete();
-        }
-
-        /// <summary>Those that a building sends out several at a time: hunters, and those who cut trees or reeds.</summary>
-        private static bool HasTeam(int figure) => figure is FigureType.Hunter or FigureType.TreeCutter or FigureType.ReedCutter;
-
-        /// <summary>The cities forget the traders that are no more. Older versions did not when they were killed.</summary>
-        internal void ForgetLostTraders()
-        {
-            foreach (var city in Commerce.Cities)
-                for (int slot = 0; slot < TradeCity.Slots; slot++)
-                    if (city.Trader(slot) is > 0 and < FigureCount and var trader && (!Figure(trader).InUse || Figure(trader).TradeCity != city.Number)) city.SetTrader(slot, 0);
-        }
-
-        /// <summary>Counts who is out for each building. Older versions did not take away those who died.</summary>
-        internal void CountTeams()
-        {
-            var teams = Figures().Where(figure => HasTeam(figure.Type)).GroupBy(figure => figure.Building).ToDictionary(team => team.Key, team => team.Count());
-            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.HuntingLodge or BuildingCatalog.WoodCutter or BuildingCatalog.ReedGatherer))
-            {
-                var house = each;
-                house.Team = teams.GetValueOrDefault(house.Id);
-            }
-        }
-
-        /// <summary>Stores the person's path. False if it is too long or there is no room.</summary>
-        internal bool SetRoute(Figure figure, byte[] directions)
-        {
-            ClearRoute(figure);
-            if (directions.Length > RouteSize) return false;
-            for (int route = 1; route < RouteCount; route++)
-            {
-                if (RouteOwner(route) != 0) continue;
-                SetRouteOwner(route, figure.Id);
-                var steps = File[Routes].AsSpan(route * RouteSize, RouteSize);
-                steps.Clear();
-                directions.CopyTo(steps);
-                (figure.Route, figure.RouteStep, figure.RouteLength) = (route, 0, directions.Length);
-                return true;
-            }
-            return false;
-        }
-
-        internal void ClearRoute(Figure figure)
-        {
-            if (figure.Route is > 0 and < RouteCount && RouteOwner(figure.Route) == figure.Id) SetRouteOwner(figure.Route, 0);
-            figure.Route = 0;
-        }
-
-        /// <summary>Direction of the next step of the path.</summary>
-        internal byte RouteDirection(Figure figure) => RouteDirection(figure, figure.RouteStep);
-        internal byte RouteDirection(Figure figure, int step) => File[Routes][figure.Route * RouteSize + step];
-
-        private const int FerryQueues = 137, FerryLoads = 138;
+        private const int FerryQueues = 137;
         internal FerryQueue FerryQueue(int id) => new(File[FerryQueues], id);
-        internal FerryLoad FerryLoad(int id) => new(File[FerryLoads], id);
+        internal FerryLoad FerryLoad(int id) => new(File[State.FerryLoad.Chunk], id);
         private const int RepairQueues = 140;
         internal RepairQueue RepairQueue(int id) => new(File[RepairQueues], id);
 
@@ -708,29 +539,6 @@ namespace Pharaoh.Core.State
             Set(CityData, FoodSentAt(type) + 8, 0);
         }
 
-        private int RouteOwner(int route) => BinaryPrimitives.ReadUInt16LittleEndian(File[RouteOwners].AsSpan(route * 2));
-        private void SetRouteOwner(int route, int figure) =>
-            BinaryPrimitives.WriteUInt16LittleEndian(File[RouteOwners].AsSpan(route * 2), (ushort)figure);
-
-        private int Next(int sequence)
-        {
-            int value = Get(sequence);
-            Set(sequence, 0, value + 1);
-            return value;
-        }
-
-        /// <summary>The original counts those who leave and come back, and this game looks at who is in the streets.</summary>
-        private void CountPeopleOut()
-        {
-            var people = Figures().Where(f => f.Type is FigureType.Peasant or FigureType.Carpenter or FigureType.Bricklayer or FigureType.Stonemason or FigureType.Artisan)
-                .GroupBy(f => f.Building).ToDictionary(group => group.Key, group => group.Count());
-            foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.WorkCamp or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild or BuildingCatalog.ArtisansGuild))
-            {
-                var building = each;
-                building.PeopleOut = (byte)people.GetValueOrDefault(building.Id);
-            }
-        }
-
         public void Save(string path) => Write(Prepare(), path);
 
         /// <summary>The file as it is now, apart from the city, so another thread can write it while the city goes on.</summary>
@@ -738,7 +546,7 @@ namespace Pharaoh.Core.State
 
         private SaveFile Prepare()
         {
-            CountPeopleOut();
+            FigureStore.CountPeopleOut();
             Map.CopyTo(File[Images], File[Edges], File[TerrainChunk], File[BridgePieces]);
             return File;
         }

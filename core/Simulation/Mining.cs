@@ -50,7 +50,7 @@ namespace Pharaoh.Core.Simulation
             var mine = _city.Building(man.Building);
             if (!mine.InUse || mine.Walker != man.Id)
             {
-                _city.DeleteFigure(man);
+                _city.FigureStore.Delete(man);
                 return;
             }
             if (man.Action == Waiting)
@@ -87,7 +87,7 @@ namespace Pharaoh.Core.Simulation
                 }
             }
             mine.Walker = 0;
-            _city.DeleteFigure(man);
+            _city.FigureStore.Delete(man);
         }
 
         private Building? Palace()

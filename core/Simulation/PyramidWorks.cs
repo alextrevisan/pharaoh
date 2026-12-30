@@ -232,7 +232,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (DoorFor(peasant.Home) is not { } door || EntryOf(door) is not { } entry)
             {
-                _city.DeleteFigure(peasant);
+                _city.FigureStore.Delete(peasant);
                 return;
             }
             switch (peasant.Action)
@@ -268,14 +268,14 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case Monuments.Hauling:
                     if (walking.Walk(peasant)) Walking.Animate(peasant, Sleds.PullingImage);
-                    else if (!Needs(door, MaterialOf(peasant, door))) _city.DeleteFigure(peasant);
+                    else if (!Needs(door, MaterialOf(peasant, door))) _city.FigureStore.Delete(peasant);
                     else if (Waiting(door, MaterialOf(peasant, door)) is { } first) Sleds.GoAcross(peasant, first.At, Monuments.Unloading);
                     break;
                 case Monuments.Unloading:
                     if (walking.Approach(peasant)) Walking.Animate(peasant, Sleds.PullingImage);
                     else Unload(peasant, door);
                     break;
-                default: _city.DeleteFigure(peasant); break;
+                default: _city.FigureStore.Delete(peasant); break;
             }
         }
 
@@ -307,7 +307,7 @@ namespace Pharaoh.Core.Simulation
                 layer.Wait     = StepsToLay;
                 layer.Frame    = 0;
             }
-            if (leader.Amount < UnitsPerBlock || !Needs(door, material)) _city.DeleteFigure(leader);
+            if (leader.Amount < UnitsPerBlock || !Needs(door, material)) _city.FigureStore.Delete(leader);
         }
 
         // ---- Bricklayers and stonemasons.
@@ -344,7 +344,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (walking.Appear(type, guild.Road, action) is not { } figure) return false;
             (figure.Building, figure.Target, figure.Image) = (guild.Id, part.Id, image);
-            if (!walking.Head(figure, entry)) _city.DeleteFigure(figure);
+            if (!walking.Head(figure, entry)) _city.FigureStore.Delete(figure);
             return true;
         }
 
@@ -366,7 +366,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (DoorFor(layer.Target) is not { } door || EntryOf(door) is not { } entry)
             {
-                _city.DeleteFigure(layer);
+                _city.FigureStore.Delete(layer);
                 return true;
             }
             if (layer.Action == crew.ToWork)
@@ -406,7 +406,7 @@ namespace Pharaoh.Core.Simulation
                 if (walking.Approach(layer)) Walking.Animate(layer, walkingImage);
                 else return false;
             }
-            else _city.DeleteFigure(layer);
+            else _city.FigureStore.Delete(layer);
             return true;
         }
 
@@ -562,7 +562,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (DoorFor(carpenter.Target) is not { } door || EntryOf(door) is not { } entry)
             {
-                _city.DeleteFigure(carpenter);
+                _city.FigureStore.Delete(carpenter);
                 return true;
             }
             var part = _city.Building(carpenter.Target);
@@ -591,7 +591,7 @@ namespace Pharaoh.Core.Simulation
                     if (walking.Approach(carpenter)) Walking.Animate(carpenter, walkingImage);
                     else return false;
                     break;
-                default: _city.DeleteFigure(carpenter); break;
+                default: _city.FigureStore.Delete(carpenter); break;
             }
             return true;
         }
@@ -639,7 +639,7 @@ namespace Pharaoh.Core.Simulation
             int steps = int.MaxValue;
             foreach (var door in All.Where(door => !IsDone(door)).ToArray())
             {
-                foreach (var figure in PeasantsOf(door).Concat(LayersOf(door)).Concat(CarpentersOf(door)).ToArray()) _city.DeleteFigure(figure);
+                foreach (var figure in PeasantsOf(door).Concat(LayersOf(door)).Concat(CarpentersOf(door)).ToArray()) _city.FigureStore.Delete(figure);
                 int share = PlanOf(door).Parts.Count * strength;
                 steps = Math.Min(steps, IsBeingLeveled(door) ? Math.Min(GroundworkOf(door).PlacesLeft + 1, share * 2) : share);
             }

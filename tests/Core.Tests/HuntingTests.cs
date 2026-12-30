@@ -18,7 +18,7 @@ public class HuntingTests
         _lodge = Have(4);
         _other = Have(14);
         for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance(); // they find their road
-        foreach (var hunter in _city.Figures().Where(f => f.Type == Hunting.Hunter).ToArray()) _city.DeleteFigure(hunter);
+        foreach (var hunter in _city.Figures().Where(f => f.Type == Hunting.Hunter).ToArray()) _city.FigureStore.Delete(hunter);
         var scene   = new CityScene(_city, Models, new Random(1));
         var walking = new Walking(scene);
         _hunting = new Hunting(scene, walking, new Herds(scene, walking));
@@ -32,10 +32,10 @@ public class HuntingTests
 
     private Figure Ostrich(int x, int y)
     {
-        var animal = _city.NewFigure()!.Value;
+        var animal = _city.FigureStore.New()!.Value;
         (animal.Type, animal.Action, animal.Source) = (Hunting.Ostrich, (FigureAction)18, (x, y));
         animal.Fine = (x * Figure.CellLength, y * Figure.CellLength);
-        _city.MoveFigure(animal, (x, y));
+        _city.FigureStore.Move(animal, (x, y));
         return animal;
     }
 
@@ -84,7 +84,7 @@ public class HuntingTests
         var hunter = Send(_lodge, 2).Single();
         StepsUntil(() => Spears().Any());
         var aim = hunter.Destination;
-        _city.MoveFigure(prey, (aim.X + 4, aim.Y)); // while it is in the air
+        _city.FigureStore.Move(prey, (aim.X + 4, aim.Y)); // while it is in the air
 
         StepsUntil(() => !Spears().Any());
 
@@ -116,7 +116,7 @@ public class HuntingTests
         var prey   = Ostrich(6, 30);
         var hunter = Send(_lodge, 2).Single();
         StepsUntil(() => hunter.At.Y > 20);
-        _city.MoveFigure(prey, (0, 0));
+        _city.FigureStore.Move(prey, (0, 0));
         prey.Action = Combat.Dying; // something else killed it
         StepsUntil(() => hunter.Action == Hunting.GoingHome);
 
@@ -145,7 +145,7 @@ public class HuntingTests
         _hunting.MoveAnimal(prey);
         Assert.Equal(_lodge.Id, prey.HuntedBy);
 
-        _city.DeleteFigure(man); // killed by a beast
+        _city.FigureStore.Delete(man); // killed by a beast
         _hunting.MoveAnimal(prey);
         Assert.Equal(0, prey.HuntedBy);
     }
@@ -160,7 +160,7 @@ public class HuntingTests
         animal.Wait = 300; // it stays there
         var man    = Send(_lodge, 2).Single();
         man.IsHidden = false;
-        _city.MoveFigure(man, (30 + x, 30 + y));
+        _city.FigureStore.Move(man, (30 + x, 30 + y));
 
         for (int i = 0; i < 200 && animal.Action != Hunting.Running; i++) _hunting.MoveAnimal(animal);
 
@@ -174,7 +174,7 @@ public class HuntingTests
         var animal = Ostrich(30, 30);
         var man    = Send(_lodge, 2).Single();
         man.IsHidden = false;
-        _city.MoveFigure(man, (30, 27));
+        _city.FigureStore.Move(man, (30, 27));
         (animal.Type, animal.Action) = (Hunting.Antelope, (FigureAction)10);
         Assert.True(new Walking(new CityScene(_city, Models, new Random(1))).Head(animal, (30, 36)));
 
@@ -195,12 +195,12 @@ public class HuntingTests
         int alert = 0, runs = 0;
         for (int step = 0; step < 2000 && animal.Action is Hunting.Alert or Hunting.Running; step++)
         {
-            _city.MoveFigure(man, (animal.At.X, animal.At.Y - 1)); // always beside it
+            _city.FigureStore.Move(man, (animal.At.X, animal.At.Y - 1)); // always beside it
             if (animal.Action == Hunting.Alert) alert++;
             var before = animal.Action;
             _hunting.MoveAnimal(animal);
             if (before == Hunting.Alert && animal.Action == Hunting.Running) runs++;
-            if (animal.At.Y > 34) _city.MoveFigure(animal, (30, 30));
+            if (animal.At.Y > 34) _city.FigureStore.Move(animal, (30, 30));
         }
         Assert.InRange(alert, 21, 21 + runs);
         Assert.True(runs > 0);

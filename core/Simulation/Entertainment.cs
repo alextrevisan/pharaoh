@@ -119,7 +119,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(kind.Figure, school.Road, ToStage) is not { } performer) return;
             if (!walking.Head(performer, stage.Road, onRoads: true))
             {
-                _city.DeleteFigure(performer);
+                _city.FigureStore.Delete(performer);
                 return;
             }
             performer.Building = school.Id;
@@ -150,7 +150,7 @@ namespace Pharaoh.Core.Simulation
                     CountShows(stage);
                 }
             }
-            _city.DeleteFigure(performer);
+            _city.FigureStore.Delete(performer);
         }
 
         /// <summary>The houses on the way to the stage enjoy it as much as those on the walks of the stage.</summary>

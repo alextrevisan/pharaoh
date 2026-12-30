@@ -209,13 +209,13 @@ namespace Pharaoh.Core.Simulation
             var company = _city.Company(soldier.Company);
             if (!company.IsOurs)
             {
-                _city.DeleteFigure(soldier);
+                _city.FigureStore.Delete(soldier);
                 return;
             }
             if (company.IsWinded && company.Rest++ > StepsToRest) company.IsWinded = false; // each soldier counts
             if (soldier.Action == Figure.Aboard)
             {
-                if (company.Ship == 0) _city.DeleteFigure(soldier);
+                if (company.Ship == 0) _city.FigureStore.Delete(soldier);
                 return;
             }
             if (soldier.Action is ToStandard or AtStandard)
@@ -240,14 +240,14 @@ namespace Pharaoh.Core.Simulation
                 if (soldier.Action == ToAcademy) (soldier.Action, company.IsTaught) = (FromAcademy, true);
                 else if (soldier.At == spot)
                 {
-                    _city.ClearRoute(soldier);
+                    _city.FigureStore.ClearRoute(soldier);
                     soldier.Action = Resting;
                     soldier.Stand();
                     break;
                 }
                 else if (soldier.Action == Resting) soldier.Action = Returning;
                 if (walking.Head(soldier, spot)) continue;
-                _city.DeleteFigure(soldier); // the fort is cut off
+                _city.FigureStore.Delete(soldier); // the fort is cut off
                 return;
             }
             if (moves || soldier.Action == Resting) Show(soldier, moves);
@@ -445,7 +445,7 @@ namespace Pharaoh.Core.Simulation
             var standard = _city.Figure(company.Standard);
             if (!standard.InUse || standard.Type != Standard) return;
             standard.IsHidden = false;
-            _city.MoveFigure(standard, at);
+            _city.FigureStore.Move(standard, at);
             standard.Fine = (at.X * Figure.CellLength + Figure.CellLength / 2, at.Y * Figure.CellLength + Figure.CellLength / 2);
         }
 
@@ -477,8 +477,8 @@ namespace Pharaoh.Core.Simulation
             {
                 var soldier = each;
                 (soldier.ActionBefore, soldier.Action, soldier.Wait) = (soldier.Action, Figure.Aboard, 0);
-                _city.ClearRoute(soldier);
-                _city.Lift(soldier);
+                _city.FigureStore.ClearRoute(soldier);
+                _city.FigureStore.Lift(soldier);
             }
             (company.Ship, company.IsHome) = (ship.Id, false);
             Place(company, ship.At);
@@ -495,7 +495,7 @@ namespace Pharaoh.Core.Simulation
                 var soldier = each;
                 (soldier.Action, soldier.Wait) = (AtStandard, 0);
                 soldier.At       = at; // it was not on the map
-                _city.MoveFigure(soldier, at);
+                _city.FigureStore.Move(soldier, at);
                 soldier.Previous = soldier.Destination = at;
                 soldier.Progress = Figure.CellLength;
                 soldier.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
@@ -511,7 +511,7 @@ namespace Pharaoh.Core.Simulation
             var company = _city.Company(number);
             if (!company.IsOurs || company.Ship != ship.Id) return;
             company.Ship = 0;
-            foreach (var soldier in Soldiers(company).Where(soldier => soldier.Action == Figure.Aboard).ToArray()) _city.DeleteFigure(soldier);
+            foreach (var soldier in Soldiers(company).Where(soldier => soldier.Action == Figure.Aboard).ToArray()) _city.FigureStore.Delete(soldier);
             Place(company, company.Home);
             Recount();
         }
@@ -546,7 +546,7 @@ namespace Pharaoh.Core.Simulation
                 Show(soldier, Advance(soldier));
                 return;
             }
-            _city.ClearRoute(soldier);
+            _city.FigureStore.ClearRoute(soldier);
             (soldier.Action, soldier.IsHidden) = (Away, true);
         }
 
@@ -562,7 +562,7 @@ namespace Pharaoh.Core.Simulation
                 var company  = each;
                 var soldiers = Soldiers(company).Where(soldier => soldier.Action != Combat.Dying).ToArray();
                 int losses   = soldiers.Length * percent / 100;
-                foreach (var soldier in soldiers.Take(losses)) _city.DeleteFigure(soldier);
+                foreach (var soldier in soldiers.Take(losses)) _city.FigureStore.Delete(soldier);
                 if (losses == soldiers.Length) (company.Battle, company.IsChosen, company.Goal) = (-1, false, company.Home);
             }
             Recount();
@@ -609,7 +609,7 @@ namespace Pharaoh.Core.Simulation
             var company = _city.Company(standard.Company);
             if (company.Ship > 0 && _city.Figure(company.Ship) is { InUse: true } ship)
             {
-                if (standard.At != ship.At) _city.MoveFigure(standard, ship.At);
+                if (standard.At != ship.At) _city.FigureStore.Move(standard, ship.At);
                 standard.Fine = ship.Fine;
                 standard.IsHidden = ship.IsHidden;
             }

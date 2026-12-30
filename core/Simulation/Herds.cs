@@ -62,12 +62,12 @@ namespace Pharaoh.Core.Simulation
 
         private static void Bear(SavedCity city, Company herd, Kind kind, (int X, int Y) at, int number, int wait)
         {
-            if (city.NewFigure() is not { } animal) return;
+            if (city.FigureStore.New() is not { } animal) return;
             (animal.Type, animal.Action, animal.Source, animal.Wait) = (kind.Type, Unborn, herd.Place, wait);
             (animal.Company, animal.PlaceInCompany) = (herd.Id, number);
             animal.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
             animal.IsHidden = true;
-            city.MoveFigure(animal, at);
+            city.FigureStore.Move(animal, at);
         }
 
         private static Kind? KindOf(int type) => Preys.Concat(Predators).FirstOrDefault(kind => kind.Type == type);

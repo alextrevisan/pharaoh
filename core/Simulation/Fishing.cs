@@ -46,7 +46,7 @@ namespace Pharaoh.Core.Simulation
             boat.Frame = (byte)((boat.Frame + 1) % Frames);
             if (boat.Action != Sinking) Act(boat);
             if (boat.Action != Sinking) Draw(boat);
-            else if (boat.Wait >= Fleets.StepsToSink) _city.DeleteFigure(boat);
+            else if (boat.Wait >= Fleets.StepsToSink) _city.FigureStore.Delete(boat);
             else Fleets.Sink(boat, SinkingImage);
         }
 
@@ -146,7 +146,7 @@ namespace Pharaoh.Core.Simulation
         private void Go(Figure boat, (int X, int Y) to, FigureAction action)
         {
             (boat.Action, boat.Wait) = (action, 0);
-            if (!walking.Sail(boat, to)) _city.ClearRoute(boat); // finds out in the next step
+            if (!walking.Sail(boat, to)) _city.FigureStore.ClearRoute(boat); // finds out in the next step
         }
 
         private void Arrive(Figure boat)

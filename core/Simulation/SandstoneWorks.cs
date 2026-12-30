@@ -184,11 +184,11 @@ namespace Pharaoh.Core.Simulation
                     else if (MasonsOf(whole).Where(f => f.Action == Expecting && f.Target == peasant.Target).FirstOrNull() is { } mason)
                     {
                         (mason.Action, mason.Wait, mason.Frame) = (Laying, StepsOfWork, 0);
-                        City.DeleteFigure(peasant);
+                        City.FigureStore.Delete(peasant);
                     }
                     else BringToMason(peasant, whole);
                     break;
-                default: City.DeleteFigure(peasant); break;
+                default: City.FigureStore.Delete(peasant); break;
             }
         }
 
@@ -201,7 +201,7 @@ namespace Pharaoh.Core.Simulation
                 leader.Target = part;
                 Sleds.GoAcross(leader, At(part), Monuments.Unloading);
             }
-            else if (!PartsOf(whole).Any(each => NeedsMason(each, whole))) City.DeleteFigure(leader);
+            else if (!PartsOf(whole).Any(each => NeedsMason(each, whole))) City.FigureStore.Delete(leader);
         }
 
         private (int X, int Y) At(int part) => (City.Building(part).X, City.Building(part).Y);
@@ -209,7 +209,7 @@ namespace Pharaoh.Core.Simulation
         protected void GoOut(Figure figure, Building whole, FigureAction action)
         {
             if (RoadTo(whole) is { } road) Sleds.GoAcross(figure, road, action);
-            else City.DeleteFigure(figure);
+            else City.FigureStore.Delete(figure);
         }
 
         // ---- Masons and carpenters.

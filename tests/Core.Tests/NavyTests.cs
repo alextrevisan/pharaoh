@@ -277,9 +277,9 @@ public class NavyTests
     public void AMerchantShipThatIsHitSinks()
     {
         Moored();
-        var merchant = _city.NewFigure()!.Value;
+        var merchant = _city.FigureStore.New()!.Value;
         (merchant.Type, merchant.Action) = (Pharaoh.Core.Simulation.Ships.Ship, Pharaoh.Core.Simulation.Ships.Moored);
-        _city.MoveFigure(merchant, (40, 28));
+        _city.FigureStore.Move(merchant, (40, 28));
         merchant.Fine = (40 * Figure.CellLength + 7, 28 * Figure.CellLength + 7);
         int id = merchant.Id;
         Hunter(44, 28);
