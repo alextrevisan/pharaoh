@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.Placement
 {
     /// <summary>What the mouse builds: houses, roads, nothing (clearing) or a building of some kind.</summary>
     public readonly record struct BuildTool

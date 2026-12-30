@@ -1,4 +1,5 @@
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
 
 /// <summary>The rules of a city that says only what a test gives it, and for the rest what a city without rules says.</summary>
 internal sealed class TestRules : ICityRules

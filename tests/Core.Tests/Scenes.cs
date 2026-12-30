@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using static CityLifeTests;
 
