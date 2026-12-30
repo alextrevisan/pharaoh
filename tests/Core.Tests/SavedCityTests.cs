@@ -86,7 +86,7 @@ public class SavedCityTests
                 stream.Position = slots * 4 + 4;
                 stream.Write(BitConverter.GetBytes(version));
             }
-            var started = SavedCity.StartMission(path, 0)!.File;
+            var started = CityStart.OfMission(path, 0)!.File;
             Assert.Equal((0, newImages, newFlag), (started[refresh][0], started[75][996], started[75][997]));
         }
         finally { File.Delete(path); }
@@ -121,8 +121,8 @@ public class SavedCityTests
     public void MissingFilesAreNull()
     {
         Assert.Null(SavedCity.Load("/does/not/exist.sav"));
-        Assert.Null(SavedCity.StartMission("/does/not/exist.pak", 0));
-        Assert.Null(SavedCity.StartMap("/does/not/exist.map", "/does/not/exist.pak"));
+        Assert.Null(CityStart.OfMission("/does/not/exist.pak", 0));
+        Assert.Null(CityStart.OfMap("/does/not/exist.map", "/does/not/exist.pak"));
     }
 
     [Fact]

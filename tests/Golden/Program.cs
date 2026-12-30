@@ -79,7 +79,7 @@ static (SavedCity City, CityLife Life) Start(string root, string name)
     string Table(string file) => File.ReadAllText(Find(file), Encoding.Latin1);
 
     bool isMission = name.StartsWith('m') && int.TryParse(name[1..], out _);
-    var city = (isMission ? SavedCity.StartMission(Find("mission1.pak"), int.Parse(name[1..])) : SavedCity.Load(name))
+    var city = (isMission ? CityStart.OfMission(Find("mission1.pak"), int.Parse(name[1..])) : SavedCity.Load(name))
         ?? throw new InvalidDataException("it cannot be read");
     int difficulty = city.Difficulty;
     var life = new CityLife(city, BuildingModels.Parse(Table(BuildingModels.FileFor(difficulty))), Seed,

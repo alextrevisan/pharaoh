@@ -134,7 +134,7 @@ public static class GameLauncher
 				var heritage = Keeps(mission.MissionId, Received) switch { 'V' => Heritage.Valley, 'A' => Heritage.Alexandria, _ => Heritage.None };
 				return () =>
 				{
-					var city = SavedCity.StartMission(campaign, mission.MissionId, difficulty, savings);
+					var city = CityStart.OfMission(campaign, mission.MissionId, difficulty, savings);
 					if (city != null) _heirlooms.GiveTo(city, heritage, keepsTroops);
 					return city;
 				};

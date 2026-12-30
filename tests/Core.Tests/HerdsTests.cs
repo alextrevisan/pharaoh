@@ -296,7 +296,7 @@ public class HerdsTests
         try
         {
             File.WriteAllBytes(path, MapFrom(_city.Snapshot()));
-            Assert.Empty(SavedCity.StartMap(path, string.Empty)!.Figures());
+            Assert.Empty(CityStart.OfMap(path, string.Empty)!.Figures());
             var city = StandaloneMap.Start(path, string.Empty, difficulty: 2)!;
             Assert.Equal([(Beasts.Lion, 4), (Hunting.Antelope, 7)], city.Figures().GroupBy(f => f.Type).Select(kind => (kind.Key, kind.Count())).OrderByDescending(kind => kind.Key));
             Assert.Equal(2, city.Herds.Count());
