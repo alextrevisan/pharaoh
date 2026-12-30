@@ -1,0 +1,64 @@
+using System.Runtime.CompilerServices;
+using Pharaoh.Core.GameData;
+using Xunit;
+
+/// <summary>
+/// Building goes on as in Placement.expected. When something is meant to change, UPDATE_PLACEMENT=1 writes that file again:
+/// UPDATE_PLACEMENT=1 dotnet test tests/Core.Tests --filter PlacementRulesTests
+/// </summary>
+public class PlacementRulesTests
+{
+    public static TheoryData<int> Kinds => new(Placement.Types);
+    public static TheoryData<string> Stories => new(Placement.StoryNames);
+
+    [Theory, MemberData(nameof(Kinds))]
+    public void EachKindGoesWhereItWent(int type) => AssertAsBefore($"{type}", Placement.Of(type));
+
+    [Theory, MemberData(nameof(Stories))]
+    public void TheMouseBuildsWhatItBuilt(string story) => AssertAsBefore(story, Placement.Tell(story));
+
+    [Fact]
+    public void TheFileHasNothingElse()
+    {
+        var names = Placement.Types.Select(type => $"{type}").Concat(Placement.StoryNames).ToHashSet();
+        Assert.Empty(Before.Value.Keys.Where(key => !names.Contains(key.Split('/')[0])));
+    }
+
+    /// <summary>Without this the places would prove nothing.</summary>
+    [Fact]
+    public void EachKindIsBuiltSomewhereAndRefusedElsewhere()
+    {
+        Assert.All(Placement.Types, type =>
+        {
+            var tried = Placement.Of(type);
+            Assert.Contains(tried, each => each.Line.Contains(" | undone"));
+            Assert.Contains(tried, each => !each.Line.Contains(" | undone") && each.Line != "as home");
+        });
+    }
+
+    [Fact]
+    public void ThePreviewLeavesNothingBehind()
+    {
+        var (left, shown) = Placement.LeftBehind();
+        Assert.Empty(left);
+        Assert.Equal(2 * Placement.Types.Count, shown);
+    }
+
+    private static void AssertAsBefore(string name, IReadOnlyList<(string Key, string Line)> tried)
+    {
+        var before    = Before.Value.Where(each => each.Key.Split('/')[0] == name).ToDictionary();
+        var now       = tried.ToDictionary(each => each.Key, each => each.Line);
+        var different = before.Keys.Union(now.Keys).Where(key => before.GetValueOrDefault(key) != now.GetValueOrDefault(key)).ToArray();
+        Assert.True(different.Length == 0, string.Join('\n', different.Select(key => $"{key}\n  expected {before.GetValueOrDefault(key) ?? "nothing"}\n  got      {now.GetValueOrDefault(key) ?? "nothing"}")));
+    }
+
+    // Each line begins with its key, which has no spaces.
+    private static readonly Lazy<Dictionary<string, string>> Before = new(() =>
+    {
+        if (Environment.GetEnvironmentVariable("UPDATE_PLACEMENT") == "1")
+            File.WriteAllLines(ExpectedPath(), Placement.Types.SelectMany(Placement.Of).Concat(Placement.StoryNames.SelectMany(Placement.Tell)).Select(each => $"{each.Key} {each.Line}"));
+        return File.ReadLines(ExpectedPath()).Select(line => line.Split(' ', 2)).ToDictionary(parts => parts[0], parts => parts[1]);
+    });
+
+    private static string ExpectedPath([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "Placement.expected");
+}
