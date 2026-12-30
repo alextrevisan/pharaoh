@@ -246,9 +246,6 @@ namespace Pharaoh.Core.Placement
                 return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _draft.Has(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
             }
             var cells = CellsOf(tool, x, y).ToArray();
-            if (tool.Kind?.Type == AbuSimbel.Type)
-                return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
-                    && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
@@ -277,13 +274,6 @@ namespace Pharaoh.Core.Placement
                 || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && Rules.HasBuilding(kind.Type) == true ? BuildResult.OnlyOne
             : kind.Type == BuildingCatalog.TaxCollector && Rules.HasBuilding(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
             : null;
-
-        // The cells come part by part.
-        private static bool IsOnTerrace(int cell)
-        {
-            int first = AbuSimbel.Parts.Take(AbuSimbel.Terrace).Sum(part => part.Size * part.Size);
-            return cell >= first && cell < first + AbuSimbel.Parts[AbuSimbel.Terrace].Size * AbuSimbel.Parts[AbuSimbel.Terrace].Size;
-        }
 
         /// <summary>A tomb goes in a cliff, and its entrance beside it, where people can come to it.</summary>
         private bool[] CellsFor(RoyalTomb tomb, BuildTool tool, int x, int y, (int X, int Y)[] cells)
@@ -555,17 +545,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Type == AbuSimbel.Type)
-            {
-                if (!FreeCells(_tool, north.X, north.Y).All(free => free))
-                {
-                    _refusal = cells.Where((at, i) => !IsOnTerrace(i)).All(at => Cliffs.Has(_map, at.X, at.Y)) ? BuildResult.NoWayIn : BuildResult.NotInCliff;
-                    return;
-                }
-                for (int i = 0; i < AbuSimbel.Parts.Count; i++)
-                    _draft.PutSquare((north.X + AbuSimbel.Parts[i].X, north.Y + AbuSimbel.Parts[i].Y), AbuSimbel.Parts[i].Size, AbuSimbel.ImageOf(i, 0), Terrain.Building);
                 return;
             }
             if (RoyalTomb.OfType(kind.Type) is { } tomb)
