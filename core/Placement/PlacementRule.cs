@@ -30,7 +30,7 @@ namespace Pharaoh.Core.Placement
         /// <summary>All the cells that it takes there.</summary>
         public virtual IEnumerable<(int X, int Y)> SiteOf(Construction site, BuildTool tool, int x, int y) => Construction.CellsOf(tool, x, y);
 
-        /// <summary>Which cells of the site are fine for the building. Those where it is already being shown are.</summary>
+        /// <summary>Which cells of the site are fine for the building. Those where it is already being shown are, but most kinds still mind who walks in.</summary>
         public abstract bool[] FreeCells(Construction site, BuildTool tool, int x, int y);
 
         /// <summary>What prevents it besides its cells, or null.</summary>
