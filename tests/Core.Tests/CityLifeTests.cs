@@ -299,7 +299,7 @@ public class CityLifeTests
     public void WorkplacesShowTheirGoods(int type, int goods, int others, params int[] images)
     {
         var (city, _, _) = Village();
-        var workplace = city.NewBuilding()!.Value;
+        var workplace = city.BuildingStore.New()!.Value;
         workplace.Create(type, 21, 6, 2, city.Map);
         (workplace.Goods, workplace.OtherGoods) = (goods, others);
         Assert.Equal(images, Piles.Of(workplace).Select(pile => pile.Image));
@@ -310,9 +310,9 @@ public class CityLifeTests
     public void ARoadblockExplainsItself()
     {
         var (city, _, _) = Village();
-        var block = city.NewBuilding()!.Value;
+        var block = city.BuildingStore.New()!.Value;
         block.Create(BuildingCatalog.Roadblock, 21, 6, 1, city.Map);
-        city.SetBuildingAt(21, 6, block.Id);
+        city.BuildingStore.SetAt(21, 6, block.Id);
         var line = Assert.Single(Reports.About(new CityScene(city, new BuildingModels(), new Random(1)), 21, 6, []).Text);
         Assert.Equal(new GameTextLine(155, 1), line.Parts[0]);
     }

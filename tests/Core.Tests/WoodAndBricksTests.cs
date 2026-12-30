@@ -265,12 +265,12 @@ public class WoodAndBricksTests
     public void StrawOfTheHarvestGoesBesideTheGrain()
     {
         BuildYard(10, 11);
-        var farm = _city.NewBuilding()!.Value;
+        var farm = _city.BuildingStore.New()!.Value;
         farm.Create(BuildingCatalog.GrainFarm, 3, 7, 3, Map);
         (farm.Road, farm.EntryDistance) = ((5, 10), 1);
         foreach (var at in farm.Cells())
         {
-            _city.SetBuildingAt(at.X, at.Y, farm.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, farm.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         var scene = new CityScene(_city, Models, new Random(1));

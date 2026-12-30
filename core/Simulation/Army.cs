@@ -57,7 +57,7 @@ namespace Pharaoh.Core.Simulation
         {
             int type = kind.Type switch { Forts.Archers => Archer, Forts.Charioteers => Charioteer, _ => Infantryman };
             var home = (X: x + Forts.ToGround.X, Y: y + Forts.ToGround.Y);
-            if (_city.NewCompany() is not { } company || _city.NewBuildings(2) is not { Length: 2 } parts) return;
+            if (_city.NewCompany() is not { } company || _city.BuildingStore.New(2) is not { Length: 2 } parts) return;
             var (fort, ground) = (parts[0], parts[1]);
             Place(fort, Forts.Fort, (x, y), Forts.Size);
             Place(ground, Forts.Ground, home, Forts.GroundSize);
@@ -86,7 +86,7 @@ namespace Pharaoh.Core.Simulation
             void Place(Building part, int partType, (int X, int Y) at, int size)
             {
                 part.Create(partType, at.X, at.Y, size, scene.Map);
-                foreach (var cell in part.Cells()) _city.SetBuildingAt(cell.X, cell.Y, part.Id);
+                foreach (var cell in part.Cells()) _city.BuildingStore.SetAt(cell.X, cell.Y, part.Id);
             }
         }
 

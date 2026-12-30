@@ -47,7 +47,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var (type, heirloom) in _all.Where(each => IsIn(each.Key, heritage, city.File.Mission)).OrderBy(each => each.Key).ToArray())
             {
                 var cells = heirloom.Parts.SelectMany(part => Cells.Square(part.X, part.Y, part.Size)).ToArray();
-                if (cells.Any(at => !city.Map.Contains(at.X, at.Y) || city.BuildingAt(at.X, at.Y) != 0) || city.NewBuildings(heirloom.Parts.Length) is not { } parts) continue;
+                if (cells.Any(at => !city.Map.Contains(at.X, at.Y) || city.BuildingAt(at.X, at.Y) != 0) || city.BuildingStore.New(heirloom.Parts.Length) is not { } parts) continue;
                 new Construction(city.Map, scene.Models, city).Prepare(cells);
                 for (int i = 0; i < parts.Length; i++)
                 {
@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
                     else part.StartInSite(i, 0);
                     if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
                     part.Inherit(heirloom.Origin, heirloom.IsTurned);
-                    foreach (var at in part.Cells()) city.SetBuildingAt(at.X, at.Y, part.Id);
+                    foreach (var at in part.Cells()) city.BuildingStore.SetAt(at.X, at.Y, part.Id);
                 }
                 Show(scene, parts, heirloom.IsTurned);
             }

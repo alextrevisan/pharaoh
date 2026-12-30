@@ -287,7 +287,7 @@ public class CivicServicesTests
     [Fact]
     public void AHouseWithAllTheServicesIsWellTaughtAndHealthy()
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(BuildingCatalog.Dentist, 20, 11, 1, _city.Map);
         (house.School, house.Library, house.Physician, house.Mortuary) = (5, 1, 5, 5);
         house.ForgetServices();

@@ -57,9 +57,9 @@ public class PanelsTests
     [InlineData(BuildingCatalog.WarshipWharf, new[] { 76 })]
     public void PanelsOfTheShoreHaveEverythingOverTheWorkers(int type, int[] rows)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, 21, 12, 2, _city.Map);
-        _city.SetBuildingAt(21, 12, building.Id);
+        _city.BuildingStore.SetAt(21, 12, building.Id);
         var report = Reports.About(new CityScene(_city, BuildingModels.Parse($"{type},Shore,{{,50,0,0,0,0,10,0,0,0,0,}}\n"), new Random(1)), 21, 12, []);
         Assert.Equal((256, rows.Length), (report.Height, report.Text.Count));
         Assert.Equal(rows, report.Rows);

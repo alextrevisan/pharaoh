@@ -25,7 +25,7 @@ public class MonumentsTests
         Assert.DoesNotContain(city.Buildings(), b => b.Type is BuildingCatalog.Monument or BuildingCatalog.MonumentEntry);
 
         // The parts have numbers in a row, even when there are a few free ones before.
-        var between = city.NewBuildings(3)!;
+        var between = city.BuildingStore.New(3)!;
         between[0].Delete();
         Mark();
         Assert.Equal(Enumerable.Range(Door().Id, plan.Parts.Count), city.Buildings().Where(b => b.Type == BuildingCatalog.Monument).Select(b => b.Id));
@@ -645,7 +645,7 @@ public class MonumentsTests
         for (int y = 2; y <= 4; y++)
             for (int x = 2; x <= 4; x++)
                 if ((x, y) != (3, 3)) city.Map.SetCell(x, y, city.Map.CellAt(x, y) with { Terrain = Terrain.Water });
-        var guild = city.NewBuilding()!.Value;
+        var guild = city.BuildingStore.New()!.Value;
         guild.Create(BuildingCatalog.CarpentersGuild, 6, 3, 2, city.Map);
         (guild.Road, guild.Workers, guild.Progress, guild.Goods) = ((3, 3), 8, Industry.WorkshopProgress, Carts.Load);
 

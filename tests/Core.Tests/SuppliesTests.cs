@@ -33,7 +33,7 @@ public class SuppliesTests
     /// <summary>A building of the type by the road, without its workers or with them.</summary>
     private void Have(int type, int workers = 0)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, 30, 30, 1, _city.Map);
         building.Workers = (short)workers;
     }

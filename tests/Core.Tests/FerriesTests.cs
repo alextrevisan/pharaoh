@@ -34,14 +34,14 @@ public class FerriesTests
                 if (kind == null)
                 {
                     if (id != 0) _city.Building(id).Delete();
-                    _city.SetBuildingAt(x, y, 0);
+                    _city.BuildingStore.SetAt(x, y, 0);
                     continue;
                 }
                 if (id != 0 || !_city.Map.IsLanding(x, y)) continue;
                 var corner = cells.Where(at => _city.Map.IsLanding(at.X, at.Y)).Min();
-                var there  = _city.BuildingAt(corner.X, corner.Y) is > 0 and var known ? _city.Building(known) : _city.NewBuilding()!.Value;
+                var there  = _city.BuildingAt(corner.X, corner.Y) is > 0 and var known ? _city.Building(known) : _city.BuildingStore.New()!.Value;
                 if (there.Type == 0) there.Create(kind.Type, corner.X, corner.Y, kind.Size, _city.Map);
-                _city.SetBuildingAt(x, y, there.Id);
+                _city.BuildingStore.SetAt(x, y, there.Id);
             }
             _ferries.Update();
         };

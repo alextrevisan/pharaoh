@@ -92,7 +92,7 @@ namespace Pharaoh.Core.Simulation
             scene.Remove(building);
             foreach (var at in cells)
             {
-                if (IsOnWater(at) || _city.NewBuilding() is not { } ruin)
+                if (IsOnWater(at) || _city.BuildingStore.New() is not { } ruin)
                 {
                     LeaveRubble(at);
                     continue;
@@ -101,7 +101,7 @@ namespace Pharaoh.Core.Simulation
                 ruin.Sector      = Sector.None;
                 ruin.IsFireproof = true;
                 ruin.DaysBurning = (byte)scene.Random.Next(1, LongestStart + 1);
-                _city.SetBuildingAt(at.X, at.Y, ruin.Id);
+                _city.BuildingStore.SetAt(at.X, at.Y, ruin.Id);
                 scene.SetCell(at, new CityCell(scene.Map.NumberOf(Ruins.Burning(scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, GroundAt(at) | Terrain.Building));
             }
         }

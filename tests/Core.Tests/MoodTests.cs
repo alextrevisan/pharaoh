@@ -46,10 +46,10 @@ public class MoodTests
 
     private Building AddHouse(int x, int level = 2, int people = 5, int spirits = 50)
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse + level, x, 11, 1, _city.Map);
         (house.Level, house.Population, house.Spirits) = (level, people, spirits);
-        _city.SetBuildingAt(x, 11, house.Id);
+        _city.BuildingStore.SetAt(x, 11, house.Id);
         return house;
     }
 
@@ -83,7 +83,7 @@ public class MoodTests
     public void TheSecondAltarOfBastCheersTheCity()
     {
         AddHouse(5).FoodsEaten = 1;
-        var complex = _city.NewBuilding()!.Value;
+        var complex = _city.BuildingStore.New()!.Value;
         complex.Create(BuildingCatalog.FirstComplex + 4, 20, 20, 3, _city.Map);
         complex.Altars = 1;
         _life.Mood.Update();

@@ -608,7 +608,7 @@ public class FloodplainTests
         Assert.Equal(9, _city.Buildings().Count(b => !b.IsHouse));
         Assert.Equal(new GameImage("Pharaoh_General", 1370), _city.Map.ImageAt(16, 13));
         // Close to water, and not on the floodplain: there is none, so it is made here.
-        var pit = _city.NewBuilding()!.Value;
+        var pit = _city.BuildingStore.New()!.Value;
         pit.Create(BuildingCatalog.ClayPit, 8, 8, 2, _city.Map);
         Assert.Equal(BuildResult.Done, Place(BuildingCatalog.Potter, 12, 8));
         Days(140);

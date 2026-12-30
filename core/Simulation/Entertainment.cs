@@ -55,7 +55,7 @@ namespace Pharaoh.Core.Simulation
             var stages = new List<Building>();
             foreach (var piece in pieces.Where(piece => piece.Stage != 0))
             {
-                if (_city.NewBuilding() is not { } stage) break;
+                if (_city.BuildingStore.New() is not { } stage) break;
                 stage.Create(piece.Stage, venue.X + piece.X, venue.Y + piece.Y, piece.Size, scene.Map);
                 if (stages.Count > 0)
                 {
@@ -69,9 +69,9 @@ namespace Pharaoh.Core.Simulation
             var main = stages[0];
             main.IsMainStage = true;
             // The floor belongs to the first stage.
-            foreach (var at in Venues.CellsOf(venue.Type)) _city.SetBuildingAt(venue.X + at.X, venue.Y + at.Y, main.Id);
+            foreach (var at in Venues.CellsOf(venue.Type)) _city.BuildingStore.SetAt(venue.X + at.X, venue.Y + at.Y, main.Id);
             foreach (var stage in stages)
-                for (int i = 0; i < stage.Size * stage.Size; i++) _city.SetBuildingAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
+                for (int i = 0; i < stage.Size * stage.Size; i++) _city.BuildingStore.SetAt(stage.X + i % stage.Size, stage.Y + i / stage.Size, stage.Id);
         }
 
         /// <summary>

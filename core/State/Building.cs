@@ -488,7 +488,7 @@ namespace Pharaoh.Core.State
         /// <summary>Of a temple complex: the first hall answers for this one, which has no workers nor priests.</summary>
         public bool IsAnotherHall => TempleComplex.Has(Type) && Previous != 0;
 
-        /// <summary>Only for <see cref="SavedCity.NewBuildings"/>: the loops over the buildings do not reach a record that something else puts in use.</summary>
+        /// <summary>Only for <see cref="BuildingStore.New(int)"/>: the loops over the buildings do not reach a record that something else puts in use.</summary>
         public void Create()
         {
             Record.Clear();

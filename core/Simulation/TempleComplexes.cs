@@ -60,7 +60,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Makes the halls of a complex that was just put on the map.</summary>
         public void Build((int X, int Y, int God, bool IsStanding) complex)
         {
-            if (_city.NewBuildings(TempleComplex.Halls) is not { } halls) return;
+            if (_city.BuildingStore.New(TempleComplex.Halls) is not { } halls) return;
             for (int i = 0; i < halls.Length; i++)
             {
                 var hall   = halls[i];
@@ -72,9 +72,9 @@ namespace Pharaoh.Core.Simulation
             }
             _city.NoteComplex(halls[0]);
             // The yard belongs to the first hall.
-            foreach (var at in CellsOf(halls[0])) _city.SetBuildingAt(at.X, at.Y, halls[0].Id);
+            foreach (var at in CellsOf(halls[0])) _city.BuildingStore.SetAt(at.X, at.Y, halls[0].Id);
             foreach (var hall in halls)
-                foreach (var at in hall.Cells()) _city.SetBuildingAt(at.X, at.Y, hall.Id);
+                foreach (var at in hall.Cells()) _city.BuildingStore.SetAt(at.X, at.Y, hall.Id);
         }
 
         /// <summary>Takes note of the altar and the oracle that are on the map.</summary>
@@ -100,7 +100,7 @@ namespace Pharaoh.Core.Simulation
             var halls = new List<Building> { first };
             while (halls.Count < TempleComplex.Halls && halls[^1].Next is > 0 and var next) halls.Add(_city.Building(next));
             foreach (var (x, y) in CellsOf(first))
-                if (scene.Map.Contains(x, y) && halls.Any(each => each.Id == _city.BuildingAt(x, y))) _city.SetBuildingAt(x, y, 0);
+                if (scene.Map.Contains(x, y) && halls.Any(each => each.Id == _city.BuildingAt(x, y))) _city.BuildingStore.SetAt(x, y, 0);
             foreach (var each in halls) each.Delete();
             _city.NoteComplex(null);
         }

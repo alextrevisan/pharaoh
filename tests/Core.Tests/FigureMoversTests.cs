@@ -101,7 +101,7 @@ public class FigureMoversTests
     public void TheManWithACartGoesByWhereHeComesFrom(int type, string? name)
     {
         var (city, life, figure) = Someone();
-        var building = city.NewBuilding()!.Value;
+        var building = city.BuildingStore.New()!.Value;
         building.Create(type, 3, 3, 1, city.Map);
         (figure.Type, figure.Building) = (4, building.Id);
         Assert.Equal(name, life.Movers.NameFor(figure));
