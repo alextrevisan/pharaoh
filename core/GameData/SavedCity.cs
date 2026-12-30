@@ -130,9 +130,15 @@ namespace Pharaoh.Core.GameData
         public Family Family { get; }
         public BurialProvisions Provisions { get; }
 
+        // No number above these is in use, so that a loop does not go through all the free places. They do not go down when the last
+        // one is deleted, and are not saved. Only NewBuildings and NewFigure put a free place in use.
+        private int _highestBuilding = BuildingCount - 1, _highestFigure = FigureCount - 1;
+
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
             (File, Map, Scenario) = (file, map, scenario);
+            while (_highestBuilding > 0 && !Building(_highestBuilding).InUse) _highestBuilding--;
+            while (_highestFigure > 0 && !Figure(_highestFigure).InUse) _highestFigure--;
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
@@ -489,8 +495,11 @@ namespace Pharaoh.Core.GameData
         internal Building Building(int id) => new(File[BuildingChunk], id);
 
         /// <summary>The buildings in use. Number 0 belongs to none.</summary>
-        internal IEnumerable<Building> Buildings() =>
-            Enumerable.Range(1, BuildingCount - 1).Select(Building).Where(building => building.InUse);
+        internal IEnumerable<Building> Buildings()
+        {
+            for (int id = 1; id <= _highestBuilding; id++) // it may grow meanwhile
+                if (Building(id) is { InUse: true } building) yield return building;
+        }
 
         /// <summary>
         /// Free records with numbers in a row, or null if there is no room for them. The original finds the first part of
@@ -510,6 +519,7 @@ namespace Pharaoh.Core.GameData
             {
                 var building = Building(id);
                 building.Create();
+                _highestBuilding = Math.Max(_highestBuilding, id);
                 building.Sequence = Next(BuildingSequence);
                 Set(LastBuilding, 0, Math.Max(Get(LastBuilding), id));
                 return building;
@@ -638,8 +648,11 @@ namespace Pharaoh.Core.GameData
 
         internal Figure Figure(int id) => new(File[FigureChunk], id);
 
-        internal IEnumerable<Figure> Figures() =>
-            Enumerable.Range(1, FigureCount - 1).Select(Figure).Where(figure => figure.InUse);
+        internal IEnumerable<Figure> Figures()
+        {
+            for (int id = 1; id <= _highestFigure; id++)
+                if (Figure(id) is { InUse: true } figure) yield return figure;
+        }
 
         internal Figure? NewFigure()
         {
@@ -648,6 +661,7 @@ namespace Pharaoh.Core.GameData
                 var figure = Figure(id);
                 if (figure.InUse) continue;
                 figure.Create();
+                _highestFigure = Math.Max(_highestFigure, id);
                 figure.Sequence = Next(FigureSequence);
                 return figure;
             }
