@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>What a mission wants to be buried with the dead, and what was sent so far, in loads.</summary>
     public class BurialProvisions

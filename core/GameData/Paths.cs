@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.GameData
 {
     /// <summary>How someone gets over the river where there are ferries: not at all, in the boat of a landing at work, or in a boat of their own.</summary>
     internal enum Crossing { None, Ferry, OwnBoat }

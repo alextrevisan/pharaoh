@@ -1,3 +1,5 @@
+using Pharaoh.Core.State;
+
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>The mouse pointers for when a company or a ship waits to be told where to go, by their number in the program of the game.</summary>

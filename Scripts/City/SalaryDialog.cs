@@ -1,5 +1,4 @@
 using Godot;
-using Pharaoh.Core.GameData;
 using pharaoh.Scripts.Core;
 
 namespace pharaoh.Scripts.City;

@@ -1,8 +1,8 @@
 using System;
-using Pharaoh.Core.State;
+using Pharaoh.Core.GameData;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.State
 {
     /// <summary>What a figure is doing. The numbers mean different things for each type.</summary>
     internal enum FigureAction : byte { Roaming = 1, Returning = 2, Waiting = 8, Arriving = 9, Entering = 10, RoamingOnDuty = 10 }
@@ -60,7 +60,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>It stands and hits what is in its way.</summary>
         public void Ram(int side) => (Record[17], Record[18]) = (Ramming, (byte)side);
         private const byte Ramming = 11;
-        /// <summary>To change it, use <see cref="GameData.SavedCity.MoveFigure"/>, which also updates the map.</summary>
+        /// <summary>To change it, use <see cref="SavedCity.MoveFigure"/>, which also updates the map.</summary>
         public (int X, int Y) At          { get => GetPair(20); set => SetPair(20, value); }
         public (int X, int Y) Previous    { get => GetPair(24); set => SetPair(24, value); }
         public int Cell                   { get => ReadInt32LittleEndian(Record[32..]); set => WriteInt32LittleEndian(Record[32..], value); }

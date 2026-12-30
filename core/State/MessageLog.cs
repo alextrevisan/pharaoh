@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.Simulation
+namespace Pharaoh.Core.State
 {
     /// <summary>One of the messages the player received, read and written directly in its saved game record.</summary>
     public readonly struct StoredMessage(byte[] records, int index)

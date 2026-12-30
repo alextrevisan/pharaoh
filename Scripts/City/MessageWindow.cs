@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Godot;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 using pharaoh.Scripts.Core.Data;
 using pharaoh.Scripts.View;

@@ -1,4 +1,3 @@
-using Pharaoh.Core.GameData;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
 

@@ -1,7 +1,8 @@
 using System;
 using System.Linq;
+using Pharaoh.Core.GameData;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>How much of the savings a gift to Egypt takes.</summary>
     public enum GiftSize { Modest, Generous, Lavish }

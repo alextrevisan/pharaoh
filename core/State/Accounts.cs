@@ -1,7 +1,7 @@
 using System;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>What money comes from and goes to.</summary>
     public enum Entry { Taxes, Exports, Gold, Imports, Wages, Construction, Interest, Salary, Theft, Requests, Donations }

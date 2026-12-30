@@ -3,85 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.State;
-using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>Who waits for the boat of a landing, first come, first served.</summary>
-    internal readonly struct FerryQueue(byte[] records, int id)
-    {
-        public const int RecordSize = 224, Count = 50;
-        private const int Places = 50, FirstPlace = 20;
-
-        public int Id => id;
-        public bool InUse   { get => Get(0) != 0; set => Set(0, value ? 1 : 0); }
-        private int First   { get => Get(4); set => Set(4, value); }
-        private int End     { get => Get(8); set => Set(8, value); }
-        public int Building { get => Get(220); set => Set(220, value); }
-        public int Length => (End - First + Places) % Places;
-
-        public void Start(int building)
-        {
-            records.AsSpan(id * RecordSize, RecordSize).Clear();
-            Set(12, Places);
-            InUse    = true;
-            Building = building;
-        }
-
-        public bool Add(int figure)
-        {
-            if (Length == Places - 1) return false;
-            Set(FirstPlace + End * sizeof(int), figure);
-            End = (End + 1) % Places;
-            return true;
-        }
-
-        public int Take()
-        {
-            int figure = Get(FirstPlace + First * sizeof(int));
-            First = (First + 1) % Places;
-            return figure;
-        }
-
-        public bool Has(int figure)
-        {
-            for (int i = First; i != End; i = (i + 1) % Places)
-                if (Get(FirstPlace + i * sizeof(int)) == figure) return true;
-            return false;
-        }
-
-        private int Get(int at) => ReadInt32LittleEndian(records.AsSpan(id * RecordSize + at));
-        private void Set(int at, int value) => WriteInt32LittleEndian(records.AsSpan(id * RecordSize + at), value);
-    }
-
-    /// <summary>Who is in the boat.</summary>
-    internal readonly struct FerryLoad(byte[] records, int id)
-    {
-        public const int RecordSize = 44, Count = 50, Seats = 4;
-        private const int Places = 10, Nobody = -1;
-
-        public int Id => id;
-        public bool InUse { get => records[id * RecordSize] != 0; set => records[id * RecordSize] = value ? (byte)1 : (byte)0; }
-
-        public int this[int seat]
-        {
-            get => ReadInt32LittleEndian(records.AsSpan(id * RecordSize + 4 + seat * sizeof(int)));
-            set => WriteInt32LittleEndian(records.AsSpan(id * RecordSize + 4 + seat * sizeof(int)), value);
-        }
-
-        public void Empty()
-        {
-            for (int seat = 0; seat < Places; seat++) this[seat] = Nobody;
-        }
-
-        public bool Has(int figure)
-        {
-            for (int seat = 0; seat < Seats; seat++)
-                if (this[seat] == figure) return true;
-            return false;
-        }
-    }
-
     /// <summary>
     /// The ferries. Each landing has a boat that goes to the other one, with up to four people, and comes back. Those who
     /// come to live in the city, or leave it, have boats of their own and need no workers.

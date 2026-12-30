@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 
-namespace Pharaoh.Core.GameData
+namespace Pharaoh.Core.State
 {
     /// <summary>What a storage yard, granary or bazaar does with a resource. A bazaar only knows the first two.</summary>
     public enum StorageOrder : byte { Accept, Refuse, Get, Empty }
