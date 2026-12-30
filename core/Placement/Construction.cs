@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Placement
         private (Dictionary<(int X, int Y), CityCell> Before, int Cost)? _undo;
 
         /// <summary>The costs, which depend on the difficulty.</summary>
-        public BuildingModels Models { set => _models = value; }
+        public BuildingModels Models { internal get => _models; set => _models = value; }
 
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
         {
@@ -114,8 +114,15 @@ namespace Pharaoh.Core.Placement
         /// <summary>Where ships come into the map. Docks must be within their reach.</summary>
         public (int X, int Y)? RiverEntry { get; set; }
 
+        // ---- What the rules of each kind of building go by, besides what the city says.
+
+        internal CityMap Map => _map;
+        internal MapDraft Draft => _draft;
+        /// <summary>The tool is the one in hand, and what it would build is already on the map.</summary>
+        internal bool IsShown(BuildTool tool) => tool == _tool && !_draft.IsEmpty;
+
         /// <summary>Price of what the preview shows.</summary>
-        public int Cost { get; private set; }
+        public int Cost { get; internal set; }
 
         /// <summary>The first thing to ask about in the ground that is about to be cleared.</summary>
         public Doubt Doubt { get; private set; }
@@ -166,6 +173,7 @@ namespace Pharaoh.Core.Placement
             if (tool == BuildTool.House) return [(0, 0, Lot, 1)];
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
+            if (PlacementRule.For(kind) is { } rule) return rule.GhostOf(this, tool, x, y);
             if (kind.Site == Site.Crossing) return (VenueAt(kind.Type, x, y) ?? Venues.Usual(kind.Type)).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size)).OrderBy(piece => piece.X + piece.Y);
             if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
             if (kind.Site == Site.River)
@@ -180,8 +188,6 @@ namespace Pharaoh.Core.Placement
                         .Select(each => (each.at.X, each.at.Y, TempleComplex.HallOf(god, each.hall, tool.IsTurned, 0), TempleComplex.HallSize)))
                     .OrderBy(piece => piece.Item1 + piece.Item2 + piece.Item4 - 1);
             }
-            if (TempleComplex.IsUpgrade(kind.Type))
-                return UpgradeAt(kind.Type, x, y) is { } upgrade ? [(upgrade.X - x, upgrade.Y - y, upgrade.Image, TempleComplex.HallSize)] : [(0, 0, kind.Image, 1)];
             if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
             if (Mausoleum.OfType(kind.Type) is { } mausoleum)
                 return Mausoleum.Parts.Take(Mausoleum.Pieces).Select((part, piece) => (part.X, part.Y, mausoleum.PieceAt(piece, 0), part.Size));
@@ -236,6 +242,7 @@ namespace Pharaoh.Core.Placement
         /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
         public bool[] FreeCells(BuildTool tool, int x, int y)
         {
+            if (PlacementRule.For(tool.Kind) is { } rule) return rule.FreeCells(this, tool, x, y);
             if (CausewayOf(tool.Kind) is { } offset)
             {
                 var way = Causeway.Find(_map, (x + offset.X, y + offset.Y));
@@ -243,11 +250,6 @@ namespace Pharaoh.Core.Placement
             }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
-            if (TempleComplex.IsUpgrade(tool.Kind?.Type ?? 0))
-            {
-                bool isRight = tool == _tool && !_draft.IsEmpty || UpgradeAt(tool.Kind!.Type, x, y) != null;
-                return cells.Select(_ => isRight).ToArray();
-            }
             if (tool.Kind?.Type == AbuSimbel.Type)
                 return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
@@ -290,7 +292,7 @@ namespace Pharaoh.Core.Placement
         /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
         public bool MayBuild(BuildTool tool, int x, int y)
         {
-            if (tool == _tool && !_draft.IsEmpty) return true;
+            if (IsShown(tool)) return true;
             if (tool != BuildTool.Clear && _treasury.Funds <= CreditLimit) return false;
             if (!FreeCells(tool, x, y).All(free => free)) return false;
             if (tool.Kind is not { } kind) return true;
@@ -327,16 +329,6 @@ namespace Pharaoh.Core.Placement
                 && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Ground.Kept | Terrain.Road)) == 0);
             return cells.Select(at => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
-        }
-
-        /// <summary>Where the upgrade would go in the complex under the mouse, and its look. Null if there is no place for it.</summary>
-        private (int X, int Y, GameImage Image)? UpgradeAt(int type, int x, int y)
-        {
-            if (TempleComplex.Find(_map, x, y) is not { } complex) return null;
-            int upgrades = TempleComplex.UpgradesOf(_map, complex), flag = TempleComplex.FlagOf(type), hall = TempleComplex.HallFor(type);
-            if ((upgrades & flag) != 0) return null;
-            var at = TempleComplex.HallAt(hall, complex.IsStanding);
-            return (complex.X + at.X, complex.Y + at.Y, TempleComplex.HallOf(complex.God, hall, complex.IsStanding, flag));
         }
 
         /// <summary>The parts of a venue over the roads that are there, or null if they do not cross as they should.</summary>
@@ -610,9 +602,9 @@ namespace Pharaoh.Core.Placement
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
             _refusal = WhyNot(kind) ?? BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
-            if (TempleComplex.IsUpgrade(kind.Type))
+            if (PlacementRule.For(kind) is { } rule)
             {
-                PlaceUpgrade(kind, north);
+                if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
                 return;
             }
             if (kind.Site == Site.River)
@@ -876,19 +868,6 @@ namespace Pharaoh.Core.Placement
             Cost = _models[kind.Type].Cost;
         }
 
-        /// <summary>One of the halls of the complex changes, wherever in it the mouse is.</summary>
-        private void PlaceUpgrade(BuildingKind kind, (int X, int Y) at)
-        {
-            if (UpgradeAt(kind.Type, at.X, at.Y) is not { } upgrade)
-            {
-                _refusal = Rules.HasBuilding(BuildingCatalog.FirstComplex) == false ? BuildResult.NoComplex
-                    : TempleComplex.Find(_map, at.X, at.Y) == null ? BuildResult.NotOnComplex : BuildResult.HasUpgrade;
-                return;
-            }
-            foreach (var cell in Rectangle((upgrade.X, upgrade.Y), (upgrade.X + TempleComplex.HallSize - 1, upgrade.Y + TempleComplex.HallSize - 1))) _draft.SetImage(cell, upgrade.Image);
-            Cost = _models[kind.Type].Cost;
-        }
-
         private void PlaceFort((int X, int Y) north)
         {
             _draft.PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
@@ -1065,7 +1044,7 @@ namespace Pharaoh.Core.Placement
             Rectangle((at.X - RoadReach, at.Y - RoadReach), (at.X + RoadReach, at.Y + RoadReach))
                 .Any(near => (_map.TerrainAt(near.X, near.Y) & Terrain.Road) != 0);
 
-        private IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b, bool isInside = true) =>
+        internal IEnumerable<(int X, int Y)> Rectangle((int X, int Y) a, (int X, int Y) b, bool isInside = true) =>
             from y in Enumerable.Range(Math.Min(a.Y, b.Y), Math.Abs(a.Y - b.Y) + 1)
             from x in Enumerable.Range(Math.Min(a.X, b.X), Math.Abs(a.X - b.X) + 1)
             where !isInside || _map.Contains(x, y)
