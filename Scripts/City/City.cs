@@ -120,38 +120,8 @@ public partial class City : Node2D
 				foreach (int line in _life.Site.WarningsAbout(built)) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
 			if (result is BuildResult.Done or BuildResult.PlotsTooFar && _builder.Tool == BuildTool.House)
 				foreach (int line in _life.Site.WarningsAboutHouses()) _interface.Warn(GameText.Get(Warnings, line, string.Empty));
-			if (result == BuildResult.OutOfCredit) _interface.Warn(GameText.Get(Warnings, 1, "Out of credit!"));
-			if (result == BuildResult.PlotsTooFar) _interface.Warn(GameText.Get(Warnings, 60, "Some plots are too far from a road"));
-			if (result == BuildResult.NoRoad) _interface.Warn(_builder.Tool?.Kind is { IsShrine: true }
-				? GameText.Get(Warnings, 205, "Shrines must be within two spaces of a road to affect the city") : GameText.Get(Warnings, 9, "This building needs road access"));
-			if (result == BuildResult.WrongSite) WarnAboutSite(_builder.Tool?.Kind);
-			if (result == BuildResult.NoWall) _interface.Warn(GameText.Get(Warnings, 39, "Must be next to a Wall to send out a patrol"));
-			if (result == BuildResult.OnlyOne) _interface.Warn(GameText.Get(Warnings, 2, "You can only have one building of this type"));
-			if (result == BuildResult.NoPalace) _interface.Warn(GameText.Get(Warnings, 87, "Your city cannot collect taxes without a Palace."));
-			if (result == BuildResult.NoComplex) _interface.Warn(GameText.Get(Warnings, 71, "You must build a Temple Complex first"));
-			if (result == BuildResult.HasUpgrade) _interface.Warn(GameText.Get(Warnings, 72, "A Temple Complex can have only one Oracle and one Altar."));
-			if (result == BuildResult.NotOnComplex) _interface.Warn(GameText.Get(Warnings, 73, "You must place Oracles and Altars on a Temple Complex."));
-			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } sacred && (TempleComplex.Has(sacred) || TempleComplex.IsUpgrade(sacred))) _builder.Tool = null;
-			if (result == BuildResult.TooManyForts) _interface.Warn(GameText.Get(Warnings, 50, "Your army has its full complement of Forts"));
-			if (result == BuildResult.TooManyDocks) _interface.Warn(GameText.Get(Warnings, 204, "You may only have 10 docks active at once"));
-			if (result == BuildResult.TooManyWarshipWharves) _interface.Warn(GameText.Get(Warnings, 82, "Your city has its full complement of Warship Wharves"));
-			if (result == BuildResult.NoGraniteForSmallObelisk) _interface.Warn(GameText.Get(Warnings, 83, "You need 100 blocks of granite to build a small obelisk"));
-			if (result == BuildResult.NoGraniteForLargeObelisk) _interface.Warn(GameText.Get(Warnings, 84, "You need 200 blocks of granite to build a large obelisk"));
-			if (result == BuildResult.ObeliskUnderWay) _interface.Warn(GameText.Get(Warnings, 86, "You may only build one obelisk at a time"));
-			if (result == BuildResult.NoSandstoneForSunTemple) _interface.Warn(GameText.Get(Warnings, 88, "You need 220 blocks of sandstone to build a sun temple"));
-			if (result == BuildResult.SunTempleUnderWay) _interface.Warn(GameText.Get(Warnings, 89, "You can only have one sun temple under construction at a time"));
-			if (result == BuildResult.NoSandstoneForMausoleum) _interface.Warn(GameText.Get(Warnings, 188, "You need 240 blocks of sandstone to build a mausoleum"));
-			if (result == BuildResult.NoWayToWater) _interface.Warn(GameText.Get(Warnings, 212, "Monument's causeway must lead to water"));
-			if (result == BuildResult.NotInCliff) _interface.Warn(GameText.Get(Warnings, 247, "Must build entirely over rocks"));
-			if (result == BuildResult.NoWayIn) _interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
-			if (result == BuildResult.Done && _builder.Tool?.Kind?.Type is { } placed && (placed is SunTemple.Type or Sphinx.Type or AbuSimbel.Type || Obelisk.OfType(placed) != null || Mausoleum.OfType(placed) != null || RoyalTomb.OfType(placed) != null || AlexandrianMonument.OfType(placed) != null)) _builder.Tool = null;
-			if (result == BuildResult.NoRiver) _interface.Warn(GameText.Get(Warnings, 54, "This inland lake has no access to the sea."));
-			if (result == BuildResult.BusyBridge) _interface.Warn(GameText.Get(Warnings, 53, "Can't demolish Bridge with people on it"));
-			if (result == BuildResult.NeedsOtherBank) _interface.Warn(GameText.Get(Warnings, 65, "Please place the other Ferry Landing"));
-			if (result == BuildResult.NoOtherBank) _interface.Warn(GameText.Get(Warnings, 66, "There is no valid spot for this Ferry Landing"));
-			if (result == BuildResult.Blocked && _builder.Tool != BuildTool.Clear)
-				_interface.Warn(GameText.Get(Warnings, 0, "Must build on cleared land"));
-			if (result == BuildResult.Done && MonumentPlan.OfType(_builder.Tool?.Kind?.Type ?? 0) != null) _builder.Tool = null;
+			if (BuildWarnings.For(result, _builder.Tool) is { } warning) _interface.Warn(GameText.Get(Warnings, warning.Line, warning.Fallback));
+			if (BuildWarnings.PutsToolAway(result, _builder.Tool)) _builder.Tool = null;
 			ShowMoney();
 		};
 		_builder.AskToClear += (doubt, answer) =>
@@ -186,28 +156,6 @@ public partial class City : Node2D
 			_construction.Undo();
 			ShowMoney();
 		};
-	}
-
-	private void WarnAboutSite(BuildingKind kind)
-	{
-		var (line, fallback) = kind?.Site switch
-		{
-			Site.Groundwater => (74, "This structure needs groundwater. Build on a grassy area."),
-			Site.NearWater   => (19, "Build Clay Pits close to water"),
-			Site.NearRock or Site.NearAnyRock => (20, "Build this next to rocky areas"),
-			Site.NearOre     => (20, "Build this next to rocky areas"),
-			Site.Farmland    => (18, "Build farms on meadow (look for yellow grass)"),
-			Site.Road        => (64, "You can only build Roadblocks on roads"),
-			Site.Crossing when kind.Type == BuildingCatalog.FestivalSquare => (213, "Build the Festival Square over a road intersection"),
-			Site.Crossing    => (75, "You must place this entertainment venue over an intersection."),
-			Site.ThickWall   => (47, "You can only build Towers on thick Walls"),
-			Site.NearTrees   => (21, "Build Wood Cutters next to trees"),
-			Site.Shore       => (23, "Scout along the river to find a suitable site"),
-			Site.Bank        => (23, "Scout along the river to find a suitable site"),
-			Site.River       => (23, "Scout along the river to find a suitable site"),
-			_                => (56, "Build Reed Gatherers near marshland."),
-		};
-		_interface.Warn(GameText.Get(Warnings, line, fallback));
 	}
 
 	private void Offer() => _interface.Offer(_life.Site.Allows, type => _models[type].Cost, _life.Site.GodOfComplex);
