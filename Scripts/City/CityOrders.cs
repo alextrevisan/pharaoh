@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Pharaoh.Core.Simulation;
 using pharaoh.Scripts.Core;
@@ -44,10 +45,10 @@ internal sealed class CityOrders(CityInterface ui, CityLife life, CityBuilder bu
 	}
 
 	/// <summary>The mouse pointer tells what whoever waits for orders would do in the cell under it, and its company stands out.</summary>
-	/// <param name="underMouse">Null if the mouse is not over the city.</param>
-	public void ShowOrders(Vector2I? underMouse)
+	/// <param name="cellUnderMouse">Null if the mouse is not over the city.</param>
+	public void ShowOrders(Func<Vector2I?> cellUnderMouse)
 	{
-		var cell = ui.HasDialog || ui.Category >= 0 ? null : underMouse;
+		var cell = ui.HasDialog || ui.Category >= 0 ? null : cellUnderMouse();
 		int pointer = builder.Pointer;
 		if (cell is { } at)
 		{
