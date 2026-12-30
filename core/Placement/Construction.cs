@@ -260,9 +260,6 @@ namespace Pharaoh.Core.Placement
                 return cells.Select(at => isPreview && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (_map.Contains(at.X, at.Y) && HasNothing(InTheWay(tool, at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
-            if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
-                && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
-                && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
         }
 
@@ -511,7 +508,7 @@ namespace Pharaoh.Core.Placement
             };
         }
 
-        private bool IsPlainRoad((int X, int Y) at) => IsPlainRoad(_map, at);
+        internal bool IsPlainRoad((int X, int Y) at) => IsPlainRoad(_map, at);
         private bool IsBareRoad((int X, int Y) at) => IsPlainRoad(at) && !Ditches.Has(_map, at);
         private bool IsPavedRoad((int X, int Y) at) => IsBareRoad(at) && IsPaved(_map.ImageAt(at.X, at.Y));
 
@@ -567,15 +564,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Site == Site.Road)
-            {
-                // Someone in the way is not the fault of the place.
-                if (!IsPlainRoad(north)) _refusal = BuildResult.WrongSite;
-                if (!FreeCells(_tool, north.X, north.Y)[0]) return;
-                _draft.Place(north, Terrain.Building | Terrain.Road | _map.TerrainAt(north.X, north.Y) & Terrain.Ditch, kind.Image);
-                Cost = _models[kind.Type].Cost;
                 return;
             }
             if (kind.Site == Site.ThickWall)
