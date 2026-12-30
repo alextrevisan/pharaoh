@@ -120,6 +120,8 @@ namespace Pharaoh.Core.Placement
         internal MapDraft Draft => _draft;
         /// <summary>The tool is the one in hand, and what it would build is already on the map.</summary>
         internal bool IsShown(BuildTool tool) => tool == _tool && !_draft.IsEmpty;
+        /// <summary>The same with one of its cells.</summary>
+        internal bool IsShown(BuildTool tool, (int X, int Y) at) => tool == _tool && _draft.Has(at);
 
         /// <summary>Price of what the preview shows.</summary>
         public int Cost { get; internal set; }
@@ -176,8 +178,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule) return rule.GhostOf(this, tool, x, y);
             if (kind.Site == Site.Crossing) return (VenueAt(kind.Type, x, y) ?? Venues.Usual(kind.Type)).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size)).OrderBy(piece => piece.X + piece.Y);
             if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
-            if (kind.Site == Site.River)
-                return BridgeFrom(tool, x, y) is { Length: > 0 } bridge ? bridge.Select(cell => (cell.X - x, cell.Y - y, Bridges.ImageOf(cell.Piece)!.Value, 1)).OrderBy(cell => cell.Item1 + cell.Item2) : [(0, 0, kind.Image, 1)];
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
             if (TempleComplex.Has(kind.Type))
@@ -249,7 +249,6 @@ namespace Pharaoh.Core.Placement
                 return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _draft.Has(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
             }
             var cells = CellsOf(tool, x, y).ToArray();
-            if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
             if (tool.Kind?.Type == AbuSimbel.Type)
                 return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
@@ -607,11 +606,6 @@ namespace Pharaoh.Core.Placement
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
                 return;
             }
-            if (kind.Site == Site.River)
-            {
-                PlaceBridge(kind, north);
-                return;
-            }
             if (kind.Site == Site.Shore)
             {
                 PlaceOnShore(kind, north, cells);
@@ -833,23 +827,6 @@ namespace Pharaoh.Core.Placement
             foreach (var at in cells)
                 _draft.Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, image, CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
-        }
-
-        /// <summary>The bridge that the tool would build from there. What is being shown is already on the map.</summary>
-        private (int X, int Y, byte Piece)[] BridgeFrom(BuildTool tool, int x, int y) =>
-            tool == _tool && _draft.Has((x, y)) ? _draft.Changed.Select(at => (at.X, at.Y, _map.BridgeAt(at.X, at.Y))).Where(cell => cell.Item3 != 0).ToArray() : Bridges.From(_map, x, y);
-
-        /// <summary>A bridge costs by the cell, and leaves the water as it is.</summary>
-        private void PlaceBridge(BuildingKind kind, (int X, int Y) start)
-        {
-            var bridge = Bridges.From(_map, start.X, start.Y);
-            if (bridge.Length == 0) _refusal = BuildResult.WrongSite;
-            foreach (var (x, y, piece) in bridge)
-            {
-                var water = _map.CellAt(x, y);
-                _draft.Write((x, y), water with { Terrain = water.Terrain | Terrain.Road, Bridge = piece }, remember: true);
-                Cost += _models[kind.Type].Cost;
-            }
         }
 
         private bool CanReach((int X, int Y)? berth) => RiverEntry is not { } entry
