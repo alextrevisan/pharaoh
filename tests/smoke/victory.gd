@@ -51,15 +51,20 @@ func run() -> void:
 	current_scene.get_node("%NewGame").pressed.emit()
 	await settle()
 	check("a new game starts from the family", current_scene.name == "FamilyHome")
-	await win()
+	await win("Kiya", 0)
+	check("and its results follow", current_scene.name == "MissionResults")
+	await win("Tiye", 255)
+	check("so do those of a game without a mission", current_scene.name == "MissionResults")
+	await right_click()
+	check("and it goes back to the family", current_scene.name == "FamilyHome")
 	await create_timer(0.3).timeout
 	quit()
 
-## Wins a mission at once: the saved game that it is, with nothing left to reach.
-func win() -> void:
+## Wins a mission at once: the saved game that it is, with nothing left to reach. 255 is for a map that is not of the campaign.
+func win(family: String, mission: int) -> void:
 	change_scene_to_file("res://Ui/enter_family_name.tscn")
 	await settle()
-	current_scene.get_node("%FamilyNameInput").text = "Kiya"
+	current_scene.get_node("%FamilyNameInput").text = family
 	current_scene.get_node("%ContinueButton").pressed.emit()
 	await settle()
 	var pak := FileAccess.open(OS.get_environment("PHARAOH_DIR") + "/mission1.pak", FileAccess.READ)
@@ -70,8 +75,8 @@ func win() -> void:
 		var entry := 12 + chunk * 20
 		goals += 4 + save.decode_s32(goals) if save.decode_s32(entry) else save.decode_s32(entry + 8) * save.decode_s32(entry + 12)
 	for goal in [[860, 0], [896, 1], [900, 0]]: save.encode_s32(goals + goal[0], goal[1]) # no houses, and as many people as there are
-	save[3] = 0 # the first mission, and not a map of its own
-	FileAccess.open("user://Save/Kiya/mission.sav", FileAccess.WRITE).store_buffer(save)
+	save[3] = mission
+	FileAccess.open("user://Save/%s/mission.sav" % family, FileAccess.WRITE).store_buffer(save)
 	change_scene_to_file("res://Ui/family_home.tscn")
 	await settle()
 	current_scene.get_node("%LoadSavedGame").pressed.emit()
@@ -88,4 +93,3 @@ func win() -> void:
 	check("the city is won", window.name == "VictoryDialog" and window.get_node("%Title").text == "Victory" and window.get_node("%Message").text == "Click to proceed")
 	window.get_node("%Proceed").pressed.emit()
 	await settle()
-	check("and its results follow", current_scene.name == "MissionResults")
