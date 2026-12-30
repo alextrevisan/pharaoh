@@ -175,7 +175,6 @@ namespace Pharaoh.Core.Placement
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
             if (PlacementRule.For(kind) is { } rule) return rule.GhostOf(this, tool, x, y);
-            if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
             if (TempleComplex.Has(kind.Type))
@@ -254,10 +253,6 @@ namespace Pharaoh.Core.Placement
                 return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
-            bool isPreview = tool == _tool;
-            if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
-                return cells.Select(at => isPreview && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
-                    && (_map.Contains(at.X, at.Y) && HasNothing(InTheWay(tool, at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
         }
@@ -433,7 +428,7 @@ namespace Pharaoh.Core.Placement
             if (_draft.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
         }
 
-        private static bool HasNothing(Terrain terrain) => (terrain & ~Ground.Free) == 0;
+        internal static bool HasNothing(Terrain terrain) => (terrain & ~Ground.Free) == 0;
 
         /// <summary>
         /// A choice of the player, which the original does not have: the trees where something is built are cleared with it, for the
@@ -508,7 +503,7 @@ namespace Pharaoh.Core.Placement
         }
 
         internal bool IsPlainRoad((int X, int Y) at) => IsPlainRoad(_map, at);
-        private bool IsBareRoad((int X, int Y) at) => IsPlainRoad(at) && !Ditches.Has(_map, at);
+        internal bool IsBareRoad((int X, int Y) at) => IsPlainRoad(at) && !Ditches.Has(_map, at);
         private bool IsPavedRoad((int X, int Y) at) => IsBareRoad(at) && IsPaved(_map.ImageAt(at.X, at.Y));
 
         /// <summary>A road, paved or not, and nothing over it. Plazas and bridges have other images.</summary>
@@ -563,14 +558,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Type == BuildingCatalog.Gatehouse)
-            {
-                if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
-                foreach (var piece in Gatehouse.PiecesOf(_tool.IsTurned, Patron))
-                    _draft.PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
-                Cost = _models[kind.Type].Cost;
                 return;
             }
             if (AlexandrianMonument.OfType(kind.Type) is { } alexandrian)
