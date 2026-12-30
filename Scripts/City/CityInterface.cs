@@ -66,7 +66,7 @@ public partial class CityInterface : Control
 	}
 
 	/// <summary>A window is open over the city, or about to be.</summary>
-	public bool HasDialog => _dialogs.GetChildCount() > 0 || _news.Count > 0;
+	public bool HasDialog => _windows.IsOpen || _news.Count > 0;
 
 	/// <summary>Part of the window that shows the city.</summary>
 	public Rect2 CityArea
@@ -79,7 +79,8 @@ public partial class CityInterface : Control
 		}
 	}
 
-	private Control _panel, _smallPanel, _dialogs;
+	private Control _panel, _smallPanel;
+	private CityWindows _windows;
 	private readonly Queue<Action> _news = new();
 	private CityLife _life;
 	private Texture2D _quietMessages;
@@ -98,15 +99,13 @@ public partial class CityInterface : Control
 	private Func<int, bool> _isAllowed = _ => false;
 	private Func<int, int> _priceOf = _ => 0;
 	private TextureButton[][] _categories;
-	// Godot forgets a window that nobody has, and would load it again each time it opens.
-	private readonly PackedScene[] _kept = new[] { "message_window", "confirm_dialog", "info_panel", "overseers" }.Select(name => GD.Load<PackedScene>($"res://Ui/{name}.tscn")).ToArray();
 
 	public override void _Ready()
 	{
 		Minimap     = GetNode<MinimapView>("%Minimap");
 		_panel      = GetNode<Control>("%Panel");
 		_smallPanel = GetNode<Control>("%SmallPanel");
-		_dialogs    = GetNode<Control>("%Dialogs");
+		_windows    = new CityWindows(GetNode<Control>("%Dialogs"));
 
 		_buildMenu  = GetNode<BuildMenu>("%BuildMenu");
 		_buildMenu.Picked += type => BuildingPicked?.Invoke(type);
@@ -125,7 +124,7 @@ public partial class CityInterface : Control
 		_panel.AddChild(_troops);
 		_troops.Chosen  += company => CompanyChosen?.Invoke(company);
 		_troops.Visited += cell => Visited?.Invoke(cell);
-		_troops.Refused += () => MilitaryReport.Refuse(_dialogs, _life, isBySea: false);
+		_troops.Refused += () => MilitaryReport.Refuse(_windows.Place, _life, isBySea: false);
 		_troops.Closed  += () =>
 		{
 			CompanyChosen?.Invoke(null);
@@ -154,7 +153,11 @@ public partial class CityInterface : Control
 		Resized += PlaceStatus;
 		PlaceStatus();
 		Resized += () => AreaChanged?.Invoke();
-		SetUpMenus();
+		var menus = new CityMenuBar(GetNode<MenuBar>("%Menus"), _windows);
+		menus.NewGame          += () => NewGame?.Invoke();
+		menus.Replay           += () => Replay?.Invoke();
+		menus.DifficultyChosen += () => DifficultyChosen?.Invoke();
+		menus.OverseerAsked    += Visit;
 		SetUpCategories();
 
 		OnPressed("%Collapse", 10, "Hide the Control Panel to see a wider playing area", () =>
@@ -169,7 +172,7 @@ public partial class CityInterface : Control
 		OnPressed("%Undo", 32, "UNDO your last action (only available when icon is lit up)", () => Undo?.Invoke());
 		OnPressed("%Messages", 33, "View messages", OpenMessages);
 		OnPressed("%Trouble", 34, "Cycle through any recent trouble spots in the city", GoToTrouble);
-		OnPressed("%Mission", 35, "Review your mission", () => MissionBriefing.Review(_dialogs, _city));
+		OnPressed("%Mission", 35, "Review your mission", () => MissionBriefing.Review(_windows.Place, _city));
 		SetTip("%Minimap", 36, "Click on this overview map to move to distant parts of your city");
 		SetTip("%Funds", 61, "Current city funds");
 		SetTip("%Population", 62, "Current city population");
@@ -304,7 +307,7 @@ public partial class CityInterface : Control
 		_speed = ShowWarning($"{GameText.Get(45, 2, "Game speed")} {settings.GameSpeed}%");
 	}
 
-	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () => Dispatch(request));
+	private void Send(ScenarioEvent request) => ConfirmDialog.Ask(_windows.Place, GameText.Get(5, 6, "Pharaonic request"), GameText.Get(5, 7, "Dispatch goods?"), () => Dispatch(request));
 
 	private void Dispatch(ScenarioEvent request)
 	{
@@ -401,79 +404,7 @@ public partial class CityInterface : Control
 			}
 	}
 
-	private const int NoText = int.MaxValue; // of the items that the original does not have
-
-	private void SetUpMenus()
-	{
-		// Text section and items, in the order they appear.
-		SetUpMenu("%File", 1, "File", 51, "Load, save, new game and exit",
-			(1, "New game", () => NewGame?.Invoke()), (2, "Replay mission", () => Replay?.Invoke()),
-			(3, "Load game", () => Open("load_game_dialog")), (4, "Save game", () => Open("save_game_dialog")),
-			(6, "Delete game", () => LoadGameDialog.OpenToDelete(_dialogs)), (5, "Exit game", AskToQuit));
-		SetUpMenu("%Options", 2, "Options", 52, "Sound and speed options",
-			(1, "Display settings", () => Open("options_dialog")), (2, "Sound settings", () => Open("sound_options")),
-			(3, "Speed settings", () => Open("speed_options")), (11, "Popup Messages", () => Open("popup_messages")), (7, "Cities - Egyptian", ToggleNames),
-			(6, "Difficulty", ChooseDifficulty), (9, "Autosave - ON", ToggleAutosave), (4, "Pyramid Speedup - OFF", ToggleHelpOfGods),
-			(NoText, "Hotkeys", () => Open("shortcuts_dialog")), (NoText, "Game settings", () => Open("game_settings")));
-		SetUpMenu("%Help", 3, "Help", 53, "Access game help",
-			(1, "Help", () => OpenHelp(HelpTopics.Contents)), (4, "Mouse help - FULL", ChangeMouseHelp), (6, "Warnings - ON", ToggleWarnings),
-			(7, "About", () => OpenHelp(HelpTopics.About)));
-		ShowChoices();
-		string[] overseers =
-		[
-			"Overseer of the Workers", "Overseer of the Military", "Political Overseer", "Ratings Overseer",
-			"Overseer of Commerce", "Overseer of the Granaries", "Overseer of Public Health", "Overseer of Learning",
-			"Overseer of Diversions", "Overseer of the Temples", "Overseer of the Treasury", "Chief Overseer",
-			"Overseer of Monuments",
-		];
-		SetUpMenu("%Overseers", 4, "Overseers", 54, "Go directly to specific overseer reports",
-			overseers.Select((name, i) => (i + 1, name, (Action)(() => Visit(i)))).ToArray());
-	}
-
-	private void OpenHelp(int topic) => MessageWindow.Open(_dialogs, topic);
-
-	private void ToggleNames()      => Choose(settings => settings.UsesClassicalNames = !settings.UsesClassicalNames);
-	private void ToggleAutosave()   => Choose(settings => settings.Autosaves = !settings.Autosaves);
-	private void ToggleHelpOfGods() => Choose(settings => settings.GodsMayBuild = !settings.GodsMayBuild);
-	private void ToggleWarnings()   => Choose(settings => settings.ShowsWarnings = !settings.ShowsWarnings);
-	private void ChangeMouseHelp()  => Choose(settings => settings.MouseHelp = settings.MouseHelp == MouseHelp.Full ? MouseHelp.Off : settings.MouseHelp + 1);
-
-	private void Choose(Action<SettingsManager> change)
-	{
-		change(SettingsManager.Instance);
-		SettingsManager.Instance.SaveSettings();
-		ShowChoices();
-	}
-
-	/// <summary>The items of the menus that change something say how it is now.</summary>
-	private void ShowChoices()
-	{
-		var settings = SettingsManager.Instance;
-		Show("%Options", 4, 2, settings.UsesClassicalNames ? (8, "Cities - Classical") : (7, "Cities - Egyptian"));
-		Show("%Options", 6, 2, settings.Autosaves ? (9, "Autosave - ON") : (10, "Autosave - OFF"));
-		Show("%Options", 7, 2, settings.GodsMayBuild ? (5, "Pyramid Speedup - ON") : (4, "Pyramid Speedup - OFF"));
-		Show("%Help", 1, 3, settings.MouseHelp switch
-		{
-			MouseHelp.Off  => (2, "Mouse help - OFF"),
-			MouseHelp.Some => (3, "Mouse help - SOME"),
-			_              => (4, "Mouse help - FULL"),
-		});
-		Show("%Help", 2, 3, settings.ShowsWarnings ? (6, "Warnings - ON") : (5, "Warnings - OFF"));
-
-		void Show(string menu, int item, int section, (int Line, string Fallback) text) =>
-			GetNode<PopupMenu>(menu).SetItemText(item, GameText.Get(section, text.Line, text.Fallback));
-	}
-
-	private void SetUpMenu(string path, int section, string title, int tip, string tipFallback,
-		params (int Text, string Fallback, Action Run)[] items)
-	{
-		var menu = GetNode<PopupMenu>(path);
-		var bar  = GetNode<MenuBar>("%Menus");
-		bar.SetMenuTitle(menu.GetIndex(), GameText.Get(section, 0, title));
-		bar.SetMenuTooltip(menu.GetIndex(), GameText.Get(Tips, tip, tipFallback));
-		foreach (var item in items) menu.AddItem(GameText.Get(section, item.Text, item.Fallback));
-		menu.IndexPressed += index => items[index].Run();
-	}
+	private void OpenHelp(int topic) => MessageWindow.Open(_windows.Place, topic);
 
 	private void ShowPanel(bool full)
 	{
@@ -499,9 +430,10 @@ public partial class CityInterface : Control
 	/// <param name="closing">For a workplace that the player may close: whether it is, and what does it.</param>
 	public void Inform(Report report, Func<PersonReport, Texture2D> viewOf = null, Instructions instructions = null, Action<PersonReport> onMet = null, (bool IsClosed, Action<bool> Change)? closing = null)
 	{
-		var panel = GD.Load<PackedScene>("res://Ui/info_panel.tscn").Instantiate<InfoPanel>();
-		if (onMet != null) panel.Met += onMet;
-		_dialogs.AddChild(panel);
+		var panel = _windows.Open<InfoPanel>("info_panel", window =>
+		{
+			if (onMet != null) window.Met += onMet;
+		});
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(report, viewOf, each => _city != null && Overseers.IsIn(each, _city));
 		panel.HelpAsked += () => OpenHelp(report.Help);
@@ -518,8 +450,7 @@ public partial class CityInterface : Control
 		if (instructions.Users.Count > 0 && SettingsManager.Instance.StoresChooseUsers) panel.OfferUsers(instructions);
 		panel.OfferOrders(text, onClosed =>
 		{
-			var orders = GD.Load<PackedScene>("res://Ui/orders_panel.tscn").Instantiate<OrdersPanel>();
-			_dialogs.AddChild(orders);
+			var orders = _windows.Open<OrdersPanel>("orders_panel");
 			orders.OffsetRight = panel.OffsetRight;
 			orders.Open(instructions);
 			orders.TreeExited += onClosed;
@@ -529,8 +460,7 @@ public partial class CityInterface : Control
 	/// <summary>Opens the panel of a company over the city.</summary>
 	public void Inform(CompanyOrders company, Action onClosed)
 	{
-		var panel = GD.Load<PackedScene>("res://Ui/company_panel.tscn").Instantiate<CompanyPanel>();
-		_dialogs.AddChild(panel);
+		var panel = _windows.Open<CompanyPanel>("company_panel");
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.HelpAsked  += () => OpenHelp(HelpTopics.Forts);
 		panel.TreeExited += onClosed;
@@ -554,8 +484,7 @@ public partial class CityInterface : Control
 	/// <summary>Opens the panel of a ship over the city. The player may have to say where it goes.</summary>
 	public void Inform(ShipOrders ship, Action onPlaceNeeded)
 	{
-		var panel = GD.Load<PackedScene>("res://Ui/ship_panel.tscn").Instantiate<ShipPanel>();
-		_dialogs.AddChild(panel);
+		var panel = _windows.Open<ShipPanel>("ship_panel");
 		panel.OffsetRight = (_panel.Visible ? _panel : _smallPanel).OffsetLeft;
 		panel.Open(ship, onPlaceNeeded);
 	}
@@ -619,7 +548,7 @@ public partial class CityInterface : Control
 		void Open()
 		{
 			MarkRead(kept);
-			var window = MessageWindow.Open(_dialogs, message);
+			var window = MessageWindow.Open(_windows.Place, message);
 			window.ShowEvent(date, place);
 			AddLinks(window, kept);
 		}
@@ -634,7 +563,7 @@ public partial class CityInterface : Control
 		Offer(news.Answers == GiftAnswer.None ? kept : null, () =>
 		{
 			MarkRead(kept);
-			AddLinks(MessageWindow.OpenNews(_dialogs, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Commands.Answer(news.Event, answer)), kept);
+			AddLinks(MessageWindow.OpenNews(_windows.Place, MessageLog.NumberOf(news), EventTexts.TitleOf(news), date, EventTexts.TextOf(news), news.Answers, answer => _life.Commands.Answer(news.Event, answer)), kept);
 		});
 	}
 
@@ -654,7 +583,7 @@ public partial class CityInterface : Control
 			MarkRead(kept);
 			// It may have been sent while the message waited to open.
 			if (MessageLog.TellsReady(message) && kept is { } ready && _city.Messages.RequestOf(ready) is null) return;
-			var window = MessageWindow.Open(_dialogs, message);
+			var window = MessageWindow.Open(_windows.Place, message);
 			window.ShowEvent(date, string.Empty);
 			AddLinks(window, kept);
 		});
@@ -663,17 +592,17 @@ public partial class CityInterface : Control
 	private void OpenLesson(int message)
 	{
 		MarkRead(Keep(_city.Messages.Add(message)));
-		MessageWindow.Open(_dialogs, message);
+		MessageWindow.Open(_windows.Place, message);
 	}
 
 	/// <summary>All the messages that came, to read them again.</summary>
 	private void OpenMessages()
 	{
 		if (_city == null) return;
-		MessageList.Open(_dialogs, _city, message =>
+		MessageList.Open(_windows.Place, _city, message =>
 		{
 			MarkRead(message);
-			AddLinks(MessageWindow.Open(_dialogs, message, _city), message);
+			AddLinks(MessageWindow.Open(_windows.Place, message, _city), message);
 		}).TreeExited += ShowUnread;
 	}
 
@@ -707,7 +636,7 @@ public partial class CityInterface : Control
 	{
 		window.OverseerAsked += overseer =>
 		{
-			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
+			_windows.CloseAll();
 			Visit(overseer);
 		};
 		if (SettingsManager.Instance.SendsFromMessages && message is { } about && _city.Messages.RequestOf(about) is { } request && _life.Records.CanAnswer(request))
@@ -716,7 +645,7 @@ public partial class CityInterface : Control
 		window.OfferSite(() => _city.Messages.PlaceOf(kept) is { } at ? new Vector2I(at.X, at.Y) : null, cell =>
 		{
 			// The list of messages may be open under it.
-			foreach (var dialog in _dialogs.GetChildren()) dialog.QueueFree();
+			_windows.CloseAll();
 			Visited?.Invoke(cell);
 		});
 	}
@@ -766,21 +695,19 @@ public partial class CityInterface : Control
 
 	public override void _Process(double delta)
 	{
-		if (_dialogs.GetChildCount() == 0 && _news.TryDequeue(out var open)) open();
+		if (!_windows.IsOpen && _news.TryDequeue(out var open)) open();
 	}
 
 	/// <summary>Does something after the player reads the news that are waiting.</summary>
 	public void AfterNews(Action next) => _news.Enqueue(next);
 
-	public void OpenVictory(Action onProceed)
+	public void OpenVictory(Action onProceed) => _windows.Open<Control>("victory_dialog", dialog =>
 	{
-		var dialog = GD.Load<PackedScene>("res://Ui/victory_dialog.tscn").Instantiate<Control>();
 		dialog.GetNode<Label>("%Title").Text   = GameText.Get(62, 0, "Victory");
 		dialog.GetNode<Label>("%Message").Text = GameText.Get(62, 2, "Click to proceed");
 		dialog.GetNode<Button>("%Proceed").Text = GameText.Get(62, 3, "Proceed");
 		dialog.GetNode<Button>("%Proceed").Pressed += onProceed;
-		_dialogs.AddChild(dialog);
-	}
+	});
 
 	/// <summary>The city the overseers report on.</summary>
 	public void Report(SavedCity city, CityLife life)
@@ -805,8 +732,7 @@ public partial class CityInterface : Control
 			Warn(GameText.Get(19, 11, "Not available in this assignment!"));
 			return;
 		}
-		var window = GD.Load<PackedScene>("res://Ui/overseers.tscn").Instantiate<Overseers>();
-		_dialogs.AddChild(window);
+		var window = _windows.Open<Overseers>("overseers");
 		window.Changed += each => _lastOverseer = each;
 		window.Paid    += () => ShowFunds(_city.Funds);
 		window.HelpAsked += each => OpenHelp(HelpTopics.OfOverseer(each));
@@ -831,8 +757,7 @@ public partial class CityInterface : Control
 			Warn(GameText.Get(19, 11, "Not available in this assignment!"));
 			return;
 		}
-		var map = GD.Load<PackedScene>("res://Ui/kingdom_map.tscn").Instantiate<KingdomMap>();
-		_dialogs.AddChild(map);
+		var map = _windows.Open<KingdomMap>("kingdom_map");
 		map.RouteOpened   += () => ShowFunds(_city.Funds);
 		map.OverseerAsked += () =>
 		{
@@ -850,22 +775,13 @@ public partial class CityInterface : Control
 		hint.Visible = hint.Text != string.Empty;
 	}
 
-	private void AskToQuit() => ConfirmDialog.Ask(_dialogs, GameText.Get(5, 0, "Quit"),
-		GameText.Get(5, 1, "Leave the Kingdom?"), () => GetTree().Quit());
-
 	/// <summary>A question about the city, that does nothing if the answer is no.</summary>
-	public void Ask(string title, string message, Action<bool> answer) => ConfirmDialog.Ask(_dialogs, title, message, () => answer(true), () => answer(false));
+	public void Ask(string title, string message, Action<bool> answer) => ConfirmDialog.Ask(_windows.Place, title, message, () => answer(true), () => answer(false));
 
-	private void NotAvailable() => ConfirmDialog.ShowNotice(_dialogs, GameText.Own("Not available yet"), GameText.Own("This part of the game does not exist yet."));
+	private void NotAvailable() => ConfirmDialog.ShowNotice(_windows.Place, GameText.Own("Not available yet"), GameText.Own("This part of the game does not exist yet."));
 
 	/// <summary>Opens a window over the city, by the name of its scene.</summary>
-	public void Open(string dialog) => _dialogs.AddChild(GD.Load<PackedScene>($"res://Ui/{dialog}.tscn").Instantiate());
-
-	private void ChooseDifficulty()
-	{
-		Open("difficulty_options");
-		_dialogs.GetChild<DifficultyOptions>(-1).Closed += () => DifficultyChosen?.Invoke();
-	}
+	public void Open(string dialog) => _windows.Open<Control>(dialog);
 
 	private void OnPressed(string path, int tip, string fallback, Action run)
 	{
