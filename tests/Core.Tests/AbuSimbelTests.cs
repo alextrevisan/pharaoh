@@ -101,7 +101,7 @@ public class AbuSimbelTests
         {
             for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

@@ -46,7 +46,7 @@ public class CityLifeTests
                     (int)(isOre ? Terrain.Rock : isRoad ? Terrain.Road : Terrain.Groundwater));
             }
         var city = SavedCity.From(file)!;
-        (city.Funds, city.Health) = (5000, 50); // the health that maps start with
+        (city.Funds, city.Ratings.Health) = (5000, 50); // the health that maps start with
         city.Workforce.Wages = city.People[PeopleFact.UsualWages] = 30;
         city.People[PeopleFact.WagesLastYear] = 30 * CityClock.MonthsPerYear;
         var life         = new CityLife(city, CityModels, seed: 1);
@@ -161,15 +161,15 @@ public class CityLifeTests
     public void YearEndsWithTheTributeAndTheRatings()
     {
         var (city, life, _) = Village();
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         city.Accounts.Add(Entry.Exports, 10000);
         Pass(life, 11 * 16);
         Assert.Equal(10000, city.Accounts.LastYear(Entry.Exports));
         Assert.Equal(0, city.Accounts.ThisYear(Entry.Exports));
         Assert.InRange(city.Accounts.TributeLastYear, 2000, 2500);
         Assert.Equal(city.Accounts.BalanceLastYear, city.Funds + city.Accounts.Spent - city.Accounts.Income);
-        Assert.Equal(50, city.Kingdom); // one less for the year, and one more for the profit
-        Assert.Equal(0, city.Culture);  // there are no temples
+        Assert.Equal(50, city.Ratings.Kingdom); // one less for the year, and one more for the profit
+        Assert.Equal(0, city.Ratings.Culture);  // there are no temples
     }
 
     [Fact]
@@ -181,20 +181,20 @@ public class CityLifeTests
         city.Accounts.SetBalance(city.Funds);
         Pass(life, 2 * 16);
         // Profit and exports, against no work, no food and only huts.
-        Assert.Equal(5 + 1 - 3 - 1 - 1, city.Prosperity);
-        city.Prosperity = 50;
+        Assert.Equal(5 + 1 - 3 - 1 - 1, city.Ratings.Prosperity);
+        city.Ratings.Prosperity = 50;
         Pass(life, 3 * 16);
-        Assert.Equal(5, city.Prosperity);
+        Assert.Equal(5, city.Ratings.Prosperity);
     }
 
     [Fact]
     public void KingdomGoesDownInAYearOfLoss()
     {
         var (city, life, _) = Village();
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         Pass(life, 11 * 16);
-        Assert.Equal(49, city.Kingdom);
-        Assert.Equal(0, city.Prosperity);
+        Assert.Equal(49, city.Ratings.Kingdom);
+        Assert.Equal(0, city.Ratings.Prosperity);
     }
 
     /// <summary>Makes room beside the crossing of the village.</summary>
@@ -476,7 +476,7 @@ public class CityLifeTests
                 if (y == 10) BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)Terrain.Road);
             }
         _city         = SavedCity.From(file)!;
-        (_city.Funds, _city.Health) = (1000, 50);
+        (_city.Funds, _city.Ratings.Health) = (1000, 50);
         _life         = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
         _construction.Settled += _life.Site.OnBuilt;

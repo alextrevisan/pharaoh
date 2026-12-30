@@ -181,7 +181,7 @@ namespace Pharaoh.Core.Simulation
             var begun    = Begun().ToArray();
             int points   = _city.Provisions.Points + begun.Sum(each => each.Points * each.Progress / 100);
             double value = 6.32 * Math.Sqrt(points) + 0.5 - (begun.Any(each => each.Progress < 100) ? 1 : 0);
-            _city.Monument = Math.Clamp((int)value, 0, 100);
+            _city.Ratings.Monument = Math.Clamp((int)value, 0, 100);
         }
     }
 }

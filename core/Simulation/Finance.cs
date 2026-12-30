@@ -70,7 +70,7 @@ namespace Pharaoh.Core.Simulation
             if (++_city[FamilyFact.MonthsInDebt] % CityClock.MonthsPerYear != 0) return;
             var losses = DebtLosses[_city.Difficulty];
             int years  = ++_city[FamilyFact.YearsInDebt];
-            _city.Kingdom = Math.Max(0, _city.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
+            _city.Ratings.Kingdom = Math.Max(0, _city.Ratings.Kingdom - losses[Math.Min(years, losses.Length) - 1]);
             Announced?.Invoke(YearInDebt);
         }
 
@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Simulation
             _city.Funds += help;
             _city.Accounts.Add(Entry.Donations, help);
             bool isPharaoh = _city.Family.Rank >= Family.HighestRank;
-            if (!isPharaoh) _city.Prosperity = Math.Max(0, _city.Prosperity - ProsperityOfHelp);
+            if (!isPharaoh) _city.Ratings.Prosperity = Math.Max(0, _city.Ratings.Prosperity - ProsperityOfHelp);
             Announced?.Invoke(isPharaoh ? HelpForPharaoh : HelpArrived);
         }
 

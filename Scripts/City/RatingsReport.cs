@@ -24,8 +24,8 @@ public partial class RatingsReport : OverseerReport
 
 		(Rating Rating, int Value, int? Goal)[] ratings =
 		[
-			(Rating.Culture, city.Culture, goals.Culture), (Rating.Prosperity, city.Prosperity, goals.Prosperity),
-			(Rating.Monument, city.Monument, goals.Monument), (Rating.Kingdom, city.Kingdom, goals.Kingdom),
+			(Rating.Culture, city.Ratings.Culture, goals.Culture), (Rating.Prosperity, city.Ratings.Prosperity, goals.Prosperity),
+			(Rating.Monument, city.Ratings.Monument, goals.Monument), (Rating.Kingdom, city.Ratings.Kingdom, goals.Kingdom),
 		];
 		foreach (var (rating, value, goal) in ratings)
 		{

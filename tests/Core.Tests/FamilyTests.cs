@@ -20,7 +20,7 @@ public class FamilyTests
         _file.Mission = 2;
         var city = SavedCity.From(_file)!;
         city.Family.Start(savings: 0);
-        (city.Funds, city.Kingdom) = (5000, 50);
+        (city.Funds, city.Ratings.Kingdom) = (5000, 50);
         city[FamilyFact.KingdomLastYear] = 50;
         if (hasMansion)
         {
@@ -71,12 +71,12 @@ public class FamilyTests
         family.Savings = 1000;
         Assert.Equal((145, 300, 600), (family.CostOf(GiftSize.Modest), family.CostOf(GiftSize.Generous), family.CostOf(GiftSize.Lavish)));
         Assert.True(family.Send(GiftSize.Lavish));
-        Assert.Equal((60, 400, 1), (city.Kingdom, family.Savings, family.NameOf(GiftSize.Lavish)));
+        Assert.Equal((60, 400, 1), (city.Ratings.Kingdom, family.Savings, family.NameOf(GiftSize.Lavish)));
         family.Savings = 1000;
         Assert.True(family.Send(GiftSize.Lavish));
-        Assert.Equal(65, city.Kingdom);
+        Assert.Equal(65, city.Ratings.Kingdom);
         for (int i = 0; i < 4; i++) family.Send(GiftSize.Modest);
-        Assert.Equal(65, city.Kingdom);
+        Assert.Equal(65, city.Ratings.Kingdom);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class FamilyTests
         var (city, life) = Start();
         city.Family.ChooseSalary(salaryRank);
         Pass(life, 12);
-        Assert.Equal(expected, city.Kingdom);
+        Assert.Equal(expected, city.Ratings.Kingdom);
     }
 
     /// <summary>Pharaoh sends money when the city first falls into debt, and only words after that.</summary>
@@ -126,10 +126,10 @@ public class FamilyTests
         var life = new CityLife(city, Models, seed: 1);
         var told = new List<int>();
         life.Announced += told.Add;
-        (city.Funds, city.Prosperity) = (-100, 10);
+        (city.Funds, city.Ratings.Prosperity) = (-100, 10);
         Days(life, 2);
         Assert.Equal((help - 100, help), (city.Funds, city.Accounts.ThisYear(Entry.Donations)));
-        Assert.Equal(rank == Family.HighestRank ? 10 : 7, city.Prosperity);
+        Assert.Equal(rank == Family.HighestRank ? 10 : 7, city.Ratings.Prosperity);
         Assert.Equal([message], told);
 
         city.Funds = -100;
@@ -151,12 +151,12 @@ public class FamilyTests
         var life = new CityLife(city, Models, seed: 1);
         var told = new List<int>();
         life.Announced += told.Add;
-        (city.Funds, city.Kingdom) = (-100, 100);
+        (city.Funds, city.Ratings.Kingdom) = (-100, 100);
         Pass(life, 12);
-        Assert.Equal(100 - withoutTribute - first, city.Kingdom);
+        Assert.Equal(100 - withoutTribute - first, city.Ratings.Kingdom);
         Assert.Contains(121, told);
         Pass(life, 12);
-        Assert.Equal(100 - withoutTribute - first - againWithoutTribute - second, city.Kingdom);
+        Assert.Equal(100 - withoutTribute - first - againWithoutTribute - second, city.Ratings.Kingdom);
         city.Funds = 1000;
         Pass(life, 1);
         Assert.Equal((0, 0), (city[FamilyFact.MonthsInDebt], city[FamilyFact.YearsInDebt]));
@@ -174,17 +174,17 @@ public class FamilyTests
         var (city, life) = Start();
         city.Funds = 0;
         Pass(life, 12);
-        Assert.Equal(46, city.Kingdom);
+        Assert.Equal(46, city.Ratings.Kingdom);
         Assert.Equal([40], life.Records.AdviceOn(Rating.Kingdom));
         Pass(life, 12);
-        Assert.Equal(40, city.Kingdom);
+        Assert.Equal(40, city.Ratings.Kingdom);
         Assert.Equal([37], life.Records.AdviceOn(Rating.Kingdom));
         Pass(life, 12);
-        Assert.Equal(31, city.Kingdom);
+        Assert.Equal(31, city.Ratings.Kingdom);
         Assert.Equal([34], life.Records.AdviceOn(Rating.Kingdom));
         city.Funds = 1000;
         Pass(life, 12);
-        Assert.Equal(30, city.Kingdom);
+        Assert.Equal(30, city.Ratings.Kingdom);
     }
 
     [Theory]
@@ -197,7 +197,7 @@ public class FamilyTests
         _file[75][CultureAsked] = 1;
         var (city, life) = Start();
         Pass(life, 12);
-        Assert.Equal(expected, city.Kingdom);
+        Assert.Equal(expected, city.Ratings.Kingdom);
     }
 
     [Fact]

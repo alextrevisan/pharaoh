@@ -16,7 +16,7 @@ public partial class HealthReport : ServicesReport
 	public override void Show(SavedCity city, CityLife life)
 	{
 		var health = life.Records.PublicHealth;
-		this.Write("%Health", Texts[city.Population < Village ? SmallSettlement : FirstHealth + city.Health / HealthPerLine]);
+		this.Write("%Health", Texts[city.Population < Village ? SmallSettlement : FirstHealth + city.Ratings.Health / HealthPerLine]);
 		this.Write("%WorkingHeader", Texts[3]);
 		this.Write("%PeopleHeader", Texts[4]);
 		this.Write("%CoverageHeader", Texts[5]);

@@ -44,7 +44,7 @@ public class HeirloomsTests
         // It is not one of those that this mission asks for.
         var life = new CityLife(second, new BuildingModels(), seed: 1);
         Assert.True(life.Site.Allows(BuildingCatalog.MediumTomb));
-        Assert.Equal(0, second.Monument);
+        Assert.Equal(0, second.Ratings.Monument);
 
         Build(second, BuildingCatalog.MediumTomb);
         heirlooms.Take(second);

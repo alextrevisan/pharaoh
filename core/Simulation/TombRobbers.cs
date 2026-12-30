@@ -129,6 +129,6 @@ namespace Pharaoh.Core.Simulation
             if (!provisions.AreComplete) tombs.OpenAll();
         }
 
-        private void ChangeKingdom(int change) => _city.Kingdom = Math.Clamp(_city.Kingdom + change, 0, 100);
+        private void ChangeKingdom(int change) => _city.Ratings.Kingdom = Math.Clamp(_city.Ratings.Kingdom + change, 0, 100);
     }
 }

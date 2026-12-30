@@ -137,7 +137,7 @@ namespace Pharaoh.Core.Simulation
                     ChangeWages(each);
                     break;
                 case EventKind.BadWater:
-                    _city.Health = Math.Max(0, _city.Health - BadWaterHarm.First(harm => _city.Health > harm.Health).Loss);
+                    _city.Ratings.Health = Math.Max(0, _city.Ratings.Health - BadWaterHarm.First(harm => _city.Ratings.Health > harm.Health).Loss);
                     Tell(each);
                     break;
                 case EventKind.MineCollapse:
@@ -213,7 +213,7 @@ namespace Pharaoh.Core.Simulation
                 return;
             }
             if (army.Item == (int)ArmyKind.Pharaoh || army.Item == (int)ArmyKind.Egyptian)
-                if (IsFromDisfavor(army) && _city.Kingdom >= Forgiven)
+                if (IsFromDisfavor(army) && _city.Ratings.Kingdom >= Forgiven)
                 {
                     Announced?.Invoke(ArmyRecalled);
                     army.Trigger = EventTrigger.Spent;
@@ -251,7 +251,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>When the kingdom has lost all its respect for the city, it sends an army, once.</summary>
         private void Punish()
         {
-            if (_city.Kingdom > 0) return;
+            if (_city.Ratings.Kingdom > 0) return;
             if (List.All.Where(each => each is { Kind: EventKind.Invasion, Trigger: EventTrigger.KingdomFavor }).FirstOrNull() is not { } army
                 || List.Add(army.Number) is not { } copy) return;
             copy.CopyFrom(army);

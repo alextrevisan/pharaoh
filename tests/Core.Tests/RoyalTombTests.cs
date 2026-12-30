@@ -124,10 +124,10 @@ public class RoyalTombTests
 
         // A robber goes in and takes what was buried, so that it opens until there is more.
         life.Warned += warnings.Add;
-        city.Kingdom = 50;
+        city.Ratings.Kingdom = 50;
         var robber = new Walking(scene).Appear(TombRobbers.Robber, (20, 10), FigureAction.Waiting)!.Value;
         for (int day = 0; day < 20 && robber.InUse; day++) Run();
-        Assert.Equal((false, 0, false, 47), (robber.InUse, city.Provisions.Sent(linen), RoyalTombs.IsDone(Whole()), city.Kingdom));
+        Assert.Equal((false, 0, false, 47), (robber.InUse, city.Provisions.Sent(linen), RoyalTombs.IsDone(Whole()), city.Ratings.Kingdom));
         Assert.Contains(251, warnings);
         Assert.Equal(("145", open), (Report(), Pictures()));
         Fill(4, linen);
@@ -138,7 +138,7 @@ public class RoyalTombTests
         {
             for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

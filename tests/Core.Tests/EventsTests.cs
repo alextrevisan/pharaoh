@@ -23,9 +23,9 @@ public class EventsTests
         BitConverter.TryWriteBytes(file[37], -100);
         City(file, Neighbor, CityKind.EgyptianTrading, isOpen: true);
         City(file, Stranger, CityKind.Foreign, isOpen: false);
-        _city         = SavedCity.From(file)!;
-        _city.Kingdom = 50;
-        _city.Funds   = 1000;
+        _city = SavedCity.From(file)!;
+        _city.Ratings.Kingdom = 50;
+        _city.Funds = 1000;
 
         var scene = new CityScene(_city, Models, new Random(1));
         var walking = new Walking(scene);
@@ -96,10 +96,10 @@ public class EventsTests
         PassMonths(1);
         Assert.Empty(_news);
         PassMonths(1);
-        Assert.Equal(57, _city.Kingdom);
+        Assert.Equal(57, _city.Ratings.Kingdom);
         Assert.Equal(("rating_change_title_I", "rating_change_no_reason_I_A"), (_news.Single().Title, _news.Single().Reason));
         PassMonths(24);
-        Assert.Equal(57, _city.Kingdom); // only once
+        Assert.Equal(57, _city.Ratings.Kingdom); // only once
     }
 
     [Fact]
@@ -109,11 +109,11 @@ public class EventsTests
         var record = _city.File[136].AsSpan(4 + each.Number * 124);
         foreach (var (at, value) in new[] { (22, -1), (24, 2), (26, 3) }) BitConverter.TryWriteBytes(record[at..], (short)value); // every two years
         PassMonths(2);
-        Assert.Equal((47, 2), (_city.Kingdom, each.Year));
+        Assert.Equal((47, 2), (_city.Ratings.Kingdom, each.Year));
         PassMonths(23);
-        Assert.Equal(47, _city.Kingdom);
+        Assert.Equal(47, _city.Ratings.Kingdom);
         PassMonths(1);
-        Assert.Equal((44, 4), (_city.Kingdom, each.Year));
+        Assert.Equal((44, 4), (_city.Ratings.Kingdom, each.Year));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class EventsTests
         Assert.False(_events.Answer(request.Number));
 
         PassMonths(4); // it takes some time to get there
-        Assert.Equal(59, _city.Kingdom);
+        Assert.Equal(59, _city.Ratings.Kingdom);
         Assert.Equal(EventTrigger.OnlyByEvent, reward.Trigger); // it was a copy that happened
         Assert.Equal("general_request_comply_reason_C_A", _news.Last().Reason);
         Assert.Equal(Barley, _news.Last().ReasonFacts.Item);
@@ -201,13 +201,13 @@ public class EventsTests
         Assert.Equal("general_request_reminder_C", _news.Last().Text);
         PassMonths(6);
         Assert.Equal("general_request_overdue_C", _news.Last().Text);
-        Assert.Equal(47, _city.Kingdom);
+        Assert.Equal(47, _city.Ratings.Kingdom);
         Assert.Single(_events.Requests); // it is late, but still counts
         PassMonths(24);
         Assert.Empty(_events.Requests);
-        Assert.Equal((EventState.Failed, 47), (request.State, _city.Kingdom));
+        Assert.Equal((EventState.Failed, 47), (request.State, _city.Ratings.Kingdom));
         PassMonths(2); // what comes next takes two months
-        Assert.Equal(41, _city.Kingdom);
+        Assert.Equal(41, _city.Ratings.Kingdom);
         Assert.Equal("general_request_refuse_reason_C_C", _news.Last().Reason);
     }
 
@@ -220,7 +220,7 @@ public class EventsTests
         _storage.Add(_yard, Barley, 500);
         Assert.True(_events.Answer(request.Number));
         PassMonths(4);
-        Assert.Equal(46, _city.Kingdom);
+        Assert.Equal(46, _city.Ratings.Kingdom);
         Assert.Equal("general_request_too_late_reason_C_B", _news.Last().Reason);
     }
 
@@ -320,7 +320,7 @@ public class EventsTests
         Assert.Equal("gift_insufficient_space_C", _news.Last().Text);
         PassMonths(1);
         Assert.Equal(["gift_forfeited_C", "rating_change_initial_announcement_D"], _news.Skip(2).Select(each => each.Text));
-        Assert.Equal(45, _city.Kingdom);
+        Assert.Equal(45, _city.Ratings.Kingdom);
     }
 
     [Fact]
@@ -390,10 +390,10 @@ public class EventsTests
     [InlineData(10, 0)]
     public void BadWaterHarmsTheHealthiestTheMost(int before, int after)
     {
-        _city.Health = before;
+        _city.Ratings.Health = before;
         Add(EventKind.BadWater, 1);
         PassMonths(1);
-        Assert.Equal((after, "bad_water_title"), (_city.Health, _news.Single().Title));
+        Assert.Equal((after, "bad_water_title"), (_city.Ratings.Health, _news.Single().Title));
     }
 
     [Fact]

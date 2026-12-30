@@ -47,8 +47,8 @@ public partial class PoliticalReport : OverseerReport
 
 	private void Refresh()
 	{
-		GetNode<Label>("%Rating").Text  = $"{Texts[0]} {_city.Kingdom}";
-		GetNode<Label>("%Opinion").Text = Texts[FirstOpinion + _city.Kingdom / PointsPerOpinion];
+		GetNode<Label>("%Rating").Text  = $"{Texts[0]} {_city.Ratings.Kingdom}";
+		GetNode<Label>("%Opinion").Text = Texts[FirstOpinion + _city.Ratings.Kingdom / PointsPerOpinion];
 
 		var family = _city.Family;
 		GetNode<Label>("%Rank").Text    = GameText.Get(Ranks, family.Rank, string.Empty);

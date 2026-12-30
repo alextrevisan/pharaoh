@@ -111,10 +111,10 @@ public partial class CitySummary : PanelContainer
 	private void ShowRatings()
 	{
 		var goals = _city.Scenario;
-		Fill("%Culture", GameText.Get(Ratings, 1, "Culture"), _city.Culture, goals.Culture);
-		Fill("%Prosperity", GameText.Get(Ratings, 2, "Prosperity"), _city.Prosperity, goals.Prosperity);
-		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Monument, goals.Monument);
-		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Kingdom, goals.Kingdom);
+		Fill("%Culture", GameText.Get(Ratings, 1, "Culture"), _city.Ratings.Culture, goals.Culture);
+		Fill("%Prosperity", GameText.Get(Ratings, 2, "Prosperity"), _city.Ratings.Prosperity, goals.Prosperity);
+		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Ratings.Monument, goals.Monument);
+		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Ratings.Kingdom, goals.Kingdom);
 		Fill("%People", GameText.Get(6, 1, "Pop"), _city.Population, goals.Population);
 		Write("%Room", GameText.Own("Room for {0}", _city.People.Room), _city.People.Room < _city.Workforce.Missing);
 

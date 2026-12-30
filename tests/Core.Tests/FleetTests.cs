@@ -17,7 +17,7 @@ public class FleetTests
     {
         _life = new CityLife(_city, BuildingModels.Parse("10,Hut,{,0,0,0,0,0,0,0,0,0,0,}\n"), seed: 1);
         _life.Told += _news.Add;
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
     }
 
     /// <summary>A river from side to side, with two places for armies by land and the first of those by the river.</summary>

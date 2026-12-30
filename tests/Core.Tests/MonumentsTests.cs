@@ -39,7 +39,7 @@ public class MonumentsTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.BricklayersGuild, 18, 18));
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.StorageYard, 17, 22));
         for (int day = 0; day < 24 * 16 && Door().Stage > 1; day++) SafeDay();
-        Assert.Equal((0, 0), (Door().Stage, city.Monument));
+        Assert.Equal((0, 0), (Door().Stage, city.Ratings.Monument));
         Assert.False(IsOpen());
         Assert.Equal("mastaba", city.Map.ImageAt(east + 1, north + 1)!.Value.Archive);
 
@@ -67,9 +67,9 @@ public class MonumentsTests
                 wasAbove = true;
                 Assert.Contains(city.Buildings(), b => b.Type == BuildingCatalog.Monument && (b.X, b.Y + 1) == above.Blocks);
             }
-            if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Monument);
+            if (Door().BlocksLeft == blocks / 2 - 1) Assert.Equal(halfway, city.Ratings.Monument);
         }
-        Assert.Equal((0, finished), (Door().BlocksLeft, city.Monument));
+        Assert.Equal((0, finished), (Door().BlocksLeft, city.Ratings.Monument));
         Assert.True(wasStill && wasMoving && wasAbove);
         Assert.True(Door().IsAnnounced);
         Assert.Equal(["mastaba_congratulations"], news);
@@ -262,11 +262,11 @@ public class MonumentsTests
                 }
             life.Advance();
             foreach (var b in city.Buildings().Where(b => Causeway.Has(b.Type) && !made.Contains((b.Type, b.X)))) made.Add((b.Type, b.X));
-            if (made.Count < 4) Assert.NotEqual(38, city.Monument);
+            if (made.Count < 4) Assert.NotEqual(38, city.Ratings.Monument);
         }
         Assert.Equal([(218, 24), (219, 26), (219, 28), (220, 30)], made);
         Assert.Equal(["stepped_pyramid_congratulations"], news);
-        Assert.Equal(38, city.Monument);
+        Assert.Equal(38, city.Ratings.Monument);
         Assert.Equal([420, 422, 422, 424], new[] { 24, 26, 28, 30 }.Select(x => city.Map.ImageAt(x, row)!.Value.Index));
         Assert.Equal(Terrain.Building | Terrain.Water, city.Map.TerrainAt(31, row));
         Assert.Equal(life.Records.ReportOn(west + 8, north + 8).Title, life.Records.ReportOn(28, row).Title);
@@ -359,7 +359,7 @@ public class MonumentsTests
             ramps = Math.Max(ramps, city.Buildings().Count(b => b.Type == BuildingCatalog.Monument && b.Ramp > 0));
             Assert.All(plan.Ramps, ramp => Assert.True(Part(ramp.Part).Ramp > 0 || Part(0).BlocksLeft == 0 || Lowest() <= ramp.Height));
         }
-        Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Monument));
+        Assert.Equal((0, finished), (Part(0).BlocksLeft, city.Ratings.Monument));
         Assert.Equal(plan.Ramps.Count + plan.Ramps.Count(ramp => ramp.Partner != null), ramps);
         Assert.Equal([$"{plan.Archive.ToLowerInvariant()}_congratulations"], news);
         Assert.Empty(life.View.VisibleRamps());
@@ -447,7 +447,7 @@ public class MonumentsTests
             wasOnScaffold |= life.View.VisibleFigures().Any(figure => figure.Perch != null);
             if (Standing().Stage == 33 && life.View.VisibleFigures().Any(figure => figure.Perch != null)) Assert.Empty(obelisk.ScaffoldAt(33));
         }
-        Assert.Equal((100, finished, most), (Standing().Stage, city.Monument, pieces));
+        Assert.Equal((100, finished, most), (Standing().Stage, city.Ratings.Monument, pieces));
         Assert.True(wasOnScaffold);
         Assert.Equal(carvings, looks.Count);
         Assert.Equal(["obelisk_congratulations"], news);
@@ -472,7 +472,7 @@ public class MonumentsTests
         {
             for (int i = 0; i < days * CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;
@@ -556,7 +556,7 @@ public class MonumentsTests
             if ((works & (TempleWorks.Walls | TempleWorks.Yard)) != (TempleWorks.Walls | TempleWorks.Yard)) Assert.Equal(0, Part(TemplePart.Foretemple).PartStage);
         }
         Assert.True(temples.IsDone(Temple()), $"{temples.ProgressOf(Temple())}% {Temple().TempleWorks} {Temple().PartStage} {Report()}");
-        Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Monument, pieces, looks.Count, wasOnScaffold));
+        Assert.Equal((100, 13, 4, 3, true), (temples.ProgressOf(Temple()), city.Ratings.Monument, pieces, looks.Count, wasOnScaffold));
         Assert.Equal(["sun_temple_congratulations"], news);
         Assert.Equal("57", Report());
         Assert.InRange(brought, 40 * 400, 44 * 400); // the walls, the vestibule and three times the temple before the gate
@@ -577,7 +577,7 @@ public class MonumentsTests
             }
             for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

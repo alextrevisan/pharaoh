@@ -44,8 +44,8 @@ public class InvasionTests
                 BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
             }
         _city = SavedCity.From(file)!;
-        _city.Funds   = 30000;
-        _city.Kingdom = 50;
+        _city.Funds = 30000;
+        _city.Ratings.Kingdom = 50;
         _life = new CityLife(_city, Models, seed: 1);
         _life.Told      += _news.Add;
         _life.Warned    += _warnings.Add;
@@ -424,13 +424,13 @@ public class InvasionTests
 
         Pass(StepsPerMonth);
         Assert.Empty(_news);
-        _city.Kingdom = 0;
+        _city.Ratings.Kingdom = 0;
         Pass(StepsPerMonth);
         Assert.Equal("eg_city_attacks_you_initial_announcement", Assert.Single(_news).Text);
         Assert.Equal("eg_city_attacks_you_because_of_low_favor", _news[0].Reason);
         Assert.True((_city.Events[number].Trigger & EventTrigger.Spent) != 0);
 
-        _city.Kingdom = 40;
+        _city.Ratings.Kingdom = 40;
         Pass(StepsPerMonth);
         Assert.Contains(120, _messages);
         Pass(13 * StepsPerMonth);

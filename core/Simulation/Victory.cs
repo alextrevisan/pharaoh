@@ -16,12 +16,12 @@ namespace Pharaoh.Core.Simulation
             if (!HasGoals(goals)) return false;
             if (goals.Monument != null && !city.Provisions.AreComplete) return false;
             return city.Population >= (goals.Population ?? 0)
-                && city.Culture >= (goals.Culture ?? 0) && city.Prosperity >= (goals.Prosperity ?? 0)
-                && city.Monument >= (goals.Monument ?? 0) && city.Kingdom >= (goals.Kingdom ?? 0)
+                && city.Ratings.Culture >= (goals.Culture ?? 0) && city.Ratings.Prosperity >= (goals.Prosperity ?? 0)
+                && city.Ratings.Monument >= (goals.Monument ?? 0) && city.Ratings.Kingdom >= (goals.Kingdom ?? 0)
                 && city.Buildings().Count(b => b is { IsHouse: true, Population: > 0 } && b.Level >= goals.HousingLevel) >= goals.HousingCount;
         }
 
-        public static MissionResult ResultOf(SavedCity city) => new(city.File.Mission, city.Kingdom, city.Population,
-            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, city.LeastDifficulty) { Culture = city.Culture, Prosperity = city.Prosperity, Savings = city.Family.Savings };
+        public static MissionResult ResultOf(SavedCity city) => new(city.File.Mission, city.Ratings.Kingdom, city.Population,
+            city.Funds, (city.CurrentYear - city.Scenario.StartYear) * 12 + city.CurrentMonth, city.LeastDifficulty) { Culture = city.Ratings.Culture, Prosperity = city.Ratings.Prosperity, Savings = city.Family.Savings };
     }
 }

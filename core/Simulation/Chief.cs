@@ -95,7 +95,7 @@ namespace Pharaoh.Core.Simulation
         private static Matter Health(SavedCity city)
         {
             const int worst = 103, adviceOnWorst = 114;
-            int step = city.Health / PerLine;
+            int step = city.Ratings.Health / PerLine;
             return Say(worst + step, step switch { < 2 => Urgency.Urgent, 2 => Urgency.Serious, _ => Urgency.None }, adviceOnWorst + step, Expert.Health);
         }
 
