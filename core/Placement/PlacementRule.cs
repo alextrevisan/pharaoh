@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule()];
 
         // Asked once for each kind, since the mouse asks all the time.
         private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
@@ -36,6 +36,9 @@ namespace Pharaoh.Core.Placement
         public virtual IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(Construction site, BuildTool tool, int x, int y) => [(0, 0, tool.Kind!.Image, tool.Kind.Size)];
 
         protected bool IsFree(Construction site, BuildTool tool, (int X, int Y) north) => FreeCells(site, tool, north.X, north.Y).All(isFree => isFree);
+
+        /// <summary>Which cells have nothing in the way of the building.</summary>
+        protected static bool[] AreFree(Construction site, BuildTool tool, int x, int y) => Construction.CellsOf(tool, x, y).Select(at => site.IsFree(tool, at.X, at.Y)).ToArray();
 
         /// <summary>Which cells suit the building and have nobody in them. Those where it is already being shown do.</summary>
         /// <param name="suits">Asked with the place of the cell among the others too.</param>
