@@ -175,8 +175,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Every service is forgotten little by little, and only every other day in a city with a complex of Bast.</summary>
         public void Decay()
         {
-            bool isKept = _city.KeepsServices && TempleComplexes.IsOf(_city, Gods.Bast);
-            _city.KeepsServices = !isKept && TempleComplexes.IsOf(_city, Gods.Bast);
+            bool isKept = _city.Gods.KeepsServices && TempleComplexes.IsOf(_city, Gods.Bast);
+            _city.Gods.KeepsServices = !isKept && TempleComplexes.IsOf(_city, Gods.Bast);
             foreach (var house in _city.Buildings().Where(b => b.IsHouse)) house.ForgetServices(isKept);
         }
 

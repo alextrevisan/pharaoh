@@ -19,7 +19,7 @@ public class ChiefTests
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
         _life = new CityLife(_city, new BuildingModels(), seed: 1);
-        for (int god = 0; god < 5; god++) _city.SetDivine(Divine.Mood, god, 50);
+        for (int god = 0; god < 5; god++) _city.Gods.SetDivine(Divine.Mood, god, 50);
     }
 
     private (int Line, Urgency Urgency, int? Advice, Expert Expert) this[int matter]
@@ -84,7 +84,7 @@ public class ChiefTests
     [InlineData(new[] { 10, 10, 10, 10, 10 }, 126, Urgency.Serious, 139)]
     public void AngryGodsAreCounted(int[] moods, int line, Urgency urgency, int advice)
     {
-        for (int god = 0; god < moods.Length; god++) _city.SetDivine(Divine.Mood, god, moods[god]);
+        for (int god = 0; god < moods.Length; god++) _city.Gods.SetDivine(Divine.Mood, god, moods[god]);
         Assert.Equal((line, urgency, advice, Expert.Temples), this[Religion]);
     }
 

@@ -311,7 +311,7 @@ namespace Pharaoh.Core.Simulation
             day.At(GodsStep, "crime", _crime.Grow);
             day.At(GodsStep, "entertainment lesson", () =>
             {
-                if (_city.Permissions.WasGiven(Lesson.Gods) && _city.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
+                if (_city.Permissions.WasGiven(Lesson.Gods) && _city.Gods.DivineOf(Divine.Mood, Gods.Bast) >= Gods.BastToEntertain) Teach(Lesson.Entertainment);
             });
             day.At(DebtStep, "debt", _finance.HelpInDebt);
             day.At(FirstCommandStep, "give up", _combat.GiveUp);

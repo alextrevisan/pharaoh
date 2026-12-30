@@ -55,7 +55,7 @@ public class MonumentAccountTests
         var seen = new List<MonumentAccount>();
         while (!monuments.Pyramids.IsDone(Door()) && seen.Count < 20000)
         {
-            city.StepsOfHelp = 2;
+            city.Gods.StepsOfHelp = 2;
             monuments.Pyramids.ContinueHelp();
             seen.Add(monuments.Pyramids.AccountOf(Door()));
         }

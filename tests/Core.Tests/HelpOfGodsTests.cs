@@ -25,13 +25,13 @@ public class HelpOfGodsTests
     /// <summary>Blesses until the god chooses to help, which happens half of the times.</summary>
     private void Help(SavedCity city, CityLife life, Deed deed)
     {
-        for (int i = 0; i < 50 && city.StepsOfHelp == 0; i++) life.Gods.Act(Gods.Ptah, deed);
-        Assert.True(city.StepsOfHelp > 0);
+        for (int i = 0; i < 50 && city.Gods.StepsOfHelp == 0; i++) life.Gods.Act(Gods.Ptah, deed);
+        Assert.True(city.Gods.StepsOfHelp > 0);
     }
 
     private static void WaitForHelp(SavedCity city, CityLife life)
     {
-        while (city.StepsOfHelp > 0) life.Advance();
+        while (city.Gods.StepsOfHelp > 0) life.Advance();
     }
 
     [Theory]
@@ -50,8 +50,8 @@ public class HelpOfGodsTests
             int before = Door(city).BlocksLeft;
             bool isLeveled = Door(city).Stage <= 1;
             life.Gods.Act(Gods.Ptah, Deed.GreatBlessing);
-            if (city.StepsOfHelp == 0) StartAnyway(city, life);
-            if (isLeveled) Assert.InRange(city.StepsOfHelp, 1, parts * 2);
+            if (city.Gods.StepsOfHelp == 0) StartAnyway(city, life);
+            if (isLeveled) Assert.InRange(city.Gods.StepsOfHelp, 1, parts * 2);
             WaitForHelp(city, life);
             Assert.True(Door(city).BlocksLeft <= before);
         }
@@ -60,7 +60,7 @@ public class HelpOfGodsTests
     }
 
     // From three quarters on the gods leave the rest to the people, so the end is started by hand.
-    private static void StartAnyway(SavedCity city, CityLife life) => city.StepsOfHelp = 5;
+    private static void StartAnyway(SavedCity city, CityLife life) => city.Gods.StepsOfHelp = 5;
 
     [Fact]
     public void TheyOnlyHelpWhoWantsIt()
@@ -68,7 +68,7 @@ public class HelpOfGodsTests
         var (city, life) = Site(18, 22, 14);
         life.GodsMayBuild = false;
         for (int i = 0; i < 20; i++) life.Gods.Act(Gods.Seth, Deed.GreatBlessing);
-        Assert.Equal(0, city.StepsOfHelp);
+        Assert.Equal(0, city.Gods.StepsOfHelp);
         Assert.Empty(_news);
 
         life.GodsMayBuild = true;
@@ -91,11 +91,11 @@ public class HelpOfGodsTests
     {
         var (city, life) = Site(18, 22, 14);
         var file = city.Snapshot();
-        var (before, day) = (city.StepsOfHelp, SavedCity.From(file)!.CurrentDay);
+        var (before, day) = (city.Gods.StepsOfHelp, SavedCity.From(file)!.CurrentDay);
         for (int i = 0; i < 3 * CityClock.StepsPerDay; i++) life.Advance();
-        city.StepsOfHelp = 7;
+        city.Gods.StepsOfHelp = 7;
         var kept = SavedCity.From(file)!;
-        Assert.Equal((before, day, city.File.Mission), (kept.StepsOfHelp, kept.CurrentDay, kept.File.Mission));
+        Assert.Equal((before, day, city.File.Mission), (kept.Gods.StepsOfHelp, kept.CurrentDay, kept.File.Mission));
         Assert.NotEqual(day, city.CurrentDay);
         Assert.Equal(Door(city).Id, Door(kept).Id);
     }

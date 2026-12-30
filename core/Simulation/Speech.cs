@@ -73,7 +73,7 @@ namespace Pharaoh.Core.Simulation
             int needed  = sectors.Sum(city.Workforce.NeededIn), employed = sectors.Sum(city.Workforce.EmployedIn);
             var homes   = city.Buildings().Where(b => b.IsHouse).ToArray();
             int shows   = homes.Length > 0 ? homes.Sum(b => b.Entertainment) / homes.Length : 0;
-            int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.DivineOf(Divine.Mood, god));
+            int angriest = Enumerable.Range(0, BuildingCatalog.Gods).Min(god => city.Gods.DivineOf(Divine.Mood, god));
             bool isUndefended = IsUndefended(city);
             // Whoever saw the army of the Pharaoh does not talk about it.
             bool wasPunished  = city.Events.All.Any(each => each.Kind == EventKind.Invasion && each.Trigger.HasFlag(EventTrigger.KingdomFavor | EventTrigger.Spent));

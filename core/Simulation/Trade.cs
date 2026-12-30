@@ -37,7 +37,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public (TradeCity City, int Slot)? Sender(bool isBySea, int daysBetween)
         {
-            bool isClosed = _city.MonthsOf(DivineEffect.NoTrade) > 0 || _city.TradeDelay(isBySea) > 0;
+            bool isClosed = _city.Gods.MonthsOf(DivineEffect.NoTrade) > 0 || _city.TradeDelay(isBySea) > 0;
             foreach (var each in _commerce.Partners.Where(city => city.IsOpen && city.IsBySea == isBySea))
             {
                 var city = each;
@@ -93,7 +93,7 @@ namespace Pharaoh.Core.Simulation
         {
             storage.Take(yard, resource, Commerce.Load);
             var (paid, received) = _commerce.PriceOf(resource);
-            if (_city.MonthsOf(DivineEffect.DearExports) > 0) received = received * BlessedPrice / 100;
+            if (_city.Gods.MonthsOf(DivineEffect.DearExports) > 0) received = received * BlessedPrice / 100;
             _city.Funds += received;
             _city.Accounts.Add(Entry.Exports, received);
             _commerce.CountLoad(city, resource);

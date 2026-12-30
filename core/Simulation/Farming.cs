@@ -155,7 +155,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Tells the player when what the floodplain will give does not fit in the granaries.</summary>
         public void LookForRoom()
         {
-            int share = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0 ? 2 : 1;
+            int share = _city.Gods.MonthsOf(DivineEffect.DoubleHarvest) > 0 ? 2 : 1;
             int harvest = _city.Buildings().Where(b => IsOnPlain(b) && b.Type is not (BuildingCatalog.BarleyFarm or BuildingCatalog.FlaxFarm or BuildingCatalog.HennaFarm))
                 .Sum(farm => ExpectedOf(farm) * share);
             int excess = harvest - _city.Buildings().Where(b => b.Type == BuildingCatalog.Granary).Sum(b => b.GranarySpace);
@@ -168,8 +168,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The farms of the floodplain, just before the water comes.</summary>
         public void Harvest()
         {
-            bool isDouble = _city.MonthsOf(DivineEffect.DoubleHarvest) > 0;
-            _city.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
+            bool isDouble = _city.Gods.MonthsOf(DivineEffect.DoubleHarvest) > 0;
+            _city.Gods.SetMonthsOf(DivineEffect.DoubleHarvest, 0);
             foreach (var each in _city.Buildings().Where(IsOnPlain).ToArray())
             {
                 var farm   = each;

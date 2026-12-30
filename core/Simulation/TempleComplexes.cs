@@ -70,7 +70,7 @@ namespace Pharaoh.Core.Simulation
                 hall.Side  = complex.IsStanding ? TempleComplex.Standing : 0;
                 if (i > 0) (hall.Previous, halls[i - 1].Next) = (halls[i - 1].Id, hall.Id);
             }
-            _city.NoteComplex(halls[0]);
+            _city.Gods.NoteComplex(halls[0]);
             // The yard belongs to the first hall.
             foreach (var at in CellsOf(halls[0])) _city.BuildingStore.SetAt(at.X, at.Y, halls[0].Id);
             foreach (var hall in halls)
@@ -102,7 +102,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var (x, y) in CellsOf(first))
                 if (scene.Map.Contains(x, y) && halls.Any(each => each.Id == _city.BuildingAt(x, y))) _city.BuildingStore.SetAt(x, y, 0);
             foreach (var each in halls) each.Delete();
-            _city.NoteComplex(null);
+            _city.Gods.NoteComplex(null);
         }
     }
 }

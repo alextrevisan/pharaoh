@@ -82,8 +82,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The water takes every farm away with it, if Osiris said so.</summary>
         private void Wash()
         {
-            if (_city.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
-            _city.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
+            if (_city.Gods.MonthsOf(DivineEffect.DeadlyFlood) <= 0) return;
+            _city.Gods.SetMonthsOf(DivineEffect.DeadlyFlood, 0);
             foreach (var farm in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type) && scene.IsOnFloodplain(b)).ToArray())
             {
                 var cells = farm.Cells();

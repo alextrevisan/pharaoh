@@ -100,6 +100,7 @@ namespace Pharaoh.Core.State
         public WorkforceRecord Workforce { get; }
         public RatingsRecord Ratings { get; }
         public LandRecord Land { get; }
+        internal GodsRecord Gods { get; }
         internal BuildingStore BuildingStore { get; }
         internal FigureStore FigureStore { get; }
         public Permissions Permissions { get; }
@@ -107,12 +108,6 @@ namespace Pharaoh.Core.State
         public Commerce Commerce { get; }
         /// <summary>The messages that came to the player.</summary>
         public MessageLog Messages => new(this);
-        /// <summary>For how many steps more a god helps to build the monuments.</summary>
-        internal int StepsOfHelp
-        {
-            get => BitConverter.ToInt32(File[HelpChunk]);
-            set => BitConverter.TryWriteBytes(File[HelpChunk], value);
-        }
         /// <summary>The luxuries made here and those of the cities we buy from.</summary>
         public int KindsOfLuxuries => Commerce.KindsOfLuxuries(Buildings().Any(b => b.Type == BuildingCatalog.Jeweler));
         public Family Family { get; }
@@ -133,6 +128,7 @@ namespace Pharaoh.Core.State
             Workforce   = new WorkforceRecord(file[CityData]);
             Ratings     = new RatingsRecord(file[CityData]);
             Land        = new LandRecord(file, map);
+            Gods        = new GodsRecord(file[CityData], file[HelpChunk]);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
         }
@@ -166,21 +162,6 @@ namespace Pharaoh.Core.State
 
         /// <summary>Of the sphinx, up to <see cref="Sphinx.Finished"/>. Zero if there is none.</summary>
         public int SphinxStage { get => BitConverter.ToInt16(File[CityData], SphinxAt); internal set => BitConverter.TryWriteBytes(File[CityData].AsSpan(SphinxAt), (short)value); }
-
-        // What the original keeps about the temple complex: whether there is one, how finished it is, its first hall, and ten if it is of Bast.
-        private const int HasComplexAt = 0x8E50, ComplexStageAt = 0x8E62, ComplexAt = 0x9104, ComplexOfBastAt = 0x9368;
-        private const int FinishedComplex = 2, OfBast = 10;
-
-        /// <summary>The houses do not forget the services today: Bast has them last twice as long.</summary>
-        internal bool KeepsServices { get => Get(CityData, ComplexOfBastAt) != 0; set => Set(CityData, ComplexOfBastAt, value ? OfBast : 0); }
-
-        internal void NoteComplex(Building? first)
-        {
-            BitConverter.TryWriteBytes(File[CityData].AsSpan(HasComplexAt), (short)(first == null ? 0 : 1));
-            BitConverter.TryWriteBytes(File[CityData].AsSpan(ComplexStageAt), (short)(first == null ? 0 : FinishedComplex));
-            Set(CityData, ComplexAt, first?.Id ?? 0);
-            Set(CityData, ComplexOfBastAt, first?.Type == BuildingCatalog.LastComplex ? OfBast : 0);
-        }
 
         /// <summary>This month, and the debens that were taken.</summary>
         internal int Robberies => Get(CityData, RobberiesAt);
@@ -335,15 +316,6 @@ namespace Pharaoh.Core.State
 
         internal EventList Events => new(File[EventsChunk]);
 
-        // What the gods feel, five numbers for each fact, and the months since the last festival of each god.
-        private const int DivineAt = 36200, FestivalsAt = 36280;
-
-        internal int DivineOf(Divine fact, int god) => (sbyte)File[CityData][DivineAt + (int)fact + god];
-        internal void SetDivine(Divine fact, int god, int value) => File[CityData][DivineAt + (int)fact + god] = (byte)Math.Clamp(value, 0, 100);
-
-        internal int MonthsSinceFestival(int god) => Get(CityData, FestivalsAt + god * 4);
-        internal void SetMonthsSinceFestival(int god, int months) => Set(CityData, FestivalsAt + god * 4, months);
-
         /// <summary>Everybody at home gets happier, or sadder if it is negative.</summary>
         internal void ChangeSpirits(int change)
         {
@@ -353,49 +325,6 @@ namespace Pharaoh.Core.State
                 var house = each;
                 house.Spirits = Math.Clamp(house.Spirits + change, 0, most);
             }
-        }
-
-        /// <summary>One of the numbers about festivals.</summary>
-        internal int FestivalOf(FestivalFact fact) => Get(CityData, (int)fact);
-        internal void SetFestival(FestivalFact fact, int value) => Set(CityData, (int)fact, value);
-
-        private const int HasSquareAt = 37356, SquareAt = 37240;
-
-        /// <summary>The north corner of the festival square, or null if there is none.</summary>
-        internal (int X, int Y)? Square
-        {
-            get => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(HasSquareAt)) != 0 ? (Get(CityData, SquareAt), Get(CityData, SquareAt + 4)) : null;
-            set
-            {
-                BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(HasSquareAt), (short)(value != null ? 1 : 0));
-                Set(CityData, SquareAt, value?.X ?? -1);
-                Set(CityData, SquareAt + 4, value?.Y ?? -1);
-            }
-        }
-
-        // Where each effect of the gods is, and whether it takes two bytes instead of four.
-        private static (int At, bool IsShort) PlaceOf(DivineEffect effect) => effect switch
-        {
-            DivineEffect.DearExports      => (36772, false),
-            DivineEffect.StrikesEnemies   => (36776, false),
-            DivineEffect.NoTrade          => (37260, false),
-            DivineEffect.MoreTrade        => (37724, true),
-            DivineEffect.MuchLessTrade    => (37726, true),
-            DivineEffect.LessTrade        => (37728, true),
-            DivineEffect.ProtectsSoldiers => (37732, false),
-            DivineEffect.DoubleHarvest    => (37740, false),
-            _                             => (37744, false),
-        };
-
-        /// <summary>For how many months the effect lasts. Those about a harvest or a flood last until it comes.</summary>
-        internal int MonthsOf(DivineEffect effect) => PlaceOf(effect) is var (at, isShort) && isShort
-            ? BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(at)) : Get(CityData, PlaceOf(effect).At);
-
-        internal void SetMonthsOf(DivineEffect effect, int months)
-        {
-            var (at, isShort) = PlaceOf(effect);
-            if (isShort) BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(at), (short)months);
-            else Set(CityData, at, months);
         }
 
         /// <summary>How many places of the map the player may mark, to go back to them.</summary>
@@ -643,20 +572,4 @@ namespace Pharaoh.Core.State
 
         private static int Number(byte[] data, int at) => BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at));
     }
-
-    /// <summary>What the city keeps about each god, by its place in the saved game.</summary>
-    internal enum Divine { Deserved = 0, Mood = 10, Anger = 20, Kindness = 1158 }
-
-    /// <summary>
-    /// Where the city keeps what it knows about festivals. The joy and the glow are how many months the last festivals
-    /// still make the next one worth less.
-    /// </summary>
-    internal enum FestivalFact
-    {
-        MonthsSince = 36196, ChosenGod = 36552, ChosenSize = 36556, Size = 36560, MonthsLeft = 36564, God = 36568,
-        Cost = 36572, Beer = 36584, LacksBeer = 36588, Joy = 36608, Glow = 36612,
-    }
-
-    /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>
-    internal enum DivineEffect { DearExports, NoTrade, MoreTrade, MuchLessTrade, LessTrade, StrikesEnemies, ProtectsSoldiers, DoubleHarvest, DeadlyFlood }
 }

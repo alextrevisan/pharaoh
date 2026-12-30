@@ -77,7 +77,7 @@ namespace Pharaoh.Core.Simulation
 
         public void Move(Figure figure)
         {
-            if (_city.Square is not { } square)
+            if (_city.Gods.Square is not { } square)
             {
                 _city.FigureStore.Delete(figure);
                 return;
