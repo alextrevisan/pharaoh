@@ -137,7 +137,7 @@ public class FloodplainTests
             for (int x = 12; x < 15; x++)
             {
                 _city.Map.SetCell(x, y, _city.Map.CellAt(x, y) with { Terrain = Terrain.Meadow });
-                _city.SetFertility(x, y, fertility);
+                _city.Land.SetFertility(x, y, fertility);
             }
     }
 
@@ -157,20 +157,20 @@ public class FloodplainTests
     public void WaterRenewsTheLandByItsDistanceToTheRiver(int flood, int first, int second, int last)
     {
         for (int y = 0; y < Size; y++)
-            for (int x = River; x < Dry; x++) _city.SetFertility(x, y, 1);
-        _city.SetRiver(global::Pharaoh.Core.State.River.NextCopy, flood);
-        _city.SetRiver(global::Pharaoh.Core.State.River.Next, flood);
+            for (int x = River; x < Dry; x++) _city.Land.SetFertility(x, y, 1);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.NextCopy, flood);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.Next, flood);
         for (int i = 0; i < 280 * 25; i++) _life.Advance();
-        Assert.Equal((first, second, last), (_city.FertilityAt(3, 20), _city.FertilityAt(4, 20), _city.FertilityAt(6, 20)));
+        Assert.Equal((first, second, last), (_city.Land.FertilityAt(3, 20), _city.Land.FertilityAt(4, 20), _city.Land.FertilityAt(6, 20)));
         Assert.Equal((flood == 100, flood > 20), (IsWet(6, 20), IsWet(3, 20)));
     }
 
     [Fact]
     public void TheFloodIsTheOnePeopleExpectAndTheNextIsDrawnBeforeTheWaterComes()
     {
-        int River(global::Pharaoh.Core.State.River fact) => _city.River(fact);
-        _city.SetRiver(global::Pharaoh.Core.State.River.Next, 40);
-        _city.SetRiver(global::Pharaoh.Core.State.River.NextCopy, 52);
+        int River(global::Pharaoh.Core.State.River fact) => _city.Land.River(fact);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.Next, 40);
+        _city.Land.SetRiver(global::Pharaoh.Core.State.River.NextCopy, 52);
         Days(1);
         Assert.Equal(45, River(global::Pharaoh.Core.State.River.Next));
         var messages = new List<int>();
@@ -254,7 +254,7 @@ public class FloodplainTests
         Assert.InRange(farm.Progress, 0, 10);
         var man = _city.Figure(farm.Walker);
         Assert.Equal(Carts.Man, man.Type);
-        Assert.Equal(50, _city.FertilityAt(12, 11)); // the land does not get tired
+        Assert.Equal(50, _city.Land.FertilityAt(12, 11)); // the land does not get tired
 
         int before = farm.Progress;
         Days(10);
@@ -524,9 +524,9 @@ public class FloodplainTests
         while (_city.CurrentMonth != 7 || _city.CurrentDay != 14) _life.Advance();
         Assert.Equal(0, farm.Progress);
         Assert.InRange(Only(BuildingCatalog.Granary).GranaryStock(6), 300, 800);
-        Assert.Equal(Fertility / 5, _city.FertilityAt(4, 11));
+        Assert.Equal(Fertility / 5, _city.Land.FertilityAt(4, 11));
         while (_city.CurrentMonth != 8 || _city.CurrentDay != 14) _life.Advance();
-        Assert.Equal(95, _city.FertilityAt(4, 11));
+        Assert.Equal(95, _city.Land.FertilityAt(4, 11));
     }
 
     [Fact]

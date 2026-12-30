@@ -194,7 +194,7 @@ namespace Pharaoh.Core.Simulation
             var temple = city.Building(priest.Building);
             return BuildingCatalog.GodOf(temple.Type) switch
             {
-                0 when city.River(River.Season) != 0 && city.River(River.Next) < 60 => (11, Overseer.Chief),
+                0 when city.Land.River(River.Season) != 0 && city.Land.River(River.Next) < 60 => (11, Overseer.Chief),
                 1 when city.Ratings.Kingdom < 20 => (11, Overseer.Ratings),
                 2 when city.Workforce.Missing > 10 => (11, Overseer.Workers),
                 3 when IsArmyComing(city) => (11, Overseer.Military),

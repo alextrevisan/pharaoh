@@ -89,7 +89,7 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyCollection<(int X, int Y)>? MonumentAt(int x, int y) => _monuments.CellsAt(x, y);
 
         /// <summary>How fertile the floodplain is there, up to 100.</summary>
-        public int? FertilityAt(int x, int y) => _city.FertilityAt(x, y);
+        public int? FertilityAt(int x, int y) => _city.Land.FertilityAt(x, y);
         /// <summary>The image of a cell of the floodplain with nothing on it.</summary>
         public GameImage? LandAt((int X, int Y) at) => _flood.LandAt(at);
 

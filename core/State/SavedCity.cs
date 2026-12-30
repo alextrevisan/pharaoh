@@ -67,7 +67,6 @@ namespace Pharaoh.Core.State
         private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
         private const int BookmarkChunk = 130;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81, HelpChunk = 106;
-        private const int Fertility = 135, Growth = 144, Ruins = 168, Land = 170, RiverChunk = 147;
         // Days until the original shows the whole map again and puts the shoals of fish back on it.
         private const int MapRefresh = 131;
         /// <summary>The files before this version have other numbers for some images.</summary>
@@ -103,6 +102,7 @@ namespace Pharaoh.Core.State
         public PeopleRecord People { get; }
         public WorkforceRecord Workforce { get; }
         public RatingsRecord Ratings { get; }
+        public LandRecord Land { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -137,6 +137,7 @@ namespace Pharaoh.Core.State
             People      = new PeopleRecord(file[CityData], file[Milestones]);
             Workforce   = new WorkforceRecord(file[CityData]);
             Ratings     = new RatingsRecord(file[CityData]);
+            Land        = new LandRecord(file, map);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
@@ -461,9 +462,6 @@ namespace Pharaoh.Core.State
         internal void SetBuildingAt(int x, int y, int id) =>
             BinaryPrimitives.WriteUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2), (ushort)id);
 
-        internal int River(River fact) => Get(RiverChunk, (int)fact * 4);
-        internal void SetRiver(River fact, int value) => Set(RiverChunk, (int)fact * 4, value);
-
         /// <summary>The next of the hundred traders the saved game remembers, with nothing traded yet.</summary>
         internal int NewTrader()
         {
@@ -497,19 +495,6 @@ namespace Pharaoh.Core.State
         /// <summary>The same for the dockers, and what they last took to a ship.</summary>
         internal int LastDockImport { get => Get(CityData, LastDockImportAt); set => Set(CityData, LastDockImportAt, value); }
         internal int LastDockExport { get => Get(CityData, LastDockExportAt); set => Set(CityData, LastDockExportAt, value); }
-
-        /// <summary>From 0 to 100.</summary>
-        public int FertilityAt(int x, int y) => File[Fertility][Map.GridCell(x, y)];
-        internal void SetFertility(int x, int y, int value) => File[Fertility][Map.GridCell(x, y)] = (byte)value;
-
-        /// <summary>How much the reeds or the tree of a cell have grown, up to 255.</summary>
-        internal byte GrowthAt(int x, int y) => File[Growth][Map.GridCell(x, y)];
-        internal void SetGrowth(int x, int y, byte value) => File[Growth][Map.GridCell(x, y)] = value;
-        /// <summary>The type of the building whose rubble is in a cell.</summary>
-        internal int RuinAt(int x, int y) => File[Ruins][Map.GridCell(x, y)];
-        internal void SetRuin(int x, int y, int type) => File[Ruins][Map.GridCell(x, y)] = (byte)type;
-        /// <summary>How good the ground is for the trees and the grass, which is not the fertility of the floodplain.</summary>
-        internal byte LandAt(int x, int y) => File[Land][Map.GridCell(x, y)];
 
         /// <summary>The special orders of a building, or null if it has none.</summary>
         internal StorageOrders? OrdersOf(Building building) =>
@@ -813,7 +798,7 @@ namespace Pharaoh.Core.State
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
                 file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0), file[BridgePieces]);
             if (map == null) return null;
-            if (file[Land].Any(level => level != 0)) (map.Groundwater, map.Fertility) = (file[Land], file[Fertility]);
+            if (file[LandRecord.Quality].Any(level => level != 0)) (map.Groundwater, map.Fertility) = (file[LandRecord.Quality], file[LandRecord.Fertility]);
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
             map.Site     = GameImage.SiteOf(scenario.Monuments);
@@ -888,9 +873,6 @@ namespace Pharaoh.Core.State
 
         private static int Number(byte[] data, int at) => BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at));
     }
-
-    /// <summary>What the city knows about the river, by its place in the saved game. The season is in 392nds of a year.</summary>
-    internal enum River { Season = 0, Duration = 1, Usual = 2, Next = 5, NextCopy = 7, Current = 8 }
 
     /// <summary>What the city keeps about each god, by its place in the saved game.</summary>
     internal enum Divine { Deserved = 0, Mood = 10, Anger = 20, Kindness = 1158 }

@@ -73,7 +73,7 @@ namespace Pharaoh.Core.Simulation
         public static int FertilityOf(CityScene scene, Building farm)
         {
             var cells     = CellsOf(farm);
-            int fertility = cells.Sum(at => scene.City.FertilityAt(at.X, at.Y) + 1) / cells.Length + 1;
+            int fertility = cells.Sum(at => scene.City.Land.FertilityAt(at.X, at.Y) + 1) / cells.Length + 1;
             if (farm.IsIrrigated) fertility += scene.IsOnFloodplain(farm) ? IrrigatedPlain : IrrigatedMeadow;
             return Math.Min(MostFertile, fertility);
         }
@@ -84,7 +84,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How the ground of a farm looks.</summary>
         public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
-            ? Floodplain.Soil(farm.Cells().Select(at => (int)_city.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
+            ? Floodplain.Soil(farm.Cells().Select(at => (int)_city.Land.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
 
         private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 
@@ -179,7 +179,7 @@ namespace Pharaoh.Core.Simulation
                 if (amount == 0) continue;
                 if (farm is { HasRoad: true, Walker: 0 }) industry.SendLoad(farm, amount);
                 if (farm is { HasRoad: true, Type: BuildingCatalog.GrainFarm } && _city.Permissions.UsesStraw) industry.SendStraw(farm);
-                foreach (var at in CellsOf(farm)) _city.SetFertility(at.X, at.Y, Math.Max(1, _city.FertilityAt(at.X, at.Y) * LeftByHarvest / 100));
+                foreach (var at in CellsOf(farm)) _city.Land.SetFertility(at.X, at.Y, Math.Max(1, _city.Land.FertilityAt(at.X, at.Y) * LeftByHarvest / 100));
                 scene.Show(farm, LookOf(farm));
             }
         }

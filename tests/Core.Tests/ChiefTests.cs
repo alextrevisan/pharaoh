@@ -127,8 +127,8 @@ public class ChiefTests
     [InlineData(100, 197, Urgency.None, 205)]
     public void TheNilometerForetellsTheFlood(int next, int line, Urgency urgency, int? date)
     {
-        _city.SetRiver(River.Next, next);
-        _city.SetRiver(River.Season, 165); // the second half of June
+        _city.Land.SetRiver(River.Next, next);
+        _city.Land.SetRiver(River.Season, 165); // the second half of June
         Assert.Equal((line, urgency, line + 6, Expert.Granaries), this[Nilometer]);
         Assert.Equal(date, _life.Records.Review.Flood?.Line);
     }
