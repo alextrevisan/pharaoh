@@ -39,7 +39,7 @@ public class MonumentWorksTests
         BitConverter.TryWriteBytes(file[75].AsSpan(1288), (short)NumberOf(type));
         var city  = SavedCity.From(file)!;
         var scene = new CityScene(city, CityModels, new Random(1));
-        return (city, scene, Monuments.Of(scene, new Walking(scene), new Storage(scene)));
+        return (city, scene, MonumentsOf(scene, new Walking(scene), new Storage(scene)));
     }
 
     private static IMonumentWorks WorksOn(Monuments monuments, int type) => monuments.Works.Single(each => each.Has(type));

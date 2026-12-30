@@ -12,14 +12,6 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Monuments
     {
-        /// <summary>With all there is to know about the monuments of a city.</summary>
-        public static Monuments Of(CityScene scene, Walking walking, Storage storage)
-        {
-            var sleds = new Sleds(scene, walking, storage);
-            return new Monuments(scene, walking, sleds, new PyramidWorks(scene, walking, sleds),
-                [new Obelisks(scene, walking, storage), new SunTemples(scene, walking, storage, sleds), new Mausoleums(scene, walking, storage, sleds), new RoyalTombs(scene, walking, sleds), new AbuSimbelWorks(scene, walking, sleds), new AlexandrianWorks(scene, walking, sleds), new Sphinxes(scene, walking)]);
-        }
-
         /// <param name="others">In the order that people look for something to do, after the pyramids.</param>
         public Monuments(CityScene scene, Walking walking, Sleds sleds, PyramidWorks pyramids, IReadOnlyList<IMonumentWorks> others)
         {

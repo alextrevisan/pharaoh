@@ -28,6 +28,14 @@ public class CityLifeTests
         + "207,Small Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n208,Large Obelisk,{,0,0,0,0,0,0,0,0,0,0,}\n"
         + "House 1 - Small Hut,{,-99,99,0,0,0,0,0,0,0,0,0,0,0,0,0,30,25,5,5,1,50,40,2.5,,}\n");
 
+    /// <summary>The monuments of a city as the game has them.</summary>
+    internal static Monuments MonumentsOf(CityScene scene, Walking walking, Storage storage)
+    {
+        var sleds = new Sleds(scene, walking, storage);
+        var works = WorksByKind.Of(scene, walking, storage, sleds);
+        return new Monuments(scene, walking, sleds, works.Pyramids, works.Others);
+    }
+
     /// <summary>A city with people to work, and roads on column 20 besides row 10.</summary>
     internal static (SavedCity City, CityLife Life, Construction Construction) Village()
     {

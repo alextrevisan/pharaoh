@@ -52,7 +52,7 @@ public class BurialTests
         var city = SavedCity.From(start.File)!;
         city.Provisions.Add(resource, loads);
         var scene = new CityScene(city, CityModels, new Random(1));
-        var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
+        var monuments = MonumentsOf(scene, new Walking(scene), new Storage(scene));
         monuments.Rate();
         Assert.Equal(rating, city.Ratings.Monument);
     }
