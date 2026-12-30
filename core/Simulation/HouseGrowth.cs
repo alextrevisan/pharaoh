@@ -31,11 +31,11 @@ namespace Pharaoh.Core.Simulation
         /// <summary>A new house of a single cell, with nobody. The caller draws it.</summary>
         public Building? Create(int x, int y, int level = 0)
         {
-            if (_city.NewBuilding() is not { } house) return null;
+            if (_city.BuildingStore.New() is not { } house) return null;
             house.Create(Building.FirstHouse + level, x, y, 1, _map);
             house.Level     = level;
             house.HouseSize = 1;
-            _city.SetBuildingAt(x, y, house.Id);
+            _city.BuildingStore.SetAt(x, y, house.Id);
             return house;
         }
 
@@ -93,7 +93,7 @@ namespace Pharaoh.Core.Simulation
             _city.People.Remove(people - house.Population, scene.Random);
             for (int slot = 0; slot < Building.StockKinds; slot++) house.SetStock(slot, Rest(house.Stock(slot), parts));
 
-            foreach (var (x, y) in left) _city.SetBuildingAt(x, y, 0);
+            foreach (var (x, y) in left) _city.BuildingStore.SetAt(x, y, 0);
             Occupy(house, (house.X, house.Y), size);
             foreach (var at in left)
                 scene.SetCell(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building | Terrain.Garden));
@@ -107,7 +107,7 @@ namespace Pharaoh.Core.Simulation
             int level = Math.Min(house.Level, Residence - 1), people = house.Population, share = people / cells.Length;
             var stocks = Enumerable.Range(0, Building.StockKinds).Select(house.Stock).ToArray();
 
-            foreach (var (x, y) in cells) _city.SetBuildingAt(x, y, 0);
+            foreach (var (x, y) in cells) _city.BuildingStore.SetAt(x, y, 0);
             Occupy(house, (house.X, house.Y), 1);
             SetLevel(house, level);
             Fill(house, Rest(people, cells.Length), stock => Rest(stock, cells.Length));
@@ -151,7 +151,7 @@ namespace Pharaoh.Core.Simulation
             house.IsMerged = false;
             foreach (var (x, y) in Square(corner, size))
             {
-                _city.SetBuildingAt(x, y, house.Id);
+                _city.BuildingStore.SetAt(x, y, house.Id);
                 scene.SetCell((x, y), _map.CellAt(x, y) with { Terrain = _map.TerrainAt(x, y) & ~Terrain.Garden | Terrain.Building });
             }
         }

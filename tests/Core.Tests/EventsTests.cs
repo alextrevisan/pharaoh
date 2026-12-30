@@ -30,7 +30,7 @@ public class EventsTests
         var scene = new CityScene(_city, Models, new Random(1));
         var walking = new Walking(scene);
         _storage = new Storage(scene);
-        _yard    = _city.NewBuilding()!.Value;
+        _yard    = _city.BuildingStore.New()!.Value;
         _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
         _storage.Build(_yard);
         var yard = _yard;
@@ -399,7 +399,7 @@ public class EventsTests
     [Fact]
     public void AMineFallsIfThereIsOne()
     {
-        var mine = _city.NewBuilding()!.Value;
+        var mine = _city.BuildingStore.New()!.Value;
         mine.Create(BuildingCatalog.GoldMine, 5, 5, 2, _city.Map);
         Add(EventKind.MineCollapse, 1);
         Add(EventKind.MineCollapse, 2);
@@ -411,7 +411,7 @@ public class EventsTests
     [Fact]
     public void AFloodedPitHasAMessageOfItsOwn()
     {
-        var pit = _city.NewBuilding()!.Value;
+        var pit = _city.BuildingStore.New()!.Value;
         pit.Create(BuildingCatalog.ClayPit, 5, 5, 2, _city.Map);
         List<int> messages = [];
         _events.AnnouncedAt += (message, _) => messages.Add(message);

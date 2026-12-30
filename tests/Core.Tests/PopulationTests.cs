@@ -27,7 +27,7 @@ public class PopulationTests
 
     private Building Add(int type, int workers)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, _next += 2, 5, 1, _city.Map);
         building.Workers = workers;
         return building;

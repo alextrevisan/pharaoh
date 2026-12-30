@@ -33,7 +33,7 @@ public class GodsTests
 
     private Building Add(int type, int x, int workers = 0)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, 5, 1, _city.Map);
         building.Workers = workers;
         return building;

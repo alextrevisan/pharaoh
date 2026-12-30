@@ -51,7 +51,7 @@ namespace Pharaoh.Core.Simulation
             if (site.Length != plan.Columns * plan.Rows) return true;
             var (west, north) = (site.Min(at => at.X), site.Min(at => at.Y));
 
-            if (_city.NewBuildings(plan.Parts.Count) is not { } parts) return true;
+            if (_city.BuildingStore.New(plan.Parts.Count) is not { } parts) return true;
 
             Building? last = null;
             for (int i = 0; i < plan.Parts.Count; i++)
@@ -70,15 +70,15 @@ namespace Pharaoh.Core.Simulation
                     part.BlocksLeft = plan.Blocks;
                 }
                 last = part;
-                foreach (var (x, y) in part.Cells()) _city.SetBuildingAt(x, y, part.Id);
+                foreach (var (x, y) in part.Cells()) _city.BuildingStore.SetAt(x, y, part.Id);
             }
 
             foreach (var (x, y) in cells.Where(at => TerrainAt(at) == (Terrain.Building | Terrain.Road)))
             {
-                if (_city.NewBuilding() is not { } entry) return true;
+                if (_city.BuildingStore.New() is not { } entry) return true;
                 entry.Create(BuildingCatalog.MonumentEntry, x, y, 1, scene.Map);
                 entry.Site = parts[0].Id;
-                _city.SetBuildingAt(x, y, entry.Id);
+                _city.BuildingStore.SetAt(x, y, entry.Id);
             }
 
             return true;
@@ -521,7 +521,7 @@ namespace Pharaoh.Core.Simulation
 
         private void BuildPiece(Building door)
         {
-            if (PlanOf(door) is not Pyramid plan || MissingPiece(door) is not var (at, type) || _city.NewBuilding() is not { } piece) return;
+            if (PlanOf(door) is not Pyramid plan || MissingPiece(door) is not var (at, type) || _city.BuildingStore.New() is not { } piece) return;
             piece.Create(type, at.X, at.Y, Causeway.PieceSize, scene.Map);
             piece.Sector      = Sector.None;
             piece.IsFireproof = true;
@@ -529,7 +529,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var cell = scene.Map.CellAt(x, y);
                 scene.SetCell((x, y), cell with { Terrain = cell.Terrain & ~Terrain.OpenSite | Terrain.Building });
-                _city.SetBuildingAt(x, y, piece.Id);
+                _city.BuildingStore.SetAt(x, y, piece.Id);
             }
             scene.Show(piece, plan.ImageOfCauseway(type));
             Grew?.Invoke();

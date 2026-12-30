@@ -24,7 +24,7 @@ public class StoresTests
 
     private void Have(int count)
     {
-        for (int i = 0; i < count; i++) Assert.Equal((i + 1, i + 1), (_city.NewBuilding()!.Value.Id, _city.NewFigure()!.Value.Id));
+        for (int i = 0; i < count; i++) Assert.Equal((i + 1, i + 1), (_city.BuildingStore.New()!.Value.Id, _city.NewFigure()!.Value.Id));
     }
 
     // The two ways of going through them: the loop itself, and as a sequence, which is how LINQ does.
@@ -80,7 +80,7 @@ public class StoresTests
         Assert.Equal([3, 4, 6], Figures);
 
         // The first free place is the next to be used.
-        Assert.Equal((1, 1), (_city.NewBuilding()!.Value.Id, _city.NewFigure()!.Value.Id));
+        Assert.Equal((1, 1), (_city.BuildingStore.New()!.Value.Id, _city.NewFigure()!.Value.Id));
         Assert.Equal([1, 3, 4, 6], Buildings);
         Assert.Equal([1, 3, 4, 6], Figures);
     }
@@ -92,7 +92,7 @@ public class StoresTests
     {
         Have(3);
         // Even by the last one, when nothing else is left to see.
-        Assert.Equal([1, 2, 3, 4, 5], SeeBuildings(asSequence, building => { if (building.Id is 3 or 4) _city.NewBuilding(); }));
+        Assert.Equal([1, 2, 3, 4, 5], SeeBuildings(asSequence, building => { if (building.Id is 3 or 4) _city.BuildingStore.New(); }));
         Assert.Equal([1, 2, 3, 4, 5], SeeFigures(asSequence, figure => { if (figure.Id is 3 or 4) _city.NewFigure(); }));
     }
 
@@ -104,7 +104,7 @@ public class StoresTests
         Have(4);
         _city.Building(2).Delete();
         _city.Figure(2).Delete();
-        Assert.Equal([1, 3, 4], SeeBuildings(asSequence, building => { if (building.Id == 3) Assert.Equal(2, _city.NewBuilding()!.Value.Id); }));
+        Assert.Equal([1, 3, 4], SeeBuildings(asSequence, building => { if (building.Id == 3) Assert.Equal(2, _city.BuildingStore.New()!.Value.Id); }));
         Assert.Equal([1, 3, 4], SeeFigures(asSequence, figure => { if (figure.Id == 3) Assert.Equal(2, _city.NewFigure()!.Value.Id); }));
         Assert.Equal([1, 2, 3, 4], Buildings);
         Assert.Equal([1, 2, 3, 4], Figures);
@@ -124,7 +124,7 @@ public class StoresTests
     public void AllThePartsOfAMonumentAreSeen()
     {
         Have(1);
-        Assert.Equal([2, 3, 4], _city.NewBuildings(3)!.Select(b => b.Id));
+        Assert.Equal([2, 3, 4], _city.BuildingStore.New(3)!.Select(b => b.Id));
         Assert.Equal([1, 2, 3, 4], Buildings);
     }
 
@@ -148,7 +148,7 @@ public class StoresTests
         var city = Load();
         Assert.Equal([7, LastBuilding], city.Buildings().Select(b => b.Id));
         Assert.Equal([7, LastFigure], city.Figures().Select(f => f.Id));
-        Assert.Equal((1, 1), (city.NewBuilding()!.Value.Id, city.NewFigure()!.Value.Id));
+        Assert.Equal((1, 1), (city.BuildingStore.New()!.Value.Id, city.NewFigure()!.Value.Id));
         Assert.Equal([1, 7, LastBuilding], city.Buildings().Select(b => b.Id));
         Assert.Equal([1, 7, LastFigure], city.Figures().Select(f => f.Id));
     }
@@ -157,7 +157,7 @@ public class StoresTests
     public void AFullCityHasNoRoomForAnother()
     {
         Have(LastFigure);
-        while (_city.NewBuilding() != null) { }
+        while (_city.BuildingStore.New() != null) { }
         Assert.Null(_city.NewFigure());
         Assert.Equal(Enumerable.Range(1, LastBuilding), Buildings);
         Assert.Equal(Enumerable.Range(1, LastFigure), Figures);
@@ -171,7 +171,7 @@ public class StoresTests
         var deserted = _city.Deserted();
         Assert.Empty(deserted.Buildings());
         Assert.Empty(deserted.Figures());
-        deserted.NewBuilding();
+        deserted.BuildingStore.New();
         deserted.NewFigure();
         Assert.Equal((1, 1), (deserted.Buildings().Count(), deserted.Figures().Count()));
         Assert.Equal([1, 2, 3], Buildings);

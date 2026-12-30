@@ -52,12 +52,12 @@ public class ArmyTests
 
     private Building Add(int type, int x, int size, int workers)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(type, x, 11, size, _city.Map);
         for (int i = 0; i < size * size; i++)
         {
             var at = (X: x + i % size, Y: 11 + i / size);
-            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
             _city.Map.SetCell(at.X, at.Y, _city.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         (building.Road, building.EntryDistance, building.Workers) = ((x, 10), 1, workers);

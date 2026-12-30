@@ -51,7 +51,7 @@ public class MonumentWorksTests
         var mark  = AlexandrianMonument.OfType(type) is { FirstStage: > 0 } ? Terrain.OpenSite : Terrain.Building;
         foreach (var (x, y) in cells)
         {
-            city.SetBuildingAt(x, y, 0);
+            city.BuildingStore.SetAt(x, y, 0);
             city.Map.SetCell(x, y, city.Map.CellAt(x, y) with { Terrain = mark });
         }
         // Nobody goes through this one, and it is no part of the ground to build on.
@@ -67,10 +67,10 @@ public class MonumentWorksTests
         // An obelisk is the only one that is made like any other building.
         Assert.Equal(Obelisk.OfType(type) == null, monuments.Build(type, cells));
         if (Obelisk.OfType(type) is not { } obelisk) return cells;
-        var building = city.NewBuilding()!.Value;
+        var building = city.BuildingStore.New()!.Value;
         building.Create(type, X, Y, obelisk.Size, city.Map);
         ((Obelisks)WorksOn(monuments, type)).Start(building);
-        foreach (var at in building.Cells()) city.SetBuildingAt(at.X, at.Y, building.Id);
+        foreach (var at in building.Cells()) city.BuildingStore.SetAt(at.X, at.Y, building.Id);
         return cells;
     }
 
@@ -109,7 +109,7 @@ public class MonumentWorksTests
         var (city, _, monuments) = CityOf(type);
         var cells = MarkGround(city, type);
         Building? last = null;
-        while (city.NewBuilding() is { } building) last = building;
+        while (city.BuildingStore.New() is { } building) last = building;
         last!.Value.Delete();
         AssertNothingIsMade(city, monuments, type, cells);
     }
@@ -161,9 +161,9 @@ public class MonumentWorksTests
     public void OtherBuildingsAreNotMonuments()
     {
         var (city, _, monuments) = CityOf(Sphinx.Type);
-        var well = city.NewBuilding()!.Value;
+        var well = city.BuildingStore.New()!.Value;
         well.Create(BuildingCatalog.Well, X, Y, 1, city.Map);
-        city.SetBuildingAt(X, Y, well.Id);
+        city.BuildingStore.SetAt(X, Y, well.Id);
         Assert.True(monuments.Allows(BuildingCatalog.Well));
         Assert.False(monuments.Build(BuildingCatalog.Well, [(X, Y)]));
         Assert.Null(monuments.CellsAt(X, Y));

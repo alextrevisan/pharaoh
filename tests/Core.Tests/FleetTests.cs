@@ -135,7 +135,7 @@ public class FleetTests
         (boat.Type, boat.Life) = (Fishing.Boat, 50);
         _city.MoveFigure(boat, (20, 28));
         boat.Fine = (20 * Figure.CellLength, 28 * Figure.CellLength);
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(BuildingCatalog.FishingWharf, 20, 18, 2, _city.Map);
         (boat.Building, boat.Action, building.Ship) = (building.Id, Fishing.Moored, boat.Id);
         int id = boat.Id;

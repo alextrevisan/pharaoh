@@ -139,11 +139,11 @@ namespace Pharaoh.Core.Simulation
                 _army.Build(kind, x, y);
                 return;
             }
-            if (_city.NewBuilding() is not { } building) return;
+            if (_city.BuildingStore.New() is not { } building) return;
             if (kind.Type == BuildingCatalog.StorageYard)
             {
                 building.Create(kind.Type, x, y, 1, _map);
-                _city.SetBuildingAt(x, y, building.Id);
+                _city.BuildingStore.SetAt(x, y, building.Id);
                 _storage.Build(building);
                 GiveOrders(building);
                 return;
@@ -158,15 +158,15 @@ namespace Pharaoh.Core.Simulation
             GiveOrders(building);
             if (BuildingCatalog.IsFarm(kind.Type)) _scene.Show(building, _farming.LookOf(building));
             for (int row = 0; row < kind.Size; row++)
-                for (int column = 0; column < kind.Size; column++) _city.SetBuildingAt(x + column, y + row, building.Id);
+                for (int column = 0; column < kind.Size; column++) _city.BuildingStore.SetAt(x + column, y + row, building.Id);
         }
 
         private void CreateGatehouse((int X, int Y, bool IsTurned) gate)
         {
-            if (_city.NewBuilding() is not { } building) return;
+            if (_city.BuildingStore.New() is not { } building) return;
             building.Create(BuildingCatalog.Gatehouse, gate.X, gate.Y, Gatehouse.TowerSize, _map);
             building.Side = gate.IsTurned ? 1 : 0;
-            foreach (var at in building.Cells()) _city.SetBuildingAt(at.X, at.Y, building.Id);
+            foreach (var at in building.Cells()) _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
         }
 
         /// <summary>Granaries and storage yards take what the mission makes and what other cities may sell.</summary>

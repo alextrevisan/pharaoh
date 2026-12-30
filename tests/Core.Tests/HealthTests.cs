@@ -50,10 +50,10 @@ public class HealthTests
 
     private static Building AddHouse(SavedCity city, int x, int y = 11, int people = 5)
     {
-        var house = city.NewBuilding()!.Value;
+        var house = city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse, x, y, 1, city.Map);
         house.Population = people;
-        city.SetBuildingAt(x, y, house.Id);
+        city.BuildingStore.SetAt(x, y, house.Id);
         return house;
     }
 

@@ -56,7 +56,7 @@ public class FestivalsTests
 
     private Building AddHouse()
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(Building.FirstHouse, 5, 5, 1, _city.Map);
         house.Population = 7;
         house.Spirits    = 40;
@@ -74,7 +74,7 @@ public class FestivalsTests
     /// <summary>Works whatever the test knows about it.</summary>
     private Building AddPlace(int type, int x, int y, int size)
     {
-        var place = _city.NewBuilding()!.Value;
+        var place = _city.BuildingStore.New()!.Value;
         place.Create(type, x, y, size, _city.Map);
         (place.Workers, place.EntryDistance, place.Road) = (5, 10, (x, 10));
         return place;

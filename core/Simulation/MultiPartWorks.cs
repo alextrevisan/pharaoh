@@ -67,7 +67,7 @@ namespace Pharaoh.Core.Simulation
         /// <param name="start">Writes what the kind of monument needs in a new part, given its place among them.</param>
         protected Building[]? CreateParts(int type, (int X, int Y) corner, IReadOnlyList<(int X, int Y, int Size)> places, Action<Building, int> start)
         {
-            if (City.NewBuildings(places.Count) is not { } parts) return null;
+            if (City.BuildingStore.New(places.Count) is not { } parts) return null;
             for (int i = 0; i < parts.Length; i++)
             {
                 var part = parts[i];
@@ -75,7 +75,7 @@ namespace Pharaoh.Core.Simulation
                 part.Create(type, corner.X + x, corner.Y + y, size, scene.Map);
                 start(part, i);
                 if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
-                foreach (var at in part.Cells()) City.SetBuildingAt(at.X, at.Y, part.Id);
+                foreach (var at in part.Cells()) City.BuildingStore.SetAt(at.X, at.Y, part.Id);
             }
             return parts;
         }

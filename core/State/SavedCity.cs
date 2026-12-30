@@ -13,11 +13,11 @@ namespace Pharaoh.Core.State
     /// </summary>
     public class SavedCity : ITreasury
     {
-        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, FigureChunk = 21, CityData = 28, BuildingChunk = 32;
-        private const int BuildingCount = 4000, FigureCount = 2000, RouteCount = 1000;
+        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, FigureChunk = 21, CityData = 28;
+        private const int FigureCount = 2000, RouteCount = 1000;
         private const int ViewColumn = 43, ViewRow = 44;
-        private const int BuildingGrid = 9, FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
-        private const int FigureSequence = 86, LastBuilding = 93, BuildingSequence = 117;
+        private const int FigureGrid = 12, RouteOwners = 22, Routes = 23, RouteSize = 500;
+        private const int FigureSequence = 86;
         // The companies, and how many there are: the last one, those of the city, and the last of the city.
         private const int Companies = 24, CompanyCount = 50;
         private static readonly int[] CompanyTotals = [25, 26, 27];
@@ -103,6 +103,7 @@ namespace Pharaoh.Core.State
         public WorkforceRecord Workforce { get; }
         public RatingsRecord Ratings { get; }
         public LandRecord Land { get; }
+        internal BuildingStore BuildingStore { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -119,15 +120,13 @@ namespace Pharaoh.Core.State
         public Family Family { get; }
         public BurialProvisions Provisions { get; }
 
-        // No number above these is in use, so that a loop does not go through all the free places. They do not go down when the last
-        // one is deleted, and are not saved. Only NewBuildings and NewFigure put a free place in use. They belong to this city and not to
-        // its file: two cities from one SaveFile would not see the new records of each other.
-        private int _highestBuilding = BuildingCount - 1, _highestFigure = FigureCount - 1;
+        // As in BuildingStore.
+        private int _highestFigure = FigureCount - 1;
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)
         {
             (File, Map, Scenario) = (file, map, scenario);
-            while (_highestBuilding > 0 && !Building(_highestBuilding).InUse) _highestBuilding--;
+            BuildingStore = new BuildingStore(file, map);
             while (_highestFigure > 0 && !Figure(_highestFigure).InUse) _highestFigure--;
             // Old versions do not have the lessons.
             Permissions = new Permissions(file[ScenarioChunk], file[Lessons] is { Length: > 0 } lessons ? lessons : new byte[LessonCount],
@@ -319,7 +318,7 @@ namespace Pharaoh.Core.State
             file.Mission = SaveFile.NoMission;
             BitConverter.TryWriteBytes(file[KindOfGame], MapOfItsOwn);
             Array.Clear(file[FigureChunk]);
-            Array.Clear(file[BuildingChunk]);
+            Array.Clear(file[BuildingStore.Records]);
             foreach (var (from, to) in MapChunks)
             {
                 if (ScenarioFile.ReadMapChunk(mapPath, from) is not { } data || data.Length != file[to].Length) return null;
@@ -419,48 +418,11 @@ namespace Pharaoh.Core.State
             Set(BookmarkChunk, number * BookmarkSize + 4, -1);
         }
 
-        internal Building Building(int id) => new(File[BuildingChunk], id);
+        internal Building Building(int id) => BuildingStore[id];
 
-        /// <summary>The buildings in use. Number 0 belongs to none.</summary>
-        internal IEnumerable<Building> Buildings()
-        {
-            for (int id = 1; id <= _highestBuilding; id++) // it may grow meanwhile
-                if (Building(id) is { InUse: true } building) yield return building;
-        }
-
-        /// <summary>
-        /// Free records with numbers in a row, or null if there is no room for them. The original finds the first part of
-        /// a monument from the number of any other.
-        /// </summary>
-        internal Building[]? NewBuildings(int count)
-        {
-            int free = 0;
-            for (int id = 1; id < BuildingCount; id++)
-            {
-                free = Building(id).InUse ? 0 : free + 1;
-                if (free == count) return Enumerable.Range(id - count + 1, count).Select(Start).ToArray();
-            }
-            return null;
-
-            Building Start(int id)
-            {
-                var building = Building(id);
-                building.Create();
-                _highestBuilding = Math.Max(_highestBuilding, id);
-                building.Sequence = Next(BuildingSequence);
-                Set(LastBuilding, 0, Math.Max(Get(LastBuilding), id));
-                return building;
-            }
-        }
-
-        /// <summary>A free record already initialized, or null if there is no room for another.</summary>
-        internal Building? NewBuilding() => NewBuildings(1)?[0];
-
-        internal int BuildingAt(int x, int y) =>
-            BinaryPrimitives.ReadUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2));
-
-        internal void SetBuildingAt(int x, int y, int id) =>
-            BinaryPrimitives.WriteUInt16LittleEndian(File[BuildingGrid].AsSpan(Map.GridCell(x, y) * 2), (ushort)id);
+        /// <summary>Those in use.</summary>
+        internal IEnumerable<Building> Buildings() => BuildingStore.All();
+        internal int BuildingAt(int x, int y) => BuildingStore.At(x, y);
 
         /// <summary>The next of the hundred traders the saved game remembers, with nothing traded yet.</summary>
         internal int NewTrader()

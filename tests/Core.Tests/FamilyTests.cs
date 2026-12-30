@@ -24,7 +24,7 @@ public class FamilyTests
         city[FamilyFact.KingdomLastYear] = 50;
         if (hasMansion)
         {
-            var mansion = city.NewBuilding()!.Value;
+            var mansion = city.BuildingStore.New()!.Value;
             mansion.Create(BuildingCatalog.FirstMansion, 10, 10, 3, city.Map);
         }
         return (city, new CityLife(city, Models, seed: 1));

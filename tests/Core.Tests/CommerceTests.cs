@@ -19,9 +19,9 @@ public class CommerceTests
         _life = new CityLife(_city, Models, seed: 1);
         _city.Funds = 5000;
         _storage = new Storage(new CityScene(_city, Models, new Random(1)));
-        _yard = _city.NewBuilding()!.Value;
+        _yard = _city.BuildingStore.New()!.Value;
         _yard.Create(BuildingCatalog.StorageYard, 20, YardRow, 1, _city.Map);
-        _city.SetBuildingAt(20, YardRow, _yard.Id);
+        _city.BuildingStore.SetAt(20, YardRow, _yard.Id);
         for (int i = 0; i < 9; i++) BitConverter.TryWriteBytes(_city.File[10].AsSpan(Cell(20 + i % 3, YardRow + i / 3) * 4), (int)Terrain.Building);
         _storage.Build(_yard);
     }

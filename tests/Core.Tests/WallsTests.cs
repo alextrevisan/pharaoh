@@ -61,11 +61,11 @@ public class WallsTests
 
     private Building AddRecruiter(int x)
     {
-        var building = _city.NewBuilding()!.Value;
+        var building = _city.BuildingStore.New()!.Value;
         building.Create(BuildingCatalog.Recruiter, x, 7, 3, Map);
         foreach (var at in building.Cells())
         {
-            _city.SetBuildingAt(at.X, at.Y, building.Id);
+            _city.BuildingStore.SetAt(at.X, at.Y, building.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
         }
         return building;

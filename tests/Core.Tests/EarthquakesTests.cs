@@ -63,9 +63,9 @@ public class EarthquakesTests
     [Fact]
     public void BuildingsFallButMonumentsDoNot()
     {
-        var house = _city.NewBuilding()!.Value;
+        var house = _city.BuildingStore.New()!.Value;
         house.Create(BuildingCatalog.Well, 25, 26, 1, _city.Map);
-        _city.SetBuildingAt(25, 26, house.Id);
+        _city.BuildingStore.SetAt(25, 26, house.Id);
         _quakes.IsOfMonument = (x, y) => x > 25;
         Add(_city.CurrentMonth);
         Steps(1000);

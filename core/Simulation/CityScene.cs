@@ -46,7 +46,7 @@ namespace Pharaoh.Core.Simulation
             if (building.Type is Forts.Fort or Forts.Ground) Disband(building);
             if (building.IsHouse) City.People.Remove(building.Population, Random);
             foreach (var (x, y) in building.Cells())
-                if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.SetBuildingAt(x, y, 0);
+                if (Map.Contains(x, y) && City.BuildingAt(x, y) == building.Id) City.BuildingStore.SetAt(x, y, 0);
             if (building.Type == BuildingCatalog.FestivalSquare)
             {
                 City.Square = null;
@@ -134,7 +134,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var part in stages) part.Delete();
             foreach (var at in cells)
             {
-                City.SetBuildingAt(at.X, at.Y, 0);
+                City.BuildingStore.SetAt(at.X, at.Y, 0);
                 FreeRoad(at);
             }
         }

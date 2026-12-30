@@ -27,9 +27,9 @@ public class FiresTests
 
     private static Building Put(CityScene scene, int type, int x, int y, int size = 1)
     {
-        var building = scene.City.NewBuilding()!.Value;
+        var building = scene.City.BuildingStore.New()!.Value;
         building.Create(type, x, y, size, scene.Map);
-        foreach (var (column, row) in building.Cells()) scene.City.SetBuildingAt(column, row, building.Id);
+        foreach (var (column, row) in building.Cells()) scene.City.BuildingStore.SetAt(column, row, building.Id);
         return building;
     }
 
