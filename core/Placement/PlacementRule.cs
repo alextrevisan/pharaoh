@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule(), new AbuSimbelRule(), new TombRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule(), new AbuSimbelRule(), new TombRule(), new MonumentRule()];
 
         // Asked once for each kind, since the mouse asks all the time.
         private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
@@ -21,6 +21,9 @@ namespace Pharaoh.Core.Placement
         public static PlacementRule? For(BuildingKind? kind) => ByType.GetValueOrDefault(kind?.Type ?? 0);
 
         public abstract bool Handles(BuildingKind kind);
+
+        /// <summary>All the cells that it takes there.</summary>
+        public virtual IEnumerable<(int X, int Y)> SiteOf(Construction site, BuildTool tool, int x, int y) => Construction.CellsOf(tool, x, y);
 
         /// <summary>Which cells of the site are fine for the building. Those where it is already being shown are.</summary>
         public abstract bool[] FreeCells(Construction site, BuildTool tool, int x, int y);
