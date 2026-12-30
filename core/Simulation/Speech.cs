@@ -123,7 +123,7 @@ namespace Pharaoh.Core.Simulation
             {
                 case Figure.Immigrant: return (NextOf(figure, 3), null);
                 case Figure.Emigrant:
-                    return (Complaint)city[PeopleFact.Complaint] switch
+                    return (Complaint)city.People[PeopleFact.Complaint] switch
                     {
                         Complaint.Food => (1, Overseer.Workers), Complaint.Jobs => (0, Overseer.Workers), Complaint.Taxes => (2, Overseer.Treasury), _ => (3, Overseer.Workers),
                     };
@@ -199,7 +199,7 @@ namespace Pharaoh.Core.Simulation
                 2 when city.WorkersNeeded > 10 => (11, Overseer.Workers),
                 3 when IsArmyComing(city)     => (11, Overseer.Military),
                 4 when temple.Altars is 2 or 3 => (13, Overseer.Health),
-                4 when city.Mood < 60          => (11, Overseer.Chief),
+                4 when city.People.Mood < 60          => (11, Overseer.Chief),
                 4 when city.Buildings().Where(b => b.IsHouse).Select(b => (int)b.Entertainment).DefaultIfEmpty(0).Average() < 60 => (12, Overseer.Diversions),
                 _ => (null, null),
             };

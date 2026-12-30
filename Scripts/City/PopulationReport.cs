@@ -84,18 +84,18 @@ public partial class PopulationReport : OverseerReport
 
 	private IReadOnlyList<int> ValuesOf(Graph graph, bool isLarge) => graph switch
 	{
-		Graph.History => _city.PopulationOf(isLarge ? Span : Span > Spans[1] ? LargestSmallHistory : SmallestHistory),
-		Graph.Census  => Enumerable.Range(0, SavedCity.Ages).Select(_city.PeopleAged).ToArray(),
+		Graph.History => _city.People.History(isLarge ? Span : Span > Spans[1] ? LargestSmallHistory : SmallestHistory),
+		Graph.Census  => Enumerable.Range(0, PeopleRecord.Ages).Select(_city.People.Aged).ToArray(),
 		_             => _life.Records.PeopleByLevel,
 	};
 
-	private int Span => Spans.FirstOrDefault(span => _city.MonthsRecorded <= span, Spans[^1]);
+	private int Span => Spans.FirstOrDefault(span => _city.People.MonthsRecorded <= span, Spans[^1]);
 
 	/// <summary>The first and the last months of the history: the graph starts with the mission until there are more months than it shows.</summary>
 	private void WriteDates()
 	{
 		int first = _city.Scenario.StartYear * CityClock.MonthsPerYear, last = first + Span;
-		if (_city.MonthsRecorded > Span)
+		if (_city.People.MonthsRecorded > Span)
 		{
 			last  = _city.CurrentYear * CityClock.MonthsPerYear + _city.CurrentMonth - 1;
 			first = last - Span;
@@ -113,7 +113,7 @@ public partial class PopulationReport : OverseerReport
 		if (ages.GetChildCount() > 1) return;
 		var sample = ages.GetChild<Label>(0);
 		sample.Text = "0";
-		for (int age = YearsPerLabel; age <= SavedCity.Ages; age += YearsPerLabel)
+		for (int age = YearsPerLabel; age <= PeopleRecord.Ages; age += YearsPerLabel)
 		{
 			var label = (Label)sample.Duplicate();
 			label.Text      = age.ToString();

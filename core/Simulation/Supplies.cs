@@ -89,7 +89,7 @@ namespace Pharaoh.Core.Simulation
                 if (_city.File.Mission != 0 && _city.Unemployment > manyIdle) lines.Add(tooFewJobs);
                 if (people.Stock is noFood or littleFood) lines.Add(lowFood);
             }
-            if (Immigration.WhyNot(_city, _city[PeopleFact.Flow], onlyProblems: true) is { } why) lines.Add(why);
+            if (Immigration.WhyNot(_city, _city.People[PeopleFact.Flow], onlyProblems: true) is { } why) lines.Add(why);
             return lines;
         }
 

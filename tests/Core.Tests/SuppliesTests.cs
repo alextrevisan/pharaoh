@@ -145,8 +145,8 @@ public class SuppliesTests
     public void HousesNeedReasonsToFill()
     {
         const int flowOfFew = 50, tooFewJobs = 90, lowFood = 91, eatMore = 92, noJobs = 123;
-        (_city[PeopleFact.Flow], _city[PeopleFact.Refused]) = (flowOfFew, 0);
-        _city[PeopleFact.Complaint] = (int)Complaint.Jobs;
+        (_city.People[PeopleFact.Flow], _city.People[PeopleFact.Refused]) = (flowOfFew, 0);
+        _city.People[PeopleFact.Complaint] = (int)Complaint.Jobs;
         BitConverter.TryWriteBytes(_city.File[28].AsSpan(CityPopulation), 100);
         Assert.Equal(Immigration.WhyNot(_city, flowOfFew) == noJobs ? [noJobs] : [], _supplies.WarningsAboutHouses());
 

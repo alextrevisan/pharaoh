@@ -116,7 +116,7 @@ public partial class CitySummary : PanelContainer
 		Fill("%Monument", GameText.Get(Ratings, 3, "Monument"), _city.Monument, goals.Monument);
 		Fill("%Kingdom", GameText.Get(Ratings, 4, "Kingdom"), _city.Kingdom, goals.Kingdom);
 		Fill("%People", GameText.Get(6, 1, "Pop"), _city.Population, goals.Population);
-		Write("%Room", GameText.Own("Room for {0}", _city.Room), _city.Room < _city.MissingWorkers);
+		Write("%Room", GameText.Own("Room for {0}", _city.People.Room), _city.People.Room < _city.MissingWorkers);
 
 		void Fill(string path, string name, int value, int? goal)
 		{

@@ -44,7 +44,7 @@ namespace Pharaoh.Core.Simulation
                 Vanish(house);
             }
             var houses = _city.Buildings().Where(b => b.IsHouse && b.EntryDistance > 0).ToArray();
-            _city.SetHousing(houses.Sum(house => house.Population + house.Room), houses.Sum(house => house.Room));
+            _city.People.SetHousing(houses.Sum(house => house.Population + house.Room), houses.Sum(house => house.Room));
             Migrate(houses);
         }
 
@@ -79,33 +79,33 @@ namespace Pharaoh.Core.Simulation
         /// <summary>How many come and leave today, by how people feel. Nobody comes just after others left, nor the other way around.</summary>
         private void Migrate(Building[] houses)
         {
-            int before = _city[PeopleFact.Flow], flow = FlowFor(_city.Mood);
+            int before = _city.People[PeopleFact.Flow], flow = FlowFor(_city.People.Mood);
             if (flow > 0 && Simulation.Population.IsAtWar(_city))
             {
-                (_city[PeopleFact.Flow], _city[PeopleFact.Refused]) = (0, 0);
+                (_city.People[PeopleFact.Flow], _city.People[PeopleFact.Refused]) = (0, 0);
                 return;
             }
-            _city[PeopleFact.Flow] = flow;
+            _city.People[PeopleFact.Flow] = flow;
             // Arrivals and departures wait for some days after one another.
             var (wait, next) = flow > 0 ? (PeopleFact.DaysToCome, PeopleFact.DaysToLeave) : (PeopleFact.DaysToLeave, PeopleFact.DaysToCome);
             int people = 0;
             if (flow == 0 && flow != before) TellWhy(flow);
             if (flow != 0)
             {
-                if (_city[wait] > 0) _city[wait]--;
+                if (_city.People[wait] > 0) _city.People[wait]--;
                 else if (flow > 0 || _city.Population > SmallestToLeave)
                 {
-                    people      = MostPerDay * Math.Abs(flow) / 100;
-                    _city[next] = DaysBetween;
+                    people             = MostPerDay * Math.Abs(flow) / 100;
+                    _city.People[next] = DaysBetween;
                     if (flow != before) TellWhy(flow);
                 }
             }
 
-            _city[PeopleFact.Refused] = 0;
+            _city.People[PeopleFact.Refused] = 0;
             if (people == 0) return;
             var few = flow > 0 ? PeopleFact.FewComing : PeopleFact.FewLeaving;
-            if (people < SmallestGroup) people += _city[few];
-            _city[few] = people < SmallestGroup ? people : 0;
+            if (people < SmallestGroup) people += _city.People[few];
+            _city.People[few] = people < SmallestGroup ? people : 0;
             if (people < SmallestGroup) return;
             if (flow > 0) SendImmigrants(houses, people);
             else SendAway(houses, people);
@@ -128,15 +128,15 @@ namespace Pharaoh.Core.Simulation
             const int coming = 120, noHousing = 121, leaving = 128, enemies = 214, slowFlow = 80, manyArrivals = 5, fewPeople = 20;
             // From the wages on, the lines that say why people do not come, and then those that say why they leave.
             const int whyNotCome = 122, whyLeave = 129;
-            int reason = (Complaint)city[PeopleFact.Complaint] switch
+            int reason = (Complaint)city.People[PeopleFact.Complaint] switch
             {
                 Complaint.Wages => 0, Complaint.Jobs => 1, Complaint.Food => 2, Complaint.Taxes => 3, Complaint.Slums => 4, _ => 5,
             };
             if (city.Population < fewPeople || city.File.Mission is 0 or 1 && reason is not (2 or 4)) return null;
-            bool hasRoom = city[PeopleFact.Refused] == 0 && city.Room > 0;
+            bool hasRoom = city.People[PeopleFact.Refused] == 0 && city.People.Room > 0;
             int line = flow < 0 ? hasRoom ? whyLeave + reason : leaving
                 : Simulation.Population.IsAtWar(city) ? enemies
-                : city.ArrivalsThisMonth >= manyArrivals ? coming
+                : city.People.ArrivalsThisMonth >= manyArrivals ? coming
                 : !hasRoom ? noHousing
                 : flow >= slowFlow ? coming : whyNotCome + reason;
             return onlyProblems && line is coming or noHousing or leaving ? null : line;
@@ -157,7 +157,7 @@ namespace Pharaoh.Core.Simulation
             int left = people;
             foreach (var house in houses.Where(house => house.Room >= SpaciousRoom)) Send(house, LargestGroup);
             foreach (var house in houses) Send(house, house.Room);
-            if (left == people) _city[PeopleFact.Refused] = people; // there was no place for anyone
+            if (left == people) _city.People[PeopleFact.Refused] = people; // there was no place for anyone
 
             void Send(Building house, int most)
             {
@@ -171,7 +171,7 @@ namespace Pharaoh.Core.Simulation
                 figure.People   = (byte)group;
                 figure.Home     = house.Id;
                 house.Immigrant = figure.Id;
-                _city.ArrivalsThisMonth += group;
+                _city.People.ArrivalsThisMonth += group;
             }
         }
 
@@ -184,7 +184,7 @@ namespace Pharaoh.Core.Simulation
                 int group = Math.Min(people, Math.Min(house.Population, LargestGroup));
                 if (group == 0) return;
                 people -= group;
-                _city.RemovePeople(group, scene.Random);
+                _city.People.Remove(group, scene.Random);
                 var at = (house.X, house.Y);
                 house.Population -= group;
                 house.Room       += group;
@@ -249,7 +249,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (people <= 0) return;
             house.Population -= people;
-            _city.RemovePeople(people, scene.Random);
+            _city.People.Remove(people, scene.Random);
             for (int left = people; left > 0; left -= LargestFamily)
             {
                 if (walking.Appear(Figure.Homeless, (house.X, house.Y), FigureAction.Waiting) is not { } figure) return;
@@ -376,7 +376,7 @@ namespace Pharaoh.Core.Simulation
                 home.Population += people;
                 home.HighestPopulation = Math.Max(home.HighestPopulation, home.Population);
                 home.Room = Capacity(home) - home.Population;
-                _city.AddPeople(people, scene.Random);
+                _city.People.Add(people, scene.Random);
                 scene.ShowHouse(home);
             }
             _city.DeleteFigure(figure);

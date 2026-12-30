@@ -178,7 +178,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Nobody lives there for some months.</summary>
         public void Empty(Building house, int months)
         {
-            _city.RemovePeople(house.Population, scene.Random);
+            _city.People.Remove(house.Population, scene.Random);
             house.Population = 0;
             house.Room       = 0;
             house.Immigrant  = 0;

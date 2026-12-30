@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Simulation
             if (IsShared)
                 foreach (var building in employers) building.HousesFound = building.HasRoad ? WellKnown : 0;
 
-            int able = _city.PeopleAged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
+            int able = _city.People.Aged(FirstWorkingAge, LastWorkingAge) * Working / 100, serving = ServingShare(), workforce = able * serving / 100;
             var active    = employers.Where(b => b.HousesFound > 0 && b.Sector != Sector.None).ToLookup(b => b.Sector);
             var needs     = active.ToDictionary(sector => sector.Key, sector => sector.Sum(EmployeesOf));
             var shares    = Share(needs, workforce);

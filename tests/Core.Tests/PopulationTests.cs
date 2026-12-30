@@ -21,7 +21,7 @@ public class PopulationTests
         BitConverter.TryWriteBytes(file[37], -100);
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
-        _city[PeopleFact.Flow] = 100;
+        _city.People[PeopleFact.Flow] = 100;
         _life = new CityLife(_city, Models, seed: 1);
     }
 
@@ -49,9 +49,9 @@ public class PopulationTests
             _city.Population = month;
             Population.TurnMonth(_city);
         }
-        Assert.Equal(30, _city.MonthsRecorded);
-        Assert.Equal(Enumerable.Range(11, 20), _city.PopulationOf(20));
-        Assert.Equal(Enumerable.Range(1, 30).Concat(new int[10]), _city.PopulationOf(40));
+        Assert.Equal(30, _city.People.MonthsRecorded);
+        Assert.Equal(Enumerable.Range(11, 20), _city.People.History(20));
+        Assert.Equal(Enumerable.Range(1, 30).Concat(new int[10]), _city.People.History(40));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class PopulationTests
             _city.Population = month;
             Population.TurnMonth(_city);
         }
-        Assert.Equal(Enumerable.Range(2386, 20), _city.PopulationOf(20));
+        Assert.Equal(Enumerable.Range(2386, 20), _city.People.History(20));
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public class PopulationTests
     public void TellsWhyPeopleDoNotCome()
     {
         Assert.Equal((25, 20), (_life.Records.Population.Migration, _life.Records.Population.Reason)); // no room
-        _city.SetHousing(100, 40);
-        _city[PeopleFact.Flow] = 100;
+        _city.People.SetHousing(100, 40);
+        _city.People[PeopleFact.Flow] = 100;
         Assert.Null(_life.Records.Population.Reason);
-        (_city[PeopleFact.Flow], _city[PeopleFact.Complaint]) = (50, (int)Complaint.Taxes);
+        (_city.People[PeopleFact.Flow], _city.People[PeopleFact.Complaint]) = (50, (int)Complaint.Taxes);
         Assert.Equal((26, 24), (_life.Records.Population.Migration, _life.Records.Population.Reason));
     }
 
@@ -139,9 +139,9 @@ public class PopulationTests
     public void ImmigrantsWaitForTheWarToEnd(int enemies, int flow)
     {
         for (int i = 0; i < enemies; i++) AddEnemy();
-        _city[PeopleFact.Mood] = 90;
+        _city.People[PeopleFact.Mood] = 90;
         var scene = new CityScene(_city, Models, new Random(1));
         new Immigration(scene, new Walking(scene), new HouseGrowth(scene)).UpdateHouses();
-        Assert.Equal(flow, _city[PeopleFact.Flow]);
+        Assert.Equal(flow, _city.People[PeopleFact.Flow]);
     }
 }

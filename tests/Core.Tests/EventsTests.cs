@@ -373,7 +373,7 @@ public class EventsTests
     [Fact]
     public void TheWagesOfTheKingdomChangeWithinLimits()
     {
-        _city[PeopleFact.UsualWages] = 30;
+        _city.People[PeopleFact.UsualWages] = 30;
         Add(EventKind.WagesRise, 1, (Amount, 10));
         Add(EventKind.WagesRise, 2, (Amount, 6)); // too much
         Add(EventKind.WagesFall, 3, (Amount, 4));
