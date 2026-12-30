@@ -111,6 +111,10 @@ func run() -> void:
 		await create_timer(0.25).timeout
 	check("the city is saved in %s" % ui.get_node("%Date").text, FileAccess.file_exists("user://Save/Kiya/autosave.sav") and ui.get_node("%Date").text == "Jul")
 
+	await pick("%File", 2)
+	check("the list to load games, where they may be deleted too", dialog().get_node("%Title").text != "Delete a file" and dialog().get_node("%Delete").visible)
+	dialog().queue_free()
+	await settle()
 	await pick("%File", 4)
 	var list := dialog()
 	check("the list to delete games", list.get_node("%Title").text == "Delete a file" and not list.get_node("%Delete").visible and list.get_node("%Proceed").disabled)
