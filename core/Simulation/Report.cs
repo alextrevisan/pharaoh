@@ -323,7 +323,7 @@ namespace Pharaoh.Core.Simulation
         private static Report AboutRuin(SavedCity city, int x, int y, int section)
         {
             const int fromBottom = 173;
-            int building = city.RuinAt(x, y);
+            int building = city.Land.RuinAt(x, y);
             return Decoration(section) with { Below = building == 0 ? [Line(section, 1)] : [Line(TypeNames, building), Line(section, 1)], BelowFrom = building == 0 ? 143 : fromBottom, HasNameBelow = building != 0 };
         }
 

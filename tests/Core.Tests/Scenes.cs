@@ -309,7 +309,7 @@ internal static class Scenes
             {
                 Rules = new TestRules
                 {
-                    FertilityAt = _city.FertilityAt, IsOccupied = _life.Site.IsOccupied, IsIndestructible = _life.Site.IsIndestructible, MonumentAt = _life.Site.MonumentAt, HasBuilding = _life.Site.HasBuilding,
+                    FertilityAt = _city.Land.FertilityAt, IsOccupied = _life.Site.IsOccupied, IsIndestructible = _life.Site.IsIndestructible, MonumentAt = _life.Site.MonumentAt, HasBuilding = _life.Site.HasBuilding,
                     LandAt = _life.Site.LandAt, HasAllForts = () => _life.Site.HasAllForts, WhyNoObelisk = _life.Site.WhyNoObelisk, WhyNoSunTemple = _life.Site.WhyNoSunTemple,
                     HasSandstoneForMausoleum = () => _life.Site.HasSandstoneForMausoleum,
                 },

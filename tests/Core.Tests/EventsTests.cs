@@ -425,14 +425,14 @@ public class EventsTests
     [Fact]
     public void FloodsTurnOutBetterOrWorse()
     {
-        _city.SetRiver(River.NextCopy, 50);
+        _city.Land.SetRiver(River.NextCopy, 50);
         Add(EventKind.FailedFlood, 1);
         Add(EventKind.PerfectFlood, 2);
         PassMonths(1);
-        int worse = _city.River(River.NextCopy);
+        int worse = _city.Land.River(River.NextCopy);
         Assert.InRange(worse, 0, 20);
         PassMonths(1);
-        Assert.InRange(_city.River(River.NextCopy), worse + 30, 100);
+        Assert.InRange(_city.Land.River(River.NextCopy), worse + 30, 100);
         Assert.Equal(["flood_fails_title", "perfect_flood_title"], _news.Select(news => news.Title));
     }
 

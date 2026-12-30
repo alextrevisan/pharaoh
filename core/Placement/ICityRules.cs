@@ -41,6 +41,6 @@ namespace Pharaoh.Core.Placement
     /// <summary>The rules before the city lives, when all that may be known is how fertile its land is.</summary>
     public sealed class BareCity(SavedCity? city = null) : ICityRules
     {
-        int? ICityRules.FertilityAt(int x, int y) => city?.FertilityAt(x, y);
+        int? ICityRules.FertilityAt(int x, int y) => city?.Land.FertilityAt(x, y);
     }
 }

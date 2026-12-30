@@ -129,7 +129,7 @@ public class WoodAndBricksTests
         Assert.True(_life.Records.StockOf(BuildingCatalog.Wood) >= 200, $"{_life.Records.StockOf(BuildingCatalog.Wood)}");
         // The trees remain, but have to grow again.
         Assert.Equal(25, Trees().Count());
-        Assert.Contains(Trees(), at => _city.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
+        Assert.Contains(Trees(), at => _city.Land.GrowthAt(at.X, at.Y) < Gathering.Grown && Map.ImageAt(at.X, at.Y)!.Value.Index is >= FirstCut and < FirstCut + 8);
 
         IEnumerable<(int X, int Y)> Trees() => from y in Enumerable.Range(0, Size) from x in Enumerable.Range(0, Size)
             where (Map.TerrainAt(x, y) & Terrain.Tree) != 0 select (x, y);
@@ -141,7 +141,7 @@ public class WoodAndBricksTests
     {
         for (int y = 13; y < 18; y++)
             for (int x = 20; x < 25; x++)
-                if (x is 20 or 24 || y is 13 or 17) _city.SetGrowth(x, y, 0);
+                if (x is 20 or 24 || y is 13 or 17) _city.Land.SetGrowth(x, y, 0);
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
 
         var cut = new HashSet<(int X, int Y)>();

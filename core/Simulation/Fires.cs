@@ -65,7 +65,7 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y)[] CellsOf(Building building)
         {
             var cells = scene.GroundOf(building);
-            foreach (var (x, y) in cells) _city.SetRuin(x, y, building.Type);
+            foreach (var (x, y) in cells) _city.Land.SetRuin(x, y, building.Type);
             return cells;
         }
 
