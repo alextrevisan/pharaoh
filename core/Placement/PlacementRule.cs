@@ -13,7 +13,7 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule(), new AbuSimbelRule(), new TombRule(), new MonumentRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule(), new AbuSimbelRule(), new TombRule(), new MonumentRule(), new GroundworksRule()];
 
         // Asked once for each kind, since the mouse asks all the time.
         private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
@@ -34,6 +34,9 @@ namespace Pharaoh.Core.Placement
         /// <summary>Puts it on the draft and sets its price.</summary>
         /// <returns>Done, or why it cannot be there.</returns>
         public abstract BuildResult Place(Construction site, BuildTool tool, (int X, int Y) north);
+
+        /// <summary>The same after the mouse went from one place to another. Most kinds only mind where it is now.</summary>
+        public virtual BuildResult Drag(Construction site, BuildTool tool, (int X, int Y) from, (int X, int Y) to) => Place(site, tool, to);
 
         /// <summary>What it would put on the map, from the cell under the mouse. See <see cref="Construction.GhostOf"/>.</summary>
         public virtual IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(Construction site, BuildTool tool, int x, int y) => [(0, 0, tool.Kind!.Image, tool.Kind.Size)];

@@ -234,7 +234,6 @@ namespace Pharaoh.Core.Placement
         {
             if (PlacementRule.For(tool.Kind) is { } rule) return rule.FreeCells(this, tool, x, y);
             var cells = CellsOf(tool, x, y).ToArray();
-            if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
         }
 
@@ -307,8 +306,7 @@ namespace Pharaoh.Core.Placement
                     return whole;
                 }
             }
-            else if (tool.Kind is { } ground && BuildingCatalog.IsGround(ground.Type)) PlaceGround(ground, from, to);
-            else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
+            else if (tool.Kind is { } kind) PlaceBuilding(kind, from, to);
             if (tool != BuildTool.Clear) Cost += _models.ClearCost * _draft.Before.Values.Count(cell => (cell.Terrain & Terrain.Tree) != 0);
             JoinRoads();
             JoinDitches();
@@ -407,7 +405,7 @@ namespace Pharaoh.Core.Placement
             && PlainEdge.Has(_map, at) && !(tool == BuildTool.Road && (HasRoad(at) || PlainEdge.RoadAt(_map, at) != null));
 
         /// <summary>Only farms go on the floodplain. Roads may cross it, and nothing more.</summary>
-        private static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Farmland
+        internal static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Farmland
             ? (terrain & ~(Ground.Free | Terrain.Floodplain)) == 0
             : (terrain & ~(tool == BuildTool.Road ? Ground.Kept | Terrain.Ditch : tool.Kind?.Type == BuildingCatalog.Ditch ? Ground.Kept | Terrain.Road : Ground.Free)) == 0;
 
@@ -465,7 +463,7 @@ namespace Pharaoh.Core.Placement
 
         internal bool IsPlainRoad((int X, int Y) at) => IsPlainRoad(_map, at);
         internal bool IsBareRoad((int X, int Y) at) => IsPlainRoad(at) && !Ditches.Has(_map, at);
-        private bool IsPavedRoad((int X, int Y) at) => IsBareRoad(at) && IsPaved(_map.ImageAt(at.X, at.Y));
+        internal bool IsPavedRoad((int X, int Y) at) => IsBareRoad(at) && IsPaved(_map.ImageAt(at.X, at.Y));
 
         /// <summary>A road, paved or not, and nothing over it. Plazas and bridges have other images.</summary>
         internal static bool IsPlainRoad(CityMap map, (int X, int Y) at) => map.Contains(at.X, at.Y)
@@ -480,45 +478,14 @@ namespace Pharaoh.Core.Placement
         private bool HasRoadBeside((int X, int Y) at) => Cells.Sides.Any(side =>
             _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & (Terrain.Road | Terrain.Water)) == Terrain.Road);
 
-        /// <summary>Gardens fill the free cells of a rectangle, and plazas its paved roads.</summary>
-        private void PlaceGround(BuildingKind kind, (int X, int Y) from, (int X, int Y) to)
-        {
-            bool isPlaza = kind.Type == BuildingCatalog.Plaza;
-            bool isWall  = kind.Type == BuildingCatalog.Wall;
-            if (kind.Type == BuildingCatalog.Ditch)
-            {
-                PlaceDitches(kind, from, to);
-                return;
-            }
-            if (isWall) to = Walls.EndOf(from, to);
-            foreach (var at in Rectangle(from, to).Where(at => isPlaza ? IsPavedRoad(at) : IsFree(_tool, at.X, at.Y)).ToArray())
-            {
-                if (isPlaza) _draft.SetImage(at, kind.Image);
-                else _draft.Place(at, isWall ? Walls.Ground : Terrain.Garden, kind.Image);
-                Cost += _models[kind.Type].Cost;
-            }
-            if (isPlaza && Cost == 0) _refusal = BuildResult.WrongSite;
-        }
-
-        /// <summary>Ditches go like roads, and across them.</summary>
-        private void PlaceDitches(BuildingKind kind, (int X, int Y) from, (int X, int Y) to)
-        {
-            foreach (var at in Route(from, to, Terrain.Road).Where(at => !Ditches.Has(_map, at) && (HasRoad(at) ? IsPlainRoad(at) && !PlainEdge.Has(_map, at) : Accepts(_tool, InTheWay(_tool, at.X, at.Y)))).ToArray())
-            {
-                if (IsPlainRoad(at)) _draft.Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(isFull: false, IsPaved(_map.ImageAt(at.X, at.Y))));
-                else _draft.Place(at, Terrain.Ditch, kind.Image);
-                Cost += _models[kind.Type].Cost;
-            }
-        }
-
-        private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
+        private void PlaceBuilding(BuildingKind kind, (int X, int Y) from, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
             _refusal = WhyNot(kind) ?? BuildResult.Blocked;
             if (_refusal != BuildResult.Blocked) return;
             if (PlacementRule.For(kind) is { } rule)
             {
-                if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
+                if (rule.Drag(this, _tool, from, north) is var result && result != BuildResult.Done) _refusal = result;
                 return;
             }
             if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
@@ -665,7 +632,7 @@ namespace Pharaoh.Core.Placement
         /// Shortest path through free cells and roads. Among those of equal length, the original's: retraced from
         /// the end to the start, trying the sides in this order.
         /// </summary>
-        private List<(int X, int Y)> Route((int X, int Y) from, (int X, int Y) to, Terrain crossed)
+        internal List<(int X, int Y)> Route((int X, int Y) from, (int X, int Y) to, Terrain crossed)
         {
             var path = new List<(int X, int Y)>();
             if (!CanCross(from) || !CanCross(to)) return path;
