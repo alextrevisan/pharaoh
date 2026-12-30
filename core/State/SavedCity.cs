@@ -13,63 +13,14 @@ namespace Pharaoh.Core.State
     /// </summary>
     public class SavedCity : ITreasury
     {
-        private const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, Random = 15, CityData = 28;
-        private const int ViewColumn = 43, ViewRow = 44;
+        internal const int Images = 7, Edges = 8, TerrainChunk = 10, BridgePieces = 14, RandomChunk = 15, CityData = 28;
+        internal const int ViewColumn = 43, ViewRow = 44;
         // The companies, and how many there are: the last one, those of the city, and the last of the city.
         private const int Companies = 24, CompanyCount = 50;
         private static readonly int[] CompanyTotals = [25, 26, 27];
-        private const int ScenarioChunk = 75, EventsChunk = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
-        // What the original has at the start of the second mission.
-        private static readonly int[] LessonsOfFirstMission = [0, 1, 2, 3, 15];
-        private static readonly int[] LessonsOfSecondMission = [0, 1, 2, 3, 4, 5, 15, 16];
-        private static readonly int[] LessonsOfThirdMission  = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17];
-        private static readonly int[] DetailsOfThirdMission  = [4, 8];
-        private static readonly int[] LessonsOfFourthMission = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19];
-        private static readonly int[] DetailsOfFourthMission = [4, 5, 8, 12, 13];
-        private const int FourthMission = 3, FifthMission = 4;
-        // The standing in the kingdom at the start, by the difficulty.
-        private static readonly int[] FirstKingdom = [70, 60, 50, 50, 40];
-
-        // Of the funds and of the help of Pharaoh, on each difficulty.
-        private static readonly int[] MoneyPercents = [200, 100, 100, 100, 75];
-
-        private const int DifficultyChunk = 174, LeastDifficultyAt = 37248, HighestDifficulty = 4;
-
-        /// <summary>From the easiest level, 0, to the hardest, 4. It goes with the saved game.</summary>
-        public int Difficulty
-        {
-            get => Math.Clamp(Get(DifficultyChunk, 0), 0, HighestDifficulty);
-            private set => Set(DifficultyChunk, 0, Math.Clamp(value, 0, HighestDifficulty));
-        }
-
-        /// <summary>The easiest level that the mission had at any time, which is the one that counts in the end.</summary>
-        public int LeastDifficulty { get => Get(CityData, LeastDifficultyAt); private set => Set(CityData, LeastDifficultyAt, value); }
-
-        public void ChangeDifficulty(int level)
-        {
-            Difficulty      = level;
-            LeastDifficulty = Math.Min(LeastDifficulty, Difficulty);
-        }
-
-        private void StartWith(int difficulty)
-        {
-            Difficulty      = difficulty;
-            LeastDifficulty = Difficulty;
-            Ratings.Kingdom = FirstKingdom[Difficulty];
-        }
-
-        internal static int MoneyOn(int difficulty, int usual) => usual * MoneyPercents[Math.Clamp(difficulty, 0, MoneyPercents.Length - 1)] / 100;
-        private const int UsualDifficulty = 2;
-        // The message that opens each of these missions was shown.
-        private const int FirstMessage = 14, SecondMessage = 16, ThirdMessage = 17, FourthMessage = 18;
+        internal const int ScenarioChunk = 75, EventsChunk = 136, Lessons = 166, LessonDetails = 167, LessonCount = 26;
         private const int BookmarkChunk = 130;
         private const int StorageOrdersChunk = 113, EmpireCities = 142, Milestones = 81, HelpChunk = 106;
-        // Days until the original shows the whole map again and puts the shoals of fish back on it.
-        private const int MapRefresh = 131;
-        /// <summary>The files before this version have other numbers for some images.</summary>
-        private const int CurrentImages = 160;
-        // In the scenario: which monuments have their images loaded (the ones asked for), and two later additions.
-        private const int MonumentImagesAt = 996, AskedMonuments = 1, NewerFactsAt = 1122, NewerFactsSize = 110;
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
@@ -78,16 +29,6 @@ namespace Pharaoh.Core.State
         private const int GoldMinedAt = 36024, SphinxAt = 36114;
         // Of the lodges and of the wharves: how many worked last month, the food that they sent then and what they sent in this one.
         private const int LodgesAt = 37188, WharvesAt = 37200;
-
-        // Which saved game chunk receives each chunk of a standalone map.
-        private static readonly (int Map, int Save)[] MapChunks =
-        [
-            (4, Images), (5, Edges), (6, TerrainChunk), (7, 13), (8, Random), (12, ViewColumn), (13, ViewRow),
-            (14, ScenarioChunk), (15, 135), (16, EventsChunk), (17, 141), (19, 143), (20, 144), (22, 53), (23, 170),
-        ];
-
-        // Chunks that old versions lack: lists of 24-byte items that start with their number and -1.
-        private static readonly (int Chunk, int FirstNumber)[] NumberedLists = [(177, 80), (178, 107), (179, 197), (180, 122)];
 
         public SaveFile File { get; }
         public CityMap Map { get; }
@@ -148,6 +89,39 @@ namespace Pharaoh.Core.State
             return null;
         }
 
+        // The standing in the kingdom at the start, by the difficulty.
+        private static readonly int[] FirstKingdom = [70, 60, 50, 50, 40];
+
+        // Of the funds and of the help of Pharaoh, on each difficulty.
+        private static readonly int[] MoneyPercents = [200, 100, 100, 100, 75];
+
+        private const int DifficultyChunk = 174, LeastDifficultyAt = 37248, HighestDifficulty = 4;
+
+        /// <summary>From the easiest level, 0, to the hardest, 4. It goes with the saved game.</summary>
+        public int Difficulty
+        {
+            get => Math.Clamp(Get(DifficultyChunk, 0), 0, HighestDifficulty);
+            private set => Set(DifficultyChunk, 0, Math.Clamp(value, 0, HighestDifficulty));
+        }
+
+        /// <summary>The easiest level that the mission had at any time, which is the one that counts in the end.</summary>
+        public int LeastDifficulty { get => Get(CityData, LeastDifficultyAt); private set => Set(CityData, LeastDifficultyAt, value); }
+
+        public void ChangeDifficulty(int level)
+        {
+            Difficulty      = level;
+            LeastDifficulty = Math.Min(LeastDifficulty, Difficulty);
+        }
+
+        internal void StartWith(int difficulty)
+        {
+            Difficulty      = difficulty;
+            LeastDifficulty = Difficulty;
+            Ratings.Kingdom = FirstKingdom[Difficulty];
+        }
+
+        internal static int MoneyOn(int difficulty, int usual) => usual * MoneyPercents[Math.Clamp(difficulty, 0, MoneyPercents.Length - 1)] / 100;
+
         public int Funds
         {
             get => Get(CityData, FundsAt);
@@ -161,7 +135,7 @@ namespace Pharaoh.Core.State
         }
 
         /// <summary>Of the sphinx, up to <see cref="Sphinx.Finished"/>. Zero if there is none.</summary>
-        public int SphinxStage { get => BitConverter.ToInt16(File[CityData], SphinxAt); internal set => BitConverter.TryWriteBytes(File[CityData].AsSpan(SphinxAt), (short)value); }
+        public int SphinxStage { get => File[CityData].Short(SphinxAt); internal set => File[CityData].SetShort(SphinxAt, value); }
 
         /// <summary>This month, and the debens that were taken.</summary>
         internal int Robberies => Get(CityData, RobberiesAt);
@@ -172,7 +146,7 @@ namespace Pharaoh.Core.State
             Set(CityData, StolenAt, 0);
         }
 
-        internal int RecentRobberies => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(RecentRobberiesAt));
+        internal int RecentRobberies => File[CityData].Short(RecentRobberiesAt);
 
         /// <summary>The robberies of the year go to the place of the last one.</summary>
         internal void TurnYearOfRobberies()
@@ -187,8 +161,7 @@ namespace Pharaoh.Core.State
         {
             foreach (int at in new[] { RobberiesAt, AllRobberiesAt }) Set(CityData, at, Get(CityData, at) + 1);
             Set(CityData, StolenAt, Get(CityData, StolenAt) + amount);
-            var recent = File[CityData].AsSpan(RecentRobberiesAt);
-            BinaryPrimitives.WriteInt16LittleEndian(recent, (short)(BinaryPrimitives.ReadInt16LittleEndian(recent) + 1));
+            File[CityData].SetShort(RecentRobberiesAt, RecentRobberies + 1);
         }
 
         internal int this[FamilyFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
@@ -196,13 +169,11 @@ namespace Pharaoh.Core.State
         private const int SeaRoutesAt = 36436, SeaDelayAt = 36440;
 
         /// <summary>Days until the traders come again, after a storm or the like stopped them.</summary>
-        internal int TradeDelay(bool isBySea) => BinaryPrimitives.ReadInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaDelayAt : SeaDelayAt + 2));
-        internal void SetTradeDelay(bool isBySea, int days) =>
-            BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaDelayAt : SeaDelayAt + 2), (short)days);
+        internal int TradeDelay(bool isBySea) => File[CityData].Short(isBySea ? SeaDelayAt : SeaDelayAt + 2);
+        internal void SetTradeDelay(bool isBySea, int days) => File[CityData].SetShort(isBySea ? SeaDelayAt : SeaDelayAt + 2, days);
 
         /// <summary>The open routes, which the saved game keeps counted.</summary>
-        internal void SetOpenRoutes(bool isBySea, int count) =>
-            BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaRoutesAt : SeaRoutesAt + 2), (short)count);
+        internal void SetOpenRoutes(bool isBySea, int count) => File[CityData].SetShort(isBySea ? SeaRoutesAt : SeaRoutesAt + 2, count);
 
         public int Population { get => People.Count; set => People.Count = value; }
 
@@ -220,7 +191,7 @@ namespace Pharaoh.Core.State
             internal set => Set(CityData, GoldMinedAt, value);
         }
 
-        private const int KindOfGame = 91, MapOfItsOwn = 2;
+        internal const int KindOfGame = 91, MapOfItsOwn = 2;
         /// <summary>A map outside of the campaign has no mission to review.</summary>
         public bool HasMission => Get(KindOfGame) != MapOfItsOwn;
 
@@ -233,86 +204,6 @@ namespace Pharaoh.Core.State
 
         /// <summary>Null if the file does not exist or is not a complete saved game.</summary>
         public static SavedCity? Load(string path) => Read(path, 0) is { } file ? From(file) : null;
-
-        /// <summary>Start of a mission from mission1.pak, or null if it cannot be read.</summary>
-        public static SavedCity? StartMission(string campaignPath, int mission, int difficulty = UsualDifficulty, int savings = 0)
-        {
-            if (ReadMission(campaignPath, mission) is not { } file) return null;
-            file.Mission = mission;
-            BitConverter.TryWriteBytes(file[KindOfGame], 0); // some of the missions still tell what they were drawn as
-            if (From(file) is not { } city) return null;
-
-            city.Family.Start(savings);
-            city.StartWith(difficulty);
-            city.Funds = MoneyOn(difficulty, city.Funds);
-            if (city.Permissions.IsFirstMission) // the file comes with every lesson already given
-            {
-                Array.Clear(file[Lessons]);
-                Array.Clear(file[LessonDetails]);
-                file[Lessons][FirstMessage] = 1;
-            }
-            else if (city.Permissions.IsSecondMission)
-            {
-                Teach(LessonsOfFirstMission);
-                file[Lessons][SecondMessage] = 1;
-            }
-            else if (city.Permissions.IsThirdMission)
-            {
-                Teach(LessonsOfSecondMission);
-                file[Lessons][ThirdMessage] = 1;
-            }
-            else if (mission == FourthMission)
-            {
-                Teach(LessonsOfThirdMission);
-                file[Lessons][FourthMessage] = 1;
-                foreach (int detail in DetailsOfThirdMission) file[LessonDetails][detail] = 1;
-            }
-            else if (mission == FifthMission)
-            {
-                Teach(LessonsOfFourthMission);
-                foreach (int detail in DetailsOfFourthMission) file[LessonDetails][detail] = 1;
-            }
-            return city;
-
-            void Teach(int[] lessons)
-            {
-                Array.Clear(file[Lessons]);
-                Array.Clear(file[LessonDetails]);
-                foreach (int given in lessons)
-                    if (Enum.IsDefined((Lesson)given)) city.Permissions.Give((Lesson)given);
-                    else file[Lessons][given] = 1;
-            }
-        }
-
-        /// <summary>
-        /// Start of a standalone map, or null if it cannot be read. What the map lacks, such as prices, comes from
-        /// the first campaign mission. It has no animals yet: whoever plays it has to give it its herds.
-        /// </summary>
-        internal static SavedCity? StartMap(string mapPath, string campaignPath, int difficulty = UsualDifficulty)
-        {
-            var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
-            file.Mission = SaveFile.NoMission;
-            BitConverter.TryWriteBytes(file[KindOfGame], MapOfItsOwn);
-            Array.Clear(file[FigureStore.Records]);
-            Array.Clear(file[BuildingStore.Records]);
-            foreach (var (from, to) in MapChunks)
-            {
-                if (ScenarioFile.ReadMapChunk(mapPath, from) is not { } data || data.Length != file[to].Length) return null;
-                data.CopyTo(file[to], 0);
-            }
-            EventItems.Renumber(file[EventsChunk], ScenarioFile.VersionOf(mapPath));
-            if (ScenarioFile.VersionOf(mapPath) < CurrentImages) CityMap.Renumber(file[Images]);
-            if (From(file) is not { } city) return null;
-
-            city.Family.Start(savings: 0);
-            city.StartWith(difficulty);
-            city.Funds      = MoneyOn(difficulty, city.Scenario.Funds);
-            city.Accounts.SetBalance(city.Funds);
-            city.Population = 0;
-            Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
-            city.Clock.Start(city.Scenario.StartYear);
-            return city;
-        }
 
         internal EventList Events => new(File[EventsChunk]);
 
@@ -495,7 +386,7 @@ namespace Pharaoh.Core.State
                 || Scenario.Parse(file[ScenarioChunk], file[EventsChunk]) is not { } scenario) return null;
 
             var map = CityMap.Create(scenario.MapSize, scenario.Climate, file[Images], file[Edges], file[TerrainChunk],
-                file[Random], Number(file[ViewColumn], 0), Number(file[ViewRow], 0), file[BridgePieces]);
+                file[RandomChunk], file[ViewColumn].Int(), file[ViewRow].Int(), file[BridgePieces]);
             if (map == null) return null;
             if (file[LandRecord.Quality].Any(level => level != 0)) (map.Groundwater, map.Fertility) = (file[LandRecord.Quality], file[LandRecord.Fertility]);
             var city = new SavedCity(file, map, scenario);
@@ -513,51 +404,7 @@ namespace Pharaoh.Core.State
             return city;
         }
 
-        // A mission is a saved game, almost always from an earlier version.
-        private static SaveFile? ReadMission(string path, int mission)
-        {
-            if (mission is < 0 or >= ScenarioFile.MissionSlots) return null;
-            byte[] offset = new byte[4];
-            try
-            {
-                using var stream = System.IO.File.OpenRead(path);
-                stream.Position = mission * 4;
-                stream.ReadExactly(offset);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
-
-            uint at = BitConverter.ToUInt32(offset);
-            if (at == 0 || Read(path, at) is not { } old) return null;
-
-            var file = SaveFile.Create();
-            for (int i = 0; i < NumberedLists[0].Chunk; i++) file.CopyChunk(old, i);
-            foreach (var (chunk, first) in NumberedLists)
-                if (old[chunk].Length > 0) file.CopyChunk(old, chunk);
-                else
-                    for (int i = 0; i < file[chunk].Length / 24; i++) WriteItem(chunk, i, first + i);
-            if (old[176].Length == 0)
-                for (int i = 0; i < file[176].Length / 24; i++) WriteItem(176, i, 56 + Math.Max(0, i - 3));
-            EventItems.Renumber(file[EventsChunk], old.Version);
-            // The later missions still have the old numbers of the expansion, unlike the maps of the same version.
-            CityMap.Renumber(file[Images], isOnlyExpansion: old.Version >= CurrentImages);
-            if (old[175].Length == 0) new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }.CopyTo(file[175], 0);
-            // The missions were packed with it running: with the shoals already there, the original would never finish.
-            Array.Clear(file[MapRefresh]);
-            // As the original does with files this old. Without it, it does not load the images of the monuments. The later ones say which they need.
-            if (old.Version >= CurrentImages) return file;
-            file[ScenarioChunk][MonumentImagesAt]     = AskedMonuments;
-            file[ScenarioChunk][MonumentImagesAt + 1] = 0;
-            Array.Clear(file[ScenarioChunk], NewerFactsAt, NewerFactsSize);
-            return file;
-
-            void WriteItem(int chunk, int item, int number)
-            {
-                BitConverter.TryWriteBytes(file[chunk].AsSpan(item * 24), number);
-                BitConverter.TryWriteBytes(file[chunk].AsSpan(item * 24 + 4), -1);
-            }
-        }
-
-        private static SaveFile? Read(string path, long at)
+        internal static SaveFile? Read(string path, long at)
         {
             try
             {
@@ -567,9 +414,7 @@ namespace Pharaoh.Core.State
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
         }
 
-        private int Get(int chunk, int at = 0) => Number(File[chunk], at);
-        private void Set(int chunk, int at, int value) => BinaryPrimitives.WriteInt32LittleEndian(File[chunk].AsSpan(at), value);
-
-        private static int Number(byte[] data, int at) => BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at));
+        private int Get(int chunk, int at = 0) => File[chunk].Int(at);
+        private void Set(int chunk, int at, int value) => File[chunk].SetInt(at, value);
     }
 }

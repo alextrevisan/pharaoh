@@ -6,7 +6,7 @@ public class HeirloomsTests
 {
     private const int Valley = 38, SecondValley = 39, ThirdValley = 40, LastValley = 44, Alexandria = 48, Pharos = 49, Actium = 51;
 
-    private static SavedCity? Start(int mission) => Environment.GetEnvironmentVariable("PHARAOH_DIR") is { } folder ? SavedCity.StartMission(Path.Combine(folder, "mission1.pak"), mission) : null;
+    private static SavedCity? Start(int mission) => Environment.GetEnvironmentVariable("PHARAOH_DIR") is { } folder ? CityStart.OfMission(Path.Combine(folder, "mission1.pak"), mission) : null;
 
     /// <summary>Puts one of these in the first place that has room for it.</summary>
     private static void Build(SavedCity city, int type)
