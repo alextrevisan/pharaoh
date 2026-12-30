@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement;
+using Pharaoh.Core.Placement.Rules;
 using Xunit;
 
 /// <summary>
@@ -43,6 +45,19 @@ public class PlacementRulesTests
         Assert.Empty(left);
         Assert.Equal(2 * Placement.Types.Count, shown);
     }
+
+    /// <summary>The order of the rules decides nothing, since only plain ground takes what others do too.</summary>
+    [Fact]
+    public void EachKindHasOneRule() => Assert.All(BuildingCatalog.All, kind =>
+    {
+        var rules = PlacementRule.All.Where(rule => rule.Handles(kind)).ToArray();
+        Assert.IsType<PlainGroundRule>(rules[^1]);
+        Assert.InRange(rules.Length, 1, 2);
+        Assert.Same(rules[0], PlacementRule.For(kind));
+    });
+
+    [Fact]
+    public void EachRuleHandlesSomething() => Assert.All(PlacementRule.All, rule => Assert.Contains(BuildingCatalog.All, kind => PlacementRule.For(kind) == rule));
 
     private static void AssertAsBefore(string name, IReadOnlyList<(string Key, string Line)> tried)
     {

@@ -13,12 +13,17 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(), new AlexandrianRule(), new AbuSimbelRule(), new TombRule(), new MonumentRule(), new GroundworksRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } =
+        [
+            new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule(), new GatehouseRule(),
+            new AlexandrianRule(), new AbuSimbelRule(), new TombRule(), new MonumentRule(), new GroundworksRule(), new PlainGroundRule(),
+        ];
 
         // Asked once for each kind, since the mouse asks all the time.
-        private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
+        private static readonly Dictionary<int, PlacementRule> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.First(rule => rule.Handles(kind)));
 
-        public static PlacementRule? For(BuildingKind? kind) => ByType.GetValueOrDefault(kind?.Type ?? 0);
+        /// <summary>Plots, roads and clearing have no kind, and go by the cells of plain ground.</summary>
+        public static PlacementRule For(BuildingKind? kind) => ByType.GetValueOrDefault(kind?.Type ?? 0) ?? All[^1];
 
         public abstract bool Handles(BuildingKind kind);
 
