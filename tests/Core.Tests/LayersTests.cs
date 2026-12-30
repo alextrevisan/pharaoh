@@ -23,7 +23,10 @@ public class LayersTests
 
     private static IEnumerable<string> FilesOf(string layer) => Directory.EnumerateFiles(Path.Combine(Core, layer), "*.cs", SearchOption.AllDirectories).Order();
 
-    [Theory, InlineData("GameData"), InlineData("State"), InlineData("Placement"), InlineData("Formats"), InlineData("Vfs")]
+    // The last one knows them all.
+    public static TheoryData<string> Limited => new(Layers.SkipLast(1).Concat(Aside));
+
+    [Theory, MemberData(nameof(Limited))]
     public void EachLayerOnlyKnowsThoseBelow(string layer)
     {
         var above = (Aside.Contains(layer) ? Layers : Layers.SkipWhile(each => each != layer).Skip(1)).Select(NameOf).ToArray();

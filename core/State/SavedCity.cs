@@ -130,7 +130,8 @@ namespace Pharaoh.Core.State
         public BurialProvisions Provisions { get; }
 
         // No number above these is in use, so that a loop does not go through all the free places. They do not go down when the last
-        // one is deleted, and are not saved. Only NewBuildings and NewFigure put a free place in use.
+        // one is deleted, and are not saved. Only NewBuildings and NewFigure put a free place in use. They belong to this city and not to
+        // its file: two cities from one SaveFile would not see the new records of each other.
         private int _highestBuilding = BuildingCount - 1, _highestFigure = FigureCount - 1;
 
         private SavedCity(SaveFile file, CityMap map, Scenario scenario)

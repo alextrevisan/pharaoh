@@ -30,9 +30,11 @@ namespace Pharaoh.Core.State
         public const int ForeignArcher = 43, ForeignInfantryman = 44, ForeignCharioteer = 45;
         public const int EgyptianInfantryman = 54, EgyptianArcher = 55, EgyptianCharioteer = 56, Bedouin = 99;
         public const int EnemyTransport = 92, EnemyWarship = 93, EgyptianWarship = 100, EgyptianTransport = 101;
+        // The end of the range of those who come by land. The game has no name for it.
+        private const int LastForeigner = 57;
 
         // The game has names for these, but nothing here makes one.
-        public const int Worker = 35, Native = 41, LastForeigner = 57, Ballista = 62, Missionary = 64, FuneralWalker = 94, Frog = 106;
+        public const int Worker = 35, Native = 41, Ballista = 62, Missionary = 64, FuneralWalker = 94, Frog = 106;
 
         // What is shot.
         public const int Arrow = 60, Spear = 71, HunterSpear = 74;
