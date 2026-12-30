@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using System.Linq;
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Placement.Rules;
+
+namespace Pharaoh.Core.Placement
+{
+    /// <summary>
+    /// Where some kinds of building go, and what they put on the map. A rule keeps nothing of its own: what is being built, and what is
+    /// known of the city, is in the construction.
+    /// </summary>
+    internal abstract class PlacementRule
+    {
+        /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule()];
+
+        // Asked once for each kind, since the mouse asks all the time.
+        private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
+
+        public static PlacementRule? For(BuildingKind? kind) => ByType.GetValueOrDefault(kind?.Type ?? 0);
+
+        public abstract bool Handles(BuildingKind kind);
+
+        /// <summary>Which cells of the site are fine for the building. Those where it is already being shown are.</summary>
+        public abstract bool[] FreeCells(Construction site, BuildTool tool, int x, int y);
+
+        /// <summary>Puts it on the draft and sets its price.</summary>
+        /// <returns>Done, or why it cannot be there.</returns>
+        public abstract BuildResult Place(Construction site, BuildTool tool, (int X, int Y) north);
+
+        /// <summary>What it would put on the map, from the cell under the mouse. See <see cref="Construction.GhostOf"/>.</summary>
+        public virtual IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(Construction site, BuildTool tool, int x, int y) => [(0, 0, tool.Kind!.Image, tool.Kind.Size)];
+
+        /// <summary>It was put there, for the price of its kind.</summary>
+        protected static BuildResult DoneFor(Construction site, BuildingKind kind)
+        {
+            site.Cost = site.Models[kind.Type].Cost;
+            return BuildResult.Done;
+        }
+    }
+}
