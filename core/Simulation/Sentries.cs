@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Sentries(CityScene scene, Walking walking, Combat combat)
     {
-        public const int Sentry = 42;
+        public const int Sentry = FigureType.Sentry;
 
         private const FigureAction Resting = (FigureAction)8, Patrolling = (FigureAction)9, Returning = (FigureAction)11, ToTower = (FigureAction)12;
         private const int StepsOfRest = 40, FarPatrol = 8, NearPatrol = 3, PatrolReach = 6, Sides = 4;

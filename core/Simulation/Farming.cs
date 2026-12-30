@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Farming(CityScene scene, Walking walking, Flood flood, Industry industry, Monuments monuments)
     {
-        public const int Peasant = 85;
+        public const int Peasant = FigureType.Peasant;
         internal const int PeasantImage = 6605;
 
         internal const FigureAction ToFarm = (FigureAction)10;

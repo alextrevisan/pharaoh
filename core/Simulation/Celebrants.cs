@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Celebrants(CityScene scene, Walking walking)
     {
-        public const int Celebrant = 91;
+        public const int Celebrant = FigureType.Celebrant;
         public const FigureAction New = (FigureAction)8, Choosing = (FigureAction)9, Going = (FigureAction)10, There = (FigureAction)11;
 
         private const int Noble = 40, NobleImage = 10183, Teacher = 29, FirstNobleHouse = 24, PerSize = 10, Trips = 10, Side = 5, Middle = 2;

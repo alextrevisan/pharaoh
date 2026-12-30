@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fishing(CityScene scene, Walking walking, Industry industry)
     {
-        public const int Boat = 25;
+        public const int Boat = FigureType.FishingBoat;
 
         public const FigureAction Sinking = (FigureAction)4, New = (FigureAction)8, GoingToFish = (FigureAction)9, AtWork = (FigureAction)10,
             GoingToWharf = (FigureAction)11, Moored = (FigureAction)12, Returning = (FigureAction)13;

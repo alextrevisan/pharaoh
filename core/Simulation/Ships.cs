@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Ships(CityScene scene, Walking walking, Trade trade)
     {
-        public const int Ship = 20;
+        public const int Ship = FigureType.TradeShip;
         /// <summary>Loads each ship brings, and as many that it may take.</summary>
         public const int Capacity = 12;
 

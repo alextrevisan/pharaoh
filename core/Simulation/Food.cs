@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -12,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Food(CityScene scene, Walking walking, Storage storage, Industry? industry = null)
     {
-        public const int Trader = 26, Buyer = 39, Boy = 66;
+        public const int Trader = FigureType.BazaarTrader, Buyer = FigureType.BazaarBuyer, Boy = FigureType.BazaarBoy;
 
         private const FigureAction ToStore = (FigureAction)8, ToBazaar = (FigureAction)9;
         private const int TraderImage = 1776, BuyerImage = 1672, BoyImage = 1355;

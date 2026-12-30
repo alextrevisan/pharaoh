@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -14,7 +15,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Beasts(CityScene scene, Walking walking, Combat combat, Herds herds)
     {
-        public const int Crocodile = 82, Hyena = 83, Hippopotamus = 84, Asp = 102, Lion = 103, Scorpion = 104;
+        public const int Crocodile = FigureType.Crocodile, Hyena = FigureType.Hyena, Hippopotamus = FigureType.Hippopotamus, Asp = FigureType.Asp, Lion = FigureType.Lion, Scorpion = FigureType.Scorpion;
 
         private const FigureAction Deciding = (FigureAction)8, Strolling = (FigureAction)9, Resting = (FigureAction)18, Moving = (FigureAction)19, Hunting = (FigureAction)21, Yawning = (FigureAction)26, Standing = (FigureAction)19, Unborn = (FigureAction)24;
         private const int ShortestRest = 250, LongestRest = 350; // in steps

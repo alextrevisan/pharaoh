@@ -1,4 +1,5 @@
 using System;
+using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     internal readonly struct Figure(byte[] records, int id)
     {
         public const int RecordSize = 388;
-        public const int Immigrant = 1, Emigrant = 2, Homeless = 3, Recruiter = 5;
+        public const int Immigrant = FigureType.Immigrant, Emigrant = FigureType.Emigrant, Homeless = FigureType.Homeless, Recruiter = FigureType.Recruiter;
 
         /// <summary>One map cell, in the fine measure used for walking.</summary>
         public const int CellLength = 15;

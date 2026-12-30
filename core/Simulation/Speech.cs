@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -21,16 +22,17 @@ namespace Pharaoh.Core.Simulation
         private static readonly Overseer[] Experts =
             [Overseer.Health, Overseer.Chief, Overseer.Military, Overseer.Workers, Overseer.Temples, Overseer.Ratings, Overseer.Workers, Overseer.Diversions];
 
-        private const int FirstGodSection = 230, Priest = 27, Physician = 32, Herbalist = 33, Embalmer = 34, Protester = 22, TaxCollector = 7, Architect = 8, Magistrate = 89, Plagued = 98;
+        private const int FirstGodSection = 230, Priest = FigureType.Priest, Physician = FigureType.Physician, Herbalist = FigureType.Herbalist, Embalmer = FigureType.Embalmer, Protester = FigureType.Protester,
+            TaxCollector = FigureType.TaxCollector, Architect = FigureType.Architect, Magistrate = FigureType.Magistrate, Plagued = FigureType.Plagued;
         private const int GameSection = 210, OstrichSection = 209, AntelopeSection = 208, FarAway = 25;
         private static readonly Dictionary<int, int> Sections = new()
         {
             [Figure.Immigrant] = 202, [Figure.Emigrant] = 203, [Figure.Homeless] = 204, [Carts.Man] = 222, [Figure.Recruiter] = 213, [TaxCollector] = 245, [Architect] = 243,
-            [Industry.YardMan] = 222, [Fires.Marshal] = 242, [15] = 226, [16] = 227, [17] = 228, [18] = 229, [Caravans.Leader] = 225, [Ships.Ship] = 224, [Caravans.Donkey] = 225,
-            [Crime.Thief] = 205, [TombRobbers.Robber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [29] = 235, [30] = 236, [31] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
-            [Docks.Docker] = 222, [Food.Buyer] = 219, [40] = 207, [Sentries.Sentry] = 252, [Food.Boy] = 221, [Gathering.TreeCutter] = 214, [Navy.Transport] = 250, [Navy.Warship] = 249,
-            [Monuments.Carpenter] = 216, [Monuments.Bricklayer] = 217, [Monuments.Stonemason] = 218, [Farming.Peasant] = 212, [87] = 237, [Crime.Constable] = 244, [Magistrate] = 246,
-            [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [105] = 309, [RoyalTombs.Artisan] = 247,
+            [Industry.YardMan] = 222, [Fires.Marshal] = 242, [Entertainment.Juggler] = 226, [Entertainment.Musician] = 227, [Entertainment.Dancer] = 228, [Entertainment.Player] = 229, [Caravans.Leader] = 225, [Ships.Ship] = 224, [Caravans.Donkey] = 225,
+            [Crime.Thief] = 205, [TombRobbers.Robber] = 248, [Fishing.Boat] = 211, [Food.Trader] = 220, [FigureType.Teacher] = 235, [FigureType.Librarian] = 236, [FigureType.Dentist] = 238, [Physician] = 239, [Herbalist] = 241, [Embalmer] = 240,
+            [Docks.Docker] = 222, [Food.Buyer] = 219, [FigureType.Scribe] = 207, [Sentries.Sentry] = 252, [Food.Boy] = 221, [Gathering.TreeCutter] = 214, [Navy.Transport] = 250, [Navy.Warship] = 249,
+            [Monuments.Carpenter] = 216, [Monuments.Bricklayer] = 217, [Monuments.Stonemason] = 218, [Farming.Peasant] = 212, [FigureType.WaterCarrier] = 237, [Crime.Constable] = 244, [Magistrate] = 246,
+            [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [Entertainment.Zookeeper] = 309, [RoyalTombs.Artisan] = 247,
         };
         // Those that also talk about the city.
         private static readonly int[] Citizens = [5, 7, 10, 15, 16, 17, 18, 27, 29, 30, 31, 32, 34, 35, 39, 40, 87, 88, 89, 105];

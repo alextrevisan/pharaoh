@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
@@ -87,7 +88,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Ferries(CityScene scene, Walking walking)
     {
-        public const int Boat = 76;
+        public const int Boat = FigureType.FerryBoat;
 
         private const FigureAction Sinking = (FigureAction)4, Aboard = (FigureAction)6, InQueue = (FigureAction)7, New = (FigureAction)8, Going = (FigureAction)9,
             ComingBack = (FigureAction)10, Moored = (FigureAction)11, BackHome = (FigureAction)12, Loading = (FigureAction)13, Across = (FigureAction)14;

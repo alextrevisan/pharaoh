@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Caravans(CityScene scene, Walking walking, Storage storage, Trade trade)
     {
-        public const int Leader = 19, Donkey = 21;
+        public const int Leader = FigureType.CaravanLeader, Donkey = FigureType.Donkey;
 
         private const FigureAction Waiting = (FigureAction)8, Arriving = (FigureAction)9;
         public const FigureAction Trading = (FigureAction)10, Leaving = (FigureAction)11;

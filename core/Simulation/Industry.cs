@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -22,7 +23,7 @@ namespace Pharaoh.Core.Simulation
         private const int MostMoved = 400; // between stores
 
         /// <summary>Someone who takes things from a storage yard or granary to where they are needed, or brings them.</summary>
-        public const int YardMan = 9;
+        public const int YardMan = FigureType.YardMan;
 
         /// <summary>The progress a load takes. Workshops use one load of material for each they make.</summary>
         public const int RawProgress = 200, WorkshopProgress = 400;

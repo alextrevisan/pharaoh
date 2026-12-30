@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class TombRobbers(CityScene scene, Walking walking, PyramidWorks pyramids, RoyalTombs tombs)
     {
-        public const int Robber = 24;
+        public const int Robber = FigureType.TombRobber;
 
         private const FigureAction ToTomb = (FigureAction)9;
         private const int LastStepOfPlan = 40, Speed = 2;
