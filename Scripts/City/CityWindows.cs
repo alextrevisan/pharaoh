@@ -26,6 +26,7 @@ internal sealed class CityWindows(Control place)
 		return window;
 	}
 
+	/// <summary>Opens the help at a topic, by its number.</summary>
 	public void OpenHelp(int topic) => MessageWindow.Open(place, topic);
 
 	public void CloseAll()

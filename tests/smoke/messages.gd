@@ -156,6 +156,11 @@ func alerts() -> void:
 	var warnings: Control = ui.get_node("%Warnings")
 	for old in warnings.get_children(): old.free()
 	settings.AlertsOnly = true
+	var all_read := not is_lit()
+	ui.Announce(301)
+	await settle()
+	await press(warnings.get_child(0), MOUSE_BUTTON_RIGHT)
+	check("the right button sends an alert away unread", all_read and plaques().is_empty() and not ui.HasDialog and is_lit())
 	var told := []
 	for number in [301, 100, 302, 303, 311]:
 		ui.Announce(number)
@@ -169,7 +174,7 @@ func alerts() -> void:
 	await settle()
 	check("the alerts stay when the warnings are sent away", plaques().size() == 5 and plaques()[0] == told[1])
 	await press(warnings.get_child(0), MOUSE_BUTTON_RIGHT)
-	check("the right button sends an alert away unread", plaques().size() == 4 and not ui.HasDialog and is_lit())
+	check("the right button sends away only that one", plaques().size() == 4 and not ui.HasDialog)
 	await press(warnings.get_child(0))
 	check("the left one opens its message", plaques().size() == 3 and titles() == [told[2]])
 	await close_top()
@@ -183,25 +188,32 @@ func alerts() -> void:
 	await settle()
 	check("a kind that is only at the top is a warning, and not an alert", plaques() == ["Population milestone reached"] and not ui.HasDialog)
 	settings.ShowsWarnings = false
+	var count: Label = ui.get_node("%Messages").get_child(0)
+	var kept := int(count.text)
 	ui.Announce(101)
 	ui.Warn("Nobody reads this")
 	await settle()
-	check("without warnings it is only in the list", plaques().size() == 1 and not ui.HasDialog and is_lit())
+	check("without warnings it is only in the list", plaques().size() == 1 and not ui.HasDialog and int(count.text) == kept + 1)
 	settings.ShowsWarnings = true
 	settings.OnlyAtTop = 0
 
 	for old in warnings.get_children(): old.free()
 	ui.Announce(301)
 	ui.Warn("Passing by")
-	Engine.time_scale = 5
-	await create_timer(7).timeout
-	check("warnings stay for eight seconds", plaques().size() == 2)
-	await create_timer(3).timeout
-	check("and alerts for longer", plaques() == [told[0]])
-	await create_timer(8).timeout
-	check("almost twenty", plaques() == [told[0]])
-	await create_timer(4).timeout
+	Engine.time_scale = 20
+	var stays := {} # each plaque, with the last moment that it was seen and the first one without it
+	var seconds := 0.0
+	while seconds < 30 and not plaques().is_empty():
+		var there := plaques()
+		var step := root.get_process_delta_time()
+		await process_frame
+		for text in there:
+			if text not in plaques(): stays[text] = [seconds, seconds + step]
+		seconds += step
 	Engine.time_scale = 1
+	var lasts := func(text: String, wanted: float) -> bool: return text in stays and stays[text][0] < wanted + 0.1 and stays[text][1] > wanted - 0.1
+	check("warnings stay for eight seconds", lasts.call("Passing by", 8))
+	check("and alerts for twenty", lasts.call(told[0], 20))
 	check("and then go away too", plaques().is_empty() and not ui.HasDialog)
 	settings.AlertsOnly = false
 
