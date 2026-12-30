@@ -67,9 +67,6 @@ namespace Pharaoh.Core.Placement
         private static readonly int[] Roads =
             [1017, 1013, 1014, 1009, 1015, 1005, 1010, 1018, 1016, 1012, 1006, 1021, 1011, 1020, 1019, 1022];
 
-        // Rocks with metal.
-        private const int FirstOre = 563, LastOre = 576;
-
         /// <summary>Every image that building can put on the map.</summary>
         public static IEnumerable<GameImage> Images =>
             Enumerable.Range(FirstRoad, LastRoad - FirstRoad + 1).SelectMany(index => new[] { index, index + ToFloodplainRoad, index + ToPavedRoad })
@@ -173,20 +170,7 @@ namespace Pharaoh.Core.Placement
         {
             if (tool == BuildTool.House) return [(0, 0, Lot, 1)];
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
-            if (tool.Kind is not { } kind) return [];
-            if (PlacementRule.For(kind) is { } rule) return rule.GhostOf(this, tool, x, y);
-            if (kind.Type == BuildingCatalog.StorageYard)
-                return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
-            if (TempleComplex.Has(kind.Type))
-            {
-                int god = kind.Type - BuildingCatalog.FirstComplex;
-                return TempleComplex.YardOf(god, tool.IsTurned).Select(cell => (cell.X, cell.Y, cell.Image, 1))
-                    .Concat(Enumerable.Range(0, TempleComplex.Halls).Select(hall => (hall, at: TempleComplex.HallAt(hall, tool.IsTurned)))
-                        .Select(each => (each.at.X, each.at.Y, TempleComplex.HallOf(god, each.hall, tool.IsTurned, 0), TempleComplex.HallSize)))
-                    .OrderBy(piece => piece.Item1 + piece.Item2 + piece.Item4 - 1);
-            }
-            if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
-            return [(0, 0, ImageOf(kind, (x, y)), kind.Size)];
+            return tool.Kind == null ? [] : PlacementRule.For(tool.Kind).GhostOf(this, tool, x, y);
         }
 
         /// <summary>The cells a building takes. The mouse holds it by the north corner, or a monument by its door.</summary>
@@ -218,7 +202,7 @@ namespace Pharaoh.Core.Placement
         }
 
         /// <summary>The cells of <see cref="CellsOf"/>, and those of the causeway of a pyramid if it has one and there is room for it.</summary>
-        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind)?.SiteOf(this, tool, x, y) ?? CellsOf(tool, x, y);
+        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind).SiteOf(this, tool, x, y);
 
         /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
         public bool IsFree(int x, int y) => _map.Contains(x, y)
@@ -230,12 +214,7 @@ namespace Pharaoh.Core.Placement
             && (tool.Kind == null || !Rules.IsOccupied(x, y));
 
         /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
-        public bool[] FreeCells(BuildTool tool, int x, int y)
-        {
-            if (PlacementRule.For(tool.Kind) is { } rule) return rule.FreeCells(this, tool, x, y);
-            var cells = CellsOf(tool, x, y).ToArray();
-            return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
-        }
+        public bool[] FreeCells(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind).FreeCells(this, tool, x, y);
 
         /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
         public bool MayBuild(BuildTool tool, int x, int y)
@@ -243,9 +222,7 @@ namespace Pharaoh.Core.Placement
             if (IsShown(tool)) return true;
             if (tool != BuildTool.Clear && _treasury.Funds <= CreditLimit) return false;
             if (!FreeCells(tool, x, y).All(free => free)) return false;
-            if (tool.Kind is not { } kind) return true;
-            return WhyNot(kind) == null && Suits(kind.Site, CellsOf(tool, x, y).ToArray())
-                && PlacementRule.For(kind)?.WhyNot(this, tool, x, y) == null;
+            return tool.Kind is not { } kind || WhyNot(kind) == null && PlacementRule.For(kind).WhyNot(this, tool, x, y) == null;
         }
 
         /// <summary>What prevents the building anywhere in the city, or null.</summary>
@@ -306,7 +283,7 @@ namespace Pharaoh.Core.Placement
                     return whole;
                 }
             }
-            else if (tool.Kind is { } kind) PlaceBuilding(kind, from, to);
+            else if (tool.Kind is { } kind && (WhyNot(kind) ?? PlacementRule.For(kind).Drag(this, tool, from, to)) is var result and not BuildResult.Done) _refusal = result;
             if (tool != BuildTool.Clear) Cost += _models.ClearCost * _draft.Before.Values.Count(cell => (cell.Terrain & Terrain.Tree) != 0);
             JoinRoads();
             JoinDitches();
@@ -478,40 +455,6 @@ namespace Pharaoh.Core.Placement
         private bool HasRoadBeside((int X, int Y) at) => Cells.Sides.Any(side =>
             _map.Contains(at.X + side.X, at.Y + side.Y) && (_map.TerrainAt(at.X + side.X, at.Y + side.Y) & (Terrain.Road | Terrain.Water)) == Terrain.Road);
 
-        private void PlaceBuilding(BuildingKind kind, (int X, int Y) from, (int X, int Y) north)
-        {
-            var cells = CellsOf(_tool, north.X, north.Y).ToArray();
-            _refusal = WhyNot(kind) ?? BuildResult.Blocked;
-            if (_refusal != BuildResult.Blocked) return;
-            if (PlacementRule.For(kind) is { } rule)
-            {
-                if (rule.Drag(this, _tool, from, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
-            if (!Suits(kind.Site, cells))
-            {
-                _refusal = BuildResult.WrongSite;
-                return;
-            }
-            if (TempleComplex.Has(kind.Type))
-            {
-                PlaceComplex(kind, north);
-                return;
-            }
-            if (Forts.Has(kind.Type))
-            {
-                PlaceFort(north);
-                Cost = _models[kind.Type].Cost;
-                return;
-            }
-            foreach (var at in cells)
-                if (kind.Type == BuildingCatalog.StorageYard) _draft.Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
-                else _draft.Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
-            if (_tool.IsMirrored) _map.Mirror(cells);
-            Cost = _models[kind.Type].Cost;
-        }
-
         // ---- Ferries come in pairs, and the second landing pays for both.
 
         internal FerryPair Ferries { get; }
@@ -564,59 +507,9 @@ namespace Pharaoh.Core.Placement
             Settled?.Invoke(first.Before.Keys, null);
         }
 
-        private void PlaceComplex(BuildingKind kind, (int X, int Y) north)
-        {
-            int god = kind.Type - BuildingCatalog.FirstComplex;
-            _map.Complex = GameImage.Complexes[god];
-            foreach (var (x, y, image) in TempleComplex.YardOf(god, _tool.IsTurned)) _draft.Place((north.X + x, north.Y + y), Terrain.Building, image);
-            for (int hall = 0; hall < TempleComplex.Halls; hall++)
-            {
-                var (x, y) = TempleComplex.HallAt(hall, _tool.IsTurned);
-                _draft.PutSquare((north.X + x, north.Y + y), TempleComplex.HallSize, TempleComplex.HallOf(god, hall, _tool.IsTurned, 0), Terrain.Building);
-            }
-            Cost = _models[kind.Type].Cost;
-        }
-
-        private void PlaceFort((int X, int Y) north)
-        {
-            _draft.PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
-            _draft.PutSquare((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage, Terrain.Building);
-        }
-
-        // The soil of a farm shows how fertile its cells are.
-        private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
-            BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
-
-        private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
-            : Floodplain.Soil(Cells.Square(north.X, north.Y, kind.Size)
-                .Select(at => _map.Contains(at.X, at.Y) ? Rules.FertilityAt(at.X, at.Y) ?? 100 : 100).ToArray());
-
         /// <summary>One cell of it is enough for the flood to rule the farm.</summary>
         internal static bool IsOnFloodplain(CityMap map, (int X, int Y) north, int size) =>
             Cells.Square(north.X, north.Y, size).Any(at => map.Contains(at.X, at.Y) && (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0);
-
-        private bool IsOre((int X, int Y) at) => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0
-            && _map.ImageAt(at.X, at.Y) is { Archive: "Pharaoh_Terrain", Index: >= FirstOre and <= LastOre };
-
-        private bool Suits(Site site, (int X, int Y)[] cells)
-        {
-            var (north, south) = (cells[0], cells[^1]);
-            return site switch
-            {
-                Site.Groundwater => cells.All(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Groundwater) != 0),
-                Site.NearWater   => Around(2).Any(terrain => (terrain & Terrain.Water) != 0),
-                Site.NearRock    => Rectangle((north.X - 1, north.Y - 1), (south.X + 1, south.Y + 1)).Any(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Rock) != 0 && !IsOre(at)),
-                Site.NearAnyRock => Around(1).Any(terrain => (terrain & Terrain.Rock) != 0),
-                Site.NearOre     => Rectangle((north.X - 1, north.Y - 1), (south.X + 1, south.Y + 1)).Any(IsOre),
-                Site.NearTrees   => Around(1).Any(terrain => (terrain & Terrain.Tree) != 0),
-                Site.NearMarsh   => Around(1).Any(terrain => (terrain & Terrain.Marsh) != 0),
-                Site.Farmland    => Around(1).Any(terrain => (terrain & (Terrain.Meadow | Terrain.Floodplain)) != 0),
-                _                => true,
-            };
-
-            IEnumerable<Terrain> Around(int reach) =>
-                Rectangle((north.X - reach, north.Y - reach), (south.X + reach, south.Y + reach)).Select(at => _map.TerrainAt(at.X, at.Y));
-        }
 
         private bool HasRoadNear((int X, int Y) at) =>
             Rectangle((at.X - RoadReach, at.Y - RoadReach), (at.X + RoadReach, at.Y + RoadReach))
