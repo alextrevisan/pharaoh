@@ -54,7 +54,7 @@ namespace Pharaoh.Core.Simulation
         {
             CollectTaxes();
             Spend(Entry.Wages, Payroll);
-            _city[PeopleFact.WagesThisYear] += _city.Wages;
+            _city.People[PeopleFact.WagesThisYear] += _city.Wages;
             if (_city.Funds < 0) Spend(Entry.Interest, -_city.Funds * InterestRate / 100 / CityClock.MonthsPerYear);
             _city.Family.TurnMonth();
             CountDebt();
@@ -147,8 +147,8 @@ namespace Pharaoh.Core.Simulation
                 var house = each;
                 house.PaidThisYear = 0;
             }
-            _city[PeopleFact.WagesLastYear] = _city[PeopleFact.WagesThisYear];
-            _city[PeopleFact.WagesThisYear] = 0;
+            _city.People[PeopleFact.WagesLastYear] = _city.People[PeopleFact.WagesThisYear];
+            _city.People[PeopleFact.WagesThisYear] = 0;
             _city.Family.TurnYear();
             _city.TurnYearOfRobberies();
             // Pharaoh pays to nobody.

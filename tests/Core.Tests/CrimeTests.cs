@@ -72,10 +72,10 @@ public class CrimeTests
     public void RiskFollowsTheMood()
     {
         var house = AddHouse(5);
-        _city[PeopleFact.Mood] = 31;
+        _city.People[PeopleFact.Mood] = 31;
         _life.Crime.Grow();
         Assert.Equal(9, house.CrimeRisk);
-        _city[PeopleFact.Mood] = 100;
+        _city.People[PeopleFact.Mood] = 100;
         _life.Crime.Grow();
         Assert.Equal(5, house.CrimeRisk);
         _life.Mood.Update();
@@ -150,7 +150,7 @@ public class CrimeTests
         var house = AddHouse(12);
         house.CrimeRisk = 400;
         var station = Add(BuildingCatalog.Police, 13, 11, 1);
-        _city[PeopleFact.Mood] = 80;
+        _city.People[PeopleFact.Mood] = 80;
         for (int i = 0; i < 6 * CityClock.StepsPerDay; i++)
         {
             station.Workers = 6;

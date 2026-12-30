@@ -3,7 +3,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 namespace Pharaoh.Core.State
 {
     /// <summary>The numbers in a chunk of a saved game, by the place of their first byte.</summary>
-    internal static class Numbers
+    internal static class ChunkNumbers
     {
         public static int Int(this byte[] data, int at = 0) => ReadInt32LittleEndian(data.AsSpan(at));
         public static void SetInt(this byte[] data, int at, int value) => WriteInt32LittleEndian(data.AsSpan(at), value);

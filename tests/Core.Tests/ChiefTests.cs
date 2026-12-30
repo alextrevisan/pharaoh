@@ -42,7 +42,7 @@ public class ChiefTests
     [InlineData(0, 20, Urgency.Urgent, 39, Expert.Treasury)]
     public void TheMoodHasAReasonWhenItIsBad(int mood, int line, Urgency urgency, int? advice, Expert expert)
     {
-        (_city[PeopleFact.Mood], _city[PeopleFact.Complaint]) = (mood, (int)Complaint.Taxes);
+        (_city.People[PeopleFact.Mood], _city.People[PeopleFact.Complaint]) = (mood, (int)Complaint.Taxes);
         Assert.Equal((line, urgency, advice, expert), this[Sentiment]);
         if (mood < 50) Assert.Equal(new GameTextLine(61, 34), Parts(Sentiment)[1]);
     }
@@ -51,10 +51,10 @@ public class ChiefTests
     public void MigrationTellsWhatKeepsPeopleAway()
     {
         Assert.Equal((45, Urgency.Urgent, 69, Expert.Granaries), this[Migration]);
-        _city.SetHousing(100, 40);
-        (_city[PeopleFact.Flow], _city[PeopleFact.Complaint]) = (50, (int)Complaint.Wages);
+        _city.People.SetHousing(100, 40);
+        (_city.People[PeopleFact.Flow], _city.People[PeopleFact.Complaint]) = (50, (int)Complaint.Wages);
         Assert.Equal((46, Urgency.Urgent, 70, Expert.Workers), this[Migration]);
-        _city[PeopleFact.Flow] = 100;
+        _city.People[PeopleFact.Flow] = 100;
         Assert.Equal((44, Urgency.None, 66, Expert.None), this[Migration]);
     }
 

@@ -100,7 +100,7 @@ public partial class CityStatus : Control
 	{
 		if (Originals.Length < 2) return;
 		int needed = _city.Scenario.OpenPlay ? 0 : _city.Scenario.Population ?? 0;
-		Originals[1].TooltipText = $"{_usualTip}{(needed > 0 ? "\n" + GameText.Own("Needed: {0}", Numbers.Of(needed)) : string.Empty)}\n{GameText.Own("Room for {0}", Numbers.Of(_city.Room))}";
+		Originals[1].TooltipText = $"{_usualTip}{(needed > 0 ? "\n" + GameText.Own("Needed: {0}", Numbers.Of(needed)) : string.Empty)}\n{GameText.Own("Room for {0}", Numbers.Of(_city.People.Room))}";
 	}
 
 	/// <summary>In the box, a debt is red.</summary>

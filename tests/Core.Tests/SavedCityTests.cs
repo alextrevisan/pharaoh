@@ -102,6 +102,21 @@ public class SavedCityTests
         Assert.All(Enumerable.Range(0, saved.Count), chunk => Assert.Equal(saved[chunk], again[chunk]));
     }
 
+    /// <summary>None of the components keeps a copy of what is in the save.</summary>
+    [Fact]
+    public void ARecordSeesWhatAnotherWrites()
+    {
+        var city = City();
+        city.Population = 10;
+        Assert.Equal((10, 10), (city.People.Count, city.People.Most));
+        city.People.Count = 7;
+        Assert.Equal((7, 10), (city.Population, city.People.Most));
+
+        city.Clock.Start(-20);
+        city.Clock.Advance();
+        Assert.Equal((-20, 1), (city.CurrentYear, city.CurrentStep));
+    }
+
     [Fact]
     public void MissingFilesAreNull()
     {

@@ -47,8 +47,8 @@ public class CityLifeTests
             }
         var city = SavedCity.From(file)!;
         (city.Funds, city.Health) = (5000, 50); // the health that maps start with
-        city.Wages = city[PeopleFact.UsualWages] = 30;
-        city[PeopleFact.WagesLastYear] = 30 * CityClock.MonthsPerYear;
+        city.Wages = city.People[PeopleFact.UsualWages] = 30;
+        city.People[PeopleFact.WagesLastYear] = 30 * CityClock.MonthsPerYear;
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
         construction.Settled += life.Site.OnBuilt;

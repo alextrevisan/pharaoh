@@ -432,7 +432,7 @@ namespace Pharaoh.Core.Simulation
 
         private void TurnMonth(TimePassed passed)
         {
-            _city.ArrivalsThisMonth = 0;
+            _city.People.ArrivalsThisMonth = 0;
             _city.ForgetRobberies();
             _finance.TurnMonth();
             if (passed is TimePassed.Year)
@@ -486,7 +486,7 @@ namespace Pharaoh.Core.Simulation
             if (_city.Population != people || _city.Funds != funds) StatusChanged?.Invoke();
             if (_city.Population >= Permissions.PeopleToFeed) Teach(Lesson.Food);
             for (int i = 0; i < Milestones.Length && _city.Population >= Milestones[i]; i++)
-                if (_city.Reach(i)) Announced?.Invoke(FirstMilestone + i);
+                if (_city.People.Reach(i)) Announced?.Invoke(FirstMilestone + i);
             if (!_isLost && Defeat.IsLost(_city)) Lose();
             if (!_isWon && Victory.IsWon(_city))
             {

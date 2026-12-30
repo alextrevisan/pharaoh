@@ -90,7 +90,7 @@ namespace Pharaoh.Core.Simulation
             int parts = house.Level == Estate ? PartsOfEstate : PartsOfManor, people = house.Population, size = SizeOf(level);
             var left  = Square((house.X, house.Y), house.Size).Except(Square((house.X, house.Y), size)).ToArray();
             house.Population = Rest(people, parts);
-            _city.RemovePeople(people - house.Population, scene.Random);
+            _city.People.Remove(people - house.Population, scene.Random);
             for (int slot = 0; slot < Building.StockKinds; slot++) house.SetStock(slot, Rest(house.Stock(slot), parts));
 
             foreach (var (x, y) in left) _city.SetBuildingAt(x, y, 0);
@@ -114,7 +114,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var (x, y) in cells.Skip(1))
             {
                 if (Create(x, y, level) is { } part) Fill(part, share, stock => stock / cells.Length);
-                else _city.RemovePeople(share, scene.Random);
+                else _city.People.Remove(share, scene.Random);
             }
 
             void Fill(Building part, int count, Func<int, int> shareOf)

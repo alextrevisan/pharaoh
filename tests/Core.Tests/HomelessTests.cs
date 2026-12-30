@@ -63,7 +63,7 @@ public class HomelessTests
     {
         for (int i = 0; i < steps; i++)
         {
-            _city[PeopleFact.Mood] = NobodyComes;
+            _city.People[PeopleFact.Mood] = NobodyComes;
             _life.Advance();
         }
     }

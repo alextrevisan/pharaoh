@@ -32,8 +32,8 @@ namespace Pharaoh.Core.Simulation
         private static Matter Sentiment(SavedCity city)
         {
             const int loathed = 20, idolized = 31, because = 31, adviceOnComplaint = 37, content = 42, bad = 30, fair = 50, most = 100;
-            var complaint = (Complaint)city[PeopleFact.Complaint];
-            int mood      = city.Mood;
+            var complaint = (Complaint)city.People[PeopleFact.Complaint];
+            int mood      = city.People.Mood;
             if (mood >= most) return Say(idolized, Urgency.None, null, Expert.None);
             if (mood >= fair) return Say(loathed + 1 + mood / PerLine, Urgency.None, content, Expert.None);
             var expert = complaint switch
@@ -52,7 +52,7 @@ namespace Pharaoh.Core.Simulation
             if (people.IsAtWar) return Say(war, Urgency.Urgent, null, Expert.None);
             if (people.Reason == null) return Say(coming, Urgency.None, adviceComing, Expert.None);
             if (people.Reason == Population.NoRoom) return Say(noRoom, Urgency.Urgent, adviceNoRoom, Expert.Granaries);
-            var (reason, expert) = (Complaint)city[PeopleFact.Complaint] switch
+            var (reason, expert) = (Complaint)city.People[PeopleFact.Complaint] switch
             {
                 Complaint.Wages => (0, Expert.Workers), Complaint.Jobs => (1, Expert.Workers), Complaint.Food => (2, Expert.Granaries),
                 Complaint.Taxes => (3, Expert.Treasury), Complaint.Slums => (4, Expert.None), _ => (5, Expert.None),

@@ -77,20 +77,15 @@ namespace Pharaoh.Core.State
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
-        private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016, PopulationAt = 18940;
-        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720, SlumsAt = 36963;
-        private const int MostPeopleAt = 36980, IsLostAt = 37100;
+        private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016;
+        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720;
+        private const int IsLostAt = 37100;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
-        private const int ArrivalsAt = 28948, CapacityAt = 18956, RoomAt = 18960, GoldMinedAt = 36024, SphinxAt = 36114;
+        private const int GoldMinedAt = 36024, SphinxAt = 36114;
         // Each sector: workers needed and employed, houses found, buildings and priority.
         public const int Sectors = 9;
         private const int HighestWages = 100;
         private const int SectorsAt = 29956, SectorSize = 20, WorkforceAt = 29948, EmployedAt = 30156;
-        // How many people there are of each age.
-        public const int Ages = 100;
-        private const int AgesAt = 28572, OldestArrival = 50;
-        // The population at the end of each month. When the list is full it starts again.
-        private const int HistoryAt = 18964, NextMonthAt = 28564, MonthsRecordedAt = 28568, MonthsOfHistory = 2400;
         // Of the lodges and of the wharves: how many worked last month, the food that they sent then and what they sent in this one.
         private const int LodgesAt = 37188, WharvesAt = 37200;
 
@@ -111,6 +106,7 @@ namespace Pharaoh.Core.State
         public IEnumerable<int> MonumentsInView => Scenario.Monuments.Concat(Buildings().Where(b => b.InUse && b.Level == 0 && b.IsInherited).Select(b => RoyalTomb.OfType(b.Type)?.Number ?? 0).Where(number => number > 0));
 
         public CityClock Clock { get; }
+        public PeopleRecord People { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -142,6 +138,7 @@ namespace Pharaoh.Core.State
                 file.Mission, file[LessonDetails], ResourcesOf(file[EmpireCities]));
             Accounts    = new Accounts(file[CityData]);
             Clock       = new CityClock(file);
+            People      = new PeopleRecord(file[CityData], file[Milestones]);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
@@ -234,12 +231,6 @@ namespace Pharaoh.Core.State
 
         internal int this[FamilyFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
 
-        /// <summary>One of the numbers about what people feel and do.</summary>
-        internal int this[PeopleFact fact] { get => Get(CityData, (int)fact); set => Set(CityData, (int)fact, value); }
-
-        /// <summary>How people feel, from 0 to 100.</summary>
-        public int Mood => this[PeopleFact.Mood];
-
         private const int SeaRoutesAt = 36436, SeaDelayAt = 36440;
 
         /// <summary>Days until the traders come again, after a storm or the like stopped them.</summary>
@@ -251,30 +242,7 @@ namespace Pharaoh.Core.State
         internal void SetOpenRoutes(bool isBySea, int count) =>
             BinaryPrimitives.WriteInt16LittleEndian(File[CityData].AsSpan(isBySea ? SeaRoutesAt : SeaRoutesAt + 2), (short)count);
 
-        /// <summary>Those who live in huts only change their mood every other time.</summary>
-        internal bool IsTimeForSlums { get => File[CityData][SlumsAt] != 0; set => File[CityData][SlumsAt] = value ? (byte)1 : (byte)0; }
-
-        /// <summary>Marks a milestone of the population, from 0. False if it was marked before.</summary>
-        internal bool Reach(int milestone)
-        {
-            ref byte mark = ref File[Milestones][milestone + 1];
-            if (mark != 0) return false;
-            mark = 1;
-            return true;
-        }
-
-        public int Population
-        {
-            get => Get(CityData, PopulationAt);
-            set
-            {
-                Set(CityData, PopulationAt, value);
-                if (value > MostPeople) Set(CityData, MostPeopleAt, value);
-            }
-        }
-
-        /// <summary>The most people who ever lived here.</summary>
-        public int MostPeople => Get(CityData, MostPeopleAt);
+        public int Population { get => People.Count; set => People.Count = value; }
 
         /// <summary>The player was told that the city is lost.</summary>
         public bool IsLost
@@ -288,12 +256,6 @@ namespace Pharaoh.Core.State
         {
             get => Get(CityData, GoldMinedAt);
             internal set => Set(CityData, GoldMinedAt, value);
-        }
-
-        public int ArrivalsThisMonth
-        {
-            get => Get(CityData, ArrivalsAt);
-            set => Set(CityData, ArrivalsAt, value);
         }
 
         private const int KindOfGame = 91, MapOfItsOwn = 2;
@@ -800,36 +762,6 @@ namespace Pharaoh.Core.State
         private const int RepairQueues = 140;
         internal RepairQueue RepairQueue(int id) => new(File[RepairQueues], id);
 
-        /// <summary>Places for more people in all the houses that can be reached.</summary>
-        public int Room => Get(CityData, RoomAt);
-
-        internal void SetHousing(int capacity, int room)
-        {
-            Set(CityData, CapacityAt, capacity);
-            Set(CityData, RoomAt, room);
-        }
-
-        /// <summary>Adds residents, with random ages.</summary>
-        internal void AddPeople(int count, Random random)
-        {
-            Population += count;
-            for (int i = 0; i < count; i++) ChangeAge(random.Next(OldestArrival), 1);
-        }
-
-        internal void RemovePeople(int count, Random random)
-        {
-            Population = Math.Max(0, Population - count);
-            for (int i = 0; i < count; i++)
-            {
-                var present = Enumerable.Range(0, Ages).Where(age => PeopleAged(age) > 0).ToArray();
-                if (present.Length == 0) return;
-                ChangeAge(present[random.Next(present.Length)], -1);
-            }
-        }
-
-        internal int PeopleAged(int youngest, int oldest) =>
-            Enumerable.Range(youngest, oldest - youngest + 1).Sum(PeopleAged);
-
         /// <summary>From 1, served first, to 9; 0 if the player did not choose.</summary>
         public int PriorityOf(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 16);
 
@@ -851,9 +783,9 @@ namespace Pharaoh.Core.State
         public int EmployedIn(Sector sector) => Get(CityData, SectorsAt + (int)sector * SectorSize + 4);
 
         /// <summary>What ten workers get in a year.</summary>
-        public int Wages { get => this[PeopleFact.Wages]; set => this[PeopleFact.Wages] = Math.Clamp(value, 0, HighestWages); }
+        public int Wages { get => People[PeopleFact.Wages]; set => People[PeopleFact.Wages] = Math.Clamp(value, 0, HighestWages); }
         /// <summary>What they get in the rest of the kingdom.</summary>
-        public int UsualWages => this[PeopleFact.UsualWages];
+        public int UsualWages => People[PeopleFact.UsualWages];
 
         internal void SetSector(Sector sector, int needed, int employed, int houses, int buildings)
         {
@@ -887,23 +819,6 @@ namespace Pharaoh.Core.State
         public int Unemployment  => Get(CityData, EmployedAt + 8);
         public int WorkersNeeded => Get(CityData, EmployedAt + 16);
 
-        internal void RecordPopulation()
-        {
-            int month = Get(CityData, NextMonthAt);
-            Set(CityData, HistoryAt + month * 4, Population);
-            Set(CityData, NextMonthAt, (month + 1) % MonthsOfHistory);
-            Set(CityData, MonthsRecordedAt, MonthsRecorded + 1);
-        }
-
-        public int MonthsRecorded => Get(CityData, MonthsRecordedAt);
-
-        /// <summary>The population in the last months, from the oldest one. Those that have not come yet are zero, at the end.</summary>
-        public int[] PopulationOf(int months)
-        {
-            int first = MonthsRecorded > months ? Get(CityData, NextMonthAt) - months + MonthsOfHistory : 0;
-            return Enumerable.Range(first, months).Select(month => Get(CityData, HistoryAt + month % MonthsOfHistory * 4)).ToArray();
-        }
-
         private static int FoodSentAt(int type) => type == BuildingCatalog.HuntingLodge ? LodgesAt : WharvesAt;
 
         internal void CountFoodSent(int type, int amount) => Set(CityData, FoodSentAt(type) + 8, Get(CityData, FoodSentAt(type) + 8) + amount);
@@ -916,11 +831,6 @@ namespace Pharaoh.Core.State
             Set(CityData, FoodSentAt(type) + 4, Get(CityData, FoodSentAt(type) + 8));
             Set(CityData, FoodSentAt(type) + 8, 0);
         }
-
-        public int PeopleAged(int age) => BinaryPrimitives.ReadUInt16LittleEndian(File[CityData].AsSpan(AgesAt + age * 2));
-
-        private void ChangeAge(int age, int change) => BinaryPrimitives.WriteUInt16LittleEndian(
-            File[CityData].AsSpan(AgesAt + age * 2), (ushort)(PeopleAged(age) + change));
 
         private int RouteOwner(int route) => BinaryPrimitives.ReadUInt16LittleEndian(File[RouteOwners].AsSpan(route * 2));
         private void SetRouteOwner(int route, int figure) =>
@@ -1064,17 +974,6 @@ namespace Pharaoh.Core.State
     {
         MonthsSince = 36196, ChosenGod = 36552, ChosenSize = 36556, Size = 36560, MonthsLeft = 36564, God = 36568,
         Cost = 36572, Beer = 36584, LacksBeer = 36588, Joy = 36608, Glow = 36612,
-    }
-
-    /// <summary>
-    /// Where the city keeps what people feel and how that makes them come or leave. The flow is a percentage of the
-    /// most that may come in a day, or leave if it is negative.
-    /// </summary>
-    internal enum PeopleFact
-    {
-        Mood = 18920, LastMood = 36624, Complaint = 36632, Wages = 30176, UsualWages = 30180,
-        WagesThisYear = 36532, WagesLastYear = 36736,
-        FewLeaving = 28872, FewComing = 28876, Refused = 28928, Flow = 28932, DaysToLeave = 28940, DaysToCome = 28944,
     }
 
     /// <summary>What the gods did that lasts. The first ones are counted in months.</summary>

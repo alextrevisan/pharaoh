@@ -60,7 +60,7 @@ public class MoodTests
         (fed.FoodsEaten, varied.FoodsEaten) = (1, 3);
         for (int i = 0; i < 4; i++) _life.Mood.Update();
         Assert.Equal((54, 58, 50 - 1 - 2 - 3 - 3), (fed.Spirits, varied.Spirits, hungry.Spirits));
-        Assert.Equal((54 + 58 + 41) / 3, _city.Mood);
+        Assert.Equal((54 + 58 + 41) / 3, _city.People.Mood);
     }
 
     [Fact]
@@ -87,10 +87,10 @@ public class MoodTests
         complex.Create(BuildingCatalog.FirstComplex + 4, 20, 20, 3, _city.Map);
         complex.Altars = 1;
         _life.Mood.Update();
-        Assert.Equal(51, _city.Mood);
+        Assert.Equal(51, _city.People.Mood);
         complex.Altars = 2;
         _life.Mood.Update();
-        Assert.Equal(52 + 10, _city.Mood);
+        Assert.Equal(52 + 10, _city.People.Mood);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class MoodTests
         var (house, empty) = (AddHouse(5), AddHouse(6, people: 0));
         _city.Population = 199;
         _life.Mood.Update();
-        Assert.Equal((70, 70, 70), (house.Spirits, empty.Spirits, _city.Mood));
+        Assert.Equal((70, 70, 70), (house.Spirits, empty.Spirits, _city.People.Mood));
         _city.Population = 299;
         _life.Mood.Update();
         Assert.Equal((60, 70), (house.Spirits, empty.Spirits));
@@ -120,7 +120,7 @@ public class MoodTests
     public void PeopleSayHowTheyFeelAndWhy()
     {
         AddHouse(5, spirits: 41);
-        _city[PeopleFact.LastMood] = 41;
+        _city.People[PeopleFact.LastMood] = 41;
         _life.Mood.Update();
         Assert.Empty(_warnings);
         _life.Mood.Update();
@@ -149,10 +149,10 @@ public class MoodTests
             var house = each;
             house.Spirits = 45; // neither come nor leave
         }
-        _city[PeopleFact.Mood] = 45;
+        _city.People[PeopleFact.Mood] = 45;
         for (int i = 0; i < 16 * CityClock.StepsPerDay && _city.Figures().Any(f => f.Type == Figure.Emigrant); i++)
         {
-            _city[PeopleFact.Mood] = 45;
+            _city.People[PeopleFact.Mood] = 45;
             _life.Advance();
         }
         Assert.DoesNotContain(_city.Figures(), figure => figure.Type == Figure.Emigrant);

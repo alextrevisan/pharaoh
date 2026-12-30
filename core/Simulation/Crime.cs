@@ -49,7 +49,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Another day of peace or discontent in each house.</summary>
         public void Grow()
         {
-            int change = (CalmMood - _city.Mood) / MoodPerCrime - (TempleComplexes.IsOf(_city, Gods.Ra, TempleComplex.HasAltar) ? PeaceOfRa : 0);
+            int change = (CalmMood - _city.People.Mood) / MoodPerCrime - (TempleComplexes.IsOf(_city, Gods.Ra, TempleComplex.HasAltar) ? PeaceOfRa : 0);
             foreach (var each in _city.Buildings().Where(b => b is { IsHouse: true, Population: > 0 }))
             {
                 var house = each;
