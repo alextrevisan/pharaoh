@@ -55,13 +55,10 @@ namespace Pharaoh.Core.Placement
         /// <summary>Maximum distance, in cells, between a plot and a road.</summary>
         public const int RoadReach = 2;
 
-        private const Terrain Free = Terrain.Groundwater | Terrain.Meadow | Terrain.Watered;
         // Some of the water of the river has it, and nothing that can be seen.
         private const Terrain AtSea = (Terrain)0x4000000;
         // Added to the edge of the floodplain when something cannot go there. The files do not have it.
         private const Terrain Edge = (Terrain)0x80000000;
-        // What stays in the ground whatever is built on it.
-        internal const Terrain Kept = Free | Terrain.Floodplain;
 
         internal static readonly GameImage Lot = new("Pharaoh_General", 792);
         private static readonly GameImage Grid = new("Pharaoh_Terrain", 581); // plots, while dragging
@@ -256,7 +253,7 @@ namespace Pharaoh.Core.Placement
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
             if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { IsOnRock: true } lighthouse)
                 return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
-                    && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)).ToArray();
+                    && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
             if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _draft.Has(at) || Walls.Has(_map, at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
@@ -276,12 +273,12 @@ namespace Pharaoh.Core.Placement
             if (tool.Kind?.Site == Site.Bank)
             {
                 bool isShown = tool == _tool && !_draft.IsEmpty;
-                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
+                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site == Site.Shore)
             {
                 bool isShown = tool == _tool && !_draft.IsEmpty;
-                return cells.Select(at => isShown || Shore.SideAt(_map, x, y, tool.Kind.Size) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0
+                return cells.Select(at => isShown || Shore.SideAt(_map, x, y, tool.Kind.Size) != null && (InTheWay(tool, at.X, at.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0
                     && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site != Site.Crossing)
@@ -327,7 +324,7 @@ namespace Pharaoh.Core.Placement
             var entrance = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
             var door     = (X: x + entrance.X, Y: y + entrance.Y);
             bool isOpen  = new[] { (door.X, door.Y - 1), (door.X + 1, door.Y), (door.X, door.Y + 1), (door.X - 1, door.Y) }.Any(at => _map.Contains(at.Item1, at.Item2)
-                && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Kept | Terrain.Road)) == 0);
+                && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Ground.Kept | Terrain.Road)) == 0);
             return cells.Select(at => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
         }
@@ -480,7 +477,7 @@ namespace Pharaoh.Core.Placement
             if (_draft.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
         }
 
-        private static bool HasNothing(Terrain terrain) => (terrain & ~Free) == 0;
+        private static bool HasNothing(Terrain terrain) => (terrain & ~Ground.Free) == 0;
 
         /// <summary>
         /// A choice of the player, which the original does not have: the trees where something is built are cleared with it, for the
@@ -499,8 +496,8 @@ namespace Pharaoh.Core.Placement
 
         /// <summary>Only farms go on the floodplain. Roads may cross it, and nothing more.</summary>
         private static bool Accepts(BuildTool tool, Terrain terrain) => tool.Kind?.Site == Site.Farmland
-            ? (terrain & ~(Free | Terrain.Floodplain)) == 0
-            : (terrain & ~(tool == BuildTool.Road ? Kept | Terrain.Ditch : tool.Kind?.Type == BuildingCatalog.Ditch ? Kept | Terrain.Road : Free)) == 0;
+            ? (terrain & ~(Ground.Free | Terrain.Floodplain)) == 0
+            : (terrain & ~(tool == BuildTool.Road ? Ground.Kept | Terrain.Ditch : tool.Kind?.Type == BuildingCatalog.Ditch ? Ground.Kept | Terrain.Road : Ground.Free)) == 0;
 
         /// <summary>A bridge goes whole and for the price of one cell, unless there is someone on it.</summary>
         private void ClearBridge((int X, int Y) at)
@@ -539,7 +536,7 @@ namespace Pharaoh.Core.Placement
         private bool CanClear((int X, int Y) at)
         {
             if (MonumentOf(at) != null) return true;
-            var rest = _map.TerrainAt(at.X, at.Y) & ~(Kept | Terrain.Ditch);
+            var rest = _map.TerrainAt(at.X, at.Y) & ~(Ground.Kept | Terrain.Ditch);
             if ((rest & (Terrain.Wall | Terrain.Gate)) != 0) return true;
             if (rest == 0) return Ditches.Has(_map, at);
             return rest switch
@@ -759,7 +756,7 @@ namespace Pharaoh.Core.Placement
                 : IsFreeShore(kind, at) ? Shore.SideAt(_map, at.X, at.Y, kind.Size) : null;
 
         private bool IsFreeShore(BuildingKind kind, (int X, int Y) at) => Shore.SideAt(_map, at.X, at.Y, kind.Size) != null
-            && Rectangle(at, (at.X + kind.Size - 1, at.Y + kind.Size - 1)).All(cell => (_map.TerrainAt(cell.X, cell.Y) & ~(Free | Terrain.Water | AtSea)) == 0);
+            && Rectangle(at, (at.X + kind.Size - 1, at.Y + kind.Size - 1)).All(cell => (_map.TerrainAt(cell.X, cell.Y) & ~(Ground.Free | Terrain.Water | AtSea)) == 0);
 
         /// <summary>People could cross from there: to the landing that waits, or to some place on the other bank.</summary>
         private bool HasOtherBank(BuildingKind kind, (int X, int Y) at)
@@ -979,7 +976,7 @@ namespace Pharaoh.Core.Placement
         {
             if (!FreeCells(_tool, handle.X, handle.Y).All(free => free))
             {
-                if (monument.IsOnRock && !cells.Where((at, i) => !IsDoorOf(monument, i)).All(at => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)) _refusal = BuildResult.NotInCliff;
+                if (monument.IsOnRock && !cells.Where((at, i) => !IsDoorOf(monument, i)).All(at => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)) _refusal = BuildResult.NotInCliff;
                 return;
             }
             for (int i = 0; i < monument.Parts.Count; i++)
@@ -1112,7 +1109,7 @@ namespace Pharaoh.Core.Placement
         }
 
         private bool CanCross((int X, int Y) at) => _map.Contains(at.X, at.Y)
-            && ((InTheWay(_tool, at.X, at.Y) & ~(Kept | Terrain.Ditch)) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y) || _map.BridgeAt(at.X, at.Y) != 0);
+            && ((InTheWay(_tool, at.X, at.Y) & ~(Ground.Kept | Terrain.Ditch)) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y) || _map.BridgeAt(at.X, at.Y) != 0);
 
         private void ClearCell((int X, int Y) at)
         {
@@ -1127,7 +1124,7 @@ namespace Pharaoh.Core.Placement
                 _draft.Write(at, (original.Terrain & (Terrain.Water | Terrain.Building | Terrain.OpenSite)) == Terrain.Water ? original : Shore.WaterAt(_map, at), remember: true);
                 return;
             }
-            var kept = _map.TerrainAt(at.X, at.Y) & Kept;
+            var kept = _map.TerrainAt(at.X, at.Y) & Ground.Kept;
             // The floodplain is what its mud and grass are now.
             bool isPlain = (kept & Terrain.Floodplain) != 0;
             // Ground that was there when the map opened goes back to what it was.

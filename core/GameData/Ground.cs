@@ -22,6 +22,11 @@ namespace Pharaoh.Core.GameData
         private const int GrassSearch = 8, GrassReach = 5;
         private const int WaterOfFullGrass = 96, ShoulderFlag = 0x80;
 
+        /// <summary>What does not stop anything from being built on a cell.</summary>
+        internal const Terrain Free = Terrain.Groundwater | Terrain.Meadow | Terrain.Watered;
+        /// <summary>What stays in the ground whatever is built on it.</summary>
+        internal const Terrain Kept = Free | Terrain.Floodplain;
+
         // What may be under a cell that is still empty.
         private const Terrain Under = Terrain.Groundwater | Terrain.Meadow | Terrain.Watered | Terrain.OpenSite | (Terrain)0x2000;
 
