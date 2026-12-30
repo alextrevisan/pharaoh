@@ -24,7 +24,7 @@ namespace Pharaoh.Core.Placement
         public void Place((int X, int Y) at, Terrain what, GameImage image, byte edge = CityMap.SingleCell)
         {
             Split(at);
-            var kept = map.TerrainAt(at.X, at.Y) & Construction.Kept;
+            var kept = map.TerrainAt(at.X, at.Y) & Ground.Kept;
             Write(at, new CityCell(map.NumberOf(image), edge, kept | what), remember: true);
         }
 
