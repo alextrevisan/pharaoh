@@ -35,15 +35,14 @@ namespace Pharaoh.Core.Simulation
         private readonly WorksByKind _works;
         private readonly Army _army;
         private readonly Farming _farming;
-        private readonly Flood _flood;
         private readonly Walking _walking;
         private Rounds? _rounds;
         private (Overlay, bool IsForced, IReadOnlyList<PatrolledCell>)? _onOverlay;
 
-        internal CityView(CityScene scene, Overlays overlays, WorksByKind works, Army army, Farming farming, Flood flood, Walking walking)
+        internal CityView(CityScene scene, Overlays overlays, WorksByKind works, Army army, Farming farming, Walking walking)
         {
             (_scene, _city, _map) = (scene, scene.City, scene.Map);
-            (_overlays, _works, _army, _farming, _flood, _walking) = (overlays, works, army, farming, flood, walking);
+            (_overlays, _works, _army, _farming, _walking) = (overlays, works, army, farming, walking);
         }
 
         /// <summary>How many quarters to the right the player turned the view. It changes what the lists of what is seen have, and nothing else.</summary>

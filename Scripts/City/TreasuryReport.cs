@@ -67,7 +67,5 @@ public partial class TreasuryReport : OverseerReport
 		this.Write($"%This{line}", Numbers.Of(thisYear));
 	}
 
-
-
 	private static string Deben(int amount) => $"{Numbers.Of(amount)} {GameText.Get(Money, 1, "Deben")}";
 }

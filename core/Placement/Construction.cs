@@ -179,7 +179,7 @@ namespace Pharaoh.Core.Placement
         public bool IsFree(int x, int y) => _map.Contains(x, y)
             && (Accepts(_tool, InTheWay(_tool, x, y)) || (_tool == BuildTool.House || _tool.Kind != null) && _draft.Has((x, y)));
 
-        /// <summary>As <see cref="IsFree"/>, also counting people and animals in the way of a building.</summary>
+        /// <summary>As <see cref="IsFree(int, int)"/>, also counting people and animals in the way of a building.</summary>
         public bool IsFree(BuildTool tool, int x, int y) => _map.Contains(x, y)
             && (Accepts(tool, InTheWay(tool, x, y)) || tool == _tool && (tool == BuildTool.House || tool.Kind != null) && _draft.Has((x, y)))
             && (tool.Kind == null || !Rules.IsOccupied(x, y));

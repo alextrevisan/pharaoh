@@ -84,5 +84,4 @@ public partial class WorkersReport : OverseerReport
 		this.Write("%Wages", $"{_city.Workforce.Wages}  {Texts[15]} {Texts[18]}  {_life.Records.ExpectedWages} )");
 		this.Write("%Payroll", $"{Texts[19]}  {Numbers.Of(_life.Records.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
 	}
-
 }

@@ -56,7 +56,7 @@ namespace Pharaoh.Core.State
         /// <summary>What ten workers get in a year.</summary>
         public int Wages { get => _data.Int((int)PeopleFact.Wages); set => _data.SetInt((int)PeopleFact.Wages, Math.Clamp(value, 0, HighestWages)); }
         /// <summary>What they get in the rest of the kingdom.</summary>
-        public int UsualWages => _data.Int((int)PeopleFact.UsualWages);
+        public int UsualWages { get => _data.Int((int)PeopleFact.UsualWages); internal set => _data.SetInt((int)PeopleFact.UsualWages, value); }
 
         internal void Set(int able, int serving, int workforce, int employed, int needed)
         {

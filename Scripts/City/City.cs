@@ -198,7 +198,7 @@ public partial class City : Node2D
 		_life.Lost   += () => _interface.AfterNews(Lose);
 		Offer();
 		_painter   = new CityPainter(this, _life, _construction);
-		_orders    = new CityOrders(_interface, _life, _builder, GetNode<CityFigures>("%Figures"));
+		_orders    = new CityOrders(_interface, _life, _builder, GetNode<CityFigures>("%Figures"), CellUnderMouse);
 		_shortcuts = new CityShortcuts(this, _interface, _life, _builder, _painter, _orders);
 		_construction.Changed += _painter.Redraw;
 		_interface.CompanyChosen += _orders.Choose;
@@ -262,7 +262,7 @@ public partial class City : Node2D
 			_selected.Show(_terrain, []);
 		}
 		_grid.Refresh(_builder.Target, delta);
-		_orders.ShowOrders(CellUnderMouse);
+		_orders.ShowOrders();
 		if (_interface.HasDialog || _interface.Paused || _shortcuts.IsTakingPicture) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.

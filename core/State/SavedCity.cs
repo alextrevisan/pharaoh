@@ -305,10 +305,10 @@ namespace Pharaoh.Core.State
         internal IEnumerable<Company> AllCompanies() => File[Companies].Length < CompanyCount * State.Company.RecordSize ? []
             : Enumerable.Range(1, CompanyCount - 1).Select(Company).Where(company => company.InUse);
 
-        /// <summary>A free record, or null if there is no room for another.</summary>
         internal IEnumerable<Company> Herds => File[Companies].Length < CompanyCount * State.Company.RecordSize ? []
             : Enumerable.Range(State.Company.FirstEnemy, CompanyCount - State.Company.FirstEnemy).Select(Company).Where(company => company.IsHerd);
 
+        /// <summary>A free record, or null if there is no room for another.</summary>
         internal Company? NewCompany(int first = 1) => File[Companies].Length < CompanyCount * State.Company.RecordSize ? null
             : Enumerable.Range(first, CompanyCount - first).Select(Company).Where(company => !company.InUse).FirstOrNull();
 
