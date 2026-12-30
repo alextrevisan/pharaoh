@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Chooses which sectors get workers first, from 1 to 9, or 0 for no preference.</summary>
         public void SetPriority(Sector sector, int priority)
         {
-            _city.SetPriority(sector, priority);
+            _city.Workforce.SetPriority(sector, priority);
             _labor.ShareWorkers();
         }
 

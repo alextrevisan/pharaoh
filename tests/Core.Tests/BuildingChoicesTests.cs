@@ -34,7 +34,7 @@ public class BuildingChoicesTests
 
         life.Commands.CloseAt(6, 9, true);
         Assert.Equal(0, mine.Workers);
-        int needed = city.MissingWorkers;
+        int needed = city.Workforce.Missing;
         Pass(life, 40);
         Assert.Equal(0, mine.Workers);
         Assert.Equal(0, needed); // nobody is missed there

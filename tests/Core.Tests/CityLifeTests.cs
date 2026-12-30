@@ -47,7 +47,7 @@ public class CityLifeTests
             }
         var city = SavedCity.From(file)!;
         (city.Funds, city.Health) = (5000, 50); // the health that maps start with
-        city.Wages = city.People[PeopleFact.UsualWages] = 30;
+        city.Workforce.Wages = city.People[PeopleFact.UsualWages] = 30;
         city.People[PeopleFact.WagesLastYear] = 30 * CityClock.MonthsPerYear;
         var life         = new CityLife(city, CityModels, seed: 1);
         var construction = new Construction(city.Map, CityModels, city);
@@ -557,8 +557,8 @@ public class CityLifeTests
         var firehouse = Only(167);
         Assert.InRange(firehouse.HousesFound, 5, 300);
         Assert.Equal((6, Sector.Infrastructure, 10000), (firehouse.Workers, firehouse.Sector, firehouse.ShareOfHouses));
-        Assert.Equal(6, _city.Employed);
-        Assert.InRange(_city.Workforce, 6, 40);
+        Assert.Equal(6, _city.Workforce.Employed);
+        Assert.InRange(_city.Workforce.Total, 6, 40);
 
         Days(40);
         Assert.InRange(Only(167).HousesFound, 60, 300);
@@ -595,9 +595,9 @@ public class CityLifeTests
         Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
         Build(Tool(BuildingCatalog.Bazaar), (4, 11), (4, 11));
         Days(20);
-        Assert.InRange(_city.Workforce, 1, 16);
-        Assert.Equal(_city.Workforce, Only(71).Workers + Only(70).Workers);
-        Assert.Equal(_city.Workforce, _city.Employed);
+        Assert.InRange(_city.Workforce.Total, 1, 16);
+        Assert.Equal(_city.Workforce.Total, Only(71).Workers + Only(70).Workers);
+        Assert.Equal(_city.Workforce.Total, _city.Workforce.Employed);
     }
 
     [Fact]
@@ -607,7 +607,7 @@ public class CityLifeTests
         Build(BuildTool.House, (12, 9), (15, 9));
         Build(Tool(BuildingCatalog.Granary), (6, 6), (6, 6));
         Days(25);
-        int before = _city.Workforce;
+        int before = _city.Workforce.Total;
         Assert.True(before > 0);
         foreach (var each in _city.Buildings().Where(b => b.IsHouse))
         {
@@ -615,7 +615,7 @@ public class CityLifeTests
             house.Level = manor;
         }
         while (_city.CurrentStep != 26) _life.Advance();
-        Assert.Equal(0, _city.Workforce);
+        Assert.Equal(0, _city.Workforce.Total);
     }
 
     [Fact]

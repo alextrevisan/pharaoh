@@ -30,7 +30,7 @@ namespace Pharaoh.Core.Simulation
         public static bool GivesGame(SavedCity city) => IsOf(city, Gods.Osiris, Oracle);
 
         /// <summary>The oracle of Ra has people content with less than what the kingdom pays.</summary>
-        public static int ExpectedWages(SavedCity city) => city.UsualWages - (IsOf(city, Gods.Ra, Oracle) ? LessWages : 0);
+        public static int ExpectedWages(SavedCity city) => city.Workforce.UsualWages - (IsOf(city, Gods.Ra, Oracle) ? LessWages : 0);
 
         /// <summary>Ptah helps some of the makers, and his altar those who work with stone, bricks and wood.</summary>
         public static bool HelpsMaker(SavedCity city, int type) => type switch

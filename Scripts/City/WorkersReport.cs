@@ -29,7 +29,7 @@ public partial class WorkersReport : OverseerReport
 		this.Write("%WageHeader", Texts[14]);
 
 		var list = GetNode("%Sectors");
-		_rows = Enumerable.Range(0, SavedCity.Sectors).Select(sector =>
+		_rows = Enumerable.Range(0, WorkforceRecord.Sectors).Select(sector =>
 		{
 			var row = Row.Instantiate<Button>();
 			row.GetNode<Label>("Name").Text = Texts[FirstSector + sector];
@@ -49,7 +49,7 @@ public partial class WorkersReport : OverseerReport
 			button.TooltipText = GameText.Get(Tips, WagesTip, string.Empty);
 			button.Pressed += () =>
 			{
-				_city.Wages += change;
+				_city.Workforce.Wages += change;
 				Refresh();
 			};
 		}
@@ -72,16 +72,16 @@ public partial class WorkersReport : OverseerReport
 		for (int i = 0; i < _rows.Length; i++)
 		{
 			var sector = (Sector)i;
-			int priority = _city.PriorityOf(sector), needed = _city.NeededIn(sector), employed = _city.EmployedIn(sector);
+			int priority = _city.Workforce.PriorityOf(sector), needed = _city.Workforce.NeededIn(sector), employed = _city.Workforce.EmployedIn(sector);
 			_rows[i].GetNode<CanvasItem>("Lock").Visible = priority > 0;
 			_rows[i].GetNode<Label>("Priority").Text     = priority > 0 ? priority.ToString() : string.Empty;
 			_rows[i].GetNode<Label>("Need").Text         = needed.ToString();
 			_rows[i].GetNode<Label>("Have").Text         = employed.ToString();
 			_rows[i].GetNode<Label>("Have").ThemeTypeVariation = employed == needed ? "WhiteLabel" : "YellowLabel";
 		}
-		this.Write("%Employed", $"{_city.Employed}  {Texts[12]}");
-		this.Write("%Unemployed", $"{_city.Unemployed}  {Texts[13]} {_city.Unemployment}%)");
-		this.Write("%Wages", $"{_city.Wages}  {Texts[15]} {Texts[18]}  {_life.Records.ExpectedWages} )");
+		this.Write("%Employed", $"{_city.Workforce.Employed}  {Texts[12]}");
+		this.Write("%Unemployed", $"{_city.Workforce.Unemployed}  {Texts[13]} {_city.Workforce.Unemployment}%)");
+		this.Write("%Wages", $"{_city.Workforce.Wages}  {Texts[15]} {Texts[18]}  {_life.Records.ExpectedWages} )");
 		this.Write("%Payroll", $"{Texts[19]}  {Numbers.Of(_life.Records.ExpectedPayroll)} {GameText.Get(6, 0, "Db")}");
 	}
 

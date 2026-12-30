@@ -142,16 +142,16 @@ public class SavedCityTests
     public void PrioritiesMakeRoomForEachOther()
     {
         var city = City(-300, 5);
-        city.SetPriority(Sector.Food, 1);
-        city.SetPriority(Sector.Religion, 1);
-        city.SetPriority(Sector.Military, 3);
+        city.Workforce.SetPriority(Sector.Food, 1);
+        city.Workforce.SetPriority(Sector.Religion, 1);
+        city.Workforce.SetPriority(Sector.Military, 3);
         Assert.Equal((2, 1, 3, 0), Priorities());
-        city.SetPriority(Sector.Religion, 3);
+        city.Workforce.SetPriority(Sector.Religion, 3);
         Assert.Equal((1, 3, 2, 0), Priorities());
-        city.SetPriority(Sector.Food, 0);
+        city.Workforce.SetPriority(Sector.Food, 0);
         Assert.Equal((0, 2, 1, 0), Priorities());
 
         (int, int, int, int) Priorities() =>
-            (city.PriorityOf(Sector.Food), city.PriorityOf(Sector.Religion), city.PriorityOf(Sector.Military), city.PriorityOf(Sector.Health));
+            (city.Workforce.PriorityOf(Sector.Food), city.Workforce.PriorityOf(Sector.Religion), city.Workforce.PriorityOf(Sector.Military), city.Workforce.PriorityOf(Sector.Health));
     }
 }

@@ -42,9 +42,9 @@ namespace Pharaoh.Core.Simulation
             var houses = _city.Buildings().Where(b => b.IsHouse).ToArray();
             bool isTown  = _city.Population >= Town;
             int start    = Starts[_city.Difficulty];
-            int ofJobs   = isTown ? OfJobs(_city.Unemployment) : 0;
+            int ofJobs   = isTown ? OfJobs(_city.Workforce.Unemployment) : 0;
             int ofTaxes  = isTown ? Taxes.For(_city.Accounts.TaxRate, _city.Accounts.Registered) : 0;
-            int ofWages  = isTown ? OfWages(_city.Wages - TempleComplexes.ExpectedWages(_city)) : 0;
+            int ofWages  = isTown ? OfWages(_city.Workforce.Wages - TempleComplexes.ExpectedWages(_city)) : 0;
             int ofSlums  = _city.People.IsTimeForSlums ? OfSlums(houses) : 0;
             _city.People.IsTimeForSlums = !_city.People.IsTimeForSlums;
 
