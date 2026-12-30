@@ -255,7 +255,6 @@ namespace Pharaoh.Core.Placement
                     && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
-            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _draft.Has(at) || Walls.Has(_map, at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
                 return cells.Select(at => isPreview && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (_map.Contains(at.X, at.Y) && HasNothing(InTheWay(tool, at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
@@ -564,14 +563,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Site == Site.ThickWall)
-            {
-                if (!cells.All(at => Walls.Has(_map, at.X, at.Y))) _refusal = BuildResult.WrongSite;
-                if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
-                _draft.PutSquare(north, kind.Size, kind.Image, Terrain.Building | Terrain.Gate);
-                Cost = _models[kind.Type].Cost;
                 return;
             }
             if (kind.Type == BuildingCatalog.Gatehouse)
