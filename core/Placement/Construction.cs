@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Placement
         // Added to the edge of the floodplain when something cannot go there. The files do not have it.
         private const Terrain Edge = (Terrain)0x80000000;
         // What stays in the ground whatever is built on it.
-        private const Terrain Kept = Free | Terrain.Floodplain;
+        internal const Terrain Kept = Free | Terrain.Floodplain;
 
         internal static readonly GameImage Lot = new("Pharaoh_General", 792);
         private static readonly GameImage Grid = new("Pharaoh_Terrain", 581); // plots, while dragging
@@ -89,9 +89,8 @@ namespace Pharaoh.Core.Placement
         private BuildingModels _models;
         private readonly ITreasury _treasury;
 
-        // What the cells changed by the preview were like.
-        private Dictionary<(int X, int Y), CityCell> _before = new();
-        private readonly HashSet<(int X, int Y)> _touched = new();
+        // What the preview changes in the map.
+        private readonly MapDraft _draft;
         private BuildTool _tool;
         private BuildResult _refusal; // why the building being placed cannot be there
         private bool _isBridgeBusy; // someone stands on a bridge to be cleared
@@ -103,6 +102,7 @@ namespace Pharaoh.Core.Placement
         public Construction(CityMap map, BuildingModels models, ITreasury treasury)
         {
             _map      = map;
+            _draft    = new MapDraft(map);
             _original = map.Copy();
             _models   = models;
             _treasury = treasury;
@@ -128,7 +128,7 @@ namespace Pharaoh.Core.Placement
         private readonly HashSet<(int X, int Y)> _doomed = new();
 
         /// <summary>All the cells that the preview changes, with those around that only look different.</summary>
-        public IReadOnlyCollection<(int X, int Y)> Previewed => _before.Keys;
+        public IReadOnlyCollection<(int X, int Y)> Previewed => _draft.Changed;
 
         /// <summary>All the cells of the building or bridge that is there. None if there is neither.</summary>
         public IReadOnlyCollection<(int X, int Y)> BuildingAt(int x, int y)
@@ -155,7 +155,7 @@ namespace Pharaoh.Core.Placement
         {
             foreach (var at in cells)
             {
-                if (_before.ContainsKey(at)) _before[at] = _map.CellAt(at.X, at.Y);
+                _draft.Accept(at);
                 if (_undo?.Before.ContainsKey(at) == true) _undo = null;
             }
         }
@@ -229,11 +229,11 @@ namespace Pharaoh.Core.Placement
 
         /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
         public bool IsFree(int x, int y) => _map.Contains(x, y)
-            && (Accepts(_tool, InTheWay(_tool, x, y)) || (_tool == BuildTool.House || _tool.Kind != null) && _before.ContainsKey((x, y)));
+            && (Accepts(_tool, InTheWay(_tool, x, y)) || (_tool == BuildTool.House || _tool.Kind != null) && _draft.Has((x, y)));
 
         /// <summary>As <see cref="IsFree"/>, also counting people and animals in the way of a building.</summary>
         public bool IsFree(BuildTool tool, int x, int y) => _map.Contains(x, y)
-            && (Accepts(tool, InTheWay(tool, x, y)) || tool == _tool && (tool == BuildTool.House || tool.Kind != null) && _before.ContainsKey((x, y)))
+            && (Accepts(tool, InTheWay(tool, x, y)) || tool == _tool && (tool == BuildTool.House || tool.Kind != null) && _draft.Has((x, y)))
             && (tool.Kind == null || !Rules.IsOccupied(x, y));
 
         /// <summary>Which of the cells of <see cref="CellsOf"/> are fine for the building.</summary>
@@ -242,28 +242,28 @@ namespace Pharaoh.Core.Placement
             if (CausewayOf(tool.Kind) is { } offset)
             {
                 var way = Causeway.Find(_map, (x + offset.X, y + offset.Y));
-                return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _before.ContainsKey(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
+                return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _draft.Has(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
             }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.River) return [BridgeFrom(tool, x, y).Length > 0];
             if (TempleComplex.IsUpgrade(tool.Kind?.Type ?? 0))
             {
-                bool isRight = tool == _tool && _before.Count > 0 || UpgradeAt(tool.Kind!.Type, x, y) != null;
+                bool isRight = tool == _tool && !_draft.IsEmpty || UpgradeAt(tool.Kind!.Type, x, y) != null;
                 return cells.Select(_ => isRight).ToArray();
             }
             if (tool.Kind?.Type == AbuSimbel.Type)
-                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
+                return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
             if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { IsOnRock: true } lighthouse)
-                return cells.Select((at, i) => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
+                return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             bool isPreview = tool == _tool;
-            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _before.ContainsKey(at) || Walls.Has(_map, at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
+            if (tool.Kind?.Site == Site.ThickWall) return cells.Select(at => isPreview && _draft.Has(at) || Walls.Has(_map, at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             if (tool.Kind?.Type == BuildingCatalog.Gatehouse)
-                return cells.Select(at => isPreview && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
+                return cells.Select(at => isPreview && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (_map.Contains(at.X, at.Y) && HasNothing(InTheWay(tool, at.X, at.Y)) || Gatehouse.IsPassage((at.X - x, at.Y - y), tool.IsTurned) && IsBareRoad(at))).ToArray();
-            if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _before.ContainsKey(at)).ToArray();
+            if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
@@ -275,12 +275,12 @@ namespace Pharaoh.Core.Placement
             }
             if (tool.Kind?.Site == Site.Bank)
             {
-                bool isShown = tool == _tool && _before.Count > 0;
+                bool isShown = tool == _tool && !_draft.IsEmpty;
                 return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
             if (tool.Kind?.Site == Site.Shore)
             {
-                bool isShown = tool == _tool && _before.Count > 0;
+                bool isShown = tool == _tool && !_draft.IsEmpty;
                 return cells.Select(at => isShown || Shore.SideAt(_map, x, y, tool.Kind.Size) != null && (InTheWay(tool, at.X, at.Y) & ~(Free | Terrain.Water | AtSea)) == 0
                     && !Rules.IsOccupied(at.X, at.Y)).ToArray();
             }
@@ -293,7 +293,7 @@ namespace Pharaoh.Core.Placement
         /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
         public bool MayBuild(BuildTool tool, int x, int y)
         {
-            if (tool == _tool && _before.Count > 0) return true;
+            if (tool == _tool && !_draft.IsEmpty) return true;
             if (tool != BuildTool.Clear && _treasury.Funds <= CreditLimit) return false;
             if (!FreeCells(tool, x, y).All(free => free)) return false;
             if (tool.Kind is not { } kind) return true;
@@ -328,7 +328,7 @@ namespace Pharaoh.Core.Placement
             var door     = (X: x + entrance.X, Y: y + entrance.Y);
             bool isOpen  = new[] { (door.X, door.Y - 1), (door.X + 1, door.Y), (door.X, door.Y + 1), (door.X - 1, door.Y) }.Any(at => _map.Contains(at.Item1, at.Item2)
                 && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Kept | Terrain.Road)) == 0);
-            return cells.Select(at => tool == _tool && _before.ContainsKey(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
+            return cells.Select(at => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
         }
 
@@ -354,7 +354,7 @@ namespace Pharaoh.Core.Placement
 
         private bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
 
-        private bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _before.ContainsKey(at);
+        private bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _draft.Has(at);
 
         /// <param name="allowed">After asking: the only thing worth asking about that may be cleared. Null shows everything.</param>
         public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to, Doubt? allowed = null)
@@ -364,14 +364,14 @@ namespace Pharaoh.Core.Placement
             if (tool == BuildTool.Road)
                 foreach (var at in Route(from, to, Terrain.Ditch).Where(at => Accepts(tool, InTheWay(tool, at.X, at.Y))))
                 {
-                    if (Ditches.Has(_map, at)) Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(Ditches.IsFull(_map.ImageAt(at.X, at.Y)), isPaved: false));
-                    else Place(at, Terrain.Road, new GameImage("Pharaoh_Terrain", FirstRoad));
+                    if (Ditches.Has(_map, at)) _draft.Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(Ditches.IsFull(_map.ImageAt(at.X, at.Y)), isPaved: false));
+                    else _draft.Place(at, Terrain.Road, new GameImage("Pharaoh_Terrain", FirstRoad));
                     Cost += _models.RoadCost;
                 }
             else if (tool == BuildTool.House)
                 foreach (var at in Rectangle(from, to).Where(at => HasNothing(InTheWay(tool, at.X, at.Y))))
                 {
-                    Place(at, Terrain.Building, Grid);
+                    _draft.Place(at, Terrain.Building, Grid);
                     Cost += _models.HouseCost;
                 }
             else if (tool == BuildTool.Clear)
@@ -389,7 +389,7 @@ namespace Pharaoh.Core.Placement
                     if (whole.Length > 0) Cost += _models.ClearCost;
                 }
                 foreach (var at in cells.Where(at => _map.BridgeAt(at.X, at.Y) != 0)) ClearBridge(at);
-                if (_before.Count == 0 && isFixed) _refusal = BuildResult.Indestructible;
+                if (_draft.IsEmpty && isFixed) _refusal = BuildResult.Indestructible;
 
                 (int X, int Y)[] Take((int X, int Y) at)
                 {
@@ -400,7 +400,7 @@ namespace Pharaoh.Core.Placement
             }
             else if (tool.Kind is { } ground && BuildingCatalog.IsGround(ground.Type)) PlaceGround(ground, from, to);
             else if (tool.Kind is { } kind) PlaceBuilding(kind, to);
-            if (tool != BuildTool.Clear) Cost += _models.ClearCost * _before.Values.Count(cell => (cell.Terrain & Terrain.Tree) != 0);
+            if (tool != BuildTool.Clear) Cost += _models.ClearCost * _draft.Before.Values.Count(cell => (cell.Terrain & Terrain.Tree) != 0);
             JoinRoads();
             JoinDitches();
             JoinBeauties();
@@ -412,24 +412,24 @@ namespace Pharaoh.Core.Placement
         public BuildResult Commit()
         {
             if (_tool.Kind is { Type: BuildingCatalog.Ferry } ferry) return CommitFerry(ferry);
-            if (_before.Count == 0) return _isBridgeBusy ? BuildResult.BusyBridge : _refusal;
+            if (_draft.IsEmpty) return _isBridgeBusy ? BuildResult.BusyBridge : _refusal;
             if (_treasury.Funds <= CreditLimit)
             {
                 Cancel();
                 return BuildResult.OutOfCredit;
             }
 
-            var lots = _tool == BuildTool.House ? _before.Keys.Where(at => _map.ImageAt(at.X, at.Y) == Grid).ToArray() : [];
-            foreach (var at in lots) SetImage(at, Lot);
+            var lots = _tool == BuildTool.House ? _draft.Changed.Where(at => _map.ImageAt(at.X, at.Y) == Grid).ToArray() : [];
+            foreach (var at in lots) _draft.SetImage(at, Lot);
 
             _treasury.Pay(Cost);
-            // The original does not allow undoing a clearing.
-            _undo   = _tool == BuildTool.Clear ? null : (_before, Cost);
-            bool isolated = _tool.Kind is { NeedsRoad: true } && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Simulation.Gods.IsReached(_map, at));
-            bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_before.Keys.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
-            var built = _before.Keys.ToArray();
+            bool isolated = _tool.Kind is { NeedsRoad: true } && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => HasRoadBeside(at) || _tool.Kind.IsShrine && Simulation.Gods.IsReached(_map, at));
+            bool isLone   = _tool.Kind?.Site == Site.ThickWall && !_draft.Changed.Where(at => (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0).Any(at => Walls.IsBeside(_map, at.X, at.Y, 1));
+            var built = _draft.Changed.ToArray();
             RedrawGround(built);
-            _before = new();
+            var before = _draft.Keep();
+            // The original does not allow undoing a clearing.
+            _undo   = _tool == BuildTool.Clear ? null : (before, Cost);
             _doomed.Clear();
             Cost    = 0;
             Announce();
@@ -456,7 +456,7 @@ namespace Pharaoh.Core.Placement
             if (_undo is not { } last) return;
 
             Cancel();
-            foreach (var (at, cell) in last.Before) Write(at, cell);
+            foreach (var (at, cell) in last.Before) _draft.Write(at, cell);
             _treasury.Pay(-last.Cost);
             _undo  = null;
             Announce();
@@ -465,8 +465,7 @@ namespace Pharaoh.Core.Placement
 
         private void Revert()
         {
-            foreach (var (at, cell) in _before) Write(at, cell);
-            _before.Clear();
+            _draft.Revert();
             _doomed.Clear();
             Cost = 0;
             _refusal = BuildResult.Blocked;
@@ -478,10 +477,7 @@ namespace Pharaoh.Core.Placement
 
         private void Announce()
         {
-            if (_touched.Count == 0) return;
-            var cells = _touched.ToArray();
-            _touched.Clear();
-            Changed?.Invoke(cells);
+            if (_draft.TakeTouched() is { Length: > 0 } cells) Changed?.Invoke(cells);
         }
 
         private static bool HasNothing(Terrain terrain) => (terrain & ~Free) == 0;
@@ -517,7 +513,7 @@ namespace Pharaoh.Core.Placement
             foreach (var cell in bridge)
             {
                 var water = _map.CellAt(cell.X, cell.Y);
-                Write(cell, water with { Terrain = water.Terrain & ~Terrain.Road, Bridge = 0 }, remember: true);
+                _draft.Write(cell, water with { Terrain = water.Terrain & ~Terrain.Road, Bridge = 0 }, remember: true);
             }
             Cost += _models.ClearCost;
         }
@@ -588,8 +584,8 @@ namespace Pharaoh.Core.Placement
             if (isWall) to = Walls.EndOf(from, to);
             foreach (var at in Rectangle(from, to).Where(at => isPlaza ? IsPavedRoad(at) : IsFree(_tool, at.X, at.Y)).ToArray())
             {
-                if (isPlaza) SetImage(at, kind.Image);
-                else Place(at, isWall ? Walls.Ground : Terrain.Garden, kind.Image);
+                if (isPlaza) _draft.SetImage(at, kind.Image);
+                else _draft.Place(at, isWall ? Walls.Ground : Terrain.Garden, kind.Image);
                 Cost += _models[kind.Type].Cost;
             }
             if (isPlaza && Cost == 0) _refusal = BuildResult.WrongSite;
@@ -600,8 +596,8 @@ namespace Pharaoh.Core.Placement
         {
             foreach (var at in Route(from, to, Terrain.Road).Where(at => !Ditches.Has(_map, at) && (HasRoad(at) ? IsPlainRoad(at) && !PlainEdge.Has(_map, at) : Accepts(_tool, InTheWay(_tool, at.X, at.Y)))).ToArray())
             {
-                if (IsPlainRoad(at)) Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(isFull: false, IsPaved(_map.ImageAt(at.X, at.Y))));
-                else Place(at, Terrain.Ditch, kind.Image);
+                if (IsPlainRoad(at)) _draft.Place(at, Terrain.Road | Terrain.Ditch, Ditches.Crossing(isFull: false, IsPaved(_map.ImageAt(at.X, at.Y))));
+                else _draft.Place(at, Terrain.Ditch, kind.Image);
                 Cost += _models[kind.Type].Cost;
             }
         }
@@ -644,7 +640,7 @@ namespace Pharaoh.Core.Placement
                     _refusal = BuildResult.WrongSite;
                     return;
                 }
-                foreach (var piece in VenueAt(kind.Type, north.X, north.Y)!) PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, piece.Terrain);
+                foreach (var piece in VenueAt(kind.Type, north.X, north.Y)!) _draft.PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, piece.Terrain);
                 Cost = _models[kind.Type].Cost;
                 return;
             }
@@ -653,7 +649,7 @@ namespace Pharaoh.Core.Placement
                 // Someone in the way is not the fault of the place.
                 if (!IsPlainRoad(north)) _refusal = BuildResult.WrongSite;
                 if (!FreeCells(_tool, north.X, north.Y)[0]) return;
-                Place(north, Terrain.Building | Terrain.Road | _map.TerrainAt(north.X, north.Y) & Terrain.Ditch, kind.Image);
+                _draft.Place(north, Terrain.Building | Terrain.Road | _map.TerrainAt(north.X, north.Y) & Terrain.Ditch, kind.Image);
                 Cost = _models[kind.Type].Cost;
                 return;
             }
@@ -661,7 +657,7 @@ namespace Pharaoh.Core.Placement
             {
                 if (!cells.All(at => Walls.Has(_map, at.X, at.Y))) _refusal = BuildResult.WrongSite;
                 if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
-                PutSquare(north, kind.Size, kind.Image, Terrain.Building | Terrain.Gate);
+                _draft.PutSquare(north, kind.Size, kind.Image, Terrain.Building | Terrain.Gate);
                 Cost = _models[kind.Type].Cost;
                 return;
             }
@@ -669,7 +665,7 @@ namespace Pharaoh.Core.Placement
             {
                 if (!FreeCells(_tool, north.X, north.Y).All(free => free)) return;
                 foreach (var piece in Gatehouse.PiecesOf(_tool.IsTurned, Patron))
-                    PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
+                    _draft.PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, Terrain.Building | Terrain.Gate | (piece.IsPassage ? Terrain.Road : 0));
                 Cost = _models[kind.Type].Cost;
                 return;
             }
@@ -686,7 +682,7 @@ namespace Pharaoh.Core.Placement
                     return;
                 }
                 for (int i = 0; i < AbuSimbel.Parts.Count; i++)
-                    PutSquare((north.X + AbuSimbel.Parts[i].X, north.Y + AbuSimbel.Parts[i].Y), AbuSimbel.Parts[i].Size, AbuSimbel.ImageOf(i, 0), Terrain.Building);
+                    _draft.PutSquare((north.X + AbuSimbel.Parts[i].X, north.Y + AbuSimbel.Parts[i].Y), AbuSimbel.Parts[i].Size, AbuSimbel.ImageOf(i, 0), Terrain.Building);
                 return;
             }
             if (RoyalTomb.OfType(kind.Type) is { } tomb)
@@ -714,7 +710,7 @@ namespace Pharaoh.Core.Placement
             }
             if (kind.Type == Sphinx.Type)
             {
-                for (int i = 0; i < Sphinx.Pieces; i++) PutSquare((north.X + i * Sphinx.PieceSize, north.Y), Sphinx.PieceSize, Sphinx.OnSite(i), Terrain.Building);
+                for (int i = 0; i < Sphinx.Pieces; i++) _draft.PutSquare((north.X + i * Sphinx.PieceSize, north.Y), Sphinx.PieceSize, Sphinx.OnSite(i), Terrain.Building);
                 return;
             }
             if (MonumentPlan.OfType(kind.Type) is { } plan)
@@ -734,8 +730,8 @@ namespace Pharaoh.Core.Placement
                 return;
             }
             foreach (var at in cells)
-                if (kind.Type == BuildingCatalog.StorageYard) Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
-                else Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+                if (kind.Type == BuildingCatalog.StorageYard) _draft.Place(at, Terrain.Building, at == north ? kind.Image : StorageImages.Free);
+                else _draft.Place(at, Terrain.Building, ImageOf(kind, north), CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             if (_tool.IsMirrored) _map.Mirror(cells);
             Cost = _models[kind.Type].Cost;
         }
@@ -805,8 +801,8 @@ namespace Pharaoh.Core.Placement
             }
             _landing = null;
             _treasury.Pay(Cost);
-            var (before, cost) = (_before, Cost);
-            (_before, Cost) = (new(), 0);
+            var (before, cost) = (_draft.Keep(), Cost);
+            Cost = 0;
             Announce();
             if (before.Count > 0) Settled?.Invoke(before.Keys.ToArray(), kind);
             if (_firstLanding is not { } first)
@@ -829,7 +825,7 @@ namespace Pharaoh.Core.Placement
             Cancel();
             _firstLanding = null;
             if (first.Before.Count == 0) return;
-            foreach (var (at, cell) in first.Before) Write(at, cell);
+            foreach (var (at, cell) in first.Before) _draft.Write(at, cell);
             Announce();
             Settled?.Invoke(first.Before.Keys, null);
         }
@@ -846,13 +842,13 @@ namespace Pharaoh.Core.Placement
         private void PutOnShore(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells, GameImage image)
         {
             foreach (var at in cells)
-                Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, image, CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
+                _draft.Place(at, Terrain.Building | _map.TerrainAt(at.X, at.Y) & Terrain.Water, image, CityMap.EdgeOf(at.X - north.X, at.Y - north.Y, kind.Size));
             Cost = _models[kind.Type].Cost;
         }
 
         /// <summary>The bridge that the tool would build from there. What is being shown is already on the map.</summary>
         private (int X, int Y, byte Piece)[] BridgeFrom(BuildTool tool, int x, int y) =>
-            tool == _tool && _before.ContainsKey((x, y)) ? _before.Keys.Select(at => (at.X, at.Y, _map.BridgeAt(at.X, at.Y))).Where(cell => cell.Item3 != 0).ToArray() : Bridges.From(_map, x, y);
+            tool == _tool && _draft.Has((x, y)) ? _draft.Changed.Select(at => (at.X, at.Y, _map.BridgeAt(at.X, at.Y))).Where(cell => cell.Item3 != 0).ToArray() : Bridges.From(_map, x, y);
 
         /// <summary>A bridge costs by the cell, and leaves the water as it is.</summary>
         private void PlaceBridge(BuildingKind kind, (int X, int Y) start)
@@ -862,7 +858,7 @@ namespace Pharaoh.Core.Placement
             foreach (var (x, y, piece) in bridge)
             {
                 var water = _map.CellAt(x, y);
-                Write((x, y), water with { Terrain = water.Terrain | Terrain.Road, Bridge = piece }, remember: true);
+                _draft.Write((x, y), water with { Terrain = water.Terrain | Terrain.Road, Bridge = piece }, remember: true);
                 Cost += _models[kind.Type].Cost;
             }
         }
@@ -874,11 +870,11 @@ namespace Pharaoh.Core.Placement
         {
             int god = kind.Type - BuildingCatalog.FirstComplex;
             _map.Complex = GameImage.Complexes[god];
-            foreach (var (x, y, image) in TempleComplex.YardOf(god, _tool.IsTurned)) Place((north.X + x, north.Y + y), Terrain.Building, image);
+            foreach (var (x, y, image) in TempleComplex.YardOf(god, _tool.IsTurned)) _draft.Place((north.X + x, north.Y + y), Terrain.Building, image);
             for (int hall = 0; hall < TempleComplex.Halls; hall++)
             {
                 var (x, y) = TempleComplex.HallAt(hall, _tool.IsTurned);
-                PutSquare((north.X + x, north.Y + y), TempleComplex.HallSize, TempleComplex.HallOf(god, hall, _tool.IsTurned, 0), Terrain.Building);
+                _draft.PutSquare((north.X + x, north.Y + y), TempleComplex.HallSize, TempleComplex.HallOf(god, hall, _tool.IsTurned, 0), Terrain.Building);
             }
             Cost = _models[kind.Type].Cost;
         }
@@ -892,20 +888,14 @@ namespace Pharaoh.Core.Placement
                     : TempleComplex.Find(_map, at.X, at.Y) == null ? BuildResult.NotOnComplex : BuildResult.HasUpgrade;
                 return;
             }
-            foreach (var cell in Rectangle((upgrade.X, upgrade.Y), (upgrade.X + TempleComplex.HallSize - 1, upgrade.Y + TempleComplex.HallSize - 1))) SetImage(cell, upgrade.Image);
+            foreach (var cell in Rectangle((upgrade.X, upgrade.Y), (upgrade.X + TempleComplex.HallSize - 1, upgrade.Y + TempleComplex.HallSize - 1))) _draft.SetImage(cell, upgrade.Image);
             Cost = _models[kind.Type].Cost;
         }
 
         private void PlaceFort((int X, int Y) north)
         {
-            PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
-            PutSquare((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage, Terrain.Building);
-        }
-
-        private void PutSquare((int X, int Y) corner, int size, GameImage image, Terrain what)
-        {
-            foreach (var at in Rectangle(corner, (corner.X + size - 1, corner.Y + size - 1)))
-                Place(at, what, image, CityMap.EdgeOf(at.X - corner.X, at.Y - corner.Y, size));
+            _draft.PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
+            _draft.PutSquare((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage, Terrain.Building);
         }
 
         /// <summary>
@@ -932,11 +922,11 @@ namespace Pharaoh.Core.Placement
                 foreach (var (corner, type) in way) MarkPiece(plan, corner, type);
             }
 
-            Place(entry, Terrain.Building | Terrain.Road, MonumentPlan.Entry);
+            _draft.Place(entry, Terrain.Building | Terrain.Road, MonumentPlan.Entry);
             foreach (var at in cells)
             {
-                SplitPiece(at);
-                Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
+                _draft.Split(at);
+                _draft.Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
             }
         }
 
@@ -946,10 +936,10 @@ namespace Pharaoh.Core.Placement
             foreach (var at in Causeway.CellsOf(corner))
             {
                 bool isInWater = (_map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0;
-                if (!isInWater) SplitPiece(at);
+                if (!isInWater) _draft.Split(at);
                 var cell = _map.CellAt(at.X, at.Y);
                 if (!isInWater && type != Causeway.Road) cell = cell with { Image = _map.NumberOf(plan.Stake), Edge = CityMap.SingleCell };
-                Write(at, cell with { Terrain = cell.Terrain | Terrain.OpenSite }, remember: true);
+                _draft.Write(at, cell with { Terrain = cell.Terrain | Terrain.OpenSite }, remember: true);
             }
         }
 
@@ -961,7 +951,7 @@ namespace Pharaoh.Core.Placement
                 var (west, north) = (handle.X + x, handle.Y + y);
                 if (kind == TemplePart.Obelisk)
                 {
-                    PutSquare((west, north), size, SunTemple.Rough, Terrain.Building);
+                    _draft.PutSquare((west, north), size, SunTemple.Rough, Terrain.Building);
                     continue;
                 }
                 foreach (var at in Rectangle((west, north), (west + size - 1, north + size - 1)))
@@ -980,7 +970,7 @@ namespace Pharaoh.Core.Placement
             {
                 var part = Mausoleum.Parts[i];
                 var at   = (X: north.X + part.X, Y: north.Y + part.Y);
-                if (i < Mausoleum.Pieces) PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
+                if (i < Mausoleum.Pieces) _draft.PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
                 else MarkPart(at, part.IsStaked);
             }
         }
@@ -996,16 +986,16 @@ namespace Pharaoh.Core.Placement
             {
                 var part = monument.Parts[i];
                 var (west, north) = (handle.X + part.X, handle.Y + part.Y);
-                if (monument.FirstStage == 0) PutSquare((west, north), part.Size, monument.ImageAt(i, 0)!.Value, Terrain.Building);
+                if (monument.FirstStage == 0) _draft.PutSquare((west, north), part.Size, monument.ImageAt(i, 0)!.Value, Terrain.Building);
                 else
                     foreach (var at in Rectangle((west, north), (west + part.Size - 1, north + part.Size - 1))) // people may walk there
-                        Place(at, Terrain.OpenSite, monument.HasStake(i, (at.X - west, at.Y - north)) ? monument.StakeImage : _map.ImageAt(at.X, at.Y)!.Value);
+                        _draft.Place(at, Terrain.OpenSite, monument.HasStake(i, (at.X - west, at.Y - north)) ? monument.StakeImage : _map.ImageAt(at.X, at.Y)!.Value);
             }
             if (!monument.OwnsDoor) return;
             var door = (X: handle.X + monument.Door.X, Y: handle.Y + monument.Door.Y);
-            SplitPiece(door);
+            _draft.Split(door);
             var ground = _map.CellAt(door.X, door.Y);
-            Write(door, ground with { Terrain = ground.Terrain | Terrain.Building | Terrain.OpenSite }, remember: true);
+            _draft.Write(door, ground with { Terrain = ground.Terrain | Terrain.Building | Terrain.OpenSite }, remember: true);
         }
 
         private static bool IsDoorOf(AlexandrianMonument monument, int cell) => monument.OwnsDoor && cell == monument.Parts.Sum(part => part.Size * part.Size);
@@ -1023,18 +1013,18 @@ namespace Pharaoh.Core.Placement
             {
                 var part  = tomb.Parts[i];
                 var north = (X: handle.X + part.X, Y: handle.Y + part.Y);
-                if (i == 0) PutSquare(north, part.Size, tomb.ImageOf(0, RoomStage.Digging, isDark: true, isFinished: false, 0), Terrain.Building);
+                if (i == 0) _draft.PutSquare(north, part.Size, tomb.ImageOf(0, RoomStage.Digging, isDark: true, isFinished: false, 0), Terrain.Building);
                 else
                     foreach (var at in Rectangle(north, (north.X + part.Size - 1, north.Y + part.Size - 1)))
-                        Place(at, Terrain.Building, tomb.ImageOf(i, RoomStage.Closed, isDark: true, isFinished: false, _map.RandomAt(at.X, at.Y)));
+                        _draft.Place(at, Terrain.Building, tomb.ImageOf(i, RoomStage.Closed, isDark: true, isFinished: false, _map.RandomAt(at.X, at.Y)));
             }
         }
 
         // A cell that the works have not come to yet.
         private void MarkPart((int X, int Y) at, bool isStaked)
         {
-            SplitPiece(at);
-            Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
+            _draft.Split(at);
+            _draft.Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
         }
 
         // The soil of a farm shows how fertile its cells are.
@@ -1124,24 +1114,17 @@ namespace Pharaoh.Core.Placement
         private bool CanCross((int X, int Y) at) => _map.Contains(at.X, at.Y)
             && ((InTheWay(_tool, at.X, at.Y) & ~(Kept | Terrain.Ditch)) is 0 or Terrain.Road || _map.IsRoadblock(at.X, at.Y) || _map.BridgeAt(at.X, at.Y) != 0);
 
-        private void Place((int X, int Y) at, Terrain what, GameImage image, byte edge = CityMap.SingleCell)
-        {
-            SplitPiece(at);
-            var kept = _map.TerrainAt(at.X, at.Y) & Kept;
-            Write(at, new CityCell(_map.NumberOf(image), edge, kept | what), remember: true);
-        }
-
         private void ClearCell((int X, int Y) at)
         {
             if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Building | Terrain.Road | Terrain.Gate)) == (Terrain.Building | Terrain.Road))
             {
-                Write(at, new CityCell(_map.NumberOf(RoadFor(_map, at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building), remember: true);
+                _draft.Write(at, new CityCell(_map.NumberOf(RoadFor(_map, at)), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y) & ~Terrain.Building), remember: true);
                 return;
             }
             var original = _original.CellAt(at.X, at.Y);
             if ((_map.TerrainAt(at.X, at.Y) & (Terrain.Water | Terrain.Floodplain)) == Terrain.Water)
             {
-                Write(at, (original.Terrain & (Terrain.Water | Terrain.Building | Terrain.OpenSite)) == Terrain.Water ? original : Shore.WaterAt(_map, at), remember: true);
+                _draft.Write(at, (original.Terrain & (Terrain.Water | Terrain.Building | Terrain.OpenSite)) == Terrain.Water ? original : Shore.WaterAt(_map, at), remember: true);
                 return;
             }
             var kept = _map.TerrainAt(at.X, at.Y) & Kept;
@@ -1151,11 +1134,11 @@ namespace Pharaoh.Core.Placement
             var land = isPlain ? Rules.LandAt(at) : null;
             if (land == null && HasNothing(original.Terrain) && original.Edge == CityMap.SingleCell)
             {
-                Write(at, original, remember: true);
+                _draft.Write(at, original, remember: true);
                 return;
             }
             var image = isPlain ? land ?? Floodplain.Dry(Rules.FertilityAt(at.X, at.Y) ?? 100, _map.RandomAt(at.X, at.Y), 0) : Ground.For(_map, at);
-            Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, kept), remember: true);
+            _draft.Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, kept), remember: true);
         }
 
         /// <summary>A building is cleared whole, even if only one of its cells is touched.</summary>
@@ -1166,7 +1149,7 @@ namespace Pharaoh.Core.Placement
             : Forts.Find(_map, at.X, at.Y) is { } fort ? Forts.Cells.Select(cell => (fort.X + cell.X, fort.Y + cell.Y))
             : TowerOf(at) is { } tower ? Rectangle(tower, (tower.X + YardSize - 1, tower.Y + YardSize - 1))
             : Gatehouse.Find(_map, at.X, at.Y) is { } gate ? Gatehouse.CellsOf(gate.IsTurned).Select(cell => (gate.X + cell.X, gate.Y + cell.Y))
-            : (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 ? Piece(at) : [at];
+            : (_map.TerrainAt(at.X, at.Y) & Terrain.Building) != 0 ? _draft.PieceAt(at) : [at];
 
         private const int YardSize = 3;
 
@@ -1178,45 +1161,22 @@ namespace Pharaoh.Core.Placement
             return null;
         }
 
-        /// <summary>The cells covered by the same image as this one.</summary>
-        private (int X, int Y)[] Piece((int X, int Y) at)
-        {
-            var cell = _map.CellAt(at.X, at.Y);
-            int left = at.X - cell.PieceX, top = at.Y - cell.PieceY;
-            return Rectangle((left, top), (left + 7, top + 7)).Where(other =>
-            {
-                var part = _map.CellAt(other.X, other.Y);
-                return part.Image == cell.Image && part.PieceX == other.X - left && part.PieceY == other.Y - top;
-            }).ToArray();
-        }
-
         /// <summary>Leaves bare the ground of something that is there before the city begins.</summary>
         internal void Prepare(IEnumerable<(int X, int Y)> cells)
         {
-            foreach (var at in cells) Place(at, Terrain.Building, MonumentPlan.Dirt(_map.RandomAt(at.X, at.Y)));
-        }
-
-        /// <summary>Empty ground also comes in pieces of several cells; touching one splits them all.</summary>
-        private void SplitPiece((int X, int Y) at)
-        {
-            var piece = Piece(at);
-            if (piece.Length < 2) return;
-
-            foreach (var part in piece)
-                Write(part, (_map.TerrainAt(part.X, part.Y) & Terrain.Water) != 0 ? Shore.WaterAt(_map, part)
-                    : new CityCell(_map.NumberOf(Ground.For(_map, part)), CityMap.SingleCell, _map.TerrainAt(part.X, part.Y)), remember: true);
+            foreach (var at in cells) _draft.Place(at, Terrain.Building, MonumentPlan.Dirt(_map.RandomAt(at.X, at.Y)));
         }
 
         private void JoinRoads()
         {
-            var near = _before.Keys.SelectMany(at => Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
+            var near = _draft.Changed.SelectMany(at => Cells.Sides.Select(side => (at.X + side.X, at.Y + side.Y)).Append(at))
                 .Distinct().Where(IsPlainRoad).ToArray();
-            foreach (var at in near) SetImage(at, RoadFor(_map, at));
+            foreach (var at in near) _draft.SetImage(at, RoadFor(_map, at));
         }
 
         private void JoinDitches()
         {
-            foreach (var (at, image) in Ditches.Outdated(_map, _before.Keys).ToArray()) SetImage(at, image);
+            foreach (var (at, image) in Ditches.Outdated(_map, _draft.Changed).ToArray()) _draft.SetImage(at, image);
         }
 
         /// <summary>Grass near something is not like the grass in the open.</summary>
@@ -1224,20 +1184,20 @@ namespace Pharaoh.Core.Placement
         {
             foreach (var (at, image) in Ground.Lay(_map, changed, isCleared: _tool == BuildTool.Clear))
                 if (_map.ImageAt(at.X, at.Y) != image)
-                    Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y)), remember: true);
+                    _draft.Write(at, new CityCell(_map.NumberOf(image), CityMap.SingleCell, _map.TerrainAt(at.X, at.Y)), remember: true);
         }
 
         /// <summary>Walls are drawn according to what is around them.</summary>
         private void JoinWalls()
         {
-            foreach (var (at, image) in Walls.Outdated(_map, _before.Keys).ToArray()) SetImage(at, image);
+            foreach (var (at, image) in Walls.Outdated(_map, _draft.Changed).ToArray()) _draft.SetImage(at, image);
         }
 
         /// <summary>Gardens and plazas are drawn again when there is one more or one less.</summary>
         private void JoinBeauties()
         {
-            if (_before.Any(cell => IsGarden(cell.Value.Terrain) || IsGarden(_map.TerrainAt(cell.Key.X, cell.Key.Y)))) Redraw(Beautification.DrawGardens(_map));
-            if (_before.Any(cell => Beautification.IsPlaza(_map.ImageOf(cell.Value)) || Beautification.IsPlaza(_map.ImageAt(cell.Key.X, cell.Key.Y))))
+            if (_draft.Before.Any(cell => IsGarden(cell.Value.Terrain) || IsGarden(_map.TerrainAt(cell.Key.X, cell.Key.Y)))) Redraw(Beautification.DrawGardens(_map));
+            if (_draft.Before.Any(cell => Beautification.IsPlaza(_map.ImageOf(cell.Value)) || Beautification.IsPlaza(_map.ImageAt(cell.Key.X, cell.Key.Y))))
                 Redraw(Beautification.DrawPlazas(_map));
 
             bool IsGarden(Terrain terrain) => (terrain & Terrain.Garden) != 0;
@@ -1247,7 +1207,7 @@ namespace Pharaoh.Core.Placement
                 foreach (var (at, image, edge) in cells.ToArray())
                 {
                     var cell = new CityCell(_map.NumberOf(image), edge, _map.TerrainAt(at.X, at.Y));
-                    if (_map.CellAt(at.X, at.Y) != cell) Write(at, cell, remember: true);
+                    if (_map.CellAt(at.X, at.Y) != cell) _draft.Write(at, cell, remember: true);
                 }
             }
         }
@@ -1267,16 +1227,6 @@ namespace Pharaoh.Core.Placement
             }
             bool isOverMud = (map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) != 0;
             return new GameImage("Pharaoh_Terrain", Roads[joined] + (isOverMud ? ToFloodplainRoad : isPaved ? ToPavedRoad : 0));
-        }
-
-        private void SetImage((int X, int Y) at, GameImage image) =>
-            Write(at, _map.CellAt(at.X, at.Y) with { Image = _map.NumberOf(image) }, remember: true);
-
-        private void Write((int X, int Y) at, CityCell cell, bool remember = false)
-        {
-            if (remember) _before.TryAdd(at, _map.CellAt(at.X, at.Y));
-            _map.SetCell(at.X, at.Y, cell);
-            _touched.Add(at);
         }
     }
 }
