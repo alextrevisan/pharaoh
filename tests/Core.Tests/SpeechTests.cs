@@ -18,9 +18,9 @@ public class SpeechTests
 
     private Figure Someone(int type, int action = 1)
     {
-        var figure = _city.NewFigure()!.Value;
+        var figure = _city.FigureStore.New()!.Value;
         (figure.Type, figure.Action) = (type, (FigureAction)action);
-        _city.MoveFigure(figure, (30, 10));
+        _city.FigureStore.Move(figure, (30, 10));
         return figure;
     }
 

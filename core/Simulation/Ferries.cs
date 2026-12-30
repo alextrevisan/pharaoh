@@ -143,7 +143,7 @@ namespace Pharaoh.Core.Simulation
             int landing = 0;
             for (int step = figure.RouteStep; step < figure.RouteLength; step++)
             {
-                var side = Paths.Directions[_city.RouteDirection(figure, step) % Paths.Directions.Length];
+                var side = Paths.Directions[_city.FigureStore.RouteDirection(figure, step) % Paths.Directions.Length];
                 at = (at.X + side.X, at.Y + side.Y);
                 if (!_map.Contains(at.X, at.Y)) return false;
                 if (landing == 0)
@@ -164,7 +164,7 @@ namespace Pharaoh.Core.Simulation
             if (from.FerryQueue == 0 || !QueueOf(from).Add(figure.Id)) return true; // stands there until there is room
             figure.ActionBefore = figure.Action;
             figure.Action       = InQueue;
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             if (_city.Figure(from.Walker) is { InUse: true, Type: Boat } boat) boat.Wait = 0;
             return true;
         }
@@ -180,7 +180,7 @@ namespace Pharaoh.Core.Simulation
         {
             figure.Progress = Figure.CellLength;
             var to = figure.Destination;
-            if (!walking.Head(figure, to, onRoads: true) && !walking.Head(figure, to)) _city.DeleteFigure(figure);
+            if (!walking.Head(figure, to, onRoads: true) && !walking.Head(figure, to)) _city.FigureStore.Delete(figure);
         }
 
         /// <summary>The figure and all those that walk behind it.</summary>
@@ -205,7 +205,7 @@ namespace Pharaoh.Core.Simulation
                 {
                     var one = each;
                     one.Image = 0;
-                    _city.Lift(one);
+                    _city.FigureStore.Lift(one);
                 }
             }
         }
@@ -225,7 +225,7 @@ namespace Pharaoh.Core.Simulation
                     one.Previous = at;
                     one.Fine     = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
                     one.Progress = Figure.CellLength;
-                    _city.MoveFigure(one, at);
+                    _city.FigureStore.Move(one, at);
                 }
                 Resume(figure);
             }
@@ -241,7 +241,7 @@ namespace Pharaoh.Core.Simulation
             if (boat.Action == Sinking)
             {
                 Fleets.Sink(boat, SinkingImage);
-                if (boat.Wait >= Fleets.StepsToSink) _city.DeleteFigure(boat);
+                if (boat.Wait >= Fleets.StepsToSink) _city.FigureStore.Delete(boat);
                 return;
             }
             boat.Frame = (byte)((boat.Frame + 1) % Frames);
@@ -322,9 +322,9 @@ namespace Pharaoh.Core.Simulation
             var load = _city.FerryLoad(boat.FerryLoad);
             for (int seat = 0; seat < FerryLoad.Seats; seat++)
                 if (load[seat] > 0 && _city.Figure(load[seat]) is { InUse: true, Action: Aboard } figure)
-                    foreach (var each in PartyOf(figure)) _city.DeleteFigure(each);
+                    foreach (var each in PartyOf(figure)) _city.FigureStore.Delete(each);
             load.InUse = false;
-            _city.ClearRoute(boat);
+            _city.FigureStore.ClearRoute(boat);
             (boat.Action, boat.Wait) = (Sinking, 0);
         }
     }

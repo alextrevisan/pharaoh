@@ -201,7 +201,7 @@ namespace Pharaoh.Core.Simulation
             peasant.Building = camp.Id;
             peasant.Target   = farm.Id;
             peasant.Image    = PeasantImage;
-            if (!walking.Head(peasant, farm.Road, onRoads: true)) _city.DeleteFigure(peasant);
+            if (!walking.Head(peasant, farm.Road, onRoads: true)) _city.FigureStore.Delete(peasant);
         }
 
         /// <summary>The closest farm that will soon be without work, and that nobody is going to. Days of work count as cells.</summary>
@@ -244,7 +244,7 @@ namespace Pharaoh.Core.Simulation
                 farm.IsWorked   = true;
                 farm.Workers    = Employees;
             }
-            _city.DeleteFigure(peasant);
+            _city.FigureStore.Delete(peasant);
         }
     }
 }

@@ -63,7 +63,7 @@ namespace Pharaoh.Core.Simulation
                 Fleets.Sink(ship, FirstImage(ship) + ToSinking);
                 if (ship.Wait < Fleets.StepsToSink) return;
                 if (hasWharf) wharf.OrderedBoat = 0;
-                _city.DeleteFigure(ship);
+                _city.FigureStore.Delete(ship);
                 return;
             }
 
@@ -215,7 +215,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Stop(Figure ship)
         {
-            _city.ClearRoute(ship);
+            _city.FigureStore.ClearRoute(ship);
             ship.Destination = ship.At;
             (ship.Prey, ship.Wait) = (0, 0);
         }
@@ -366,7 +366,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Head(Figure ship, (int X, int Y) to)
         {
-            if (ship.At == to || !walking.Sail(ship, to)) _city.ClearRoute(ship);
+            if (ship.At == to || !walking.Sail(ship, to)) _city.FigureStore.ClearRoute(ship);
             ship.Destination = to;
         }
 
@@ -377,7 +377,7 @@ namespace Pharaoh.Core.Simulation
             if (Sail(ship, isCharging: false)) return true;
             if (ship.At == ship.Destination)
             {
-                _city.ClearRoute(ship);
+                _city.FigureStore.ClearRoute(ship);
                 ship.Stand();
             }
             else if (++ship.Wait >= StepsToRetry)

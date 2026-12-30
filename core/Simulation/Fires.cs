@@ -192,7 +192,7 @@ namespace Pharaoh.Core.Simulation
             if (GoToFire(marshal)) return true;
             var home = _city.Building(marshal.Building);
             marshal.Action = FigureAction.RoamingOnDuty + 1;
-            if (!home.HasRoad || !walking.Head(marshal, home.Road)) _city.ClearRoute(marshal);
+            if (!home.HasRoad || !walking.Head(marshal, home.Road)) _city.FigureStore.ClearRoute(marshal);
             return true;
         }
 

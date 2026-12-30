@@ -196,7 +196,7 @@ public class MonumentWorksTests
             var worker = walking.Appear(figure, (1, 1), action)!.Value;
             (worker.Target, worker.Amount, worker.Wait) = (whole.Id, amount, 1);
             works.Move(worker, 0);
-            city.DeleteFigure(worker);
+            city.FigureStore.Delete(worker);
         }
         // Work that changes nothing must fail, and not go on for ever.
         static void Until(Func<bool> isDone, Action work)

@@ -197,8 +197,8 @@ public class CivicServicesTests
         for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);
         var architect = Assert.Single(Architects());
         int number = architect.Id;
-        _city.DeleteFigure(architect);
-        var other = _city.NewFigure()!.Value;
+        _city.FigureStore.Delete(architect);
+        var other = _city.FigureStore.New()!.Value;
         Assert.Equal(number, other.Id);
         other.Type = 255; // nobody that moves
         for (int i = 0; i < 40 && Architects().Length == 0; i++) Days(1);

@@ -96,7 +96,7 @@ namespace Pharaoh.Core.Simulation
             var house = _city.Building(figure.Building);
             if (!house.InUse || house.Type != crop.House)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             switch (figure.Action)
@@ -104,7 +104,7 @@ namespace Pharaoh.Core.Simulation
                 case Choosing:
                     if (figure.Wait++ < ChoosingTime) return;
                     if (Closest(figure.At) is { } place && (place == figure.At || walking.Head(figure, place))) figure.Action = Going;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     return;
                 case Going:
                     if (walking.Walk(figure)) Walking.Animate(figure, crop.WalkImage);
@@ -115,7 +115,7 @@ namespace Pharaoh.Core.Simulation
                     if (figure.Wait++ < CuttingTime) return;
                     if ((scene.Map.TerrainAt(figure.At.X, figure.At.Y) & crop.Ground) != 0) Set(figure.At, 0);
                     if (walking.Head(figure, house.Road)) figure.Action = Carrying;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     return;
                 case Carrying:
                     if (walking.Walk(figure))
@@ -124,14 +124,14 @@ namespace Pharaoh.Core.Simulation
                         return;
                     }
                     house.Goods += crop.Load;
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
             }
         }
 
         private void Start(Figure figure, FigureAction action)
         {
-            _city.ClearRoute(figure);
+            _city.FigureStore.ClearRoute(figure);
             (figure.Action, figure.Wait) = (action, 0);
         }
 

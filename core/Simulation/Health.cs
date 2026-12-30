@@ -217,7 +217,7 @@ namespace Pharaoh.Core.Simulation
                     Walking.Animate(figure, PlaguedImage);
                     return;
                 default:
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                     return;
             }
         }
@@ -230,7 +230,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var (sick, healer) = figure.Type == Plagued ? (figure, other) : (other, figure);
                 if (sick is not { Type: Plagued, Action: Wandering } || !Heals(healer)) continue;
-                _city.DeleteFigure(sick);
+                _city.FigureStore.Delete(sick);
                 if (sick.Id == figure.Id) return;
             }
         }

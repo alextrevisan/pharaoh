@@ -122,7 +122,7 @@ namespace Pharaoh.Core.Simulation
         private bool Reach(Figure ship, (int X, int Y) to)
         {
             if (ship.At != to && !walking.Sail(ship, to)) return false;
-            if (ship.At == to) _city.ClearRoute(ship);
+            if (ship.At == to) _city.FigureStore.ClearRoute(ship);
             ship.Destination = to;
             return true;
         }

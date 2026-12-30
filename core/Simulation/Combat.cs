@@ -107,7 +107,7 @@ namespace Pharaoh.Core.Simulation
                 if (++figure.Wait >= StepsToVanish)
                 {
                     Vanishing?.Invoke(figure);
-                    _city.DeleteFigure(figure);
+                    _city.FigureStore.Delete(figure);
                 }
                 else if (Beasts.Has(figure.Type)) Beasts.ShowFight(scene, figure);
                 else figure.Image = first + DeathFrame(figure.Wait);
@@ -373,11 +373,11 @@ namespace Pharaoh.Core.Simulation
                     int attack = Models.For(missile.Resource, Nation).MissileAttack, armor = Math.Clamp(ModelOf(each).MissileArmor, 0, MostArmor);
                     Hurt(each, (MostArmor - armor) * attack / MostArmor, missile.Company);
                     if (CompanyOf(each) is { } company) (company.MissileAlert, company.ShotBy) = (MissileHalt, missile.Company);
-                    _city.DeleteFigure(missile);
+                    _city.FigureStore.Delete(missile);
                     return;
                 }
                 if (isFlying) continue;
-                _city.DeleteFigure(missile);
+                _city.FigureStore.Delete(missile);
                 return;
             }
         }

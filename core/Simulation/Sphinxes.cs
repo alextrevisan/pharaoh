@@ -77,7 +77,7 @@ namespace Pharaoh.Core.Simulation
             if (Walking.Appear(type, guild.Road, Going) is not { } figure) return false;
             (figure.Building, figure.Target, figure.Image) = (guild.Id, whole.Id, image);
             if (Walking.Head(figure, road)) return true;
-            City.DeleteFigure(figure);
+            City.FigureStore.Delete(figure);
             return false;
         }
 

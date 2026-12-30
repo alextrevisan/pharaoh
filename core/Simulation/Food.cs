@@ -54,7 +54,7 @@ namespace Pharaoh.Core.Simulation
             figure.Building = from.Id;
             figure.Image    = image;
             if (walking.Head(figure, to, onRoads: true)) return figure;
-            _city.DeleteFigure(figure);
+            _city.FigureStore.Delete(figure);
             return null;
         }
 
@@ -131,7 +131,7 @@ namespace Pharaoh.Core.Simulation
             var bazaar = _city.Building(buyer.Building);
             if (!bazaar.InUse || bazaar.Recruiter != buyer.Id && bazaar.OtherBuyer != buyer.Id)
             {
-                _city.DeleteFigure(buyer);
+                _city.FigureStore.Delete(buyer);
                 return;
             }
             if (walking.Walk(buyer))
@@ -142,7 +142,7 @@ namespace Pharaoh.Core.Simulation
             if (buyer.Action == ToStore && (BuyAt(buyer, bazaar) || buyer.HasBought && walking.Head(buyer, bazaar.Road, onRoads: true))) return;
             if (bazaar.OtherBuyer == buyer.Id) bazaar.OtherBuyer = 0;
             else bazaar.Recruiter = 0;
-            _city.DeleteFigure(buyer); // the boys leave what they have when they get there
+            _city.FigureStore.Delete(buyer); // the boys leave what they have when they get there
         }
 
         /// <summary>Takes what there is of what it wants, and goes to another store if something is missing. False to go back.</summary>
@@ -208,7 +208,7 @@ namespace Pharaoh.Core.Simulation
             {
                 var bazaar = _city.Building(boy.Building);
                 if (!ahead.InUse && bazaar is { InUse: true, Type: BuildingCatalog.Bazaar }) bazaar.AddToBazaar(Building.ResourceIn(boy.Carries), Load);
-                _city.DeleteFigure(boy);
+                _city.FigureStore.Delete(boy);
                 return;
             }
             if (walking.Trail(boy, ahead.Previous)) Walking.Animate(boy, BoyImage);
@@ -220,7 +220,7 @@ namespace Pharaoh.Core.Simulation
             var bazaar = _city.Building(trader.Building);
             if (!bazaar.InUse || bazaar.Walker != trader.Id && bazaar.OtherTrader != trader.Id)
             {
-                _city.DeleteFigure(trader);
+                _city.FigureStore.Delete(trader);
                 return;
             }
             if (Walking.IsAtCrossing(trader)) // on the way back too
@@ -234,7 +234,7 @@ namespace Pharaoh.Core.Simulation
             {
                 if (bazaar.OtherTrader == trader.Id) bazaar.OtherTrader = 0;
                 else bazaar.Walker = 0;
-                _city.DeleteFigure(trader);
+                _city.FigureStore.Delete(trader);
             }
         }
 

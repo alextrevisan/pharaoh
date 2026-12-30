@@ -107,7 +107,7 @@ namespace Pharaoh.Core.Simulation
             if (!home.InUse || home.Walker != man.Id && !isWithStraw)
             {
                 Forget(man);
-                _city.DeleteFigure(man);
+                _city.FigureStore.Delete(man);
                 return;
             }
             if (man.Action == Waiting)
@@ -141,7 +141,7 @@ namespace Pharaoh.Core.Simulation
             }
             if (isWithStraw) home.StrawMan = 0;
             else home.Walker = 0;
-            _city.DeleteFigure(man);
+            _city.FigureStore.Delete(man);
         }
 
         private void Leave(Figure man)
@@ -252,7 +252,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(YardMan, store.Road, action) is not { } man) return null;
             if (!walking.Head(man, to.Road, onRoads: true))
             {
-                _city.DeleteFigure(man);
+                _city.FigureStore.Delete(man);
                 return null;
             }
             (man.Building, man.Target, man.Resource) = (store.Id, to.Id, (byte)resource);
@@ -290,7 +290,7 @@ namespace Pharaoh.Core.Simulation
                 store.Walker = 0;
             }
             else Forget(man);
-            _city.DeleteFigure(man);
+            _city.FigureStore.Delete(man);
         }
 
         private void Pick(Figure man, Building store, Building source)

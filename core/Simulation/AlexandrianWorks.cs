@@ -173,7 +173,7 @@ namespace Pharaoh.Core.Simulation
             else
             {
                 if (IsHauling(peasant)) Deliver(whole);
-                City.DeleteFigure(peasant);
+                City.FigureStore.Delete(peasant);
             }
         }
 

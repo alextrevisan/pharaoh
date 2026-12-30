@@ -131,9 +131,9 @@ public class FleetTests
     {
         Plan(ArmyKind.Foreign, 0, 9, warships: 1);
         Assert.True(Until(() => Of(Fleets.Warship).Length == 1));
-        var boat = _city.NewFigure()!.Value;
+        var boat = _city.FigureStore.New()!.Value;
         (boat.Type, boat.Life) = (Fishing.Boat, 50);
-        _city.MoveFigure(boat, (20, 28));
+        _city.FigureStore.Move(boat, (20, 28));
         boat.Fine = (20 * Figure.CellLength, 28 * Figure.CellLength);
         var building = _city.BuildingStore.New()!.Value;
         building.Create(BuildingCatalog.FishingWharf, 20, 18, 2, _city.Map);

@@ -6,6 +6,7 @@ namespace Pharaoh.Core.State
     /// <summary>Who is in the boat.</summary>
     internal readonly struct FerryLoad(byte[] records, int id)
     {
+        public const int Chunk = 138;
         public const int RecordSize = 44, Count = 50, Seats = 4;
         private const int Places = 10, Nobody = -1;
 

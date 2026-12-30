@@ -79,7 +79,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (_city.Square is not { } square)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             switch (figure.Action)
@@ -94,7 +94,7 @@ namespace Pharaoh.Core.Simulation
                     break;
                 case There:
                     if (--figure.TripsLeft > 0) figure.Action = Choosing;
-                    else _city.DeleteFigure(figure);
+                    else _city.FigureStore.Delete(figure);
                     break;
                 default:
                     (int X, int Y) to;
@@ -108,7 +108,7 @@ namespace Pharaoh.Core.Simulation
         private void Go(Figure figure, (int X, int Y) to, bool onRoads)
         {
             if (walking.Head(figure, to, (x, y) => Paths.CanWalk(scene.Map, x, y, onRoads) || !onRoads && IsSquare(x, y))) figure.Action = Going;
-            else _city.DeleteFigure(figure);
+            else _city.FigureStore.Delete(figure);
         }
 
         private bool IsSquare(int x, int y) => _city.Building(_city.BuildingAt(x, y)).Type == BuildingCatalog.FestivalSquare;

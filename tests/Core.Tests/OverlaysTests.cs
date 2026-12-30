@@ -147,9 +147,9 @@ public class OverlaysTests
     {
         foreach (int type in new[] { 10, 8 })
         {
-            var figure = _city.NewFigure()!.Value;
+            var figure = _city.FigureStore.New()!.Value;
             (figure.Type, figure.Action, figure.Image) = (type, FigureAction.Waiting, 5000);
-            _city.MoveFigure(figure, (5, 10));
+            _city.FigureStore.Move(figure, (5, 10));
         }
         Assert.Equal(2, _life.View.VisibleFigures().Count());
         _life.View.Choose(Overlay.Fire);

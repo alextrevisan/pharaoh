@@ -67,7 +67,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (_city.Building(ship.Building) is var wharf && Shipwrights.IsBoatOf(ship, wharf)) (wharf.OrderedBoat, wharf.Ship) = (0, 0);
             army.Drown(ship.CompanyAboard, ship);
-            _city.DeleteFigure(ship);
+            _city.FigureStore.Delete(ship);
         }
 
         /// <summary>Those that are left come back: the warships to their wharves, and the transports to leave the company close to its fort.</summary>

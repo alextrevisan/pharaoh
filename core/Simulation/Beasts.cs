@@ -108,7 +108,7 @@ namespace Pharaoh.Core.Simulation
         private void Settle(Figure beast)
         {
             var (from, to) = Rests[beast.Type];
-            _city.ClearRoute(beast);
+            _city.FigureStore.ClearRoute(beast);
             (beast.Action, beast.Wait, beast.Frame, beast.IsHidden) = (scene.Random.Next(2) == 0 ? Resting : Standing, scene.Random.Next(from, to), 0, false);
         }
 
@@ -141,7 +141,7 @@ namespace Pharaoh.Core.Simulation
 
         private bool Chase(Figure beast, Figure prey)
         {
-            _city.ClearRoute(beast);
+            _city.FigureStore.ClearRoute(beast);
             return IsOfLand(beast) ? walking.Head(beast, prey.At) : walking.Head(beast, prey.At, (x, y) => IsWater((x, y)) && !IsFloodplain((x, y)));
         }
 
@@ -182,7 +182,7 @@ namespace Pharaoh.Core.Simulation
             var (move, rest) = OddsAfter(beast.Type, beast.Action);
             bool wasResting = beast.Action == Resting;
             int drawn = scene.Random.Next(100);
-            _city.ClearRoute(beast);
+            _city.FigureStore.ClearRoute(beast);
             beast.Frame = 0;
             if (drawn < move && (Swim(beast))) return;
             bool isAttacking = beast.Type == Hippopotamus && wasResting && drawn >= move + rest;
@@ -212,7 +212,7 @@ namespace Pharaoh.Core.Simulation
         {
             int away = Combat.Distance(beast.At, beast.Source);
             if (away <= HerdReach) return false;
-            _city.ClearRoute(beast);
+            _city.FigureStore.ClearRoute(beast);
             return Enumerable.Range(0, Paths.Directions.Length)
                 .Where(side => Combat.Distance(Beside(beast.At, side), beast.Source) < away)
                 .Any(side => Swim(beast, side, Strolling));
@@ -222,7 +222,7 @@ namespace Pharaoh.Core.Simulation
 
         private bool Stroll(Figure beast)
         {
-            _city.ClearRoute(beast);
+            _city.FigureStore.ClearRoute(beast);
             if (!herds.SendNearHerd(beast)) return false;
             (beast.Action, beast.Frame) = (Strolling, 0);
             return true;

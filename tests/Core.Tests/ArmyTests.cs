@@ -164,9 +164,9 @@ public class ArmyTests
         record.Formation = formation;
         var company = _life.Records.Companies.Single();
         Assert.Equal(overGround, _life.View.PointerFor(company, 30, 30));
-        var enemy = _city.NewFigure()!.Value;
+        var enemy = _city.FigureStore.New()!.Value;
         enemy.Type = Fighters.Bedouin;
-        _city.MoveFigure(enemy, (30, 30));
+        _city.FigureStore.Move(enemy, (30, 30));
         Assert.Equal(overEnemy, _life.View.PointerFor(company, 30, 30));
     }
 
@@ -176,7 +176,7 @@ public class ArmyTests
         Add(BuildingCatalog.Recruiter, 20, 3, 10);
         Build(Forts.Archers, 5, 20);
         var record = _city.OwnCompanies().Single();
-        record.Enlist(_city.NewFigure()!.Value, 1);
+        record.Enlist(_city.FigureStore.New()!.Value, 1);
         record.Morale = 100;
         var company = _life.Records.Companies.Single();
         Assert.False(company.CanGoBack);
@@ -198,7 +198,7 @@ public class ArmyTests
             var company = _city.NewCompany()!.Value;
             company.Create(name, type, 0, (5, 5));
             company.Experience = experience;
-            for (int i = 0; i < count; i++) company.Enlist(_city.NewFigure()!.Value, 1);
+            for (int i = 0; i < count; i++) company.Enlist(_city.FigureStore.New()!.Value, 1);
         }
         Assert.Equal([new Veterans(Army.Archer, 2, 40, 5)], Veterans.Of(_city.OwnCompanies()));
     }

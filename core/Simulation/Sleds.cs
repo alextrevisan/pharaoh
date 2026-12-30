@@ -51,7 +51,7 @@ namespace Pharaoh.Core.Simulation
         public void Follow(Figure figure)
         {
             var ahead = _city.Figure(figure.Follows);
-            if (!ahead.InUse || ahead.Type is not (Farming.Peasant or Monuments.Puller)) _city.DeleteFigure(figure);
+            if (!ahead.InUse || ahead.Type is not (Farming.Peasant or Monuments.Puller)) _city.FigureStore.Delete(figure);
             else if (walking.Trail(figure, ahead.Previous)) Pull(figure);
         }
 
@@ -61,7 +61,7 @@ namespace Pharaoh.Core.Simulation
             if (walking.Appear(type, from.Road, action) is not { } figure) return null;
             (figure.Building, figure.Target, figure.Image) = (from.Id, target, image);
             if (walking.Head(figure, to)) return figure;
-            _city.DeleteFigure(figure);
+            _city.FigureStore.Delete(figure);
             return null;
         }
 
@@ -75,7 +75,7 @@ namespace Pharaoh.Core.Simulation
         {
             var home = _city.Building(figure.Building);
             figure.Action = action;
-            if (!home.InUse || !home.HasRoad || !walking.Head(figure, home.Road)) _city.DeleteFigure(figure);
+            if (!home.InUse || !home.HasRoad || !walking.Head(figure, home.Road)) _city.FigureStore.Delete(figure);
         }
     }
 }

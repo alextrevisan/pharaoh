@@ -53,13 +53,13 @@ namespace Pharaoh.Core.Simulation
                         if (!walking.Walk(robber))
                         {
                             Rob(_city.Building(robber.Target));
-                            _city.DeleteFigure(robber);
+                            _city.FigureStore.Delete(robber);
                             return;
                         }
                     Walking.Animate(robber, Fighters.TombRobberWalk);
                     return;
             }
-            _city.DeleteFigure(robber);
+            _city.FigureStore.Delete(robber);
         }
 
         /// <summary>The body of one who was killed is gone. It counts only if someone fought them.</summary>

@@ -88,7 +88,7 @@ public class TurningTests
     public void AMissileTurnsWithTheView()
     {
         var (city, _, _) = CityLifeTests.Village();
-        var arrow = city.NewFigure()!.Value;
+        var arrow = city.FigureStore.New()!.Value;
         arrow.Type  = Fighters.Arrow;
         arrow.Image = Fighters.MissileOf(Fighters.Arrow) + 3;
         Assert.Equal([3, 27, 19, 11], Turns.Select(turn => Sides.ImageOf(arrow, turn) - Fighters.MissileOf(Fighters.Arrow)));

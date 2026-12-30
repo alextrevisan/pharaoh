@@ -140,9 +140,9 @@ namespace Pharaoh.Core.Simulation
             _desirability.Measure(); // a save tells it only for the buildings
             _surroundings = new Surroundings(_scene);
             _evolution   = new Evolution(_scene, growth);
-            city.CountTeams();
-            city.ForgetLostTraders();
-            city.MendCells();
+            city.FigureStore.CountTeams();
+            city.FigureStore.ForgetLostTraders();
+            city.FigureStore.MendCells();
             city.Commerce.MendGoods();
             _herds       = new Herds(_scene, walking);
             _hunting     = new Hunting(_scene, walking, _herds);

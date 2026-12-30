@@ -325,7 +325,7 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, BuildingCatalog.Conservatory, 16, 7));
         var school = city.Buildings().Single(b => b.Type == BuildingCatalog.Conservatory);
         for (int i = 0; i < 20 * CityClock.StepsPerDay && school.Workers == 0; i++) life.Advance();
-        var musician = city.NewFigure()!.Value;
+        var musician = city.FigureStore.New()!.Value;
         (musician.Type, musician.Action, musician.Building, musician.At) = (16, (FigureAction)10, school.Id, (12, 10));
         musician.Progress  = Figure.CellLength - 1;
         school.HousesFound = 10;
@@ -348,11 +348,11 @@ public class CityLifeTests
         Assert.Equal(BuildResult.Done, Place(construction, type, 16, 10 - BuildingCatalog.Find(type)!.Size));
         var place = city.Buildings().Single(b => b.Type == type);
         for (int i = 0; i < CityClock.StepsPerDay; i++) life.Advance();
-        foreach (var figure in city.Figures().Where(f => f.Building == place.Id).ToArray()) city.DeleteFigure(figure);
+        foreach (var figure in city.Figures().Where(f => f.Building == place.Id).ToArray()) city.FigureStore.Delete(figure);
         (place.Recruiter, place.Walker, place.HousesFound) = (0, 0, houses);
         if (isOut)
         {
-            var someone = city.NewFigure()!.Value;
+            var someone = city.FigureStore.New()!.Value;
             (someone.Type, someone.Building) = (255, place.Id); // nobody that moves
             place.Walker = someone.Id;
         }
@@ -536,7 +536,7 @@ public class CityLifeTests
         Build(BuildTool.House, (8, 11), (8, 11));
         Figure Coming() => _city.Figures().Single(f => f.Type == Figure.Immigrant);
         for (int i = 0; i < 20 && _city.Figures().All(f => f.Type != Figure.Immigrant); i++) Days(1);
-        _city.DeleteFigure(Coming()); // an enemy killed them
+        _city.FigureStore.Delete(Coming()); // an enemy killed them
 
         for (int i = 0; i < 40 && _city.Population == 0; i++) Days(1);
         Assert.True(_city.Population > 0);
@@ -765,10 +765,10 @@ public class CityLifeTests
 
     private void Animal((int X, int Y) at)
     {
-        var animal = _city.NewFigure()!.Value;
+        var animal = _city.FigureStore.New()!.Value;
         (animal.Type, animal.Action, animal.Source, animal.Image) = (69, (FigureAction)18, at, 9148);
         animal.Fine = (at.X * Figure.CellLength, at.Y * Figure.CellLength);
-        _city.MoveFigure(animal, at);
+        _city.FigureStore.Move(animal, at);
     }
 
     [Fact]
@@ -1181,9 +1181,9 @@ public class CityLifeTests
     public void ShoalsJumpAndThenRest()
     {
         var (city, life, _) = Village();
-        var shoal = city.NewFigure()!.Value;
+        var shoal = city.FigureStore.New()!.Value;
         (shoal.Type, shoal.Image) = (Shoals.Shoal, 16248); // as in the files of the missions
-        city.MoveFigure(shoal, (20, 20));
+        city.FigureStore.Move(shoal, (20, 20));
         life = new CityLife(city, CityModels, seed: 1);
         Assert.Equal(("SprAmbient", 165), life.View.VisibleFigures().Where(f => f.Id == shoal.Id).Select(f => (f.Archive, f.Image)).Single());
         life.Advance();
@@ -1484,9 +1484,9 @@ public class CityLifeTests
         BitConverter.TryWriteBytes(village.File[7].AsSpan(village.Map.GridCell(2, 3) * 4), 0);
         var city = SavedCity.From(village.File)!;
         Assert.False(city.Map.Contains(2, 3)); // on the grid, but out of the diamond
-        var arrow = city.NewFigure()!.Value;
-        city.MoveFigure(arrow, (2, 3));
-        city.DeleteFigure(arrow);
+        var arrow = city.FigureStore.New()!.Value;
+        city.FigureStore.Move(arrow, (2, 3));
+        city.FigureStore.Delete(arrow);
         Assert.Empty(city.FiguresAt(2, 3));
     }
 
@@ -1494,20 +1494,20 @@ public class CityLifeTests
     public void TangledListsOfTheCellsAreMadeAgainAndHealthyOnesAreLeftAlone()
     {
         var (city, _, _) = Village();
-        var first  = city.NewFigure()!.Value;
-        var second = city.NewFigure()!.Value;
-        var aboard = city.NewFigure()!.Value;
-        city.MoveFigure(first, (20, 20));
-        city.MoveFigure(second, (20, 20));
-        city.MoveFigure(aboard, (18, 20));
+        var first  = city.FigureStore.New()!.Value;
+        var second = city.FigureStore.New()!.Value;
+        var aboard = city.FigureStore.New()!.Value;
+        city.FigureStore.Move(first, (20, 20));
+        city.FigureStore.Move(second, (20, 20));
+        city.FigureStore.Move(aboard, (18, 20));
         (aboard.Type, aboard.Action) = (Army.Infantryman, Figure.Aboard);
-        city.Lift(aboard);
-        Assert.False(city.MendCells());
+        city.FigureStore.Lift(aboard);
+        Assert.False(city.FigureStore.MendCells());
 
         first.Next = aboard.Id;
-        Assert.True(city.MendCells());
+        Assert.True(city.FigureStore.MendCells());
         Assert.Equal([first.Id, second.Id], city.FiguresAt(20, 20).Select(f => f.Id));
         Assert.Empty(city.FiguresAt(18, 20));
-        Assert.False(city.MendCells());
+        Assert.False(city.FigureStore.MendCells());
     }
 }

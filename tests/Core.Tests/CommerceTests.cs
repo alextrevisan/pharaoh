@@ -205,7 +205,7 @@ public class CommerceTests
     {
         Open(Partner);
         Pass(12);
-        foreach (var figure in _city.Figures().ToArray()) _city.DeleteFigure(figure); // killed by the enemy
+        foreach (var figure in _city.Figures().ToArray()) _city.FigureStore.Delete(figure); // killed by the enemy
         Assert.All(Enumerable.Range(0, TradeCity.Slots), slot => Assert.Equal(0, City(Partner).Trader(slot)));
 
         Pass(12);

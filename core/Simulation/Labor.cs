@@ -139,7 +139,7 @@ namespace Pharaoh.Core.Simulation
             if (!building.InUse || building.Recruiter != figure.Id || IsShared)
             {
                 if (building.InUse && building.Recruiter == figure.Id) building.Recruiter = 0;
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (Walking.IsAtCrossing(figure))
@@ -149,7 +149,7 @@ namespace Pharaoh.Core.Simulation
             if (!walking.Patrol(figure, building, FigureAction.Roaming))
             {
                 building.Recruiter = 0;
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             Walking.Animate(figure, RecruiterImage);

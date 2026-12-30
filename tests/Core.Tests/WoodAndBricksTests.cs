@@ -75,7 +75,7 @@ public class WoodAndBricksTests
     {
         Assert.Equal(BuildResult.Done, Build(BuildingCatalog.WoodCutter, 20, 11));
         Days(3);
-        foreach (var man in _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray()) _city.DeleteFigure(man); // killed by the enemy
+        foreach (var man in _city.Figures().Where(f => f.Type == Crop.Trees.Gatherer).ToArray()) _city.FigureStore.Delete(man); // killed by the enemy
         Assert.Equal(0, Only(BuildingCatalog.WoodCutter).Team);
 
         Days(3);

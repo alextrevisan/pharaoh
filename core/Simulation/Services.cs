@@ -126,7 +126,7 @@ namespace Pharaoh.Core.Simulation
             var building = _city.Building(figure.Building);
             if (!building.InUse || building.WalkerOf(figure.Type) != figure.Id || ByBuilding[building.Type].FirstOrDefault(each => each.Figure == figure.Type) is not { } round)
             {
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (figure.Type == Fires.Marshal && fires.Fight(figure)) return;
@@ -141,7 +141,7 @@ namespace Pharaoh.Core.Simulation
                     return;
                 }
                 building.SetWalkerOf(figure.Type, 0);
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
                 return;
             }
             if (figure.Action != round.Roaming && figure.Action != round.Returning) return; // something not known yet
@@ -150,7 +150,7 @@ namespace Pharaoh.Core.Simulation
             else
             {
                 building.SetWalkerOf(figure.Type, 0);
-                _city.DeleteFigure(figure);
+                _city.FigureStore.Delete(figure);
             }
         }
 
