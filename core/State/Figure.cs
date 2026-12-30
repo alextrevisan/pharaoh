@@ -230,6 +230,7 @@ namespace Pharaoh.Core.State
         }
         public void StopChasing() => Quarry = 0;
 
+        /// <summary>Only for <see cref="SavedCity.NewFigure"/>: the loops over the figures do not reach a record that something else puts in use.</summary>
         public void Create()
         {
             Record.Clear();
