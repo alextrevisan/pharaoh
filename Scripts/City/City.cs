@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Placement;
@@ -25,9 +23,7 @@ public partial class City : Node2D
 
 	private const int Warnings = 19, Questions = 5; // text sections
 
-	private Overlay _lastOverlay; // the space bar goes back to it
-	private bool _isStill;        // while its picture is taken
-	private Vector2 _mouse;       // the last time that it was over the city
+	private Vector2 _mouse; // the last time that it was over the city
 
 	private double _time;
 	private CityTerrain _terrain;
@@ -38,14 +34,9 @@ public partial class City : Node2D
 	private BuildingModels _models;
 	private CityLife _life;
 	private CityAudio _audio;
-	private CityFigures _figures;
-	private CompanyOrders _company; // the one that waits for orders
-	private CompanyOrders _asked;   // the one whose window is open
-	private ShipOrders _ship;       // the same, of a ship
-	private CityAnimations _animations;
-	private CityFarmhands _farmhands;
-	private CityRamps _ramps;
-	private CityPiles _piles;
+	private CityPainter _painter;
+	private CityOrders _orders;
+	private CityShortcuts _shortcuts;
 	private CityGrid _grid;
 	private CellTint _selected; // the building whose panel is open
 	private bool _separatesThousands;
@@ -73,11 +64,11 @@ public partial class City : Node2D
 		var hover = GetNode<CityHover>("%Hover");
 		hover.IsPalace = at => _terrain.CellUnder(at) is var cell && _life.Site.HasPalaceAt(cell.X, cell.Y);
 		hover.TipAt    = at => _terrain.CellUnder(at) is var cell ? _life.View.TipAt(cell.X, cell.Y) : null;
-		_interface.OverlayPicked  += Show;
+		_interface.OverlayPicked  += _painter.Show;
 		_interface.NewGame        += Leave;
 		_interface.DifficultyChosen += ChangeDifficulty;
 		_interface.Replay         += () => GameLauncher.Start(this, Again());
-		_interface.TurnAsked      += turns => TurnView(turns is { } more ? _terrain.Turn + more : 0);
+		_interface.TurnAsked      += _painter.Turn;
 		_interface.AreaChanged    += () => _camera.SetArea(_interface.CityArea);
 		_interface.Minimap.Picked += at => _camera.MoveTo(_terrain.FromHalfCells(at));
 		_interface.Visited        += cell => _camera.MoveTo(_terrain.CenterOf(cell));
@@ -103,7 +94,6 @@ public partial class City : Node2D
 		MoveChild(tints, _builder.GetIndex());
 		_selected = tints.GetNode<CellTint>("Selected");
 		_construction.Changed += _ => _builder.ShowDoomed();
-		_construction.Changed += Redraw;
 		_builder.Start(_terrain, _construction, tints.GetNode<CellTint>("Doomed"));
 		_builder.ReachOf = (tool, x, y) => _life.View.ReachOf(tool, x, y);
 		_builder.RoundsOf = (tool, x, y) => _life.View.RoundsOf(tool, x, y);
@@ -135,7 +125,6 @@ public partial class City : Node2D
 			};
 			_interface.Ask(GameText.Get(Questions, line, title), GameText.Get(Questions, line + 1, question), answer);
 		};
-		_interface.CompanyChosen  += Choose;
 		_interface.CategoryChanged += () => _builder.Tool = _interface.Category switch
 		{
 			BuildingMenu.Housing   => BuildTool.House,
@@ -209,102 +198,28 @@ public partial class City : Node2D
 		_life.Won    += () => _interface.OpenVictory(Win);
 		_life.Lost   += () => _interface.AfterNews(Lose);
 		Offer();
-		_figures = GetNode<CityFigures>("%Figures");
-		_animations = GetNode<CityAnimations>("%Animations");
-		_farmhands  = GetNode<CityFarmhands>("%Farmhands");
-		_ramps = GetNode<CityRamps>("%Ramps");
-		_piles = GetNode<CityPiles>("%Piles");
+		_painter   = new CityPainter(this, _life, _construction);
+		_orders    = new CityOrders(_interface, _life, _builder, GetNode<CityFigures>("%Figures"));
+		_shortcuts = new CityShortcuts(this, _interface, _life, _builder, _painter, _orders);
+		_construction.Changed += _painter.Redraw;
+		_interface.CompanyChosen += _orders.Choose;
 		_construction.FerriesJoined += _life.Site.JoinFerries;
 		_construction.Settled += (cells, kind) =>
 		{
 			_life.Site.OnBuilt(cells, kind);
 			_interface.Minimap.Redraw(Game, cells); // only now the cells know what is on them
 			Offer(); // building or undoing a monument changes what is left to build
-			ShowOverBuildings(); // the roof of a storage yard does not wait for tomorrow
+			_painter.ShowOverBuildings(); // the roof of a storage yard does not wait for tomorrow
 		};
 		_life.StatusChanged += ShowStatus;
 		_life.Changed += cells =>
 		{
 			_construction.Forget(cells);
-			_changed.UnionWith(cells);
+			_painter.Mark(cells);
 		};
-		ShowOverBuildings();
-		ShowFigures();
-		_terrain.ShowCrops(_life.View.VisibleCrops());
-	}
-
-	// At full speed there are many steps in a frame, and in a flood each one changes the map.
-	private readonly HashSet<(int X, int Y)> _changed = [];
-
-	/// <summary>Draws at once all that changed in the life of the city since the last time.</summary>
-	private void ShowChanges()
-	{
-		if (_changed.Count == 0) return;
-		Redraw(_changed);
-		_changed.Clear();
-		_interface.AllowUndo(_construction.CanUndo);
-		ShowOverBuildings();
-	}
-
-	/// <summary>Looks at the city from another side, with the same place in the middle. Nothing changes in the city.</summary>
-	private void TurnView(int turn)
-	{
-		const int directions = 17; // text section, with eight of them
-		string[] names = ["North", "East", "South", "West"];
-		turn = Turning.Normal(turn);
-		if (turn == _terrain.Turn) return;
-		ShowChanges();
-		var middle = _terrain.CellAt(_camera.Position);
-		_builder.OnTurned();
-		// What moves over the buildings stays where it was made.
-		_animations.Show(_terrain, []);
-		_ramps.Show(_terrain, []);
-		_piles.Show(_terrain, []);
-		_farmhands.Show(_terrain, []);
-		_life.View.Turn = turn;
-		_terrain.TurnTo(turn);
-		_interface.Minimap.ShowMap(Game, turn);
-		_terrain.ShowCrops(_life.View.VisibleCrops());
-		_grid.OnTurned();
-		ShowOverBuildings();
-		ShowFigures();
-		_camera.MoveTo(_terrain.CenterOf(middle));
-		_interface.Warn(GameText.Get(directions, 2 * turn, names[turn]));
-	}
-
-	private void Redraw(IReadOnlyCollection<(int X, int Y)> cells)
-	{
-		_terrain.Redraw(Map, cells);
-		_interface.Minimap.Redraw(Game, cells);
-		_life?.View.ForgetRounds();
-		_builder.ForgetMarks();
-		_grid.Forget();
-	}
-
-	private void ShowFigures()
-	{
-		_figures.Show(_terrain, _life.View.VisibleFigures());
-		_farmhands.Show(_terrain, _life.View.VisibleFarmhands());
-		_interface.Minimap.Mark(_life.View.MinimapMarks());
-	}
-
-	private void ShowOverBuildings()
-	{
-		_animations.Show(_terrain, _life.View.MovingImages());
-		_ramps.Show(_terrain, _life.View.VisibleRamps());
-		_piles.Show(_terrain, _life.View.VisiblePiles());
-	}
-
-	private void Show(Overlay overlay)
-	{
-		if (overlay == _life.View.Overlay) return;
-		_lastOverlay = overlay == Overlay.Normal ? _life.View.Overlay : Overlay.Normal;
-		_terrain.Redraw(Map, _life.View.Choose(overlay));
-		_builder.Overlay = overlay;
-		_interface.ShowOverlay(overlay);
-		_terrain.ShowCrops(_life.View.VisibleCrops());
-		ShowOverBuildings();
-		ShowFigures();
+		_painter.ShowOverBuildings();
+		_painter.ShowFigures();
+		_painter.ShowCrops();
 	}
 
 	private void ShowMoney()
@@ -341,15 +256,15 @@ public partial class City : Node2D
 		if (_audio != null) _audio.IsStill = _interface.HasDialog || _interface.Paused;
 		if (Map == null) return;
 		ApplySettings();
-		ShowChanges();
+		_painter.ShowChanges();
 		if (!_interface.HasDialog)
 		{
 			_builder.Inspect(null);
 			_selected.Show(_terrain, []);
 		}
 		_grid.Refresh(_builder.Target, delta);
-		ShowOrders();
-		if (_interface.HasDialog || _interface.Paused || _isStill) return;
+		_orders.ShowOrders(CellUnderMouse());
+		if (_interface.HasDialog || _interface.Paused || _shortcuts.IsTakingPicture) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
 		_time = Math.Min(_time + delta * 1000, MaxLag);
@@ -373,14 +288,13 @@ public partial class City : Node2D
 		}
 		if (SettingsManager.Instance.MovesGame && _builder.Site is { Length: > 0 } site) _life.Site.MakeRoom(site);
 		_builder.LookAgain();
-		ShowChanges();
+		_painter.ShowChanges();
 		if (isAnotherDay) // once for all the days that went by
 		{
-			_terrain.ShowCrops(_life.View.VisibleCrops());
-			_terrain.Redraw(Map, _life.View.TakeOverlayChanges());
-			ShowOverBuildings();
+			_painter.ShowCrops();
+			_painter.ShowOverlayChanges();
 		}
-		ShowFigures();
+		_painter.ShowFigures();
 	}
 
 	private const int MonthsBetweenSaves = 6;
@@ -398,184 +312,18 @@ public partial class City : Node2D
 		};
 	}
 
-	/// <summary>The left button picks a company or a ship, and then sends it where the next click is.</summary>
-	private bool Command(Vector2 position)
-	{
-		var cell = _terrain.CellUnder(position);
-		if (_interface.Category >= 0 || !Map.Contains(cell.X, cell.Y)) return false;
-		if (_company is { Exists: true } chosen)
-		{
-			if (chosen.IsAway || chosen.IsCursed) return true; // it does not listen
-			chosen.Send(cell.X, cell.Y);
-			Choose((CompanyOrders)null);
-			return true;
-		}
-		if (_ship is { Exists: true } sailing)
-		{
-			sailing.Send(cell.X, cell.Y);
-			Choose((ShipOrders)null);
-			return true;
-		}
-		if (_life.Commands.ShipAt(cell.X, cell.Y) is { Obeys: true } ship)
-		{
-			Choose(ship);
-			return true;
-		}
-		if (_life.Commands.CompanyAt(cell.X, cell.Y) is not { } company || company.Count == 0 && !SettingsManager.Instance.ShowsTroops) return false;
-		Choose(company);
-		return true;
-	}
-
-	/// <summary>The mouse pointer tells what whoever waits for orders would do in the cell under it, and its company stands out.</summary>
-	private void ShowOrders()
-	{
-		var cell = _interface.HasDialog || _interface.Category >= 0 ? null : CellUnderMouse();
-		int pointer = _builder.Pointer;
-		if (cell is { } at)
-		{
-			if (_company is { Exists: true } company) pointer = (int)_life.View.PointerFor(company, at.X, at.Y);
-			else if (_ship is { Exists: true } ship) pointer = (int)_life.View.PointerFor(ship, at.X, at.Y);
-		}
-		GameCursor.Instance.Use(pointer);
-		_figures.Light(!SettingsManager.Instance.LightsCompany ? 0 : (_company ?? _asked)?.Number ?? (cell is { } over ? _life.Commands.CompanyAt(over.X, over.Y)?.Number ?? 0 : 0));
-	}
-
-	private void Choose(CompanyOrders company)
-	{
-		_company = company;
-		_ship    = null;
-		if (company == null) _interface.CloseTroops();
-		else if (SettingsManager.Instance.ShowsTroops) _interface.ShowTroops(company);
-		_interface.ShowChosen(company == null || SettingsManager.Instance.ShowsTroops ? null : GameText.Get(138, company.Name, string.Empty).Trim('"'));
-	}
-
-	private void Choose(ShipOrders ship)
-	{
-		_company = null;
-		_ship    = ship;
-		_interface.ShowChosen(ship == null ? null : GameText.Get(184, ship.IsWarship ? 1 : 0, string.Empty).Trim());
-	}
-
-	/// <summary>Does what a key asks for.</summary>
-	private void Do(string shortcut)
-	{
-		switch (shortcut)
-		{
-			case Shortcuts.Pause:     _interface.Paused = !_interface.Paused; return;
-			case Shortcuts.Faster:    _interface.ChangeSpeed(1); return;
-			case Shortcuts.Slower:    _interface.ChangeSpeed(-1); return;
-			case Shortcuts.Undo:      _interface.AskUndo(); return;
-			case Shortcuts.Save:      _interface.Open("save_game_dialog"); return;
-			case Shortcuts.Load:      _interface.Open("load_game_dialog"); return;
-			case Shortcuts.QuickSave: QuickSave(); return;
-			case Shortcuts.QuickLoad: QuickLoad(); return;
-			case Shortcuts.Picture:   TakePicture(); return;
-			case Shortcuts.Screen:    Keep(GetViewport().GetTexture()?.GetImage(), "screen"); return;
-			case Shortcuts.MinimapPicture: Keep(_interface.Minimap.Picture, "map"); return;
-			case Shortcuts.FullScreen: GameWindow.Toggle(); return;
-			case Shortcuts.Kingdom:   _interface.OpenKingdom(); return;
-			case Shortcuts.TurnLeft:  TurnView(_terrain.Turn + 1); return;
-			case Shortcuts.TurnRight: TurnView(_terrain.Turn - 1); return;
-			case Shortcuts.North:     TurnView(0); return;
-			case Shortcuts.Turn:      _builder.Turn(); return;
-			case Shortcuts.Clone:     Clone(); return;
-			case Shortcuts.Close:     CloseUnderMouse(); return;
-			case Shortcuts.Grid:
-				SettingsManager.Instance.ShowsGrid = !SettingsManager.Instance.ShowsGrid;
-				SettingsManager.Instance.SaveSettings();
-				return;
-		}
-		if (Shortcuts.Is(shortcut, Shortcuts.GoTo, out int number))
-		{
-			if (Game.BookmarkAt(number) is var (x, y)) _camera.MoveTo(_terrain.CenterOf(new Vector2(x, y)));
-		}
-		else if (Shortcuts.Is(shortcut, Shortcuts.Mark, out number))
-		{
-			var cell = _terrain.CellAt(_camera.Position);
-			if (!Map.Contains(cell.X, cell.Y)) return;
-			Game.SetBookmark(number, cell.X, cell.Y);
-			_interface.Warn(GameText.Own("Bookmark {0} is here", number + 1));
-		}
-		else if (Shortcuts.Is(shortcut, Shortcuts.Overseer, out number)) _interface.Visit(number);
-		else if (Shortcuts.Is(shortcut, Shortcuts.Category, out number)) _interface.SelectIfOpen(number);
-		else if (Shortcuts.Is(shortcut, Shortcuts.Build, out number))
-		{
-			if (_life.Site.Allows(number)) _interface.Pick(number);
-		}
-		else if (_company != null || _ship != null) return; // for them the keys of the overlays are orders
-		else if (shortcut == Shortcuts.LastOverlay) Show(_lastOverlay);
-		else if (Shortcuts.Is(shortcut, Shortcuts.Overlay, out number)) Show(_life.View.Overlay == (Overlay)number ? Overlay.Normal : (Overlay)number);
-	}
-
-	private async void QuickSave()
-	{
-		bool isSaved = await CitySaves.QuickSave(Game);
-		if (IsInstanceValid(this) && IsInsideTree()) _interface.Warn(isSaved ? GameText.Own("Game saved") : GameText.Own("The game could not be saved"));
-	}
-
-	private void QuickLoad()
-	{
-		Errands.Finish(); // it may still be on its way to the disk
-		string path = CitySaves.QuickPath;
-		if (!System.IO.File.Exists(path)) _interface.Warn(GameText.Own("There is no quick save"));
-		else _interface.Ask(GameText.Own("Quick load"), GameText.Own("Go back to the last quick save?"), isYes =>
-		{
-			if (isYes) GameLauncher.Start(this, new LoadSave(path));
-		});
-	}
-
-	private async void TakePicture()
-	{
-		if (_isStill) return;
-		_isStill = true;
-		_interface.Warn(GameText.Own("Taking a picture of the city..."));
-		string path = await CityPicture.Take(this, _terrain.Bounds);
-		if (!IsInstanceValid(this) || !IsInsideTree()) return;
-		_isStill = false;
-		TellPicture(path);
-	}
-
-	private async void Keep(Image picture, string name)
-	{
-		string path = picture == null ? null : await CityPicture.Save(picture, name);
-		if (IsInstanceValid(this) && IsInsideTree()) TellPicture(path);
-	}
-
-	private void TellPicture(string path)
-	{
-		_interface.Warn(path == null ? GameText.Own("The picture could not be taken") : GameText.Own("Picture saved in {0}", path));
-	}
-
 	/// <summary>The cell of the city under the mouse, or null over the panels.</summary>
-	private Vector2I? CellUnderMouse()
+	internal Vector2I? CellUnderMouse()
 	{
 		if (GetViewport().GuiGetHoveredControl() is not (null or CityHover)) return null;
 		var cell = _terrain.CellUnder(_mouse);
 		return Map.Contains(cell.X, cell.Y) ? cell : null;
 	}
 
-	private void Clone()
-	{
-		if (CellUnderMouse() is not { } at || _life.Commands.ToolAt(at.X, at.Y) is not { } tool) return;
-		int category = tool == BuildTool.House ? BuildingMenu.Housing : tool == BuildTool.Road ? BuildingMenu.Roads : BuildingMenu.CategoryOf(tool.Kind.Type);
-		if (category < 0) return;
-		Choose((CompanyOrders)null);
-		_interface.Hold(category);
-		_builder.Tool = tool;
-	}
-
-	private void CloseUnderMouse()
-	{
-		if (CellUnderMouse() is not { } at || _life.Commands.IsClosedAt(at.X, at.Y) is not { } isClosed) return;
-		CloseAt(at, !isClosed);
-		_interface.Warn(isClosed ? GameText.Own("The building is enabled") : GameText.Own("The building is disabled"));
-	}
-
-	private void CloseAt(Vector2I at, bool isClosed)
+	internal void CloseAt(Vector2I at, bool isClosed)
 	{
 		_life.Commands.CloseAt(at.X, at.Y, isClosed);
-		_terrain.Redraw(Map, _life.View.TakeOverlayChanges());
-		ShowOverBuildings();
+		_painter.ShowOverlayChanges();
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -587,24 +335,24 @@ public partial class City : Node2D
 		{
 			GetViewport().SetInputAsHandled();
 			// Only the speed goes on changing while the key is held.
-			if (!key.Echo || shortcut is Shortcuts.Faster or Shortcuts.Slower) Do(shortcut);
+			if (!key.Echo || shortcut is Shortcuts.Faster or Shortcuts.Slower) _shortcuts.Do(shortcut);
 		}
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
 		{
 			if (SettingsManager.Instance.DismissesWarnings) _interface.DismissWarnings();
-			if (_company != null || _ship != null) Choose((CompanyOrders)null);
+			if (_orders.AreAwaited) _orders.GiveUp();
 			else if (_interface.CloseMenu()) return;
 			else if (_terrain.CellUnder(click.Position) is var cell && Map.Contains(cell.X, cell.Y))
 				Inform(cell);
 		}
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press)
 		{
-			if (Command(press.Position)) GetViewport().SetInputAsHandled();
+			if (_orders.Command(_terrain.CellUnder(press.Position))) GetViewport().SetInputAsHandled();
 		}
 		else if (@event.IsActionPressed("ui_cancel"))
 		{
 			if (_builder.Cancel()) return;
-			if (_company != null || _ship != null) Choose((CompanyOrders)null);
+			if (_orders.AreAwaited) _orders.GiveUp();
 			else if (_interface.CloseMenu()) return;
 			else Leave();
 		}
@@ -617,11 +365,11 @@ public partial class City : Node2D
 		if (_life.Commands.CompanyAt(cell.X, cell.Y) is { } company && (company.Count > 0 || company.IsHome))
 		{
 			_audio.Play(_life.View.AskedSoundAt(cell.X, cell.Y));
-			_asked = company;
-			_interface.Inform(company, () => _asked = null);
+			_orders.Asked = company;
+			_interface.Inform(company, () => _orders.Asked = null);
 			Light();
 		}
-		else if (_life.Commands.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => Choose(ship));
+		else if (_life.Commands.ShipAt(cell.X, cell.Y) is { } ship) _interface.Inform(ship, () => _orders.Choose(ship));
 		else
 		{
 			var report = _life.Records.ReportOn(cell.X, cell.Y);
