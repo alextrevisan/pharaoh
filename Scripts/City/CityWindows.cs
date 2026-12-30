@@ -26,6 +26,8 @@ internal sealed class CityWindows(Control place)
 		return window;
 	}
 
+	public void OpenHelp(int topic) => MessageWindow.Open(place, topic);
+
 	public void CloseAll()
 	{
 		foreach (var window in place.GetChildren()) window.QueueFree();
