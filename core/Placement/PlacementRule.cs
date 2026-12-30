@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
@@ -12,7 +13,7 @@ namespace Pharaoh.Core.Placement
     internal abstract class PlacementRule
     {
         /// <summary>All of them. The first that handles a kind is the one that counts.</summary>
-        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule()];
+        public static IReadOnlyList<PlacementRule> All { get; } = [new UpgradeRule(), new BridgeRule(), new ShoreRule(), new LiftRule(), new CrossingRule(), new RoadRule(), new ThickWallRule()];
 
         // Asked once for each kind, since the mouse asks all the time.
         private static readonly Dictionary<int, PlacementRule?> ByType = BuildingCatalog.All.ToDictionary(kind => kind.Type, kind => All.FirstOrDefault(rule => rule.Handles(kind)));
@@ -35,6 +36,11 @@ namespace Pharaoh.Core.Placement
         public virtual IEnumerable<(int X, int Y, GameImage Image, int Size)> GhostOf(Construction site, BuildTool tool, int x, int y) => [(0, 0, tool.Kind!.Image, tool.Kind.Size)];
 
         protected bool IsFree(Construction site, BuildTool tool, (int X, int Y) north) => FreeCells(site, tool, north.X, north.Y).All(isFree => isFree);
+
+        /// <summary>Which cells suit the building and have nobody in them. Those where it is already being shown do.</summary>
+        /// <param name="suits">Asked with the place of the cell among the others too.</param>
+        protected static bool[] FreeWhere(Construction site, BuildTool tool, IEnumerable<(int X, int Y)> cells, Func<(int X, int Y), int, bool> suits) =>
+            cells.Select((at, i) => site.IsShown(tool, at) || site.Map.Contains(at.X, at.Y) && !site.Rules.IsOccupied(at.X, at.Y) && suits(at, i)).ToArray();
 
         /// <summary>It was put there, for the price of its kind.</summary>
         protected static BuildResult DoneFor(Construction site, BuildingKind kind)
