@@ -629,6 +629,34 @@ public class MonumentsTests
     [Fact]
     public void ACarpenterWhoFindsNoWayCostsNothing()
     {
+        var (city, guild, monuments, other) = GuildWithoutAWay();
+        Assert.True(monuments.Pyramids.Send(guild, Monuments.Carpenter, Monuments.CarpenterImage));
+        monuments.Send(guild);
+
+        Assert.Equal(0, other.Asked);
+        Assert.Equal((Industry.WorkshopProgress, Carts.Load), (guild.Progress, guild.Goods));
+        Assert.DoesNotContain(city.Figures(), f => f.Type == Monuments.Carpenter);
+    }
+
+    /// <summary>One on his way home may still have the number of a building that is gone, and that is now the part to build the ramp on.</summary>
+    [Fact]
+    public void AnOlderCarpenterOfThatRampMakesTheGuildPay()
+    {
+        const FigureAction goingHome = (FigureAction)11;
+        var (city, guild, monuments, other) = GuildWithoutAWay();
+        int ramp  = ((Pyramid)MonumentPlan.Numbered(8)!).Ramps[0].Part;
+        var older = city.FigureStore.New()!.Value;
+        (older.Type, older.Action, older.Target) = (Monuments.Carpenter, goingHome, city.Buildings().Single(b => b.Type == BuildingCatalog.Monument && b.Level == ramp).Id);
+        monuments.Send(guild);
+
+        Assert.Equal(0, other.Asked);
+        Assert.Equal((0, 0), (guild.Progress, guild.Goods));
+        Assert.Equal(older.Id, Assert.Single(city.Figures(), f => f.Type == Monuments.Carpenter).Id);
+    }
+
+    /// <summary>A pyramid that waits for a ramp, and a guild with all it takes but no way to get there.</summary>
+    private static (SavedCity City, Building Guild, Monuments Monuments, OtherWorks Other) GuildWithoutAWay()
+    {
         const int east = 22, north = 14;
         var plan = (Pyramid)MonumentPlan.Numbered(8)!;
         var (city, _, construction) = Village();
@@ -653,13 +681,7 @@ public class MonumentsTests
         var walking = new Walking(scene);
         var sleds   = new Sleds(scene, walking, new Storage(scene));
         var other   = new OtherWorks();
-        var monuments = new Monuments(scene, walking, sleds, new PyramidWorks(scene, walking, sleds), [other]);
-        Assert.True(monuments.Pyramids.Send(guild, Monuments.Carpenter, Monuments.CarpenterImage));
-        monuments.Send(guild);
-
-        Assert.Equal(0, other.Asked);
-        Assert.Equal((Industry.WorkshopProgress, Carts.Load), (guild.Progress, guild.Goods));
-        Assert.DoesNotContain(city.Figures(), f => f.Type == Monuments.Carpenter);
+        return (city, guild, new Monuments(scene, walking, sleds, new PyramidWorks(scene, walking, sleds), [other]), other);
     }
 
     /// <summary>A kind of monument that only counts how often someone from a guild is offered to it.</summary>
