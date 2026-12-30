@@ -182,12 +182,19 @@ func options() -> void:
 	under.free()
 
 	var level: int = settings.Difficulty
+	var prices := func() -> Array:
+		ui.Select(3)
+		var all := ui.get_node("%BuildMenu").get_children().map(func(item): return item.get_node("Price").text)
+		ui.Select(-1)
+		return all
+	var before: Array = prices.call()
 	ui.get_node("%Options").index_pressed.emit(5)
 	await settle()
 	window = last(dialogs)
 	window.get_node("%Up").pressed.emit()
 	await closes("difficulty_options", window)
 	check("and the new level is kept", settings.Difficulty == level + 1 and FileAccess.get_file_as_string("user://settings.json").contains('"Difficulty":%d' % settings.Difficulty))
+	check("and is that of the city", prices.call() != before)
 
 	ui.get_node("%Help").index_pressed.emit(0)
 	await settle()
@@ -230,6 +237,8 @@ func reports() -> void:
 	await closes("festival_dialog", await put("festival_dialog", report))
 	report = await tab.call("Monuments")
 	await closes("burial_dialog", await put("burial_dialog", report))
+	await press(hall, "%Help")
+	await closes("message_window", last(dialogs))
 	await closes("overseers", hall)
 	check("and the city is free again", not ui.HasDialog)
 
@@ -245,12 +254,20 @@ func panels() -> void:
 
 	await right_click(yard)
 	var panel := last(dialogs)
+	check("the panel of the yard leaves the control panel in view", panel.offset_right == ui.get_node("%Panel").offset_left)
+	await press(panel, "%Help")
+	await closes("message_window", last(dialogs))
 	await press(panel, "%Orders")
+	check("and so do its orders", last(dialogs).offset_right == panel.offset_right)
 	await closes("orders_panel", last(dialogs))
 	check("the panel of the yard comes back", panel.visible)
 	await closes("info_panel", panel)
 
 	await right_click(fort)
+	panel = last(dialogs)
+	check("the same goes for a fort", panel.offset_right == ui.get_node("%Panel").offset_left)
+	await press(panel, "%Help")
+	await closes("message_window", last(dialogs))
 	await closes("company_panel", last(dialogs))
 	await closes("ship_panel", await put("ship_panel", dialogs)) # a ship takes too long to build
 	check("nothing is left over the city", not ui.HasDialog)

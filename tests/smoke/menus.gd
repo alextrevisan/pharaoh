@@ -39,6 +39,8 @@ func pick(menu: String, item: int) -> void:
 	await settle()
 
 func says(menu: String, item: int, text: String) -> bool: return ui.get_node(menu).get_item_text(item) == text
+func items(menu: String) -> Array: return range(ui.get_node(menu).item_count).map(func(i): return ui.get_node(menu).get_item_text(i))
+func opened() -> Array: return ui.get_node("%Dialogs").get_children().map(func(window): return window.scene_file_path.get_file().get_basename())
 
 # Whether resting the mouse over a button shows a tooltip.
 func has_tip() -> bool:
@@ -119,4 +121,34 @@ func run() -> void:
 	list.find_child("Yes", true, false).pressed.emit()
 	await settle()
 	check("and deletes", not FileAccess.file_exists("user://Save/Kiya/autosave.sav"))
+
+	ui.Paused = true # no news over the windows
+	for news in ui.get_node("%Dialogs").get_children(): news.free()
+	var bar: MenuBar = ui.get_node("%Menus")
+	check("the menus have their names", range(bar.get_menu_count()).map(func(i): return bar.get_menu_title(i)) == ["File", "Options", "Help", "Overseers"])
+	check("and tell what they are for", bar.get_menu_tooltip(0).begins_with("Load, save") and range(4).all(func(i): return bar.get_menu_tooltip(i) != ""))
+	check("the items of the files", items("%File") == ["New game", "Replay mission", "Load game", "Save game", "Delete game", "Exit game"])
+	check("those of the options", items("%Options") == ["Display settings", "Sound settings", "Speed settings", "Popup Messages", "Cities - Egyptian", "Difficulty", "Autosave - ON", "Pyramid Speedup - OFF", "Hotkeys", "Game settings"])
+	check("those of the help", items("%Help") == ["Help", "Mouse help - FULL", "Warnings - ON", "About"])
+	check("and one for each overseer", items("%Overseers").size() == 13 and items("%Overseers")[10] == "Overseer of the Treasury")
+	for window in [["%File", 2, "load_game_dialog"], ["%File", 3, "save_game_dialog"], ["%File", 4, "load_game_dialog"], ["%File", 5, "confirm_dialog"],
+		["%Options", 0, "options_dialog"], ["%Options", 1, "sound_options"], ["%Options", 2, "speed_options"], ["%Options", 3, "popup_messages"],
+		["%Options", 5, "difficulty_options"], ["%Options", 8, "shortcuts_dialog"], ["%Options", 9, "game_settings"], ["%Help", 0, "message_window"], ["%Help", 3, "message_window"]]:
+		await pick(window[0], window[1])
+		check("%s opens %s" % [ui.get_node(window[0]).get_item_text(window[1]), window[2]], opened() == [window[2]])
+		for each in ui.get_node("%Dialogs").get_children(): each.free()
+	var halls := []
+	for i in 13:
+		await pick("%Overseers", i)
+		if opened() == ["overseers"] and dialog().get_node("%Tabs").get_child(i).button_pressed: halls.append(i)
+		for each in ui.get_node("%Dialogs").get_children(): each.free()
+	check("each overseer opens in its place: %s" % [halls], halls == range(13))
+
+	await pick("%Options", 1)
+	await pick("%Options", 2)
+	check("one window opens over another", opened() == ["sound_options", "speed_options"])
+	for each in ui.get_node("%Dialogs").get_children(): each.free()
+
+	await pick("%File", 0)
+	check("a new game goes back to the family", current_scene.name == "FamilyHome")
 	quit(1 if failures else 0)
