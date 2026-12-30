@@ -102,7 +102,7 @@ public class SavedCityTests
         Assert.All(Enumerable.Range(0, saved.Count), chunk => Assert.Equal(saved[chunk], again[chunk]));
     }
 
-    /// <summary>None of the components keeps a copy of what is in the save.</summary>
+    /// <summary>The city and its components show the same people and the same date.</summary>
     [Fact]
     public void ARecordSeesWhatAnotherWrites()
     {
@@ -115,6 +115,33 @@ public class SavedCityTests
         city.Clock.Start(-20);
         city.Clock.Advance();
         Assert.Equal((-20, 1), (city.CurrentYear, city.CurrentStep));
+    }
+
+    /// <summary>None of the components keeps a copy of what is in the save: each writes there, and sees what is written there.</summary>
+    [Fact]
+    public void TheComponentsReadAndWriteTheSave()
+    {
+        const int clock = 37, cityData = 28, fertility = 135, help = 106, x = 3, y = 4;
+        var city     = City();
+        var building = city.BuildingStore.New()!.Value;
+        var figure   = city.FigureStore.New()!.Value;
+        AssertShared(clock, 0, city.Clock.Start, () => city.Clock.Year);
+        AssertShared(cityData, 18940, value => city.People.Count = value, () => city.People.Count);
+        AssertShared(cityData, 30176, value => city.Workforce.Wages = value, () => city.Workforce.Wages);
+        AssertShared(cityData, 30180, value => city.Workforce.UsualWages = value, () => city.Workforce.UsualWages);
+        AssertShared(cityData, 36016, value => city.Ratings.Kingdom = value, () => city.Ratings.Kingdom);
+        AssertShared(fertility, city.Map.GridCell(x, y), value => city.Land.SetFertility(x, y, value), () => city.Land.FertilityAt(x, y));
+        AssertShared(help, 0, value => city.Gods.StepsOfHelp = value, () => city.Gods.StepsOfHelp);
+        AssertShared(32, building.Id * Building.RecordSize + 16, value => building.Type = value, () => city.BuildingStore[building.Id].Type);
+        AssertShared(21, figure.Id * Figure.RecordSize + 10, value => figure.Type = value, () => city.FigureStore[figure.Id].Type);
+
+        void AssertShared(int chunk, int at, Action<int> write, Func<int> read)
+        {
+            write(41);
+            Assert.Equal((41, 41), (city.File[chunk][at], read()));
+            city.File[chunk][at] = 42;
+            Assert.Equal(42, read());
+        }
     }
 
     [Fact]
