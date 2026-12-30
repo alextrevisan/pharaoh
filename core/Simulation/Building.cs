@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace Pharaoh.Core.Simulation
@@ -17,6 +19,8 @@ namespace Pharaoh.Core.Simulation
         /// <summary>Type of the first house level, which is also that of the empty plot.</summary>
         public const int FirstHouse = 10, LastHouse = 29;
 
+        /// <summary>What fits in a granary.</summary>
+        public const int GranaryCapacity = 3200;
         private const int FirstService = 108, LastService = 125, FirstGod = 121;
         /// <summary>The resource of the gold mines.</summary>
         public const int Gold = 21;
@@ -90,7 +94,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The same for those of a kind. Each kind of performer of a large venue has a place of its own.</summary>
         public int WalkerOf(int figure) => (ushort)Get(PlaceOf(figure));
         public void SetWalkerOf(int figure, int id) => Set(PlaceOf(figure), id);
-        private int PlaceOf(int figure) => Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion && figure is >= Simulation.Entertainment.Juggler and <= Simulation.Entertainment.Dancer ? 158 + (figure - Simulation.Entertainment.Juggler) * 2 : 42;
+        private int PlaceOf(int figure) => Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion && figure is >= FigureType.Juggler and <= FigureType.Dancer ? 158 + (figure - FigureType.Juggler) * 2 : 42;
         /// <summary>Who died far from here leaves the place to another. Numbers of figures are used again, so it has to be one of its own.</summary>
         internal void ForgetGone(SavedCity city)
         {
@@ -100,7 +104,7 @@ namespace Pharaoh.Core.Simulation
             if (Type == BuildingCatalog.Bazaar && IsGone(city, OtherTrader)) OtherTrader = 0;
             if (BuildingCatalog.IsFarm(Type) && IsGone(city, StrawMan)) StrawMan = 0;
             if (Type is BuildingCatalog.Bandstand or BuildingCatalog.Pavilion)
-                for (int performer = Simulation.Entertainment.Juggler; performer <= Simulation.Entertainment.Dancer; performer++)
+                for (int performer = FigureType.Juggler; performer <= FigureType.Dancer; performer++)
                     if (IsGone(city, WalkerOf(performer))) SetWalkerOf(performer, 0);
         }
         private bool IsGone(SavedCity city, int figure) => figure != 0 && (!city.Figure(figure).InUse || city.Figure(figure).Building != Id);
@@ -474,6 +478,17 @@ namespace Pharaoh.Core.Simulation
 
         public bool IsHouse => InUse && Type is >= FirstHouse and <= LastHouse;
 
+        /// <summary>All its cells, with the spaces of a storage yard and the passage of a gatehouse.</summary>
+        public (int X, int Y)[] Cells()
+        {
+            var (x, y) = (X, Y);
+            if (Type == BuildingCatalog.Gatehouse) return Gatehouse.CellsOf(isTurned: Side == 1).Select(cell => (x + cell.X, y + cell.Y)).ToArray();
+            return GameData.Cells.Square(x, y, Type == BuildingCatalog.StorageYard ? BuildingCatalog.Find(Type)!.Size : Size);
+        }
+
+        /// <summary>Of a temple complex: the first hall answers for this one, which has no workers nor priests.</summary>
+        public bool IsAnotherHall => TempleComplex.Has(Type) && Previous != 0;
+
         public void Create()
         {
             Record.Clear();
@@ -549,7 +564,7 @@ namespace Pharaoh.Core.Simulation
             if (type == BuildingCatalog.Granary)
             {
                 Record[68]   = 1;
-                GranarySpace = Food.GranaryCapacity;
+                GranarySpace = GranaryCapacity;
             }
         }
 

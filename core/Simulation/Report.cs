@@ -141,7 +141,7 @@ namespace Pharaoh.Core.Simulation
             Venues.Has(building.Type) ? scene.StagesOf(building)[0]
             : TempleComplex.Has(building.Type) ? new TempleComplexes(scene).FirstOf(building)
             : building.Type == BuildingCatalog.StorageSpace
-                ? scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y))) : building;
+                ? scene.City.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && b.Cells().Contains((x, y))) : building;
 
         private static Report Describe(CityScene scene, int x, int y, IReadOnlyList<int> known)
         {

@@ -30,10 +30,10 @@ namespace Pharaoh.Core.Simulation
         public (int X, int Y)? NextCell(IReadOnlySet<(int X, int Y)> taken)
         {
             if (IsReady) return taken.Count == 0 ? (parts[0].X + 1, parts[0].Y + 1) : null;
-            var free = parts.Where(part => !IsReadyAt(part) && !CityScene.SquareFrom(part).Any(taken.Contains)).ToArray();
+            var free = parts.Where(part => !IsReadyAt(part) && !part.Cells().Any(taken.Contains)).ToArray();
             if (free.Length == 0) return null;
             var stage = free.Min(NextOf);
-            var cells = free.Where(part => NextOf(part) == stage).SelectMany(part => CityScene.SquareFrom(part)
+            var cells = free.Where(part => NextOf(part) == stage).SelectMany(part => part.Cells()
                 .Where((_, cell) => part.Stage != (byte)stage || (part.ReadyCells & 1 << cell) == 0));
             return cells.MinBy(at => Score(at, stage));
         }
@@ -68,9 +68,9 @@ namespace Pharaoh.Core.Simulation
             if (stage >= plan.GroundIsReady) return;
             // Pulling out a stake clears the ground of the whole part.
             if (part.Stage == (byte)GroundStage.Staked)
-                foreach (var cell in CityScene.SquareFrom(part)) Show(cell, GroundStage.Cleared);
+                foreach (var cell in part.Cells()) Show(cell, GroundStage.Cleared);
             if (part.Stage != (byte)stage) (part.Stage, part.ReadyCells) = ((byte)stage, 0);
-            part.ReadyCells |= stage == GroundStage.Paved ? AllCells : (byte)(1 << Array.IndexOf(CityScene.SquareFrom(part), at));
+            part.ReadyCells |= stage == GroundStage.Paved ? AllCells : (byte)(1 << Array.IndexOf(part.Cells(), at));
 
             // The paving around it changes too.
             for (int y = part.Y - 1; y <= part.Y + MonumentPlan.PartSize; y++)
@@ -85,7 +85,7 @@ namespace Pharaoh.Core.Simulation
                 var part = parts[i];
                 part.Stage = (byte)GroundStage.Laying;
                 if (plan is Pyramid pyramid && Pyramid.IsOverTomb(i)) scene.Show(part, pyramid.TombUnder(i));
-                foreach (var at in CityScene.SquareFrom(part))
+                foreach (var at in part.Cells())
                     scene.SetCell(at, scene.Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
             }
         }
@@ -101,7 +101,7 @@ namespace Pharaoh.Core.Simulation
         {
             if (PartAt(at) is not { } part) return;
             // The cells that this stage has not come to yet are as the one before left them.
-            bool isReady = (part.ReadyCells & 1 << Array.IndexOf(CityScene.SquareFrom(part), at)) != 0;
+            bool isReady = (part.ReadyCells & 1 << Array.IndexOf(part.Cells(), at)) != 0;
             Show(at, (GroundStage)(isReady ? part.Stage : part.Stage - 1));
         }
 

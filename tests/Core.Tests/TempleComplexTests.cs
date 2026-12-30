@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using Xunit;
 

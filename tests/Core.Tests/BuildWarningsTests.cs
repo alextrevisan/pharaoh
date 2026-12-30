@@ -1,5 +1,4 @@
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Xunit;
 
 public class BuildWarningsTests

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -40,7 +41,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>Traces the way there. False, staying put, if there is none.</summary>
         public bool Head(Figure figure, (int X, int Y) to, bool onRoads = false) =>
-            Head(figure, to, (x, y) => (x, y) == to && (_map.TerrainAt(x, y) & Terrain.OpenSite) != 0 || Paths.CanWalk(_map, x, y, onRoads, Paths.CrossingOf(figure.Type)));
+            Head(figure, to, (x, y) => (x, y) == to && (_map.TerrainAt(x, y) & Terrain.OpenSite) != 0 || Paths.CanWalk(_map, x, y, onRoads, FigureType.CrossingOf(figure.Type)));
 
         /// <summary>The same by water.</summary>
         public bool Sail(Figure figure, (int X, int Y) to) => Head(figure, to, _map.CanSail);

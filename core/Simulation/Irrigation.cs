@@ -46,7 +46,7 @@ namespace Pharaoh.Core.Simulation
             foreach (var each in _city.Buildings().Where(b => BuildingCatalog.IsFarm(b.Type)))
             {
                 var farm = each;
-                bool isIrrigated = CityScene.SquareFrom(farm).Any(watered.Contains);
+                bool isIrrigated = farm.Cells().Any(watered.Contains);
                 if (farm.IsIrrigated == isIrrigated) continue;
                 farm.IsIrrigated = isIrrigated;
                 if (!scene.IsOnFloodplain(farm)) scene.Show(farm, farming.LookOf(farm));

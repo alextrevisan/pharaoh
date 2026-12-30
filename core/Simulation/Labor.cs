@@ -44,7 +44,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How many people it has work for, or zero if it finds nobody by itself.</summary>
         public int PlacesOf(Building building) =>
-            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || TempleComplex.IsAnotherHall(building)
+            building.IsHouse || BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building) || Venues.Has(building.Type) && !building.IsFirstStage || building.IsAnotherHall
                 ? 0 : scene.Models[building.Type].Employees;
 
         /// <summary>The houses found are forgotten little by little.</summary>
@@ -158,8 +158,8 @@ namespace Pharaoh.Core.Simulation
         private int HousesAround((int X, int Y) at)
         {
             int houses = 0;
-            for (int y = at.Y - Construction.RoadReach; y <= at.Y + Construction.RoadReach; y++)
-                for (int x = at.X - Construction.RoadReach; x <= at.X + Construction.RoadReach; x++)
+            for (int y = at.Y - Paths.RoadReach; y <= at.Y + Paths.RoadReach; y++)
+                for (int x = at.X - Paths.RoadReach; x <= at.X + Paths.RoadReach; x++)
                     if (scene.Map.Contains(x, y) && _city.BuildingAt(x, y) is not 0 and var id
                         && _city.Building(id) is { IsHouse: true, Population: > 0 }) houses++;
             return houses;

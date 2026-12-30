@@ -213,7 +213,7 @@ namespace Pharaoh.Core.Simulation
         /// </summary>
         public bool Stop(Figure figure)
         {
-            if (Paths.CrossingOf(figure.Type) != Crossing.Ferry) return false;
+            if (FigureType.CrossingOf(figure.Type) != Crossing.Ferry) return false;
             var at = figure.At;
             if (_map.IsLanding(at.X, at.Y)) return false;
             int landing = 0;

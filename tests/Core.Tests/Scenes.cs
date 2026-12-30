@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using static CityLifeTests;
 
@@ -445,7 +444,7 @@ internal static class Scenes
             var workplaces = _city.Buildings().Where(b => _scene.Around.Any(spot => spot.Type == b.Type)).ToArray();
             foreach (var yard in workplaces.Where(b => b.Type == Yard))
             {
-                var spaces = CityScene.SquareFrom(yard).Skip(1).Select(at => _city.Building(_city.BuildingAt(at.X, at.Y))).ToArray();
+                var spaces = yard.Cells().Skip(1).Select(at => _city.Building(_city.BuildingAt(at.X, at.Y))).ToArray();
                 for (int i = 0; i < _scene.Goods.Length; i++) (spaces[i].Stored, spaces[i].Goods) = (_scene.Goods[i], 400);
             }
             foreach (var each in _city.Figures().Where(f => f.Type is Monuments.Stonemason or Monuments.Carpenter && f.IsHidden && f.Wait > _scene.LongestTask))

@@ -74,7 +74,7 @@ namespace Pharaoh.Core.Simulation
                 part.Create(type, corner.X + x, corner.Y + y, size, scene.Map);
                 start(part, i);
                 if (i > 0) (part.Previous, parts[i - 1].Next) = (parts[i - 1].Id, part.Id);
-                foreach (var at in CityScene.SquareFrom(part)) City.SetBuildingAt(at.X, at.Y, part.Id);
+                foreach (var at in part.Cells()) City.SetBuildingAt(at.X, at.Y, part.Id);
             }
             return parts;
         }

@@ -131,8 +131,8 @@ namespace Pharaoh.Core.Simulation
         {
             foreach (var piece in Pieces)
             {
-                Scene.Map.ShowSite(Sphinx.PieceOf(piece), Sphinx.FileAt(Sphinx.PieceOf(piece), City.SphinxStage));
-                Scene.Show(piece, Sphinx.OnSite(Sphinx.PieceOf(piece)));
+                Scene.Map.ShowSite(Sphinx.PieceOf(piece.Level), Sphinx.FileAt(Sphinx.PieceOf(piece.Level), City.SphinxStage));
+                Scene.Show(piece, Sphinx.OnSite(Sphinx.PieceOf(piece.Level)));
             }
         }
 
@@ -140,7 +140,7 @@ namespace Pharaoh.Core.Simulation
         public IEnumerable<ScaffoldWorker> OnStone()
         {
             if (UnderWay is not { } whole) yield break;
-            var last = Pieces.MaxBy(Sphinx.PieceOf);
+            var last = Pieces.MaxBy(piece => Sphinx.PieceOf(piece.Level));
             foreach (var figure in WorkersOn(whole))
             {
                 int step = Sphinx.TimeFor(figure.Amount) - figure.Wait;

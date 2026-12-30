@@ -26,7 +26,7 @@ namespace Pharaoh.Core.Simulation
         public int PointsOf(Building whole) => Obelisk.OfType(whole.Type)!.Points;
         public int ProgressOf(Building whole) => whole.Stage;
         public bool Has(int type) => Obelisk.OfType(type) != null;
-        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => CityScene.SquareFrom(part);
+        public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part) => part.Cells();
 
         public bool CanBuild(int type) => Obelisk.OfType(type) is { } obelisk && CanBuild(obelisk);
         /// <summary>The scenario asks for one more like it than there are.</summary>

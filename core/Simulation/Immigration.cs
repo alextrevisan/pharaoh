@@ -68,7 +68,7 @@ namespace Pharaoh.Core.Simulation
 
         private void Vanish(Building lot)
         {
-            var cells = CityScene.SquareFrom(lot);
+            var cells = lot.Cells();
             scene.Remove(lot);
             foreach (var at in cells)
                 scene.SetCell(at, new CityCell(_map.NumberOf(Ground.For(_map, at)), CityMap.SingleCell,

@@ -1,5 +1,4 @@
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using Xunit;
 
@@ -64,7 +63,7 @@ public class WallsTests
     {
         var building = _city.NewBuilding()!.Value;
         building.Create(BuildingCatalog.Recruiter, x, 7, 3, Map);
-        foreach (var at in CityScene.SquareFrom(building))
+        foreach (var at in building.Cells())
         {
             _city.SetBuildingAt(at.X, at.Y, building.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });
@@ -143,7 +142,7 @@ public class WallsTests
         Assert.Equal((back, front), (Image(first.Item1, first.Item2), Image(second.Item1, second.Item2)));
         Assert.True(Has(first.Item1, first.Item2, Terrain.Building | Terrain.Gate | Terrain.Road));
         Assert.Equal(isTurned ? 2324 : 2325, Image(x, y));
-        Assert.Equal(10, CityScene.SquareFrom(gate).Count(at => _city.BuildingAt(at.X, at.Y) == gate.Id));
+        Assert.Equal(10, gate.Cells().Count(at => _city.BuildingAt(at.X, at.Y) == gate.Id));
 
         Clear(first.Item1, first.Item2);
         Assert.DoesNotContain(_city.Buildings(), b => b.Type == BuildingCatalog.Gatehouse);

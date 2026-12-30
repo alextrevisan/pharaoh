@@ -164,7 +164,7 @@ namespace Pharaoh.Core.Simulation
         public int CompanyAboard { get => Record[146]; set => Record[146] = (byte)value; }
         /// <summary>A soldier in a transport. The files only take it off the map, without calling it hidden.</summary>
         public const FigureAction Aboard = (FigureAction)18;
-        public bool IsAboard => Action == Aboard && Army.IsSoldier(Type);
+        public bool IsAboard => Action == Aboard && FigureType.IsSoldier(Type);
         public (int People, int Invasion, int Nation, int AttackKind, int Event) Troops
         {
             get => (Whole(364), Whole(368), Whole(372), Whole(376), Whole(380));

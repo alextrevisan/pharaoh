@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
             return null;
         }
 
-        public const int GranaryCapacity = 3200;
+        public const int GranaryCapacity = Building.GranaryCapacity;
 
         private void SendFrom(Building bazaar)
         {

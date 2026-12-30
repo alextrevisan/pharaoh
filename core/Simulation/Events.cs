@@ -2,26 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
-    /// <summary>What the player may answer to a gift.</summary>
-    [Flags]
-    public enum GiftAnswer { None = 0, Refuse = 1, Postpone = 2, Accept = 4 }
-
     /// <summary>What the military overseer knows about armies, from the least to the worst.</summary>
     public enum Threat { None, Coming, Here, Pharaoh }
-
-    /// <summary>
-    /// News of an event: the names of its title, text and reason in the file of phrases, with what each one mentions. The
-    /// gifts also have what may be answered.
-    /// </summary>
-    public sealed record EventNews(string Title, string Text, string Reason, EventFacts Facts, EventFacts ReasonFacts, int Event, GiftAnswer Answers,
-        int Invasion = 0, (int X, int Y)? Place = null)
-    {
-        /// <summary>An army is here, and not only on its way.</summary>
-        public bool TellsAttack => Title.Contains("_attacks_you", StringComparison.Ordinal) && Text.EndsWith("_alert", StringComparison.Ordinal);
-    }
 
     /// <summary>
     /// What the scenario has happen to the city: requests, gifts, routes that open and close, and changes of prices, of

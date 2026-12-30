@@ -29,7 +29,7 @@ public class FiresTests
     {
         var building = scene.City.NewBuilding()!.Value;
         building.Create(type, x, y, size, scene.Map);
-        foreach (var (column, row) in CityScene.SquareFrom(building)) scene.City.SetBuildingAt(column, row, building.Id);
+        foreach (var (column, row) in building.Cells()) scene.City.SetBuildingAt(column, row, building.Id);
         return building;
     }
 

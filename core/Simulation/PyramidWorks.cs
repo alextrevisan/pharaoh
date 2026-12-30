@@ -58,7 +58,7 @@ namespace Pharaoh.Core.Simulation
                 var part = parts[i];
                 var (x0, y0) = plan.Parts[i];
                 part.Create(BuildingCatalog.Monument, west + x0, north + y0, MonumentPlan.PartSize, scene.Map);
-                part.StartPart(plan, i, CityScene.SquareFrom(part).Any(at => plan.IsCorner(at.X - west, at.Y - north)) ? GroundStage.Staked : GroundStage.Marked);
+                part.StartPart(plan, i, part.Cells().Any(at => plan.IsCorner(at.X - west, at.Y - north)) ? GroundStage.Staked : GroundStage.Marked);
                 if (last is { } previous)
                 {
                     part.Previous = previous.Id;
@@ -69,7 +69,7 @@ namespace Pharaoh.Core.Simulation
                     part.BlocksLeft = plan.Blocks;
                 }
                 last = part;
-                foreach (var (x, y) in CityScene.SquareFrom(part)) _city.SetBuildingAt(x, y, part.Id);
+                foreach (var (x, y) in part.Cells()) _city.SetBuildingAt(x, y, part.Id);
             }
 
             foreach (var (x, y) in cells.Where(at => TerrainAt(at) == (Terrain.Building | Terrain.Road)))
@@ -124,7 +124,7 @@ namespace Pharaoh.Core.Simulation
         public IReadOnlyCollection<(int X, int Y)> CellsOf(Building part)
         {
             var door  = DoorOf(part);
-            var cells = PartsOf(door).SelectMany(CityScene.SquareFrom).ToHashSet();
+            var cells = PartsOf(door).SelectMany(part => part.Cells()).ToHashSet();
             if (EntryOf(door) is { } entry && _city.BuildingAt(entry.X, entry.Y) is not 0 and var id && _city.Building(id).Type == BuildingCatalog.MonumentEntry) cells.Add(entry);
             if (CausewayFrom(door) is var (x, y))
                 for (; IsOfCauseway((x, y)); x += Causeway.PieceSize) cells.UnionWith(Causeway.CellsOf((x, y)));
@@ -500,7 +500,8 @@ namespace Pharaoh.Core.Simulation
         private (int X, int Y)? CausewayFrom(Building door) =>
             (PlanOf(door) as Pyramid)?.Causeway is { } start ? (door.X - PlanOf(door).Handle.X + start.X, door.Y - PlanOf(door).Handle.Y + start.Y) : null;
 
-        private ((int X, int Y) At, int Type)? MissingPiece(Building door) => CausewayFrom(door) is { } start ? Causeway.FirstMissing(_city, start) : null;
+        private ((int X, int Y) At, int Type)? MissingPiece(Building door) => CausewayFrom(door) is { } start ? Causeway.FirstMissing(scene.Map, start, TypeAt) : null;
+        private int? TypeAt((int X, int Y) at) => _city.BuildingAt(at.X, at.Y) is not 0 and var id ? _city.Building(id).Type : null;
 
         /// <summary>Someone goes to a place of the causeway where there is nothing yet, or works there.</summary>
         private bool IsOnCauseway(Figure mason) => mason is { Type: Monuments.Stonemason, Destination: var (x, y) } && Crew.Of(mason.Type).HasPart(mason)
@@ -523,7 +524,7 @@ namespace Pharaoh.Core.Simulation
             piece.Create(type, at.X, at.Y, Causeway.PieceSize, scene.Map);
             piece.Sector      = Sector.None;
             piece.IsFireproof = true;
-            foreach (var (x, y) in CityScene.SquareFrom(piece))
+            foreach (var (x, y) in piece.Cells())
             {
                 var cell = scene.Map.CellAt(x, y);
                 scene.SetCell((x, y), cell with { Terrain = cell.Terrain & ~Terrain.OpenSite | Terrain.Building });

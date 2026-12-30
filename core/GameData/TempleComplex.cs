@@ -67,9 +67,6 @@ namespace Pharaoh.Core.GameData
                 .Concat(Enumerable.Range(x, wide).Reverse().Select(column => (column, y + tall))).Concat(Enumerable.Range(y, tall).Reverse().Select(row => (x - 1, row)));
         }
 
-        /// <summary>The first hall answers for the others, which have no workers nor priests.</summary>
-        internal static bool IsAnotherHall(Simulation.Building building) => Has(building.Type) && building.Previous != 0;
-
         /// <summary>What is around the halls, with the image of each cell.</summary>
         internal static IEnumerable<(int X, int Y, GameImage Image)> YardOf(int god, bool isStanding)
         {

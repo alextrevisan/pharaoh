@@ -3,8 +3,8 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.GameData
 {
@@ -382,9 +382,9 @@ namespace Pharaoh.Core.GameData
 
         /// <summary>
         /// Start of a standalone map, or null if it cannot be read. What the map lacks, such as prices, comes from
-        /// the first campaign mission.
+        /// the first campaign mission. It has no animals yet: whoever plays it has to give it its herds.
         /// </summary>
-        public static SavedCity? StartMap(string mapPath, string campaignPath, int difficulty = UsualDifficulty)
+        internal static SavedCity? StartMap(string mapPath, string campaignPath, int difficulty = UsualDifficulty)
         {
             var file = ReadMission(campaignPath, 0) ?? SaveFile.Create();
             file.Mission = SaveFile.NoMission;
@@ -408,7 +408,6 @@ namespace Pharaoh.Core.GameData
             Array.Fill(file[Lessons], (byte)1); // the lessons are for the campaign
             foreach (int part in new[] { Step, Day, Month }) city.Set(part, 0, 0);
             city.Set(Year, 0, city.Scenario.StartYear);
-            Simulation.Herds.Create(city, new Random());
             return city;
         }
 
@@ -767,7 +766,7 @@ namespace Pharaoh.Core.GameData
         }
 
         /// <summary>Those that a building sends out several at a time: hunters, and those who cut trees or reeds.</summary>
-        private static bool HasTeam(int figure) => figure is Hunting.Hunter or Gathering.TreeCutter or Gathering.ReedCutter;
+        private static bool HasTeam(int figure) => figure is FigureType.Hunter or FigureType.TreeCutter or FigureType.ReedCutter;
 
         /// <summary>The cities forget the traders that are no more. Older versions did not when they were killed.</summary>
         internal void ForgetLostTraders()
@@ -958,7 +957,7 @@ namespace Pharaoh.Core.GameData
         /// <summary>The original counts those who leave and come back, and this game looks at who is in the streets.</summary>
         private void CountPeopleOut()
         {
-            var people = Figures().Where(f => f.Type is Farming.Peasant or Monuments.Carpenter or Monuments.Bricklayer or Monuments.Stonemason or RoyalTombs.Artisan)
+            var people = Figures().Where(f => f.Type is FigureType.Peasant or FigureType.Carpenter or FigureType.Bricklayer or FigureType.Stonemason or FigureType.Artisan)
                 .GroupBy(f => f.Building).ToDictionary(group => group.Key, group => group.Count());
             foreach (var each in Buildings().Where(b => b.Type is BuildingCatalog.WorkCamp or BuildingCatalog.CarpentersGuild or BuildingCatalog.BricklayersGuild or BuildingCatalog.StonemasonsGuild or BuildingCatalog.ArtisansGuild))
             {
@@ -1000,13 +999,13 @@ namespace Pharaoh.Core.GameData
             var city = new SavedCity(file, map, scenario);
             map.Monument = GameImage.MonumentsOf(scenario.Monuments);
             map.Site     = GameImage.SiteOf(scenario.Monuments);
-            foreach (var building in city.Buildings().Where(b => b.IsMirrored)) map.Mirror(CityScene.SquareFrom(building));
+            foreach (var building in city.Buildings().Where(b => b.IsMirrored)) map.Mirror(building.Cells());
             foreach (var building in city.Buildings())
                 if (Obelisk.OfType(building.Type) is { } obelisk) map.ShowSite(building.Level, obelisk.FileAt(building.Stage));
                 else if (building is { Type: SunTemple.Type, Level: 0 }) map.ShowSite(building.MonumentSize, SunTemple.FileAt(building.PartStage));
-                else if (building.Type == Sphinx.Type) map.ShowSite(Sphinx.PieceOf(building), Sphinx.FileAt(Sphinx.PieceOf(building), city.SphinxStage));
+                else if (building.Type == Sphinx.Type) map.ShowSite(Sphinx.PieceOf(building.Level), Sphinx.FileAt(Sphinx.PieceOf(building.Level), city.SphinxStage));
                 else if (building.Level == 0 && AlexandrianMonument.OfType(building.Type) is { } alexandrian) map.ShowStage(alexandrian, building.PartStage);
-                else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces, IsInherited: false } && Mausoleums.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
+                else if (building is { Type: BuildingCatalog.Mausoleum, Level: < Mausoleum.Pieces, IsInherited: false } && Mausoleum.Of(scenario.Monuments, building.MonumentSize) is { } mausoleum)
                     map.ShowSite(building.Level, mausoleum.FileAt(building.Level, Mausoleum.StageOf(building.Stones, (city.Building(building.Id - building.Level).MausoleumWorks & Mausoleum.ScaffoldOf(building.Level)) != 0)));
             if (city.Buildings().Select(b => b.Type - BuildingCatalog.FirstComplex).Where(god => god >= 0 && god < GameImage.Complexes.Length).FirstOrNull() is { } god) map.Complex = GameImage.Complexes[god];
             return city;

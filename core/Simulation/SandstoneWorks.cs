@@ -84,14 +84,14 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The ground of the part is bare from now on.</summary>
         protected void ShowCleared(Building part)
         {
-            foreach (var at in CityScene.SquareFrom(part))
+            foreach (var at in part.Cells())
                 Scene.SetCell(at, new CityCell(Scene.Map.NumberOf(MonumentPlan.Dirt(Scene.Map.RandomAt(at.X, at.Y))), CityMap.SingleCell, Terrain.Building | Terrain.OpenSite));
         }
 
         /// <param name="isGround">People may still walk over it.</param>
         protected void ShowReady(Building part, GameImage image, bool isGround)
         {
-            foreach (var at in CityScene.SquareFrom(part))
+            foreach (var at in part.Cells())
                 Scene.SetCell(at, new CityCell(Scene.Map.NumberOf(image), CityMap.EdgeOf(at.X - part.X, at.Y - part.Y, part.Size), Terrain.Building | (isGround ? Terrain.OpenSite : 0)));
         }
 

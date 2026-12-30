@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
 using Pharaoh.Core.Placement;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -94,7 +95,7 @@ namespace Pharaoh.Core.Simulation
         {
             var building = _city.Building(_city.BuildingAt(x, y));
             if (building.Type == BuildingCatalog.StorageSpace)
-                building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains((x, y)));
+                building = _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && b.Cells().Contains((x, y)));
             return Instructions.For(_city, building, _records.Goods);
         }
 

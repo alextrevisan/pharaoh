@@ -1,3 +1,7 @@
+using System.Linq;
+using Pharaoh.Core.GameData;
+using Pharaoh.Core.Simulation;
+
 namespace Pharaoh.Core.State
 {
     /// <summary>The types of figures, with the numbers of the saved games.</summary>
@@ -35,5 +39,15 @@ namespace Pharaoh.Core.State
         public static bool IsSoldier(int type) => type is Archer or Infantryman or Charioteer;
         /// <summary>Someone of an army that attacks the city, on land.</summary>
         public static bool IsEnemy(int type) => type is >= ForeignArcher and <= 57 or Bedouin;
+
+        // Those who know where they are going, and those who move in or out. Nothing here makes a figure of type 94.
+        private static readonly int[] Passengers =
+        [
+            DeliveryMan, YardMan, Archer, Infantryman, Charioteer, Juggler, Musician, Dancer, SenetPlayer, CaravanLeader, Docker, BazaarBuyer, Sentry, Hunter, TreeCutter, Carpenter, Bricklayer, Stonemason,
+            Peasant, ReedCutter, Zookeeper, Artisan,
+        ];
+        private static readonly int[] Migrants = [Immigrant, Emigrant, Homeless, 94];
+
+        public static Crossing CrossingOf(int type) => Migrants.Contains(type) ? Crossing.OwnBoat : Passengers.Contains(type) ? Crossing.Ferry : Crossing.None;
     }
 }

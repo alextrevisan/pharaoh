@@ -84,7 +84,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>How the ground of a farm looks.</summary>
         public GameImage LookOf(Building farm) => scene.IsOnFloodplain(farm)
-            ? Floodplain.Soil(CityScene.SquareFrom(farm).Select(at => (int)_city.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
+            ? Floodplain.Soil(farm.Cells().Select(at => (int)_city.FertilityAt(at.X, at.Y)).ToArray()) : Floodplain.Farmyard(farm.IsIrrigated);
 
         private bool IsOnPlain(Building building) => BuildingCatalog.IsFarm(building.Type) && scene.IsOnFloodplain(building);
 

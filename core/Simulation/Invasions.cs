@@ -472,7 +472,7 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The spaces of a storage yard fall with it.</summary>
         private Building WholeOf(Building building, (int X, int Y) at) => building.Type != BuildingCatalog.StorageSpace ? building
-            : _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && CityScene.SquareFrom(b).Contains(at));
+            : _city.Buildings().First(b => b.Type == BuildingCatalog.StorageYard && b.Cells().Contains(at));
 
         private void Show(Figure figure, bool isMoving)
         {

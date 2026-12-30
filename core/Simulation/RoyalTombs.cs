@@ -27,7 +27,7 @@ namespace Pharaoh.Core.Simulation
         public static RoyalTomb PlanOf(Building part) => RoyalTomb.OfType(part.Type)!;
         private IEnumerable<Building> RoomsOf(Building whole) => Enumerable.Range(whole.Id, PlanOf(whole).Rooms).Select(City.Building);
         protected override int CountOf(Building whole) => PlanOf(whole).Parts.Count;
-        private (int X, int Y)[] SquaresOf(Building whole) => PartsOf(whole).SelectMany(CityScene.SquareFrom).ToArray();
+        private (int X, int Y)[] SquaresOf(Building whole) => PartsOf(whole).SelectMany(part => part.Cells()).ToArray();
 
         public override int NumberOf(Building whole) => PlanOf(whole).Number;
         public override int PointsOf(Building whole) => PlanOf(whole).Points;
@@ -67,7 +67,7 @@ namespace Pharaoh.Core.Simulation
         {
             bool isDark = IsDark(whole);
             foreach (var part in all || IsDone(whole) ? PartsOf(whole) : RoomsOf(whole))
-                foreach (var at in CityScene.SquareFrom(part))
+                foreach (var at in part.Cells())
                 {
                     var (image, edge) = LookOf(Scene.Map, part, at, IsDone(whole), isDark);
                     var number = Scene.Map.NumberOf(image);

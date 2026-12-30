@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using Xunit;
 using static CityLifeTests;
@@ -71,7 +70,7 @@ public class MonumentWorksTests
         var building = city.NewBuilding()!.Value;
         building.Create(type, X, Y, obelisk.Size, city.Map);
         ((Obelisks)WorksOn(monuments, type)).Start(building);
-        foreach (var at in CityScene.SquareFrom(building)) city.SetBuildingAt(at.X, at.Y, building.Id);
+        foreach (var at in building.Cells()) city.SetBuildingAt(at.X, at.Y, building.Id);
         return cells;
     }
 

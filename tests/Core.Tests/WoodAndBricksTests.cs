@@ -1,5 +1,4 @@
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Simulation;
 using Xunit;
 
@@ -269,7 +268,7 @@ public class WoodAndBricksTests
         var farm = _city.NewBuilding()!.Value;
         farm.Create(BuildingCatalog.GrainFarm, 3, 7, 3, Map);
         (farm.Road, farm.EntryDistance) = ((5, 10), 1);
-        foreach (var at in CityScene.SquareFrom(farm))
+        foreach (var at in farm.Cells())
         {
             _city.SetBuildingAt(at.X, at.Y, farm.Id);
             Map.SetCell(at.X, at.Y, Map.CellAt(at.X, at.Y) with { Terrain = Terrain.Building });

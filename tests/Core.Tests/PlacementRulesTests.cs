@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement;
 using Pharaoh.Core.Placement.Rules;
 using Xunit;
 

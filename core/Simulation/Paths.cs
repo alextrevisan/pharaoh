@@ -15,15 +15,12 @@ namespace Pharaoh.Core.Simulation
         // Trees and dunes are not among them: everybody walks through the woods and over the sand.
         private const Terrain Obstacles = Terrain.Rock | Terrain.Water | Terrain.Building | Terrain.Wall;
 
+        /// <summary>Maximum distance, in cells, between a plot and a road.</summary>
+        public const int RoadReach = 2;
+
         /// <summary>The eight directions in the original's order, clockwise from north.</summary>
         public static readonly (int X, int Y)[] Directions =
             [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
-
-        // Those who know where they are going, and those who move in or out.
-        private static readonly int[] Passengers = [4, 9, 11, 12, 13, 15, 16, 17, 18, 19, 38, 39, 42, 73, 75, 79, 80, 81, 85, 90, 105, 108], Migrants = [Figure.Immigrant, Figure.Emigrant, Figure.Homeless, 94];
-
-        public static Crossing CrossingOf(int figureType) =>
-            Migrants.Contains(figureType) ? Crossing.OwnBoat : Passengers.Contains(figureType) ? Crossing.Ferry : Crossing.None;
 
         public static bool CanWalk(CityMap map, int x, int y, bool onRoads = false, Crossing by = Crossing.None)
         {
@@ -175,7 +172,16 @@ namespace Pharaoh.Core.Simulation
 
         /// <summary>The road closest to a house, or null if there is none within reach.</summary>
         public static (int X, int Y)? RoadNear(CityMap map, int x, int y, int size) =>
-            ClosestRoad(map, x, y, size, Construction.RoadReach);
+            ClosestRoad(map, x, y, size, RoadReach);
+
+        /// <summary>There is a road in a straight line of up to 2 cells. It is enough for a shrine, where nobody works.</summary>
+        public static bool HasRoadInLine(CityMap map, (int X, int Y) from)
+        {
+            return Enumerable.Range(1, 2).Any(far => IsRoad(0, -far) || IsRoad(far, 0) || IsRoad(0, far) || IsRoad(-far, 0));
+
+            bool IsRoad(int right, int down) =>
+                map.Contains(from.X + right, from.Y + down) && (map.TerrainAt(from.X + right, from.Y + down) & Terrain.Road) != 0;
+        }
 
         public static (int X, int Y)? ClosestRoad(CityMap map, int x, int y, int size, int most)
         {

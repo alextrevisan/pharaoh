@@ -166,7 +166,7 @@ namespace Pharaoh.Core.Simulation
             if (hunter.RouteLength > longestWay) return null;
             var preys = new Dictionary<(int X, int Y), Figure>();
             foreach (var prey in _city.Figures().Where(f => IsAlive(f.Id) && (f.HuntedBy == 0 || f.HuntedBy == hunter.Building)).Take(MostPreys)) preys[prey.At] = prey;
-            return Paths.FirstOf(scene.Map, hunter.At, preys.Keys, Paths.CrossingOf(Hunter)) is { } at ? preys[at] : null;
+            return Paths.FirstOf(scene.Map, hunter.At, preys.Keys, FigureType.CrossingOf(Hunter)) is { } at ? preys[at] : null;
         }
 
         private void Chase(Figure hunter, Figure prey)
