@@ -142,7 +142,7 @@ namespace Pharaoh.Core.Simulation
         }
 
         // Beasts and guards are heard all the time that they fight, and the others with each blow.
-        private static bool IsLoud(int type) => Beasts.Has(type) || type is Sentries.Sentry or 22 or 88 or Fighters.Bedouin;
+        private static bool IsLoud(int type) => Beasts.Has(type) || type is Sentries.Sentry or FigureType.Protester or Crime.Constable or Fighters.Bedouin;
 
         private static int DeathFrame(int wait) => (wait / 2) switch { < 4 => wait / 2, < 16 => 4, < 36 => 5, _ => 6 };
 

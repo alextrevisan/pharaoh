@@ -35,7 +35,11 @@ namespace Pharaoh.Core.Simulation
             [Gathering.ReedCutter] = 215, [Monuments.Puller] = 212, [Plagued] = 206, [Entertainment.Zookeeper] = 309, [RoyalTombs.Artisan] = 247,
         };
         // Those that also talk about the city.
-        private static readonly int[] Citizens = [5, 7, 10, 15, 16, 17, 18, 27, 29, 30, 31, 32, 34, 35, 39, 40, 87, 88, 89, 105];
+        private static readonly int[] Citizens =
+        [
+            Figure.Recruiter, TaxCollector, FigureType.Marshal, FigureType.Juggler, FigureType.Musician, FigureType.Dancer, FigureType.SenetPlayer, Priest, FigureType.Teacher, FigureType.Librarian,
+            FigureType.Dentist, Physician, Embalmer, FigureType.Worker, FigureType.BazaarBuyer, FigureType.Scribe, FigureType.WaterCarrier, FigureType.Constable, Magistrate, FigureType.Zookeeper,
+        ];
 
         /// <summary>What it says first, and then what it says each time that the player wants to know more.</summary>
         public static IReadOnlyList<Saying> Of(CityScene scene, Figure figure, Func<int, int> roll)
