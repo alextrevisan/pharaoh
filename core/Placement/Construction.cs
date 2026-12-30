@@ -175,7 +175,6 @@ namespace Pharaoh.Core.Placement
             if (tool == BuildTool.Road) return [(0, 0, new GameImage("Pharaoh_Terrain", FirstRoad), 1)];
             if (tool.Kind is not { } kind) return [];
             if (PlacementRule.For(kind) is { } rule) return rule.GhostOf(this, tool, x, y);
-            if (kind.Site == Site.Crossing) return (VenueAt(kind.Type, x, y) ?? Venues.Usual(kind.Type)).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size)).OrderBy(piece => piece.X + piece.Y);
             if (kind.Type == BuildingCatalog.Gatehouse) return Gatehouse.PiecesOf(tool.IsTurned, Patron).Select(piece => (piece.X, piece.Y, piece.Image, piece.Size));
             if (kind.Type == BuildingCatalog.StorageYard)
                 return Rectangle((0, 0), (kind.Size - 1, kind.Size - 1), isInside: false).Select(at => (at.X, at.Y, at == (0, 0) ? kind.Image : StorageImages.Free, 1));
@@ -264,10 +263,7 @@ namespace Pharaoh.Core.Placement
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
-            if (tool.Kind?.Site != Site.Crossing)
-                return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
-            bool crosses = VenueAt(tool.Kind.Type, x, y) != null && (tool.Kind.Type != BuildingCatalog.FestivalSquare || IsWideCrossing(x, y, tool.Kind.Size));
-            return cells.Select(at => crosses && (HasRoad(at) ? IsRoadOrPreview(at) && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 && !PlainEdge.Has(_map, at) : IsFree(tool, at.X, at.Y))).ToArray();
+            return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
         }
 
         /// <summary>A click there would build it: its cells are free, the place is right, and nothing else prevents it.</summary>
@@ -312,19 +308,10 @@ namespace Pharaoh.Core.Placement
                 && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
         }
 
-        /// <summary>The parts of a venue over the roads that are there, or null if they do not cross as they should.</summary>
-        private VenuePiece[]? VenueAt(int type, int x, int y) => Venues.Plan(type, (column, row) => HasRoad((x + column, y + row)), (column, row) => _map.RandomAt(x + column, y + row));
+        internal bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
 
-        /// <summary>The roads through the middle of a square go on past at least three of its sides.</summary>
-        private bool IsWideCrossing(int x, int y, int size)
-        {
-            int middle = size / 2;
-            return new[] { (x + middle, y - 1), (x + middle, y + size), (x - 1, y + middle), (x + size, y + middle) }.Count(HasRoad) >= 3;
-        }
-
-        private bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
-
-        private bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _draft.Has(at);
+        /// <summary>A road that the tool in hand could go over, or did. It goes by that one even when another is asked about.</summary>
+        internal bool IsRoadOrPreview((int X, int Y) at) => (_tool.Kind?.Site == Site.Crossing ? IsBareRoad(at) : IsPlainRoad(at)) || _tool.Kind?.Site is Site.Crossing or Site.Road && _draft.Has(at);
 
         /// <param name="allowed">After asking: the only thing worth asking about that may be cleared. Null shows everything.</param>
         public void Preview(BuildTool tool, (int X, int Y) from, (int X, int Y) to, Doubt? allowed = null)
@@ -580,17 +567,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Site == Site.Crossing)
-            {
-                if (!FreeCells(_tool, north.X, north.Y).All(free => free))
-                {
-                    _refusal = BuildResult.WrongSite;
-                    return;
-                }
-                foreach (var piece in VenueAt(kind.Type, north.X, north.Y)!) _draft.PutSquare((north.X + piece.X, north.Y + piece.Y), piece.Size, piece.Image, piece.Terrain);
-                Cost = _models[kind.Type].Cost;
                 return;
             }
             if (kind.Site == Site.Road)
