@@ -753,6 +753,17 @@ internal static class Placement
         return (left, shown);
     }
 
+    /// <summary>The kinds that are still fine where they are shown when someone walks into the cell that they are held by.</summary>
+    public static IEnumerable<int> UnmovedByWalkers() => BuildingCatalog.All.Where(kind =>
+    {
+        bool hasCome = false;
+        var (tool, home) = (BuildTool.For(kind), HomeOf(kind));
+        var bench = new Bench(kind.Type, Rules((x, y) => hasCome && (x, y) == home));
+        bench.City.Preview(tool, home, home);
+        hasCome = true;
+        return bench.City.FreeCells(tool, home.X, home.Y).All(isFree => isFree);
+    }).Select(kind => kind.Type);
+
     // The map knows only the files of the monuments that its city has.
     private static bool NeedsFiles(BuildingKind kind) => Obelisk.OfType(kind.Type) != null || Mausoleum.OfType(kind.Type) != null || kind.Type is SunTemple.Type or Sphinx.Type;
 }
