@@ -3,10 +3,10 @@
 # Usage: PHARAOH_DIR=/path/to/Pharaoh tests/smoke/run.sh
 # JOBS is how many scripts run at a time, 8 by default.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
 : "${PHARAOH_DIR:?set it to the Pharaoh install folder}"
-PHARAOH_DIR=$(realpath -e "$PHARAOH_DIR") || exit 2 # for the links to it
+PHARAOH_DIR=$(realpath -e "$PHARAOH_DIR") || exit 2 # for the links to it, and it may be relative to where this was called from
 export PHARAOH_DIR
+cd "$(dirname "$0")/../.."
 jobs_at_once=${JOBS:-8}
 [[ $jobs_at_once =~ ^[1-9][0-9]{0,2}$ ]] || { echo "JOBS must be a number from 1 to 999, not '$jobs_at_once'" >&2 && exit 2; }
 

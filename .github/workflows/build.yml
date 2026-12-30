@@ -47,6 +47,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test tests/Core.Tests
+      - run: dotnet build tests/Golden # only the gate runs it, with the game
 
   export:
     name: ${{ matrix.preset }}
