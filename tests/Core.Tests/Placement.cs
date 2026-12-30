@@ -175,7 +175,9 @@ internal static class Placement
         {
             var cells = Different().Select(at => (at.X, at.Y, Cell: _map.CellAt(at.X, at.Y)))
                 .Select(at => $"{at.X},{at.Y}:{at.Cell.Image},{at.Cell.Edge},{(uint)at.Cell.Terrain},{at.Cell.Bridge},{at.Cell.IsMirrored}").ToArray();
-            return $"{(cells.Length == 0 ? "" : $" drawn{cells.Length}:{Digest(cells)}")}{(_map.Complex == _start.Complex ? "" : $" {_map.Complex}")}";
+            string drawn = cells.Length == 0 ? "" : $"drawn{cells.Length}:{Digest(cells)}";
+            _cells?.TryAdd(drawn, string.Join(' ', cells));
+            return $"{(drawn == "" ? "" : $" {drawn}")}{(_map.Complex == _start.Complex ? "" : $" {_map.Complex}")}";
         }
 
         public IEnumerable<(int X, int Y)> Different()
@@ -348,6 +350,22 @@ internal static class Placement
             if (MonumentPlan.OfType(kind.Type) != null)
                 yield return State("hemmedin", new(kind.Type, change: map => Add(map, Terrain.Rock, [.. cells.SelectMany(at => Cells.Square(at.X - 1, at.Y - 1, 3)).Distinct().Except(cells)])));
             if (kind.Site == Site.Shore) yield return ($"{kind.Type}/pondoccupied{way}", At(new Bench(kind.Type, Rules((x, y) => (x, y) == (Pond.X, Pond.Y + 5))), (Pond.X + 1 - kind.Size, Pond.Y + 5)));
+            // A road that has a ditch under it is not a road to build over.
+            if (kind.Site == Site.Crossing) yield return State("ditchunder", new(kind.Type, change: map => AddDitchUnder(map, (Crossing.X, Crossing.Y + 1))));
+            if (kind.Type == BuildingCatalog.Gatehouse)
+                yield return State("ditchunder", new(kind.Type, change: map => AddDitchUnder(map, cells.First(at => Gatehouse.IsPassage((at.X - home.X, at.Y - home.Y), tool.IsTurned)))));
+            if (RoyalTomb.OfType(kind.Type) is { } tomb)
+            {
+                var entrance = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
+                var door     = (X: home.X + entrance.X, Y: home.Y + entrance.Y);
+                var ways     = Cells.Sides.Select(side => (door.X + side.X, door.Y + side.Y)).Except(cells).ToArray();
+                yield return State("nowaytodoor", new(kind.Type, change: map => Add(map, Terrain.Rock, ways)));
+                yield return State("roadtodoor", new(kind.Type, change: map =>
+                {
+                    Add(map, Terrain.Rock, ways[1..]);
+                    Add(map, Terrain.Road, ways[0]);
+                }));
+            }
 
             (string, string) State(string name, Bench bench) => ($"{kind.Type}/{name}{way}", At(bench, home) is var line && line == asHome ? "as home" : line);
 
@@ -374,16 +392,38 @@ internal static class Placement
         foreach (var at in cells) map.SetCell(at.X, at.Y, map.CellAt(at.X, at.Y) with { Terrain = map.TerrainAt(at.X, at.Y) | what });
     }
 
+    private static void AddDitchUnder(CityMap map, (int X, int Y) road) => map.SetCell(road.X, road.Y,
+        map.CellAt(road.X, road.Y) with { Image = map.NumberOf(Ditches.Crossing(isFull: false, isPaved: false)), Terrain = map.TerrainAt(road.X, road.Y) | Terrain.Ditch });
+
     // ---- The mouse goes from one place to another, and the player changes his mind.
 
     private static readonly Dictionary<string, Func<IEnumerable<(string Key, string Line)>>> Stories = new()
     {
         ["roads"] = Roads, ["plots"] = Plots, ["ground"] = GroundWorks, ["clearing"] = Clearing, ["doubts"] = Doubts, ["bridges"] = BusyBridges, ["ferries"] = FerryPairs, ["lonelyferry"] = LonelyFerry,
-        ["upgrades"] = Upgrades, ["minds"] = ChangesOfMind, ["forgetting"] = Forgetting, ["looks"] = Looks,
+        ["upgrades"] = Upgrades, ["minds"] = ChangesOfMind, ["forgetting"] = Forgetting, ["looks"] = Looks, ["crossings"] = Crossings, ["anothertool"] = OverAnotherTool,
     };
 
     public static IReadOnlyList<string> StoryNames { get; } = [.. Stories.Keys];
     public static IReadOnlyList<(string Key, string Line)> Tell(string story) => [.. Stories[story]().Select(each => ($"{story}/{each.Key}", each.Line))];
+
+    // What each digest of what is drawn stands for, while someone asks.
+    [ThreadStatic] private static Dictionary<string, string>? _cells;
+
+    /// <summary>The cells behind each word of the lines that begins with "drawn": x, y, image, edge, terrain, bridge and mirror. It builds everything again.</summary>
+    public static IReadOnlyDictionary<string, string> CellsOf(string name)
+    {
+        _cells = [];
+        try
+        {
+            if (int.TryParse(name, out int type)) _ = Try(BuildingCatalog.Find(type)!).Count();
+            else Tell(name);
+            return _cells;
+        }
+        finally
+        {
+            _cells = null;
+        }
+    }
 
     private static BuildTool Tool(int type) => BuildTool.For(BuildingCatalog.Find(type)!);
 
@@ -611,6 +651,69 @@ internal static class Placement
         var statue = Tool(BuildingCatalog.MediumStatue);
         var ground = new Bench();
         for (int look = 0; look < 16; look++, statue = statue.Turned()) yield return ($"statue{look}", $"{ground.Hover(statue, Quarry)} | {ground.Preview(statue, Quarry, Quarry)}");
+    }
+
+    private static IEnumerable<(string Key, string Line)> Crossings()
+    {
+        // The roads cross in the middle of the square, and only these of its sides have more of them.
+        var square = Tool(BuildingCatalog.FestivalSquare);
+        var (x, y) = (60, 10);
+        (int X, int Y)[] inside = [.. Enumerable.Range(0, 5).SelectMany(i => new[] { (x + i, y + 2), (x + 2, y + i) }).Distinct()], outside = [(x + 2, y - 1), (x + 5, y + 2), (x + 2, y + 5), (x - 1, y + 2)];
+        for (int sides = 0; sides <= outside.Length; sides++)
+        {
+            int more  = sides;
+            var bench = new Bench(change: map =>
+            {
+                foreach (var at in inside.Concat(outside[..more])) map.SetCell(at.X, at.Y, new CityCell(map.NumberOf(new(Land, 1022)), CityMap.SingleCell, Terrain.Road));
+            });
+            yield return ($"square{sides}", $"{bench.Hover(square, (x, y))} | {bench.Preview(square, (x, y), (x, y))} | {bench.Hover(square, (x, y))} | {bench.Commit()}");
+        }
+
+        // Whether a road with a ditch under it will do goes by the tool of the last preview, and not by the one that is asked about.
+        var ditched   = new Bench(change: map => AddDitchUnder(map, (Crossing.X, Crossing.Y + 1)));
+        var bandstand = Tool(BuildingCatalog.Bandstand);
+        var place     = HomeOf(bandstand.Kind!);
+        yield return ("overditch", ditched.Hover(bandstand, place));
+        yield return ("overditch/tried", $"{ditched.Preview(bandstand, place, place)} | {ditched.Hover(bandstand, place)} | {ditched.Commit()}");
+        yield return ("overditch/plots", $"{ditched.Preview(BuildTool.House, (60, 10), (60, 10))} | {ditched.Hover(bandstand, place)}");
+        yield return ("overditch/roadblock", $"{ditched.Preview(Tool(BuildingCatalog.Roadblock), (60, 10), (60, 10))} | {ditched.Hover(bandstand, place)}");
+        yield return ("overditch/booth", $"{ditched.Preview(Tool(BuildingCatalog.Booth), (60, 10), (60, 10))} | {ditched.Hover(bandstand, place)}");
+    }
+
+    /// <summary>What one tool shows on the map, for another that is asked about: one for each rule.</summary>
+    private static IEnumerable<(string Key, string Line)> OverAnotherTool()
+    {
+        var (altar, bridge, complex) = (Tool(TempleComplex.Altar), Tool(BuildingCatalog.LowBridge), (Complex.X + 5, Complex.Y + 1));
+        var cases = new (string Name, BuildTool Shown, (int X, int Y) From, (int X, int Y) To, BuildTool Asked, (int X, int Y) At)[]
+        {
+            Over("shore", Tool(BuildingCatalog.FishingWharf), WestBank, BuildingCatalog.Shipwright, (WestBank.X - 1, WestBank.Y)),
+            Over("lift", Tool(BuildingCatalog.FishingWharf), WestBank, BuildingCatalog.WaterLift, WestBank),
+            Over("ferry", Tool(BuildingCatalog.FishingWharf), WestBank, BuildingCatalog.Ferry, WestBank),
+            Over("upgrade", altar, complex, TempleComplex.Oracle, Open),
+            Over("causeway", Tool(BuildingCatalog.Granary), Open, 140183, Open),
+            ("thickwall", BuildTool.Clear, Walled, Walled, Tool(BuildingCatalog.Tower), Walled),
+            Over("gatehouse", Tool(BuildingCatalog.Bazaar), Gate, BuildingCatalog.Gatehouse, Gate),
+            Over("abusimbel", Tool(BuildingCatalog.SmallTomb), HomeOf(Tool(BuildingCatalog.SmallTomb).Kind!), AbuSimbel.Type, HomeOf(Tool(AbuSimbel.Type).Kind!)),
+            Over("tomb", Tool(AbuSimbel.Type), HomeOf(Tool(AbuSimbel.Type).Kind!), BuildingCatalog.SmallTomb, HomeOf(Tool(BuildingCatalog.SmallTomb).Kind!)),
+            Over("lighthouse", BuildTool.House, (43, 93), BuildingCatalog.Pharos, (41, 87)),
+            ("pavedroad", BuildTool.Clear, Paved, Paved, Tool(BuildingCatalog.Plaza), Paved),
+            Over("roadblock", Tool(BuildingCatalog.Booth), Crossing, BuildingCatalog.Roadblock, Crossing),
+            Over("crossing", Tool(BuildingCatalog.Roadblock), Crossing, BuildingCatalog.Booth, Crossing),
+        };
+        foreach (var (name, shown, from, to, asked, at) in cases)
+        {
+            var bench = new Bench();
+            yield return (name, $"{bench.Preview(shown, from, to)} | {bench.Hover(asked, at)}");
+        }
+
+        // The water is back while it is shown, so there is room for another bridge.
+        var start  = (Pond.X, Pond.Y + 6);
+        var ground = new Bench();
+        ground.Preview(bridge, start, start);
+        ground.Commit();
+        yield return ("bridge", $"{ground.Preview(BuildTool.Clear, start, start)} | {ground.Hover(bridge, start)}");
+
+        static (string, BuildTool, (int, int), (int, int), BuildTool, (int, int)) Over(string name, BuildTool shown, (int X, int Y) place, int asked, (int X, int Y) at) => (name, shown, place, place, Tool(asked), at);
     }
 
     // ---- What is left on the map.

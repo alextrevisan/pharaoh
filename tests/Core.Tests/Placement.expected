@@ -19,6 +19,7 @@
 31/forbidden as home
 31/forbiddenandrock as home
 31/hasnothing as home
+31/ditchunder free=all4 may ghost=9e0ab48c128b | WrongSite
 30/home free=all9 may ghost=3d7052e96990 | shown cost108 cells17:6eb3e1 drawn17:c8903c changed17:6eb3e1 | free=all9 may ghost=3d7052e96990 next=none9 | Done paid108 canundo drawn124:c519aa changed107,settled17/30:ff9d0c | free=none9 | undone changed124,settled124:b7c0b9 | shown cost3 cells13:d01b1a doomed9:3d7052 drawn119:afda3d changed13:d01b1a | Done paid111 drawn123:039da3 changed4,settled13:da7362
 30/open free=none9 ghost=bb058dc6689c | WrongSite
 30/margin free=none9 ghost=27aa94c6689c | WrongSite
@@ -40,6 +41,7 @@
 30/forbidden as home
 30/forbiddenandrock as home
 30/hasnothing as home
+30/ditchunder free=all9 may ghost=3d7052e96990 | WrongSite
 33/home free=all16 may ghost=dcc802cf2617 | shown cost115 cells24:f4ed57 drawn24:b39767 changed24:f4ed57 | free=all16 may ghost=dcc802cf2617 next=none16 | Done paid115 canundo drawn131:91b8ec changed107,settled24/33:677c0b | free=none16 | undone changed131,settled131:17610f | shown cost3 cells20:f98513 doomed16:dcc802 drawn121:0e078c changed20:f98513 | Done paid118 drawn130:8219e8 changed9,settled20:8c1be4
 33/open free=none16 ghost=1086a7f9a02a | WrongSite
 33/margin free=none16 ghost=254c29f9a02a | WrongSite
@@ -61,6 +63,7 @@
 33/forbidden as home
 33/forbiddenandrock as home
 33/hasnothing as home
+33/ditchunder free=all16 may ghost=dcc802cf2617 | WrongSite
 36/home free=all4 may ghost=9ebb8ca1f4d2 | shown cost122 cells5:8ea6f4 drawn5:76a01d changed5:8ea6f4 | free=all4 may ghost=9ebb8ca1f4d2 next=all4 | Done paid122 canundo drawn149:ffcadd changed144,settled5/36:1bbecf | free=none4 | undone changed149,settled149:8051b8 | shown cost3 cells5:8ea6f4 doomed4:9ebb8c drawn145:e1f950 changed5:8ea6f4 | Done paid125 drawn149:0470e8 changed4,settled5:03a330
 36/open free=all4 may ghost=b62092a1f4d2 | shown cost122 cells4:b62092 drawn4:25bd78 changed4:b62092 | free=all4 may ghost=b62092a1f4d2 next=all4 | NoRoad paid122 canundo drawn142:8719b3 changed138,settled4/36:77e308 | free=none4 | undone changed142,settled142:f9e739 | shown cost3 cells4:b62092 doomed4:b62092 drawn138:4af3f8 changed4:b62092 | Done paid125 drawn142:3e2d8a changed4,settled4:f3c3c3
 36/margin free=none4 ghost=127f1da1f4d2 | Blocked
@@ -186,6 +189,7 @@
 209/forbidden free=all25 ghost=e4098233640d | OnlyOne
 209/forbiddenandrock as home
 209/hasnothing as home
+209/ditchunder free=all25 may ghost=e4098233640d | WrongSite
 41/home free=all1 may ghost=677c8f9dc27b | shown cost164 cells2:15f916 drawn2:0327c5 changed2:15f916 | free=all1 may ghost=677c8f9dc27b next=all1 | Done paid164 canundo drawn126:ee4f2d changed124,settled2/41:a725ce | free=none1 | undone changed126,settled126:92e4e4 | shown cost3 cells2:15f916 doomed1:677c8f drawn125:5c91c3 changed2:15f916 | Done paid167 drawn126:b2e629 changed1,settled2:be31a7
 41/open free=all1 may ghost=7a47509dc27b | shown cost164 cells1:7a4750 drawn1:eb6d91 changed1:7a4750 | free=all1 may ghost=7a47509dc27b next=all1 | Done paid164 canundo drawn120:680e56 changed119,settled1/41:8c2187 | free=none1 | undone changed120,settled120:40b3d1 | shown cost3 cells1:7a4750 doomed1:7a4750 drawn119:31b03e changed1:7a4750 | Done paid167 drawn120:81dd64 changed1,settled1:2f74f0
 41/margin free=none1 ghost=e2a2f89dc27b | Blocked
@@ -2751,6 +2755,8 @@
 229/forbidden as home
 229/forbiddenandrock as home
 229/hasnothing as home
+229/nowaytodoor free=220of221:a48392 ghost=729f816fa041 | NoWayIn
+229/roadtodoor free=all221 may ghost=729f816fa041 | shown cells221:729f81 drawn221:82ccd1 changed221:729f81 | free=all221 may ghost=729f816fa041 next=201of221:aeec2c | Done canundo drawn221:82ccd1 settled221/229:729f81 | free=none221 | undone changed221,settled221:b97e90
 234/home free=all225 may ghost=e19ca2ac42c2 | shown cells225:e19ca2 drawn225:3c5de2 changed225:e19ca2 | free=all225 may ghost=e19ca2ac42c2 next=210of225:1571af | Done canundo drawn225:3c5de2 settled225/234:e19ca2 | free=none225 | undone changed225,settled225:c65fd9 | nothing drawn225:3c5de2 | Blocked canundo drawn225:3c5de2
 234/open free=1of225:6d97b6 ghost=3f8e41ac42c2 | NotInCliff
 234/margin free=1of225:6d97b6 ghost=cb47beac42c2 | NotInCliff
@@ -2771,6 +2777,8 @@
 234/forbidden as home
 234/forbiddenandrock as home
 234/hasnothing as home
+234/nowaytodoor free=224of225:f7a778 ghost=e19ca2ac42c2 | NoWayIn
+234/roadtodoor free=all225 may ghost=e19ca2ac42c2 | shown cells225:e19ca2 drawn225:3c5de2 changed225:e19ca2 | free=all225 may ghost=e19ca2ac42c2 next=209of225:082733 | Done canundo drawn225:3c5de2 settled225/234:e19ca2 | free=none225 | undone changed225,settled225:c65fd9
 235/home free=all562 may ghost=ddf957d2cda1 | shown cells562:ddf957 drawn562:fa174c changed562:ddf957 | free=all562 may ghost=ddf957d2cda1 next=all562 | Done canundo drawn562:fa174c settled562/235:ddf957 | free=none562 | undone changed562,settled562:c61dab | nothing drawn562:fa174c | Blocked canundo drawn562:fa174c
 235/open free=1of562:0b3546 ghost=540647d2cda1 | NotInCliff
 235/margin free=1of562:0b3546 ghost=2cde69d2cda1 | NotInCliff
@@ -2791,6 +2799,8 @@
 235/forbidden as home
 235/forbiddenandrock as home
 235/hasnothing as home
+235/nowaytodoor free=561of562:52a406 ghost=ddf957d2cda1 | NoWayIn
+235/roadtodoor free=all562 may ghost=ddf957d2cda1 | shown cells562:ddf957 drawn562:fa174c changed562:ddf957 | free=all562 may ghost=ddf957d2cda1 next=561of562:52a406 | Done canundo drawn562:fa174c settled562/235:ddf957 | free=none562 | undone changed562,settled562:c61dab
 236/home free=all668 may ghost=17393acae58d | shown cells668:17393a drawn668:f86981 changed668:17393a | free=all668 may ghost=17393acae58d next=646of668:b92741 | Done canundo drawn668:f86981 settled668/236:17393a | free=none668 | undone changed668,settled668:54bffd | nothing drawn668:f86981 | Blocked canundo drawn668:f86981
 236/open free=1of668:5142a7 ghost=5f7618cae58d | NotInCliff
 236/margin free=1of668:5142a7 ghost=aeb148cae58d | NotInCliff
@@ -2811,6 +2821,8 @@
 236/forbidden as home
 236/forbiddenandrock as home
 236/hasnothing as home
+236/nowaytodoor free=667of668:f2703a ghost=17393acae58d | NoWayIn
+236/roadtodoor free=all668 may ghost=17393acae58d | shown cells668:17393a drawn668:f86981 changed668:17393a | free=all668 may ghost=17393acae58d next=645of668:734641 | Done canundo drawn668:f86981 settled668/236:17393a | free=none668 | undone changed668,settled668:54bffd
 230/home free=all198 may ghost=0eed6757bb2a | shown cells198:0eed67 drawn198:6e84eb changed198:0eed67 | free=all198 may ghost=0eed6757bb2a next=180of198:fbfb24 | Done canundo drawn198:6e84eb settled198/230:0eed67 | free=none198 | undone changed198,settled198:dca632 | nothing drawn198:6e84eb | Blocked canundo drawn198:6e84eb
 230/open free=9of198:c5a9c2 ghost=f31b8157bb2a | NotInCliff
 230/margin free=9of198:c5a9c2 ghost=c60d8957bb2a | NotInCliff
@@ -3037,6 +3049,7 @@
 202/forbidden as home
 202/forbiddenandrock as home
 202/hasnothing as home
+202/ditchunder free=1111011111 ghost=57ef086cfd78 | Blocked
 202/home/turned free=all10 may ghost=8e609c1682f1 | shown cost1053 cells16:99113c drawn16:b7b616 changed16:99113c | free=all10 may ghost=8e609c1682f1 next=all10 | Done paid1053 canundo drawn16:b7b616 settled16/202:99113c | free=none10 | undone changed16,settled16:e61067 | shown cost3 cells16:32e189 doomed10:8e609c drawn8:0a5583 changed16:32e189 | Done paid1056 drawn16:6db39b changed10,settled16:80a753
 202/open/turned free=all10 may ghost=91e40d1682f1 | shown cost1053 cells10:06555b drawn10:595ab7 changed10:06555b | free=all10 may ghost=91e40d1682f1 next=all10 | Done paid1053 canundo drawn178:130e8c changed168,settled10/202:647fef | free=none10 | undone changed178,settled178:f3f4ba | shown cost3 cells10:91e40d doomed10:91e40d drawn168:417e74 changed10:91e40d | Done paid1056 drawn178:6d19a0 changed12,settled10:813031
 202/margin/turned free=0011100111 ghost=1088771682f1 | Blocked
@@ -3057,6 +3070,7 @@
 202/forbidden/turned as home
 202/forbiddenandrock/turned free=1111101111 ghost=8e609c1682f1 | Blocked
 202/hasnothing/turned as home
+202/ditchunder/turned free=1101111111 ghost=8e609c1682f1 | Blocked
 45/home free=all25 may ghost=94ef4cf458a8 | shown cost1060 cells26:585171 drawn26:0888de changed26:585171 | free=all25 may ghost=94ef4cf458a8 next=all25 | Done paid1060 canundo drawn232:d88398 changed206,settled26/45:5b8cb5 | free=none25 | undone changed232,settled232:b4ab7a | shown Fort? cost3 cells26:585171 doomed25:94ef4c drawn207:7a5cd2 changed26:585171 | Done paid1063 drawn232:e52ed8 changed25,settled26:1d163c
 45/open free=all25 may ghost=2a2ff6f458a8 | shown cost1060 cells25:2a2ff6 drawn25:98ba35 changed25:2a2ff6 | free=all25 may ghost=2a2ff6f458a8 next=all25 | Done paid1060 canundo drawn232:27a2ed changed207,settled25/45:6b804e | free=none25 | undone changed232,settled232:783679 | shown Fort? cost3 cells25:2a2ff6 doomed25:2a2ff6 drawn207:87c3b7 changed25:2a2ff6 | Done paid1063 drawn232:b0b122 changed32,settled25:3f1fe9
 45/margin free=19of25:b32a61 ghost=8552fbf458a8 | Blocked
@@ -3285,3 +3299,27 @@ looks/statue12 free=none4 ghost=9ebb8cc0f05f | shown cost171 cells5:8ea6f4 drawn
 looks/statue13 free=none4 ghost=9ebb8c697786 | shown cost171 cells5:8ea6f4 drawn5:a549cc changed5:8ea6f4
 looks/statue14 free=none4 ghost=9ebb8c6c5df2 | shown cost171 cells5:8ea6f4 drawn5:f272b6 changed5:8ea6f4
 looks/statue15 free=none4 ghost=9ebb8cbe2af6 | shown cost171 cells5:8ea6f4 drawn5:b53927 changed5:8ea6f4
+crossings/square0 free=none25 ghost=c44fa633640d | nothing | free=none25 ghost=c44fa633640d | WrongSite
+crossings/square1 free=none25 ghost=c44fa633640d | nothing | free=none25 ghost=c44fa633640d | WrongSite
+crossings/square2 free=none25 ghost=c44fa633640d | nothing | free=none25 ghost=c44fa633640d | WrongSite
+crossings/square3 free=all25 may ghost=c44fa633640d | shown cost157 cells28:bbce82 drawn28:aad8f3 changed28:bbce82 | free=all25 may ghost=c44fa633640d | Done paid157 canundo drawn258:37cadc changed230,settled28/209:6b0095
+crossings/square4 free=all25 may ghost=c44fa633640d | shown cost157 cells29:d7a87a drawn29:0d645b changed29:d7a87a | free=all25 may ghost=c44fa633640d | Done paid157 canundo drawn269:3f16d3 changed240,settled29/209:608d5d
+crossings/overditch free=all9 may ghost=3d7052e96990
+crossings/overditch/tried nothing | free=111101111 ghost=3d7052e96990 | WrongSite
+crossings/overditch/plots shown cost10 cells1:699fc3 drawn1:635d2d changed1:699fc3 | free=all9 may ghost=3d7052e96990
+crossings/overditch/roadblock nothing changed1:699fc3 | free=all9 may ghost=3d7052e96990
+crossings/overditch/booth nothing | free=111101111 ghost=3d7052e96990
+anothertool/shore shown cost493 cells4:7c2884 drawn4:2e3a6e changed4:7c2884 | free=100100111 ghost=d82a73e99059
+anothertool/lift shown cost493 cells4:7c2884 drawn4:2e3a6e changed4:7c2884 | free=none4 ghost=7c28848004a0
+anothertool/ferry shown cost493 cells4:7c2884 drawn4:2e3a6e changed4:7c2884 | free=none4 ghost=7c2884bcdf19
+anothertool/upgrade shown cost325 cells9:d93862 drawn9:c0c111 changed9:d93862 | free=none1 ghost=7a4750446a92
+anothertool/causeway shown cost381 cells16:1086a7 drawn16:d817ff changed16:1086a7 | free=584of600:799c35 ghost=8e8083b71567
+anothertool/thickwall shown cost3 cells6:6fd21a doomed1:175c87 drawn6:5e1c41 changed6:6fd21a | free=0111 ghost=93238f5bf161
+anothertool/gatehouse shown cost374 cells8:f6264b drawn8:5a4338 changed8:f6264b | free=0000111111 ghost=57ef086cfd78
+anothertool/abusimbel shown cells221:729f81 drawn221:82ccd1 changed221:729f81 | free=18of198:e00b6c ghost=0eed6757bb2a
+anothertool/tomb shown cells198:0eed67 drawn198:6e84eb changed198:0eed67 | free=41of221:61bdd3 ghost=729f816fa041
+anothertool/lighthouse shown cost10 cells1:c53fa3 drawn1:9b0f04 changed1:c53fa3 | free=36of37:332798 ghost=9b6a5bc767f0
+anothertool/pavedroad shown cost3 cells3:c127dc doomed1:a23aef drawn3:bf8644 changed3:c127dc | free=none1 ghost=a23aefcca85e
+anothertool/roadblock shown cost101 cells8:0d0579 drawn8:52198a changed8:0d0579 | free=all1 may ghost=fcfee3c4a0c8
+anothertool/crossing shown cost556 cells5:65c281 drawn5:f7c428 changed5:65c281 | free=all4 may ghost=9e0ab48c128b
+anothertool/bridge shown Bridge? cost3 cells4:d84a62 doomed4:d84a62 changed4:d84a62 | free=all1 may ghost=389e3a9f5f63
