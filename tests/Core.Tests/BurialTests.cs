@@ -26,7 +26,7 @@ public class BurialTests
         var space = city.Buildings().First(b => b.Type == BuildingCatalog.StorageSpace);
         (space.Stored, space.Goods) = (Building.Beer, 350);
 
-        city.Monument = 50;
+        city.Ratings.Monument = 50;
         Assert.Equal([Building.Beer], city.Provisions.Asked);
         Assert.False(Victory.IsWon(city));
         Assert.Equal(3, life.Records.MostToBury(Building.Beer));
@@ -38,7 +38,7 @@ public class BurialTests
         Assert.True(life.Commands.Bury(Building.Beer, 4));
         Assert.Equal((5, 200), (BitConverter.ToInt32(scenario, Sent + Building.Beer * 4), life.Records.StockOf(Building.Beer)));
         Assert.True(city.Provisions.AreComplete);
-        city.Monument = 50;
+        city.Ratings.Monument = 50;
         Assert.True(Victory.IsWon(city));
     }
 
@@ -54,7 +54,7 @@ public class BurialTests
         var scene = new CityScene(city, CityModels, new Random(1));
         var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
         monuments.Rate();
-        Assert.Equal(rating, city.Monument);
+        Assert.Equal(rating, city.Ratings.Monument);
     }
 
     [Fact]

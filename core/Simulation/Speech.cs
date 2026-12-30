@@ -80,12 +80,12 @@ namespace Pharaoh.Core.Simulation
 
             int[] worries =
             [
-                city.Health switch { < 20 => Grave, < 30 => Serious, < 40 => Slight, _ => Calm },
+                city.Ratings.Health switch { < 20 => Grave, < 30 => Serious, < 40 => Slight, _ => Calm },
                 Population.Of(scene).MonthsOfFood switch { < 1 => Serious, < 2 => Slight, _ => Calm },
                 isUndefended ? Grave : Calm,
                 needed == 0 ? Calm : (100 - employed * 100 / needed) switch { > 20 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 angriest switch { <= 20 => Serious, <= 30 => Slight, _ => Calm },
-                wasPunished ? 0 : city.Kingdom switch { <= 0 => Grave, < 20 => Serious, < 40 => Slight, _ => Calm },
+                wasPunished ? 0 : city.Ratings.Kingdom switch { <= 0 => Grave, < 20 => Serious, < 40 => Slight, _ => Calm },
                 city.Population == 0 ? Calm : (city.Workforce.Unemployed * 100 / city.Population) switch { > 17 => Grave, > 10 => Serious, > 5 => Slight, _ => Calm },
                 shows switch { <= 0 => Serious, < 20 => Slight, _ => Calm },
             ];
@@ -154,8 +154,8 @@ namespace Pharaoh.Core.Simulation
                     return (figure.Action == Caravans.Leaving && city.TraderLoads(figure.Trader) == (0, 0) ? 0 : 2 + NextOf(figure, 2), trade);
                 case Celebrants.Celebrant: return (10, Overseer.Temples);
                 case Priest:       return LineOfPriest(scene, figure);
-                case Physician:    return (city.Health < 40 ? 10 : null, Overseer.Health);
-                case Embalmer:     return (city.Health < 30 ? 10 : null, Overseer.Health);
+                case Physician:    return (city.Ratings.Health < 40 ? 10 : null, Overseer.Health);
+                case Embalmer:     return (city.Ratings.Health < 30 ? 10 : null, Overseer.Health);
                 case Herbalist:    return (1, Overseer.Health);
                 case Fires.Marshal: return (action == 13 ? NextOf(figure, 13) : null, null);
                 case Architect:    return (10, null);
@@ -195,11 +195,11 @@ namespace Pharaoh.Core.Simulation
             return BuildingCatalog.GodOf(temple.Type) switch
             {
                 0 when city.River(River.Season) != 0 && city.River(River.Next) < 60 => (11, Overseer.Chief),
-                1 when city.Kingdom < 20       => (11, Overseer.Ratings),
+                1 when city.Ratings.Kingdom < 20 => (11, Overseer.Ratings),
                 2 when city.Workforce.Missing > 10 => (11, Overseer.Workers),
-                3 when IsArmyComing(city)     => (11, Overseer.Military),
+                3 when IsArmyComing(city) => (11, Overseer.Military),
                 4 when temple.Altars is 2 or 3 => (13, Overseer.Health),
-                4 when city.People.Mood < 60          => (11, Overseer.Chief),
+                4 when city.People.Mood < 60 => (11, Overseer.Chief),
                 4 when city.Buildings().Where(b => b.IsHouse).Select(b => (int)b.Entertainment).DefaultIfEmpty(0).Average() < 60 => (12, Overseer.Diversions),
                 _ => (null, null),
             };

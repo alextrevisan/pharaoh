@@ -446,7 +446,7 @@ internal static class Scenes
 
         private void PassDay()
         {
-            (_city.Funds, _city.Health) = (20000, 50);
+            (_city.Funds, _city.Ratings.Health) = (20000, 50);
             foreach (var each in _city.Buildings())
             {
                 var building = each;

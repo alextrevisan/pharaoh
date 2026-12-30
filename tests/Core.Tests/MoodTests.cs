@@ -38,7 +38,7 @@ public class MoodTests
             }
         _city = SavedCity.From(file)!;
         _city.Population = 1000;
-        _city.Health     = 100;
+        _city.Ratings.Health = 100;
         _city.Workforce.Set(100, 100, 100, 93, 93); // neither too many nor too few without a job
         _life = new CityLife(_city, Models, seed: 1, taxes: Taxes);
         _life.Warned += _warnings.Add;

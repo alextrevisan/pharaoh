@@ -131,7 +131,7 @@ public class AlexandrianMonumentTests
 
         void Step(bool hasStone)
         {
-            (city.Funds, city.Health) = (5000, 50);
+            (city.Funds, city.Ratings.Health) = (5000, 50);
             foreach (var each in workplaces)
             {
                 var building = each;

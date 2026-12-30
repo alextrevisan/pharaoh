@@ -113,7 +113,7 @@ namespace Pharaoh.Core.State
             if (!CanSend(size)) return false;
             int recent = _city[FamilyFact.RecentGifts];
             Savings -= CostOf(size);
-            if (recent < Gains.Length) _city.Kingdom = Math.Clamp(_city.Kingdom + Gains[recent][(int)size], 0, 100);
+            if (recent < Gains.Length) _city.Ratings.Kingdom = Math.Clamp(_city.Ratings.Kingdom + Gains[recent][(int)size], 0, 100);
             _city[FamilyFact.RecentGifts]     = Math.Min(recent + 1, MostGifts);
             _city[FamilyFact.MonthsSinceGift] = 0;
             _city[Names[(int)size]]           = (NameOf(size) + 1) % NamesPerSize;

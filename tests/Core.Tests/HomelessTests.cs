@@ -36,7 +36,7 @@ public class HomelessTests
                 BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
             }
         _city = SavedCity.From(file)!;
-        (_city.Funds, _city.Health) = (5000, 100);
+        (_city.Funds, _city.Ratings.Health) = (5000, 100);
         _life = new CityLife(_city, Models, seed: 1);
         _construction = new Construction(_city.Map, Models, _city);
         _construction.Settled += _life.Site.OnBuilt;

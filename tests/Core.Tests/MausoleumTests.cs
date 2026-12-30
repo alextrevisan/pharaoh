@@ -101,7 +101,7 @@ public class MausoleumTests
             if (halfway < 0 && (ready & MausoleumWorks.AllScaffolds) != 0) halfway = works.ProgressOf(Whole());
         }
         Assert.True(works.IsDone(Whole()), $"{works.ProgressOf(Whole())}% {Whole().MausoleumWorks} {Report()}");
-        Assert.Equal((100, 14), (works.ProgressOf(Whole()), city.Monument));
+        Assert.Equal((100, 14), (works.ProgressOf(Whole()), city.Ratings.Monument));
         Assert.InRange(halfway, 40, 60);
         Assert.Equal(["mausoleum_congratulations"], news);
         Assert.Superset(new HashSet<string> { "59", "60" }, reports);
@@ -126,7 +126,7 @@ public class MausoleumTests
             }
             for (int i = 0; i < CityClock.StepsPerDay; i++)
             {
-                (city.Funds, city.Health) = (5000, 50);
+                (city.Funds, city.Ratings.Health) = (5000, 50);
                 foreach (var each in city.Buildings())
                 {
                     var building = each;

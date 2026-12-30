@@ -33,7 +33,7 @@ public class CrimeTests
                 BitConverter.TryWriteBytes(file[10].AsSpan(cell * 4), (int)(y == 10 ? Terrain.Road : Terrain.Groundwater));
             }
         _city = SavedCity.From(file)!;
-        (_city.Population, _city.Health, _city.Funds) = (1000, 100, 1000);
+        (_city.Population, _city.Ratings.Health, _city.Funds) = (1000, 100, 1000);
         _life = new CityLife(_city, Models, seed: 1);
         _life.Warned += _warnings.Add;
     }
@@ -237,21 +237,21 @@ public class CrimeTests
     {
         InheritMausoleum();
         _city.ChangeDifficulty(difficulty);
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
         SendThief(AddHouse(5));
         Assert.Single(Robbers);
         Assert.Empty(Thieves);
         for (int i = 0; i < 20 * CityClock.StepsPerDay && Robbers.Any(); i++) _life.Advance();
         Assert.Empty(Robbers);
         Assert.Contains(250, _warnings);
-        Assert.Equal((kingdom, 1), (_city.Kingdom, _city.RecentRobberies));
+        Assert.Equal((kingdom, 1), (_city.Ratings.Kingdom, _city.RecentRobberies));
     }
 
     [Fact]
     public void ACaughtTombRobberPleasesTheKingdom()
     {
         InheritMausoleum();
-        _city.Kingdom = 50;
+        _city.Ratings.Kingdom = 50;
         var station = Add(BuildingCatalog.Police, 12, 11, 1);
         (station.Workers, station.DaysSinceWalker) = (6, 5);
         SendThief(AddHouse(5));
@@ -261,7 +261,7 @@ public class CrimeTests
             _life.Advance();
         }
         Assert.Equal([252], _warnings.Where(line => line is >= 249 and <= 252));
-        Assert.Equal((51, 0), (_city.Kingdom, _city.RecentRobberies));
+        Assert.Equal((51, 0), (_city.Ratings.Kingdom, _city.RecentRobberies));
     }
 
     /// <summary>One part of it is enough. Its way in is by the road.</summary>

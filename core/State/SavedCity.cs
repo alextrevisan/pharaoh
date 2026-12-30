@@ -58,7 +58,7 @@ namespace Pharaoh.Core.State
         {
             Difficulty      = difficulty;
             LeastDifficulty = Difficulty;
-            Kingdom         = FirstKingdom[Difficulty];
+            Ratings.Kingdom = FirstKingdom[Difficulty];
         }
 
         internal static int MoneyOn(int difficulty, int usual) => usual * MoneyPercents[Math.Clamp(difficulty, 0, MoneyPercents.Length - 1)] / 100;
@@ -77,9 +77,7 @@ namespace Pharaoh.Core.State
         private const int Traders = 94, NextTrader = 95, LastTrades = 139, TraderSize = 88, TraderCount = 100;
 
         // In the city data. The treasury appears twice.
-        private const int FundsAt = 18916, CultureAt = 36004, ProsperityAt = 36008, MonumentAt = 36012, KingdomAt = 36016;
-        private const int HealthAt = 18928, MalariasAt = 37160, PlaguesAt = 37720;
-        private const int IsLostAt = 37100;
+        private const int FundsAt = 18916, IsLostAt = 37100;
         private const int RobberiesAt = 37176, StolenAt = 37180, RecentRobberiesAt = 36452, AllRobberiesAt = 36336;
         private const int GoldMinedAt = 36024, SphinxAt = 36114;
         // Of the lodges and of the wharves: how many worked last month, the food that they sent then and what they sent in this one.
@@ -104,6 +102,7 @@ namespace Pharaoh.Core.State
         public CityClock Clock { get; }
         public PeopleRecord People { get; }
         public WorkforceRecord Workforce { get; }
+        public RatingsRecord Ratings { get; }
         public Permissions Permissions { get; }
         public Accounts Accounts { get; }
         public Commerce Commerce { get; }
@@ -137,6 +136,7 @@ namespace Pharaoh.Core.State
             Clock       = new CityClock(file);
             People      = new PeopleRecord(file[CityData], file[Milestones]);
             Workforce   = new WorkforceRecord(file[CityData]);
+            Ratings     = new RatingsRecord(file[CityData]);
             Commerce    = new Commerce(file);
             Family      = new Family(this);
             Provisions  = new BurialProvisions(file[ScenarioChunk]);
@@ -169,10 +169,6 @@ namespace Pharaoh.Core.State
             Accounts.Add(Entry.Construction, cost);
         }
 
-        /// <summary>The ratings go from 0 to 100.</summary>
-        public int Culture    { get => Get(CityData, CultureAt);    internal set => Set(CityData, CultureAt, value); }
-        public int Prosperity { get => Get(CityData, ProsperityAt); internal set => Set(CityData, ProsperityAt, value); }
-        public int Monument   { get => Get(CityData, MonumentAt);   internal set => Set(CityData, MonumentAt, value); }
         /// <summary>Of the sphinx, up to <see cref="Sphinx.Finished"/>. Zero if there is none.</summary>
         public int SphinxStage { get => BitConverter.ToInt16(File[CityData], SphinxAt); internal set => BitConverter.TryWriteBytes(File[CityData].AsSpan(SphinxAt), (short)value); }
 
@@ -190,14 +186,6 @@ namespace Pharaoh.Core.State
             Set(CityData, ComplexAt, first?.Id ?? 0);
             Set(CityData, ComplexOfBastAt, first?.Type == BuildingCatalog.LastComplex ? OfBast : 0);
         }
-        public int Kingdom    { get => Get(CityData, KingdomAt);    internal set => Set(CityData, KingdomAt, value); }
-
-        /// <summary>How healthy the city is, from 0 to 100, and where that is going. The latter may go beyond 100.</summary>
-        public int Health           { get => Get(CityData, HealthAt);     internal set => Set(CityData, HealthAt, value); }
-        internal int HealthDeserved { get => Get(CityData, HealthAt - 4); set => Set(CityData, HealthAt - 4, value); }
-        /// <summary>Houses that got malaria this month, and times that the plague broke out.</summary>
-        internal int Malarias       { get => Get(CityData, MalariasAt);   set => Set(CityData, MalariasAt, value); }
-        internal int Plagues        { get => Get(CityData, PlaguesAt);    set => Set(CityData, PlaguesAt, value); }
 
         /// <summary>This month, and the debens that were taken.</summary>
         internal int Robberies => Get(CityData, RobberiesAt);
