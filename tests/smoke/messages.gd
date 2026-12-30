@@ -66,6 +66,17 @@ func run() -> void:
 	await press(list.get_node("%Close"))
 	check("the list closes", dialogs.get_child_count() == 0)
 	check("and with no messages the button is off", ui.get_node("%Messages").disabled)
+
+	ui.Announce(301)
+	await settle()
+	await press(dialogs.get_child(0).get_node("%Close"))
+	await press(ui.get_node("%Messages"))
+	await press(dialogs.get_child(0).get_node("%Rows").get_child(0))
+	check("a message about health is over the list", dialogs.get_child_count() == 2 and dialogs.get_child(1).get_node("%Overseer").visible)
+	await press(dialogs.get_child(1).get_node("%Overseer"))
+	check("its overseer takes the place of both", dialogs.get_child_count() == 1 and dialogs.get_child(0).name == "Overseers" and dialogs.get_child(0).get_node("%Tabs").get_child(6).button_pressed)
+	await press(dialogs.get_child(0).get_node("%Leave"))
+	check("and the city is free after it", not ui.HasDialog)
 	await help()
 	await create_timer(0.3).timeout
 	quit(1 if failures else 0)
