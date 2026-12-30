@@ -246,7 +246,6 @@ namespace Pharaoh.Core.Placement
                 return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _draft.Has(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
             }
             var cells = CellsOf(tool, x, y).ToArray();
-            if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
         }
@@ -274,17 +273,6 @@ namespace Pharaoh.Core.Placement
                 || BuildingCatalog.IsPalace(kind.Type) || TempleComplex.Has(kind.Type)) && Rules.HasBuilding(kind.Type) == true ? BuildResult.OnlyOne
             : kind.Type == BuildingCatalog.TaxCollector && Rules.HasBuilding(BuildingCatalog.FirstPalace) == false ? BuildResult.NoPalace
             : null;
-
-        /// <summary>A tomb goes in a cliff, and its entrance beside it, where people can come to it.</summary>
-        private bool[] CellsFor(RoyalTomb tomb, BuildTool tool, int x, int y, (int X, int Y)[] cells)
-        {
-            var entrance = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
-            var door     = (X: x + entrance.X, Y: y + entrance.Y);
-            bool isOpen  = new[] { (door.X, door.Y - 1), (door.X + 1, door.Y), (door.X, door.Y + 1), (door.X - 1, door.Y) }.Any(at => _map.Contains(at.Item1, at.Item2)
-                && !cells.Contains(at) && (_map.TerrainAt(at.Item1, at.Item2) & ~(Ground.Kept | Terrain.Road)) == 0);
-            return cells.Select(at => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
-                && (at == door ? isOpen && HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
-        }
 
         internal bool HasRoad((int X, int Y) at) => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & Terrain.Road) != 0;
 
@@ -547,11 +535,6 @@ namespace Pharaoh.Core.Placement
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
                 return;
             }
-            if (RoyalTomb.OfType(kind.Type) is { } tomb)
-            {
-                PlaceTomb(tomb, north, cells);
-                return;
-            }
             if (!cells.All(at => IsFree(_tool, at.X, at.Y))) return;
             if (!Suits(kind.Site, cells))
             {
@@ -743,26 +726,6 @@ namespace Pharaoh.Core.Placement
                 var at   = (X: north.X + part.X, Y: north.Y + part.Y);
                 if (i < Mausoleum.Pieces) _draft.PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
                 else MarkPart(at, part.IsStaked);
-            }
-        }
-
-        /// <summary>All of it looks like bare ground at first, but the room by the entrance, which has no light yet.</summary>
-        private void PlaceTomb(RoyalTomb tomb, (int X, int Y) handle, (int X, int Y)[] cells)
-        {
-            if (!FreeCells(_tool, handle.X, handle.Y).All(free => free))
-            {
-                var door = tomb.Parts.First(part => part.Kind == TombPart.Entrance);
-                _refusal = cells.All(at => at == (handle.X + door.X, handle.Y + door.Y) || Cliffs.Has(_map, at.X, at.Y)) ? BuildResult.NoWayIn : BuildResult.NotInCliff;
-                return;
-            }
-            for (int i = 0; i < tomb.Parts.Count; i++)
-            {
-                var part  = tomb.Parts[i];
-                var north = (X: handle.X + part.X, Y: handle.Y + part.Y);
-                if (i == 0) _draft.PutSquare(north, part.Size, tomb.ImageOf(0, RoomStage.Digging, isDark: true, isFinished: false, 0), Terrain.Building);
-                else
-                    foreach (var at in Rectangle(north, (north.X + part.Size - 1, north.Y + part.Size - 1)))
-                        _draft.Place(at, Terrain.Building, tomb.ImageOf(i, RoomStage.Closed, isDark: true, isFinished: false, _map.RandomAt(at.X, at.Y)));
             }
         }
 
