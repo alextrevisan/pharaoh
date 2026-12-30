@@ -8,6 +8,8 @@ namespace Pharaoh.Core.Tests;
 public class LayersTests
 {
     private static readonly string[] Layers = ["GameData", "State", "Placement", "Simulation"];
+    // These read the files of the game, and know nothing of its rules.
+    private static readonly string[] Aside = ["Formats", "Vfs"];
 
     private static readonly string Core = FolderOfCore();
     private static string FolderOfCore([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "core"));
@@ -21,10 +23,10 @@ public class LayersTests
 
     private static IEnumerable<string> FilesOf(string layer) => Directory.EnumerateFiles(Path.Combine(Core, layer), "*.cs", SearchOption.AllDirectories).Order();
 
-    [Theory, InlineData("GameData"), InlineData("State"), InlineData("Placement")]
+    [Theory, InlineData("GameData"), InlineData("State"), InlineData("Placement"), InlineData("Formats"), InlineData("Vfs")]
     public void EachLayerOnlyKnowsThoseBelow(string layer)
     {
-        var above = Layers.SkipWhile(each => each != layer).Skip(1).Select(NameOf).ToArray();
+        var above = (Aside.Contains(layer) ? Layers : Layers.SkipWhile(each => each != layer).Skip(1)).Select(NameOf).ToArray();
         var found = from file in FilesOf(layer)
             from line in CodeOf(file).Split('\n')
             where above.Any(name => name.IsMatch(line))
@@ -36,9 +38,17 @@ public class LayersTests
     [Fact]
     public void NoFileSeesAnotherLayerWithoutNamingIt()
     {
-        foreach (string layer in Layers)
-            Assert.All(FilesOf(layer), file => Assert.Matches($@"(?m)^namespace Pharaoh\.Core\.{layer}\b", CodeOf(file)));
-        Assert.DoesNotContain(Directory.EnumerateFiles(Core, "*.cs", SearchOption.AllDirectories), file => File.ReadAllText(file).Contains("global using Pharaoh"));
+        foreach (string folder in Layers.Concat(Aside))
+            Assert.All(FilesOf(folder), file => Assert.Matches($@"(?m)^namespace Pharaoh\.Core\.{folder}\b", CodeOf(file)));
+        Assert.DoesNotContain(Layers.Concat(Aside).SelectMany(FilesOf), file => Regex.IsMatch(CodeOf(file), @"\bglobal\s+using\b[^;]*\bPharaoh\b"));
         Assert.DoesNotContain("<Using", File.ReadAllText(Path.Combine(Core, "core.csproj")));
+    }
+
+    /// <summary>A new folder has to be given a place among the layers, or beside them.</summary>
+    [Fact]
+    public void EachFolderHasItsPlace()
+    {
+        Assert.Equal(Layers.Concat(Aside).Order(), Directory.EnumerateDirectories(Core).Select(folder => Path.GetFileName(folder)).Except(["bin", "obj"]).Order());
+        Assert.Empty(Directory.EnumerateFiles(Core, "*.cs"));
     }
 }

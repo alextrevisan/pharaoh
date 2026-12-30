@@ -8,7 +8,7 @@ namespace Pharaoh.Core.Simulation
     internal static class MinimapFigures
     {
         // Beasts that attack people: crocodiles, hyenas, hippopotamuses, asps, lions and scorpions.
-        private static bool IsBeast(int type) => type is >= 82 and <= 84 or >= 102 and <= 104;
+        private static bool IsBeast(int type) => type is >= FigureType.Crocodile and <= FigureType.Hippopotamus or >= FigureType.Asp and <= FigureType.Scorpion;
 
         /// <summary>Null for the people that it does not show.</summary>
         internal static MinimapMark? MarkOf(int type) => type switch
