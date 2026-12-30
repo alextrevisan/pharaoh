@@ -59,6 +59,21 @@ func look_at(cell: Vector2i) -> void:
 	city.get_node("%Camera").MoveTo(terrain.CenterOf(Vector2(cell)))
 	await settle()
 
+# Two numbers of a record in one of the chunks that were put there, as a quick save has them now. Those are not compressed.
+func kept(wanted: int, place: int) -> Vector2i:
+	await clear()
+	key(KEY_F5)
+	for i in 100:
+		if "Game saved" in plaques(): break
+		await create_timer(0.05).timeout
+	await clear()
+	var save := FileAccess.get_file_as_bytes("user://Save/Kiya/quicksave.sav")
+	var at := 12 + 300 * 20 # as in open
+	for chunk in range(7, wanted):
+		var entry := 12 + chunk * 20
+		at += 4 + save.decode_s32(at) if save.decode_s32(entry) else save.decode_s32(entry + 8) * save.decode_s32(entry + 12)
+	return Vector2i(save.decode_s16(at + place), save.decode_s16(at + place + 2))
+
 # As if the player had chosen these keys, by the name of what they do.
 func choose_keys(keys: Dictionary) -> void:
 	settings.SaveSettings()
@@ -77,7 +92,7 @@ func run() -> void:
 	s.get_node("%ContinueButton").pressed.emit()
 	await settle()
 	var figures := func(_year: int) -> Array:
-		return figure(1, 78, WATER, [[56, 1, 20], [296, 2, 100], [300, 2, 100]]) + soldier(2, 1, LAND) + soldier(3, 2, AWAY)
+		return figure(1, 78, WATER, [[4, 2, 7913], [56, 1, 20], [296, 2, 100], [300, 2, 100]]) + soldier(2, 1, LAND) + soldier(3, 2, AWAY)
 	var companies := func(_year: int) -> Array: return company(1, LAND, -1) + company(2, AWAY, 0)
 	Engine.time_scale = 0 # or the ship could go down before the game is paused
 	await open({ FIGURES: figures, COMPANIES: companies })
@@ -93,7 +108,7 @@ func run() -> void:
 
 func figure(number: int, type: int, cell: Vector2i, others: Array) -> Array:
 	var at := number * 388
-	return [[at + 10, 1, type], [at + 14, 1, 1], [at + 20, 2, cell.x], [at + 22, 2, cell.y], [at + 24, 2, cell.x], [at + 26, 2, cell.y], [at + 306, 2, -1]] + others.map(func(each): return [at + each[0], each[1], each[2]])
+	return [[at + 10, 1, type], [at + 14, 1, 1], [at + 20, 2, cell.x], [at + 22, 2, cell.y], [at + 24, 2, cell.x], [at + 26, 2, cell.y], [at + 74, 2, cell.x * 15 + 7], [at + 76, 2, cell.y * 15 + 7], [at + 306, 2, -1]] + others.map(func(each): return [at + each[0], each[1], each[2]])
 
 func soldier(number: int, company: int, cell: Vector2i) -> Array:
 	return figure(number, 12, cell, [[4, 2, 4683], [96, 2, company], [296, 2, 100], [300, 2, 100]])
@@ -276,7 +291,8 @@ func ship() -> void:
 	check("Escape gives up before it leaves the city", plaques().is_empty() and current_scene == city)
 	await click(WATER)
 	await click(WATER + Vector2i(1, 1))
-	check("the next click is where it goes", plaques().is_empty() and pointer() == POINTER)
+	check("the next click ends that", plaques().is_empty() and pointer() == POINTER)
+	check("and is where it goes", await kept(FIGURES, 388 + 36) == WATER + Vector2i(1, 1))
 
 func soldiers() -> void:
 	await look_at(LAND)
@@ -295,7 +311,8 @@ func soldiers() -> void:
 	key(KEY_W)
 	check("the keys of the overlays do nothing for a company either", shown() == "Overlays")
 	await click(LAND + Vector2i(2, 2))
-	check("a click sends it there", plaques().is_empty() and figures.LitCount == 0)
+	check("a click ends that", plaques().is_empty() and figures.LitCount == 0)
+	check("and sends it there", await kept(COMPANIES, 144 + 46) == LAND + Vector2i(2, 2))
 	await click(LAND, MOUSE_BUTTON_RIGHT)
 	check("it stands out while its panel is open", windows().size() == 1 and windows()[0].name == "CompanyPanel" and figures.LitCount == 1)
 	await clear()
@@ -331,16 +348,19 @@ func sunk() -> void:
 	hover(WATER + Vector2i(2, 2))
 	await settle()
 	var waited := pointer() == HOLD
+	var its_name := plaques()
+	var middle: Vector2 = terrain.CenterOf(Vector2(WATER))
+	var drawn: Array = city.get_node("%Figures").get_children().filter(func(sprite): return sprite.position.distance_to(middle) < 15)
 	settings.GameSpeed = 100
 	ui.Paused = false
 	for i in 100:
-		if pointer() != HOLD or ui.HasDialog: break
+		if not is_instance_valid(drawn[0]) or ui.HasDialog: break
 		await create_timer(0.05).timeout
 	ui.Paused = true
 	await settle()
-	check("a ship that sinks waits for nothing", waited and pointer() == POINTER)
+	check("a ship that sank waits for nothing", waited and drawn.size() == 1 and not is_instance_valid(drawn[0]) and pointer() == POINTER)
 	key(KEY_W)
-	check("but its name stays, and the overlays without their keys, until the player gives up", shown() == "Overlays" and plaques().size() >= 1)
+	check("but its name stays, and the overlays without their keys, until the player gives up", shown() == "Overlays" and its_name.size() == 1 and its_name[0] in plaques())
 	key(KEY_ESCAPE)
 	key(KEY_W)
 	check("which gives them back", shown() == "Water" and current_scene == city)

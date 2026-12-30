@@ -263,7 +263,7 @@ public partial class City : Node2D
 			_selected.Show(_terrain, []);
 		}
 		_grid.Refresh(_builder.Target, delta);
-		_orders.ShowOrders(CellUnderMouse());
+		_orders.ShowOrders(CellUnderMouse);
 		if (_interface.HasDialog || _interface.Paused || _shortcuts.IsTakingPicture) return;
 
 		// A hiccup must not turn into a race to catch up with the clock.
