@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
-using Pharaoh.Core.Placement.Rules;
 using Pharaoh.Core.Simulation;
 
 namespace Pharaoh.Core.Placement
@@ -265,11 +264,6 @@ namespace Pharaoh.Core.Placement
             if (tool.Kind?.Site == Site.Road) return cells.Select(at => IsRoadOrPreview(at)
                 && (_map.TerrainAt(at.X, at.Y) & Terrain.Floodplain) == 0 // the flood would take it
                 && !Rules.IsOccupied(at.X, at.Y)).ToArray();
-            if (tool.Kind?.Site == Site.Bank)
-            {
-                bool isShown = tool == _tool && !_draft.IsEmpty;
-                return cells.Select(at => isShown || Lifts.SideAt(_map, x, y) != null && ShoreRule.HasNothing(InTheWay(tool, at.X, at.Y)) && !Rules.IsOccupied(at.X, at.Y)).ToArray();
-            }
             if (tool.Kind?.Site != Site.Crossing)
                 return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
             bool crosses = VenueAt(tool.Kind.Type, x, y) != null && (tool.Kind.Type != BuildingCatalog.FestivalSquare || IsWideCrossing(x, y, tool.Kind.Size));
@@ -578,16 +572,6 @@ namespace Pharaoh.Core.Placement
             }
         }
 
-        private void PlaceLift(BuildingKind kind, (int X, int Y) north, (int X, int Y)[] cells)
-        {
-            if (Lifts.SideAt(_map, north.X, north.Y) is not { } side) _refusal = BuildResult.WrongSite;
-            else if (FreeCells(_tool, north.X, north.Y).All(free => free))
-            {
-                ShoreRule.Put(this, cells, Lifts.ImageOf(side, Lifts.IsByPlain(_map, north.X, north.Y)), kind.Size);
-                Cost = _models[kind.Type].Cost;
-            }
-        }
-
         private void PlaceBuilding(BuildingKind kind, (int X, int Y) north)
         {
             var cells = CellsOf(_tool, north.X, north.Y).ToArray();
@@ -596,11 +580,6 @@ namespace Pharaoh.Core.Placement
             if (PlacementRule.For(kind) is { } rule)
             {
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
-                return;
-            }
-            if (kind.Site == Site.Bank)
-            {
-                PlaceLift(kind, north, cells);
                 return;
             }
             if (kind.Site == Site.Crossing)
@@ -908,8 +887,7 @@ namespace Pharaoh.Core.Placement
 
         // The soil of a farm shows how fertile its cells are.
         private GameImage ImageOf(BuildingKind kind, (int X, int Y) north) =>
-            kind.Site == Site.Bank ? Lifts.ImageOf(_map.Contains(north.X, north.Y) ? Lifts.Find(_map.ImageAt(north.X, north.Y)) ?? Lifts.SideAt(_map, north.X, north.Y) ?? 0 : 0, Lifts.IsByPlain(_map, north.X, north.Y))
-            : BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
+            BuildingCatalog.IsFarm(kind.Type) ? FarmAt(kind, north) : kind.Image;
 
         private GameImage FarmAt(BuildingKind kind, (int X, int Y) north) => !IsOnFloodplain(_map, north, kind.Size) ? Floodplain.Farmyard(isIrrigated: false)
             : Floodplain.Soil(Cells.Square(north.X, north.Y, kind.Size)
