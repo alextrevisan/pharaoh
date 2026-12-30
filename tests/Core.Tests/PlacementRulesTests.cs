@@ -46,6 +46,16 @@ public class PlacementRulesTests
         Assert.Equal(2 * Placement.Types.Count, shown);
     }
 
+    /// <summary>Most kinds are refused as soon as someone comes, even where they are shown. These are not.</summary>
+    [Fact]
+    public void SomeAreStillFineWhenSomeoneWalksIn() => Assert.Equal(
+    [
+        BuildingCatalog.Booth, BuildingCatalog.Bandstand, BuildingCatalog.Pavilion, BuildingCatalog.Plaza, TempleComplex.Altar, TempleComplex.Oracle, BuildingCatalog.WaterLift,
+        BuildingCatalog.Dock, BuildingCatalog.FishingWharf, BuildingCatalog.Shipwright, BuildingCatalog.TransportWharf, BuildingCatalog.WarshipWharf, BuildingCatalog.Ferry, BuildingCatalog.LowBridge,
+        .. MonumentPlan.All.Where(plan => plan is Pyramid { Causeway: not null }).Select(plan => plan.Type),
+        BuildingCatalog.SmallTomb, BuildingCatalog.MediumTomb, BuildingCatalog.LargeTomb, BuildingCatalog.GrandTomb, AbuSimbel.Type, BuildingCatalog.Pharos, BuildingCatalog.Tower, BuildingCatalog.Gatehouse,
+    ], Placement.UnmovedByWalkers());
+
     /// <summary>The order of the rules decides nothing, since only plain ground takes what others do too.</summary>
     [Fact]
     public void EachKindHasOneRule() => Assert.All(BuildingCatalog.All, kind =>
