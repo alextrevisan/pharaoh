@@ -186,8 +186,6 @@ namespace Pharaoh.Core.Placement
                     .OrderBy(piece => piece.Item1 + piece.Item2 + piece.Item4 - 1);
             }
             if (Forts.Has(kind.Type)) return [(Forts.ToGround.X, Forts.ToGround.Y, Forts.GroundImage, Forts.GroundSize), (0, 0, Forts.Image, Forts.Size)];
-            if (Mausoleum.OfType(kind.Type) is { } mausoleum)
-                return Mausoleum.Parts.Take(Mausoleum.Pieces).Select((part, piece) => (part.X, part.Y, mausoleum.PieceAt(piece, 0), part.Size));
             return [(0, 0, ImageOf(kind, (x, y)), kind.Size)];
         }
 
@@ -220,12 +218,7 @@ namespace Pharaoh.Core.Placement
         }
 
         /// <summary>The cells of <see cref="CellsOf"/>, and those of the causeway of a pyramid if it has one and there is room for it.</summary>
-        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => CausewayOf(tool.Kind) is not { } offset ? CellsOf(tool, x, y)
-            : CellsOf(tool, x, y).Concat((Causeway.Find(_map, (x + offset.X, y + offset.Y)) ?? []).SelectMany(piece => Causeway.CellsOf(piece.At)));
-
-        // From where the mouse holds the pyramid.
-        private static (int X, int Y)? CausewayOf(BuildingKind? kind) =>
-            kind != null && MonumentPlan.OfType(kind.Type) is Pyramid { Causeway: { } start } plan ? (start.X - plan.Handle.X, start.Y - plan.Handle.Y) : null;
+        public IEnumerable<(int X, int Y)> SiteOf(BuildTool tool, int x, int y) => PlacementRule.For(tool.Kind)?.SiteOf(this, tool, x, y) ?? CellsOf(tool, x, y);
 
         /// <summary>A new building fits in the cell. A plot still in preview counts as free.</summary>
         public bool IsFree(int x, int y) => _map.Contains(x, y)
@@ -240,11 +233,6 @@ namespace Pharaoh.Core.Placement
         public bool[] FreeCells(BuildTool tool, int x, int y)
         {
             if (PlacementRule.For(tool.Kind) is { } rule) return rule.FreeCells(this, tool, x, y);
-            if (CausewayOf(tool.Kind) is { } offset)
-            {
-                var way = Causeway.Find(_map, (x + offset.X, y + offset.Y));
-                return SiteOf(tool, x, y).Select(at => way != null && (tool == _tool && _draft.Has(at) || way.Any(piece => Causeway.CellsOf(piece.At).Contains(at)) || IsFree(tool, at.X, at.Y))).ToArray();
-            }
             var cells = CellsOf(tool, x, y).ToArray();
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
@@ -258,8 +246,6 @@ namespace Pharaoh.Core.Placement
             if (!FreeCells(tool, x, y).All(free => free)) return false;
             if (tool.Kind is not { } kind) return true;
             return WhyNot(kind) == null && Suits(kind.Site, CellsOf(tool, x, y).ToArray())
-                && (kind.Type != SunTemple.Type || Rules.WhyNoSunTemple() == null)
-                && (Mausoleum.OfType(kind.Type) == null || Rules.HasSandstoneForMausoleum)
                 && PlacementRule.For(kind)?.WhyNot(this, tool, x, y) == null;
         }
 
@@ -541,28 +527,6 @@ namespace Pharaoh.Core.Placement
                 _refusal = BuildResult.WrongSite;
                 return;
             }
-            if (kind.Type == SunTemple.Type)
-            {
-                if (Rules.WhyNoSunTemple() is { } reasonNot) _refusal = reasonNot;
-                else PlaceSunTemple(north);
-                return;
-            }
-            if (Mausoleum.OfType(kind.Type) != null)
-            {
-                if (!Rules.HasSandstoneForMausoleum) _refusal = BuildResult.NoSandstoneForMausoleum;
-                else PlaceMausoleum(north);
-                return;
-            }
-            if (kind.Type == Sphinx.Type)
-            {
-                for (int i = 0; i < Sphinx.Pieces; i++) _draft.PutSquare((north.X + i * Sphinx.PieceSize, north.Y), Sphinx.PieceSize, Sphinx.OnSite(i), Terrain.Building);
-                return;
-            }
-            if (MonumentPlan.OfType(kind.Type) is { } plan)
-            {
-                MarkSite(plan, cells, (plan as Pyramid)?.Causeway);
-                return;
-            }
             if (TempleComplex.Has(kind.Type))
             {
                 PlaceComplex(kind, north);
@@ -650,90 +614,6 @@ namespace Pharaoh.Core.Placement
         {
             _draft.PutSquare(north, Forts.Size, Forts.Image, Terrain.Building);
             _draft.PutSquare((north.X + Forts.ToGround.X, north.Y + Forts.ToGround.Y), Forts.GroundSize, Forts.GroundImage, Terrain.Building);
-        }
-
-        /// <summary>
-        /// A monument starts as stakes in the corners of the site, whose ground stays as it is, and planks beside it,
-        /// where people come in.
-        /// </summary>
-        private void MarkSite(MonumentPlan plan, (int X, int Y)[] cells, (int X, int Y)? causeway)
-        {
-            var (west, north) = cells[0];
-            var (east, south) = cells[^1];
-            var around = Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: south + 1)).Prepend((X: west + plan.EntryColumn, Y: south + 1))
-                .Concat(Enumerable.Range(north, south - north + 1).Reverse().Select(y => (X: west - 1, Y: y)))
-                .Concat(Enumerable.Range(west, east - west + 1).Select(x => (X: x, Y: north - 1)))
-                .Concat(Enumerable.Range(north, south - north + 1).Select(y => (X: east + 1, Y: y)));
-            if (around.Where(at => IsFree(_tool, at.X, at.Y)).FirstOrNull() is not { } entry) return;
-
-            if (causeway is { } start)
-            {
-                if (Causeway.Find(_map, (west + start.X, north + start.Y)) is not { } way)
-                {
-                    _refusal = BuildResult.NoWayToWater;
-                    return;
-                }
-                foreach (var (corner, type) in way) MarkPiece(plan, corner, type);
-            }
-
-            _draft.Place(entry, Terrain.Building | Terrain.Road, MonumentPlan.Entry);
-            foreach (var at in cells)
-            {
-                _draft.Split(at);
-                _draft.Place(at, Terrain.Building | Terrain.OpenSite, plan.IsCorner(at.X - west, at.Y - north) ? plan.Stake : _map.ImageAt(at.X, at.Y)!.Value);
-            }
-        }
-
-        /// <summary>The pieces at both ends of a causeway have stakes on the ground, and the others nothing to see.</summary>
-        private void MarkPiece(MonumentPlan plan, (int X, int Y) corner, int type)
-        {
-            foreach (var at in Causeway.CellsOf(corner))
-            {
-                bool isInWater = (_map.TerrainAt(at.X, at.Y) & Terrain.Water) != 0;
-                if (!isInWater) _draft.Split(at);
-                var cell = _map.CellAt(at.X, at.Y);
-                if (!isInWater && type != Causeway.Road) cell = cell with { Image = _map.NumberOf(plan.Stake), Edge = CityMap.SingleCell };
-                _draft.Write(at, cell with { Terrain = cell.Terrain | Terrain.OpenSite }, remember: true);
-            }
-        }
-
-        /// <summary>The obelisk is there from the start, and stakes mark where the walls and the temple before the gate will be.</summary>
-        private void PlaceSunTemple((int X, int Y) handle)
-        {
-            foreach (var (kind, x, y, size) in SunTemple.Parts)
-            {
-                var (west, north) = (handle.X + x, handle.Y + y);
-                if (kind == TemplePart.Obelisk)
-                {
-                    _draft.PutSquare((west, north), size, SunTemple.Rough, Terrain.Building);
-                    continue;
-                }
-                foreach (var at in Rectangle((west, north), (west + size - 1, north + size - 1)))
-                {
-                    bool isStaked = kind is TemplePart.Vestibule or TemplePart.Foretemple or (>= TemplePart.NorthCorner and <= TemplePart.WestCorner)
-                        && (at.X == west || at.X == west + size - 1) && (at.Y == north || at.Y == north + size - 1);
-                    MarkPart(at, isStaked);
-                }
-            }
-        }
-
-        /// <summary>The floors of the four pieces are there from the start, and stakes mark the corners of the yard.</summary>
-        private void PlaceMausoleum((int X, int Y) north)
-        {
-            for (int i = 0; i < Mausoleum.Parts.Count; i++)
-            {
-                var part = Mausoleum.Parts[i];
-                var at   = (X: north.X + part.X, Y: north.Y + part.Y);
-                if (i < Mausoleum.Pieces) _draft.PutSquare(at, part.Size, Mausoleum.OnSite(i), Terrain.Building);
-                else MarkPart(at, part.IsStaked);
-            }
-        }
-
-        // A cell that the works have not come to yet.
-        private void MarkPart((int X, int Y) at, bool isStaked)
-        {
-            _draft.Split(at);
-            _draft.Place(at, Terrain.Building | Terrain.OpenSite, isStaked ? MonumentPlan.StakeIn(_map.Monument) : _map.ImageAt(at.X, at.Y)!.Value);
         }
 
         // The soil of a farm shows how fertile its cells are.
