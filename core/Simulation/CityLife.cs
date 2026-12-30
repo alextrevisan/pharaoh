@@ -157,11 +157,9 @@ namespace Pharaoh.Core.Simulation
             _flood.Reopen();
             _industry.IsCutOff = building => BuildingCatalog.IsFarm(building.Type) && _scene.IsOnFloodplain(building) && _flood.KeepsPeopleAway;
             _sleds       = new Sleds(_scene, walking, _storage);
-            _works       = new WorksByKind(new PyramidWorks(_scene, walking, _sleds), new Obelisks(_scene, walking, _storage), new SunTemples(_scene, walking, _storage, _sleds),
-                new Mausoleums(_scene, walking, _storage, _sleds), new RoyalTombs(_scene, walking, _sleds), new AbuSimbelWorks(_scene, walking, _sleds), new AlexandrianWorks(_scene, walking, _sleds), new Sphinxes(_scene, walking));
+            _works       = WorksByKind.Of(_scene, walking, _storage, _sleds);
             var complexes = new TempleComplexes(_scene);
-            _monuments   = new Monuments(_scene, walking, _sleds, _works.Pyramids,
-                [_works.Obelisks, _works.SunTemples, _works.Mausoleums, _works.Tombs, _works.AbuSimbel, _works.Alexandria, _works.Sphinxes]);
+            _monuments   = new Monuments(_scene, walking, _sleds, _works.Pyramids, _works.Others);
             _robbers     = new TombRobbers(_scene, walking, _works.Pyramids, _works.Tombs);
             _robbers.Warned += line => Warned?.Invoke(line);
             _crime.Robbers     = _robbers;

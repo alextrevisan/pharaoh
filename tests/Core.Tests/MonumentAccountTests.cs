@@ -42,7 +42,7 @@ public class MonumentAccountTests
         city.Map.Monument = plan.Archive.ToLowerInvariant();
         Assert.Equal(BuildResult.Done, Place(construction, plan.Type, west + plan.Handle.X, north + plan.Handle.Y));
         var scene     = new CityScene(city, CityModels, new Random(1));
-        var monuments = Monuments.Of(scene, new Walking(scene), new Storage(scene));
+        var monuments = MonumentsOf(scene, new Walking(scene), new Storage(scene));
         Building Door() => city.Buildings().First(b => b.Type == BuildingCatalog.Monument);
 
         var first = monuments.Pyramids.AccountOf(Door());

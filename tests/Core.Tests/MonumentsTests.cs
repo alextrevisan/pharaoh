@@ -77,7 +77,7 @@ public class MonumentsTests
         Assert.DoesNotContain(city.Buildings(), b => b.Type == BuildingCatalog.MonumentEntry);
         // Nobody needs a way in any more, but tomb robbers can still get to it.
         var scene = new CityScene(city, CityModels, new Random(1));
-        var ways  = Monuments.Of(scene, new Walking(scene), new Storage(scene)).Pyramids.WaysTo(Paths.DistancesFrom(city.Map, (20, 10)));
+        var ways  = MonumentsOf(scene, new Walking(scene), new Storage(scene)).Pyramids.WaysTo(Paths.DistancesFrom(city.Map, (20, 10)));
         Assert.Equal(Door().Id, Assert.Single(ways).Door.Id);
         Assert.False(life.Site.Allows(plan.Type));
 
@@ -284,7 +284,7 @@ public class MonumentsTests
         foreach (int north in new[] { 13, 14 + plan.Rows }) // the way into the first one is beside the second too
             Assert.Equal(BuildResult.Done, Place(construction, plan.Type, 22 + plan.Handle.X, north + plan.Handle.Y));
 
-        var monuments = Monuments.Of(new CityScene(city, CityModels, new Random(1)), null!, null!);
+        var monuments = MonumentsOf(new CityScene(city, CityModels, new Random(1)), null!, null!);
         var doors     = city.Buildings().Where(b => b is { Type: BuildingCatalog.Monument, Level: 0 }).ToArray();
         var entries   = city.Buildings().Where(b => b.Type == BuildingCatalog.MonumentEntry).ToArray();
         Assert.Equal((2, 2), (doors.Length, entries.Length));

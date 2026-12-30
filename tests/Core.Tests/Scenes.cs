@@ -440,7 +440,7 @@ internal static class Scenes
         private void AskGod(Action<Monuments> help)
         {
             var scene = new CityScene(_city, CityModels, new Random(1));
-            help(Monuments.Of(scene, new Walking(scene), new Storage(scene)));
+            help(MonumentsOf(scene, new Walking(scene), new Storage(scene)));
             _construction.Forget(scene.TakeTouched());
         }
 
