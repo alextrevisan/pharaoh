@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fleets(CityScene scene, Walking walking, Combat combat, Invasions invasions)
     {
-        public const int Transport = 92, Warship = 93, EgyptianWarship = 100, EgyptianTransport = 101;
+        public const int Transport = FigureType.EnemyTransport, Warship = FigureType.EnemyWarship, EgyptianWarship = FigureType.EgyptianWarship, EgyptianTransport = FigureType.EgyptianTransport;
 
         public const FigureAction Sinking = Combat.Dying, Waiting = (FigureAction)8, Hunting = (FigureAction)10, Landing = (FigureAction)13,
             Patrolling = (FigureAction)17, Leaving = (FigureAction)18;

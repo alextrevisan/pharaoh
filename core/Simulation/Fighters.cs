@@ -1,15 +1,16 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>The images of those who fight, and of the archives they come from.</summary>
     internal static class Fighters
     {
-        public const int Arrow = 60, Spear = 71, Sides = 32;
-        public const int ForeignArcher = 43, ForeignInfantryman = 44, ForeignCharioteer = 45;
-        public const int EgyptianInfantryman = 54, EgyptianArcher = 55, EgyptianCharioteer = 56, Bedouin = 99;
+        public const int Arrow = FigureType.Arrow, Spear = FigureType.Spear, Sides = 32;
+        public const int ForeignArcher = FigureType.ForeignArcher, ForeignInfantryman = FigureType.ForeignInfantryman, ForeignCharioteer = FigureType.ForeignCharioteer;
+        public const int EgyptianInfantryman = FigureType.EgyptianInfantryman, EgyptianArcher = FigureType.EgyptianArcher, EgyptianCharioteer = FigureType.EgyptianCharioteer, Bedouin = FigureType.Bedouin;
 
         // Each walk of 96 images has the 8 of a death next, and then the fight.
         private const int ToDeath = 96, ToFight = 104, ToChariotFight = 108;
@@ -43,7 +44,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The transports of the Sea People have one image less of sinking.</summary>
         private static int Missing(int nation) => nation == 1 ? 1 : 0;
 
-        public static bool IsEnemy(int type) => type is >= ForeignArcher and <= 57 or Bedouin;
+        public static bool IsEnemy(int type) => FigureType.IsEnemy(type);
         public static bool HasChariot(int type) => type is Army.Charioteer or EgyptianCharioteer or ForeignCharioteer;
         public static bool IsMissile(int type) => type is Arrow or Spear;
 

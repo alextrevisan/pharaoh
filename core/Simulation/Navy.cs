@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -13,7 +14,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal partial class Navy(CityScene scene, Walking walking, Combat combat, Shipwrights shipwrights, Army army)
     {
-        public const int Transport = 77, Warship = 78;
+        public const int Transport = FigureType.Transport, Warship = FigureType.Warship;
 
         public const FigureAction Sinking = Combat.Dying, New = Fishing.New, Seeking = (FigureAction)10, ToWharf = (FigureAction)11, ToRepair = (FigureAction)13,
             InRepair = (FigureAction)15, Abroad = (FigureAction)18, Holding = (FigureAction)20, Engaging = (FigureAction)23, Attacking = (FigureAction)24;

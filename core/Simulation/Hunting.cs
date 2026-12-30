@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Hunting(CityScene scene, Walking walking, Herds herds)
     {
-        public const int Hunter = 73, Spear = 74;
+        public const int Hunter = FigureType.Hunter, Spear = FigureType.HunterSpear;
 
         /// <summary>A hunter threw a spear.</summary>
         public event Action<Figure>? Shot;
@@ -24,7 +25,7 @@ namespace Pharaoh.Core.Simulation
         internal const FigureAction Dying = (FigureAction)12;
         private const FigureAction Reborn = (FigureAction)24, Idle = (FigureAction)18;
 
-        internal const int Birds = 68, Ostrich = 69, Antelope = 70;
+        internal const int Birds = FigureType.Birds, Ostrich = FigureType.Ostrich, Antelope = FigureType.Antelope;
         private const int Hunters = 3, ShotReach = 2;
         private const int MeatPerAnimal = 100, FullLodge = 500;
         private const int ThrowTime = 9, LongestShot = 300, PickUpTime = 18, RetryTime = 20, LongestDelay = 32, BodyTime = 500;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -12,7 +13,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Health(CityScene scene, Walking walking)
     {
-        public const int Plagued = 98;
+        public const int Plagued = FigureType.Plagued;
 
         private const int PlaguedImage = 10391, StepsToLive = 500, DoorReach = 2, Contagion = 2;
         private const FigureAction Leaving = FigureAction.Arriving, Wandering = (FigureAction)10;

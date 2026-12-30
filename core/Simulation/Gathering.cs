@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -20,7 +21,7 @@ namespace Pharaoh.Core.Simulation
     {
         /// <summary>What a cell has when it can be cut.</summary>
         public const byte Grown = 255;
-        public const int TreeCutter = 75, ReedCutter = 90;
+        public const int TreeCutter = FigureType.TreeCutter, ReedCutter = FigureType.ReedCutter;
 
         private const FigureAction Choosing = (FigureAction)8, Going = (FigureAction)9, Cutting = (FigureAction)10, Carrying = (FigureAction)11;
         private const int ReedTeam = 5, FullHouse = 500;

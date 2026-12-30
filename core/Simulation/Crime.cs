@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Crime(CityScene scene, Walking walking)
     {
-        public const int Thief = 23, Constable = 88;
+        public const int Thief = FigureType.Thief, Constable = FigureType.Constable;
 
         private const FigureAction ToMoney = (FigureAction)9, RobbingMiner = (FigureAction)10;
 

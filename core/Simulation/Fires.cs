@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Fires(CityScene scene, Walking walking)
     {
-        public const int Marshal = 10;
+        public const int Marshal = FigureType.Marshal;
 
         private const FigureAction GoingToFire = (FigureAction)12, AtFire = (FigureAction)13;
 

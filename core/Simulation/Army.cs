@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
     /// <summary>The forts and their companies: the recruiter trains the soldiers, one by one, and they go to live in the forts.</summary>
     internal class Army(CityScene scene, Walking walking, Combat combat)
     {
-        public const int Archer = 11, Infantryman = 12, Charioteer = 13, Standard = 14;
+        public const int Archer = FigureType.Archer, Infantryman = FigureType.Infantryman, Charioteer = FigureType.Charioteer, Standard = FigureType.Standard;
 
         // At rest and, on the way to the fort, back from somewhere else, as a recruit, and to and from the academy.
         private const FigureAction Resting = (FigureAction)8, Returning = (FigureAction)9, ToAcademy = (FigureAction)13,
@@ -42,7 +43,7 @@ namespace Pharaoh.Core.Simulation
         /// <summary>The line of a warning about a new fort.</summary>
         public event Action<int>? Warned;
 
-        public static bool IsSoldier(int type) => type is Archer or Infantryman or Charioteer;
+        public static bool IsSoldier(int type) => FigureType.IsSoldier(type);
 
         private static int ImageOf(int type) => type switch { Archer => 4483, Infantryman => 4683, _ => 4851 };
         private const int UsualPace = 12;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -11,7 +12,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class RoyalTombs(CityScene scene, Walking walking, Sleds sleds) : MultiPartWorks(scene, walking)
     {
-        public const int Artisan = 108;
+        public const int Artisan = FigureType.Artisan;
         public const FigureAction GoingHome = (FigureAction)13;
         private const FigureAction Going = (FigureAction)9, Crossing = (FigureAction)7, Digging = (FigureAction)11, Decorating = (FigureAction)12, Leaving = (FigureAction)15;
         private const int WalkingImage = 22499, DecoratingImage = 22698, DecoratingFrames = 6;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -27,7 +28,7 @@ namespace Pharaoh.Core.Simulation
             pyramids.Grew += Rate;
         }
 
-        public const int Carpenter = 79, Bricklayer = 80, Stonemason = 81, Sled = 86, Puller = 96;
+        public const int Carpenter = FigureType.Carpenter, Bricklayer = FigureType.Bricklayer, Stonemason = FigureType.Stonemason, Sled = FigureType.Sled, Puller = FigureType.Puller;
 
         // Of the peasants. The one that leads a sled comes from the camp by itself.
         internal const FigureAction Leaving = (FigureAction)9, ToYard = (FigureAction)15, ToSite = (FigureAction)17, Hauling = (FigureAction)18,

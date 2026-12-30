@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -10,7 +11,7 @@ namespace Pharaoh.Core.Simulation
     /// </summary>
     internal class Docks(CityScene scene, Walking walking, Storage storage, Trade trade)
     {
-        public const int Docker = 38, Most = 3;
+        public const int Docker = FigureType.Docker, Most = 3;
 
         public const FigureAction Idle = (FigureAction)8;
         private const FigureAction Unloading = (FigureAction)9, Loading = (FigureAction)10, ToYard = (FigureAction)11, ToFetch = (FigureAction)12,

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -8,9 +9,9 @@ namespace Pharaoh.Core.Simulation
     internal static class PeopleReports
     {
         private const int Most = 7, Types = 64, Buildings = 28, Resources = 23, Trade = 129, UnitsOf = 20, CityNames = 195;
-        private const int FirstAnimal = 68, LastAnimal = 70;
+        private const int FirstAnimal = FigureType.Birds, LastAnimal = FigureType.Antelope;
         private static readonly int[] Beasts = [82, 83, 84, 102, 103, 104, 106];
-        private const int Priest = 27;
+        private const int Priest = FigureType.Priest;
 
         // Sections of names, with how many there are in each.
         private static readonly (int Section, int Count) People = (254, 128), Women = (259, 32), Entertainers = (264, 32), Healers = (272, 32), Boys = (260, 16);

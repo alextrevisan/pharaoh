@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Pharaoh.Core.GameData;
+using Pharaoh.Core.State;
 
 namespace Pharaoh.Core.Simulation
 {
@@ -14,7 +15,7 @@ namespace Pharaoh.Core.Simulation
         private const int Reach = 2;
         internal const int WellReach = 2;
         public const byte Full = 96;
-        public const int Priest = 27, Herbalist = 33;
+        public const int Priest = FigureType.Priest, Herbalist = FigureType.Herbalist;
         internal const int TeacherImage = 4275;
         // Those of each god dress their own way.
         private static readonly int[] PriestImages = [10079, 10799, 9559, 9871, 10695];
@@ -40,28 +41,28 @@ namespace Pharaoh.Core.Simulation
 
         private static readonly Round[] Rounds =
         [
-            new(BuildingCatalog.WaterSupply, 87, FigureAction.Roaming, 4379, 384, Pace.Water, house => { if (house.IsHouse) house.Water = Full; }),
+            new(BuildingCatalog.WaterSupply, FigureType.WaterCarrier, FigureAction.Roaming, 4379, 384, Pace.Water, house => { if (house.IsHouse) house.Water = Full; }),
             new(BuildingCatalog.Firehouse, Fires.Marshal, FigureAction.RoamingOnDuty, 955, 640, Pace.Patrol, _ => { }) { Relieve = (building, amount) => building.FireRisk = Math.Max(0, building.FireRisk - amount) },
-            new(BuildingCatalog.Architect, 8, FigureAction.RoamingOnDuty, 851, 640, Pace.Patrol, _ => { }) { Relieve = (building, amount) => building.DamageRisk = Math.Max(0, building.DamageRisk - amount) },
+            new(BuildingCatalog.Architect, FigureType.Architect, FigureAction.RoamingOnDuty, 851, 640, Pace.Patrol, _ => { }) { Relieve = (building, amount) => building.DamageRisk = Math.Max(0, building.DamageRisk - amount) },
             new(BuildingCatalog.Booth, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Jugglers = Full; }),
             new(BuildingCatalog.Bandstand, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Jugglers = Full; }),
             new(BuildingCatalog.Bandstand, Entertainment.Musician, Entertainment.Performing, Entertainment.MusicianImage, 512, Pace.Healer, house => { if (house.IsHouse) house.Musicians = Full; }),
             new(BuildingCatalog.Pavilion, Entertainment.Juggler, Entertainment.Performing, Entertainment.JugglerImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Jugglers = Full; }),
             new(BuildingCatalog.Pavilion, Entertainment.Musician, Entertainment.Performing, Entertainment.MusicianImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Musicians = Full; }),
             new(BuildingCatalog.Pavilion, Entertainment.Dancer, Entertainment.Performing, Entertainment.DancerImage, 512, Pace.Pavilion, house => { if (house.IsHouse) house.Dancers = Full; }),
-            new(BuildingCatalog.Physician, 32, FigureAction.Roaming, 5059, 384, Pace.Healer, house => { if (house.IsHouse) house.Physician = Full; })
+            new(BuildingCatalog.Physician, FigureType.Physician, FigureAction.Roaming, 5059, 384, Pace.Healer, house => { if (house.IsHouse) house.Physician = Full; })
                 { Cure = (house, amount, _) => house.DiseaseRisk -= amount },
             new(BuildingCatalog.Apothecary, Herbalist, FigureAction.Roaming, 9151, 384, Pace.Healer, house => { if (house.IsHouse) house.Apothecary = Full; })
                 { Cure = (house, amount, _) => house.MalariaRisk -= amount },
-            new(BuildingCatalog.TaxCollector, 7, (FigureAction)10, 3131, 512, Pace.Patrol, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
+            new(BuildingCatalog.TaxCollector, FigureType.TaxCollector, (FigureAction)10, 3131, 512, Pace.Patrol, house => { if (house.IsHouse) house.TaxCoverage = FullTaxCoverage; }),
             new(BuildingCatalog.Police, Crime.Constable, FigureAction.RoamingOnDuty, 1880, 640, Pace.Patrol, _ => { }) { Cure = CalmDown, CuresByCell = true },
-            new(BuildingCatalog.Courthouse, 89, FigureAction.RoamingOnDuty, 10903, 640, Pace.Patrol, house => { if (house.IsHouse) house.Magistrate = Full; })
+            new(BuildingCatalog.Courthouse, FigureType.Magistrate, FigureAction.RoamingOnDuty, 10903, 640, Pace.Patrol, house => { if (house.IsHouse) house.Magistrate = Full; })
                 { Cure = CalmDown, CuresByCell = true },
-            new(BuildingCatalog.ScribalSchool, 29, FigureAction.Roaming, TeacherImage, 384, Pace.Scholar, house => { if (house.IsHouse) house.School = Full; })
+            new(BuildingCatalog.ScribalSchool, FigureType.Teacher, FigureAction.Roaming, TeacherImage, 384, Pace.Scholar, house => { if (house.IsHouse) house.School = Full; })
                 { Material = 10 },
-            new(BuildingCatalog.Library, 30, FigureAction.Roaming, 10287, 384, Pace.Scholar, house => { if (house.IsHouse) house.Library = Full; }) { Material = 20 },
-            new(BuildingCatalog.Dentist, 31, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
-            new(BuildingCatalog.Mortuary, 34, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = Full; }) { Material = 20 },
+            new(BuildingCatalog.Library, FigureType.Librarian, FigureAction.Roaming, 10287, 384, Pace.Scholar, house => { if (house.IsHouse) house.Library = Full; }) { Material = 20 },
+            new(BuildingCatalog.Dentist, FigureType.Dentist, FigureAction.Roaming, 9255, 384, Pace.Healer, house => { if (house.IsHouse) house.Dentist = Full; }),
+            new(BuildingCatalog.Mortuary, FigureType.Embalmer, FigureAction.Roaming, 9975, 384, Pace.Healer, house => { if (house.IsHouse) house.Mortuary = Full; }) { Material = 20 },
             new(BuildingCatalog.SenetHouse, Entertainment.Player, Entertainment.Performing, Entertainment.PlayerImage, 512, Pace.Player, house => { if (house.IsHouse) house.Players = Full; }) { Material = 20 },
             new(BuildingCatalog.Zoo, Entertainment.Zookeeper, Entertainment.Performing, Entertainment.ZookeeperImage, 512, Pace.Player, house => { if (house.IsHouse) house.Zookeeper = Full; }) { Material = 20, OtherMaterial = 20 },
             .. new[] { BuildingCatalog.FirstTemple, BuildingCatalog.FirstComplex }.SelectMany(first => Enumerable.Range(0, BuildingCatalog.Gods).Select(god => new Round(first + god, Priest,
