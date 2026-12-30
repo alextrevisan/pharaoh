@@ -249,9 +249,6 @@ namespace Pharaoh.Core.Placement
             if (tool.Kind?.Type == AbuSimbel.Type)
                 return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
                     && (IsOnTerrace(i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : Cliffs.Has(_map, at.X, at.Y))).ToArray();
-            if (AlexandrianMonument.OfType(tool.Kind?.Type ?? 0) is { IsOnRock: true } lighthouse)
-                return cells.Select((at, i) => tool == _tool && _draft.Has(at) || _map.Contains(at.X, at.Y) && !Rules.IsOccupied(at.X, at.Y)
-                    && (IsDoorOf(lighthouse, i) ? HasNothing(_map.TerrainAt(at.X, at.Y)) : (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)).ToArray();
             if (RoyalTomb.OfType(tool.Kind?.Type ?? 0) is { } tomb) return CellsFor(tomb, tool, x, y, cells);
             if (tool.Kind?.Site == Site.PavedRoad) return cells.Select(at => IsPavedRoad(at) || tool == _tool && _draft.Has(at)).ToArray();
             return cells.Select(at => (tool == _tool || _map.Contains(at.X, at.Y) && Accepts(tool, InTheWay(tool, at.X, at.Y))) && IsFree(tool, at.X, at.Y)).ToArray();
@@ -560,11 +557,6 @@ namespace Pharaoh.Core.Placement
                 if (rule.Place(this, _tool, north) is var result && result != BuildResult.Done) _refusal = result;
                 return;
             }
-            if (AlexandrianMonument.OfType(kind.Type) is { } alexandrian)
-            {
-                PlaceAlexandrian(alexandrian, north, cells);
-                return;
-            }
             if (kind.Type == AbuSimbel.Type)
             {
                 if (!FreeCells(_tool, north.X, north.Y).All(free => free))
@@ -774,31 +766,6 @@ namespace Pharaoh.Core.Placement
                 else MarkPart(at, part.IsStaked);
             }
         }
-
-        private void PlaceAlexandrian(AlexandrianMonument monument, (int X, int Y) handle, (int X, int Y)[] cells)
-        {
-            if (!FreeCells(_tool, handle.X, handle.Y).All(free => free))
-            {
-                if (monument.IsOnRock && !cells.Where((at, i) => !IsDoorOf(monument, i)).All(at => _map.Contains(at.X, at.Y) && (_map.TerrainAt(at.X, at.Y) & ~Ground.Free) == Terrain.Rock)) _refusal = BuildResult.NotInCliff;
-                return;
-            }
-            for (int i = 0; i < monument.Parts.Count; i++)
-            {
-                var part = monument.Parts[i];
-                var (west, north) = (handle.X + part.X, handle.Y + part.Y);
-                if (monument.FirstStage == 0) _draft.PutSquare((west, north), part.Size, monument.ImageAt(i, 0)!.Value, Terrain.Building);
-                else
-                    foreach (var at in Rectangle((west, north), (west + part.Size - 1, north + part.Size - 1))) // people may walk there
-                        _draft.Place(at, Terrain.OpenSite, monument.HasStake(i, (at.X - west, at.Y - north)) ? monument.StakeImage : _map.ImageAt(at.X, at.Y)!.Value);
-            }
-            if (!monument.OwnsDoor) return;
-            var door = (X: handle.X + monument.Door.X, Y: handle.Y + monument.Door.Y);
-            _draft.Split(door);
-            var ground = _map.CellAt(door.X, door.Y);
-            _draft.Write(door, ground with { Terrain = ground.Terrain | Terrain.Building | Terrain.OpenSite }, remember: true);
-        }
-
-        private static bool IsDoorOf(AlexandrianMonument monument, int cell) => monument.OwnsDoor && cell == monument.Parts.Sum(part => part.Size * part.Size);
 
         /// <summary>All of it looks like bare ground at first, but the room by the entrance, which has no light yet.</summary>
         private void PlaceTomb(RoyalTomb tomb, (int X, int Y) handle, (int X, int Y)[] cells)
