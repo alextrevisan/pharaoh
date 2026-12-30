@@ -104,7 +104,7 @@ namespace Pharaoh.Core.Simulation
             int team  = staff >= 100 ? MostPerGuild : staff >= 75 ? 3 : staff >= 50 ? 2 : staff >= 25 ? 1 : 0;
             if (guild.Type == BuildingCatalog.CarpentersGuild)
             {
-                if (guild.Workers > 0 && SentBy(guild, Carpenter) is var before && before < Math.Max(1, team)) SendCarpenter(guild, before);
+                if (guild.Workers > 0 && SentBy(guild, Carpenter) < Math.Max(1, team)) SendCarpenter(guild);
                 return;
             }
             var crew = Crew.OfGuild(guild.Type);
@@ -116,11 +116,12 @@ namespace Pharaoh.Core.Simulation
         private int SentBy(Building guild, int type) => _city.Figures().Count(f => f.Type == type && f.Building == guild.Id);
 
         /// <summary>All the work done in the guild goes with him, and a load of wood.</summary>
-        private void SendCarpenter(Building guild, int before)
+        private void SendCarpenter(Building guild)
         {
             if (guild.Progress < Industry.WorkshopProgress || guild.Goods < Carts.Load) return;
-            // One who found no way is already gone.
-            if (!_works.Any(each => each.Send(guild, Carpenter, CarpenterImage)) || SentBy(guild, Carpenter) == before) return;
+            // One who found no way to a pyramid is already gone, and costs nothing unless an older one still has the number of that part.
+            if (Pyramids.SendCarpenter(guild, CarpenterImage) is { } part ? !_city.Figures().Any(f => f.Type == Carpenter && f.Target == part.Id)
+                : !_works.Any(each => each != Pyramids && each.Send(guild, Carpenter, CarpenterImage))) return;
             guild.Progress = 0;
             guild.Goods   -= Carts.Load;
         }

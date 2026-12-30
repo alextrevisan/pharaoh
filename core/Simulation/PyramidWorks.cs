@@ -322,7 +322,7 @@ namespace Pharaoh.Core.Simulation
             return _city.Figures().Where(f => f.Type is Monuments.Bricklayer or Monuments.Stonemason && DoorFor(f.Target)?.Id == door.Id);
         }
 
-        public bool Send(Building guild, int type, int image) => type == Monuments.Carpenter ? SendCarpenter(guild, image) : SendLayer(guild, Crew.Of(type), image);
+        public bool Send(Building guild, int type, int image) => type == Monuments.Carpenter ? SendCarpenter(guild, image) != null : SendLayer(guild, Crew.Of(type), image);
 
         // In the saves of the original, whoever is on a monument does not tell on which part.
         public bool Employs(Figure figure) => IsPart(figure.Target) || figure is { Target: 0, Type: Monuments.Bricklayer or Monuments.Stonemason };
@@ -550,12 +550,12 @@ namespace Pharaoh.Core.Simulation
             return null;
         }
 
-        // All the work done in the guild goes into one ramp.
-        private bool SendCarpenter(Building guild, int image)
+        /// <summary>All the work done in the guild goes into one ramp. The part it leans on, even if the carpenter found no way, or null if nobody came out.</summary>
+        public Building? SendCarpenter(Building guild, int image)
         {
             foreach (var door in All.Where(door => door.BlocksLeft > 0 && !IsHelped).ToArray())
-                if (EntryOf(door) is { } entry && RampToBuild(door) is { } next) return SendTo(guild, next.Part, entry, Monuments.Carpenter, ToRamp, image);
-            return false;
+                if (EntryOf(door) is { } entry && RampToBuild(door) is { } next) return SendTo(guild, next.Part, entry, Monuments.Carpenter, ToRamp, image) ? next.Part : null;
+            return null;
         }
 
         private bool MoveCarpenter(Figure carpenter, int walkingImage)
