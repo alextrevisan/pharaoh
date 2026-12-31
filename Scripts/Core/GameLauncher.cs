@@ -32,6 +32,7 @@ public static class GameLauncher
 	/// <summary>What a city that has just been won leaves for the missions after it.</summary>
 	public static void Bequeath(SavedCity city)
 	{
+		if (city.File.Mission < 0) return; // only the missions of the campaign leave anything
 		_heirlooms.Take(city, leavesMonuments: Keeps(city.File.Mission, Left) == '1');
 	}
 
